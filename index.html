@@ -27,721 +27,6 @@
         <span id="document-title">Untitled</span>
         <span id="document-format"></span>
       </div>
-      <header class="toolbar">
-        <!-- FILE DROPDOWN -->
-        <div class="toolbar-group toolbar-dropdown" id="file-dropdown">
-          <button id="btn-file-menu" class="toolbar__btn" title="File">
-            <span class="toolbar__btn-icon">📁</span>
-            <span class="toolbar__btn-text">File</span>
-            <span class="toolbar__btn-caret">▾</span>
-          </button>
-          <div id="file-menu" class="dropdown-menu hidden">
-            <div class="dropdown-section">File Operations</div>
-            <button class="dropdown-item" data-action="new">📄 New (Ctrl+N)</button>
-            <div class="dropdown-divider"></div>
-            <button class="dropdown-item" data-action="save">💾 Save (Ctrl+S)</button>
-            <button class="dropdown-item" data-action="save-as">📄 Save As...</button>
-            <button class="dropdown-item" data-action="open">📂 Open...</button>
-            <button class="dropdown-item" data-action="import-epub">📚 Import EPUB...</button>
-            <button class="dropdown-item" data-action="export-epub">📚 Export EPUB...</button>
-            <button class="dropdown-item" data-action="export-ebook">📚 Export Project as Ebook...</button>
-            <button class="dropdown-item" data-action="export-audiobook">🎧 Export to Audiobook Generator...</button>
-            <button class="dropdown-item" data-action="export">📤 Export...</button>
-            <div class="dropdown-divider"></div>
-            <div class="dropdown-section">Print</div>
-            <button class="dropdown-item" data-action="print-preview">🖨️ Print Preview...</button>
-            <button class="dropdown-item" data-action="print">🖨️ Print (Ctrl+P)</button>
-            <div class="dropdown-divider"></div>
-            <div class="dropdown-section">Project</div>
-            <button class="dropdown-item" data-action="save-project">💿 Save Project</button>
-            <button class="dropdown-item" data-action="export-project">📁 Export Project...</button>
-            <button class="dropdown-item" data-action="index">🔍 Index Document</button>
-            <button class="dropdown-item" data-action="index-create">🔍✨ Index &amp; Create Entities</button>
-          </div>
-        </div>
-
-        <!-- EDIT GROUP -->
-        <div class="toolbar-group">
-          <button id="btn-undo" class="toolbar__btn" title="Undo (Ctrl+Z)">
-            <span class="toolbar__btn-icon">↩️</span>
-            <span class="toolbar__btn-text">Undo</span>
-          </button>
-          <button id="btn-redo" class="toolbar__btn" title="Redo (Ctrl+Y)">
-            <span class="toolbar__btn-icon">↪️</span>
-            <span class="toolbar__btn-text">Redo</span>
-          </button>
-          <button id="btn-find" class="toolbar__btn" title="Find & Replace (Ctrl+F / Ctrl+H)">
-            <span class="toolbar__btn-icon">🔍</span>
-          </button>
-          <button id="btn-ocr" class="toolbar__btn toolbar__btn--with-text" title="OCR (Optical Character Recognition)">
-            <span class="toolbar__btn-text">OCR</span>
-          </button>
-        </div>
-
-        <!-- STYLE GROUP -->
-        <div class="toolbar-group toolbar-group--code-disabled">
-          <select id="sel-font-family" class="toolbar__select" title="Font Family" aria-label="Font Family">
-            <option value="">Default</option>
-            <optgroup label="Bundled">
-              <option value="Georgia, serif">Georgia</option>
-              <option value="'Courier New', monospace">Courier New</option>
-              <option value="Arial, sans-serif">Arial</option>
-              <option value="'Times New Roman', serif">Times New Roman</option>
-              <option value="Verdana, sans-serif">Verdana</option>
-              <option value="'Palatino Linotype', 'Book Antiqua', serif">Palatino</option>
-              <option value="'Segoe UI', sans-serif">Segoe UI</option>
-              <option value="monospace">Monospace</option>
-            </optgroup>
-          </select>
-          <span id="font-family-preview" class="font-preview" aria-hidden="true">Text</span>
-          <select id="sel-font-size" class="toolbar__select" title="Font Size" aria-label="Font Size">
-            <option value="">Size</option>
-            <option value="10px">10</option>
-            <option value="12px">12</option>
-            <option value="14px">14</option>
-            <option value="16px">16</option>
-            <option value="18px">18</option>
-            <option value="20px">20</option>
-            <option value="24px">24</option>
-            <option value="30px">30</option>
-            <option value="36px">36</option>
-            <option value="48px">48</option>
-          </select>
-          <input type="color" id="btn-text-color" class="toolbar__color" title="Text Color" value="#000000" aria-label="Text Color" />
-          <button id="btn-highlight-toggle" class="toolbar__btn" title="Toggle Highlight">
-            <span class="toolbar__btn-icon">🖍</span>
-          </button>
-          <input type="color" id="btn-highlight" class="toolbar__color" title="Highlight Color" value="#ffff00" aria-label="Highlight Color" />
-        </div>
-
-        <!-- FORMAT GROUP -->
-        <div class="toolbar-group toolbar-group--code-disabled">
-          <button id="btn-bold" class="toolbar__btn" title="Bold (Ctrl+B)">
-            <span class="toolbar__btn-icon"><strong>B</strong></span>
-          </button>
-          <button id="btn-italic" class="toolbar__btn" title="Italic (Ctrl+I)">
-            <span class="toolbar__btn-icon"><em>I</em></span>
-          </button>
-          <button id="btn-underline" class="toolbar__btn" title="Underline (Ctrl+U)">
-            <span class="toolbar__btn-icon"><u>U</u></span>
-          </button>
-          <button id="btn-strikethrough" class="toolbar__btn" title="Strikethrough (Ctrl+Shift+X)">
-            <span class="toolbar__btn-icon"><s>S</s></span>
-          </button>
-          <button id="btn-link" class="toolbar__btn" title="Insert Link (Ctrl+K)">
-            <span class="toolbar__btn-icon">🔗</span>
-          </button>
-          <button id="btn-table" class="toolbar__btn" title="Insert Table">
-            <span class="toolbar__btn-icon">⊞</span>
-          </button>
-          <button id="btn-note" class="toolbar__btn toolbar__btn--with-text" title="Insert Note (sticky card)">
-            <span class="toolbar__btn-text">Note</span>
-          </button>
-          <button id="btn-textbox" class="toolbar__btn toolbar__btn--with-text" title="Insert Text Box">
-            <span class="toolbar__btn-text">Box</span>
-          </button>
-          <button id="btn-shapes" class="toolbar__btn toolbar__btn--with-text" title="Insert a shape">
-            <span class="toolbar__btn-text">Shapes</span>
-          </button>
-          <button id="btn-bubble" class="toolbar__btn toolbar__btn--with-text" title="Insert a speech balloon">
-            <span class="toolbar__btn-text">Bubble</span>
-          </button>
-          <button id="btn-image" class="toolbar__btn" title="Insert Image">
-            <span class="toolbar__btn-icon">🖼</span>
-          </button>
-          <!-- E5: a field is an inline atom that shows a value and updates itself.
-               Temporary home: the B chapter (right after E5) re-places the bar. -->
-          <div class="toolbar-group toolbar-dropdown" id="field-group">
-            <button id="btn-field" class="toolbar__btn" title="Insert a field: date, time or name">
-              <span class="toolbar__btn-icon">⏱</span>
-              <span class="toolbar__btn-text">Field</span>
-              <span class="toolbar__btn-caret">▾</span>
-            </button>
-            <div id="field-menu" class="dropdown-menu field-menu hidden">
-              <div id="field-kinds" class="field-menu__kinds">
-                <button type="button" class="field-menu__kind is-active" data-field-kind="date">Date</button>
-                <button type="button" class="field-menu__kind" data-field-kind="time">Time</button>
-                <button type="button" class="field-menu__kind" data-field-kind="name">Name</button>
-              </div>
-              <div id="field-format-list" class="field-menu__list"></div>
-              <div class="dropdown-divider"></div>
-              <label class="field-menu__auto">
-                <input type="checkbox" id="field-auto" checked />
-                <span>Update automatically</span>
-              </label>
-              <button type="button" id="field-update-all" class="dropdown-menu__item">
-                <span class="dropdown-menu__label">Update all fields</span>
-              </button>
-            </div>
-          </div>
-          <select id="sel-heading" class="toolbar__select" title="Heading" aria-label="Heading level">
-            <option value="0">Normal</option>
-            <option value="1">Heading 1</option>
-            <option value="2">Heading 2</option>
-            <option value="3">Heading 3</option>
-            <option value="4">Heading 4</option>
-            <option value="5">Heading 5</option>
-            <option value="6">Heading 6</option>
-          </select>
-          <div class="toolbar-group toolbar-dropdown" id="list-dropdown">
-            <button id="btn-list-menu" class="toolbar__btn" title="Lists">
-              <span class="toolbar__btn-icon">≡</span>
-              <span class="toolbar__btn-text">List</span>
-              <span class="toolbar__btn-caret">▾</span>
-            </button>
-            <div id="list-menu" class="dropdown-menu hidden">
-              <button id="btn-bullet-list" class="dropdown-menu__item" data-list="bullet">
-                <span class="dropdown-menu__icon">•</span>
-                <span class="dropdown-menu__label">Bullet</span>
-              </button>
-              <button id="btn-ordered-list" class="dropdown-menu__item" data-list="ordered">
-                <span class="dropdown-menu__icon">1.</span>
-                <span class="dropdown-menu__label">Numbered</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="toolbar-group toolbar-dropdown" id="decor-dropdown">
-            <button id="btn-decor-menu" class="toolbar__btn" title="Decorative elements">
-              <span class="toolbar__btn-icon">✦</span>
-              <span class="toolbar__btn-text">Decor</span>
-              <span class="toolbar__btn-caret">▾</span>
-            </button>
-            <div id="decor-menu" class="dropdown-menu hidden">
-              <button id="btn-strikethrough-decor" class="dropdown-menu__item" data-decor="strikethrough">
-                <span class="dropdown-menu__icon"><s>S</s></span>
-                <span class="dropdown-menu__label">Strikethrough</span>
-              </button>
-              <button id="btn-blockquote-decor" class="dropdown-menu__item" data-decor="blockquote">
-                <span class="dropdown-menu__icon">"</span>
-                <span class="dropdown-menu__label">Quote</span>
-              </button>
-              <button id="btn-code-block-decor" class="dropdown-menu__item" data-decor="code">
-                <span class="dropdown-menu__icon">&lt;/&gt;</span>
-                <span class="dropdown-menu__label">Code</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- ALIGNMENT GROUP -->
-        <div class="toolbar-group toolbar-dropdown toolbar-group--code-disabled" id="align-dropdown">
-          <button id="btn-align-menu" class="toolbar__btn" title="Text Alignment">
-            <span class="toolbar__btn-icon">≡</span>
-            <span class="toolbar__btn-text">Align</span>
-            <span class="toolbar__btn-caret">▾</span>
-          </button>
-          <div id="align-menu" class="dropdown-menu hidden">
-            <button class="dropdown-menu__item" data-align="left">
-              <span class="dropdown-menu__check" aria-hidden="true">✓</span>
-              <span class="dropdown-menu__label">Left</span>
-            </button>
-            <button class="dropdown-menu__item" data-align="center">
-              <span class="dropdown-menu__check" aria-hidden="true">✓</span>
-              <span class="dropdown-menu__label">Center</span>
-            </button>
-            <button class="dropdown-menu__item" data-align="right">
-              <span class="dropdown-menu__check" aria-hidden="true">✓</span>
-              <span class="dropdown-menu__label">Right</span>
-            </button>
-            <div class="dropdown-divider"></div>
-            <button class="dropdown-menu__item" data-align="justify">
-              <span class="dropdown-menu__check" aria-hidden="true">✓</span>
-              <span class="dropdown-menu__label">Justify</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- LINE HEIGHT GROUP -->
-        <div class="toolbar-group toolbar-group--code-disabled">
-          <select id="sel-line-height" class="toolbar__select" title="Line Height" aria-label="Line Height">
-            <option value="" selected>Default</option>
-            <option value="1.0">1.0</option>
-            <option value="1.15">1.15</option>
-            <option value="1.5">1.5</option>
-            <option value="2.0">2.0</option>
-            <option value="2.5">2.5</option>
-            <option value="3.0">3.0</option>
-          </select>
-        </div>
-
-        <!-- PARAGRAPH PANEL (E1 spacing + E2 indents, one place as Word's dialog) -->
-        <div class="toolbar-group margins-dropdown toolbar-group--code-disabled" id="spacing-group">
-          <!-- E4: il ¶ è il segno dei SEGNI (Marks); il pannello del paragrafo
-               porta l'interlinea verticale, così i due non si confondono. -->
-          <button id="btn-spacing" class="toolbar__btn" title="Paragraph: spacing and indents">
-            <span class="toolbar__btn-icon">↕</span>
-            <span class="toolbar__btn-text">Paragraph</span>
-            <span class="toolbar__btn-caret">▾</span>
-          </button>
-          <div id="spacing-panel" class="margins-dropdown__panel">
-            <div class="margins-dropdown__row">
-              <label for="inp-space-before">Before</label>
-              <input type="number" id="inp-space-before" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing before" />
-              <span>pt</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-space-after">After</label>
-              <input type="number" id="inp-space-after" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing after" />
-              <span>pt</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-indent-left">Left</label>
-              <input type="number" id="inp-indent-left" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent left" />
-              <span>cm</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-indent-right">Right</label>
-              <input type="number" id="inp-indent-right" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent right" />
-              <span>cm</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-indent-first">First line</label>
-              <input type="number" id="inp-indent-first" class="toolbar__number-input" min="-12" max="12" step="0.1" placeholder="0" aria-label="Indent first line" />
-              <span>cm</span>
-            </div>
-            <!-- E7: il capolettera è una proprietà del paragrafo, come in Word:
-                 quante righe e a che distanza dal testo. -->
-            <div class="margins-dropdown__row">
-              <label for="sel-drop-cap">Drop cap</label>
-              <select id="sel-drop-cap" class="toolbar__select" aria-label="Drop cap">
-                <option value="">None</option>
-                <option value="2">2 lines</option>
-                <option value="3">3 lines</option>
-                <option value="4">4 lines</option>
-                <option value="5">5 lines</option>
-              </select>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-drop-cap-gap">Distance</label>
-              <input type="number" id="inp-drop-cap-gap" class="toolbar__number-input" min="0" max="2" step="0.1" placeholder="0.2" aria-label="Drop cap distance" />
-              <span>cm</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- E3: TABS. Non apre una tendina: accende la seconda barra, dove la
-             striscia è lunga quanto la barra e i campi hanno il loro posto. -->
-        <div class="toolbar-group toolbar-group--code-disabled" id="tabs-group">
-          <button id="btn-tabs" class="toolbar__btn" title="Tab stops of this paragraph (opens the bar below)">
-            <span class="toolbar__btn-icon">⇥</span>
-            <span class="toolbar__btn-text">Tabs</span>
-          </button>
-        </div>
-
-        <!-- PAGE GROUP -->
-        <div class="toolbar-group toolbar-group--code-disabled">
-          <button id="btn-page-break" class="toolbar__btn" title="Page Break">
-            <span class="toolbar__btn-icon">⏎</span>
-            <span class="toolbar__btn-text">Break</span>
-          </button>
-          <button id="btn-cassie-pagination" class="toolbar__btn" title="Toggle Auto Page Breaks (continuous mode with automatic page-break markers)">
-            <span class="toolbar__btn-icon">⫶</span>
-            <span class="toolbar__btn-text">Breaks</span>
-          </button>
-          <button id="btn-paged-mode" class="toolbar__btn" title="Toggle Paged View (A4 page breaks with margins)">
-            <span class="toolbar__btn-icon">📋</span>
-            <span class="toolbar__btn-text">Pages</span>
-          </button>
-          <!-- E4: the formatting marks are a WAY OF LOOKING, not a document
-               attribute: nothing is written and nothing travels with the file. -->
-          <button id="btn-formatting-marks" class="toolbar__btn" title="Formatting marks: spaces, tabs, paragraph marks (Ctrl+Shift+8)" aria-pressed="false">
-            <span class="toolbar__btn-icon">¶</span>
-            <span class="toolbar__btn-text">Marks</span>
-          </button>
-          <button id="btn-print" class="toolbar__btn" title="Print">
-            <span class="toolbar__btn-icon">🖨</span>
-            <span class="toolbar__btn-text">Print</span>
-          </button>
-        </div>
-
-        <!-- MARGINS GROUP (dropdown with 4 fields) -->
-        <div class="toolbar-group margins-dropdown toolbar-group--code-disabled" id="width-group">
-          <button id="btn-margins" class="toolbar__btn" title="Page margins">
-            <span class="toolbar__btn-icon">↔</span>
-            <span class="toolbar__btn-text">Margins</span>
-            <span class="toolbar__btn-caret">▾</span>
-          </button>
-          <div id="margins-panel" class="margins-dropdown__panel">
-            <div class="margins-dropdown__row">
-              <label for="inp-margin-top">Top</label>
-              <input type="number" id="inp-margin-top" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
-              <span>px</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-margin-bottom">Bottom</label>
-              <input type="number" id="inp-margin-bottom" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
-              <span>px</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-margin-left">Left</label>
-              <input type="number" id="inp-margin-left" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
-              <span>px</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-margin-right">Right</label>
-              <input type="number" id="inp-margin-right" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
-              <span>px</span>
-            </div>
-            <!-- E8: the page's own decoration, in the page's own panel. No new
-                 button in the toolbar (chapter B is redrawing it). -->
-            <div class="margins-dropdown__row margins-dropdown__row--decor">
-              <label for="inp-border-width">Border</label>
-              <input type="number" id="inp-border-width" class="toolbar__number-input" min="0.25" max="20" step="0.25" value="0.5" title="Thickness (pt)" />
-              <input type="color" id="inp-border-color" value="#000000" title="Border colour" />
-              <input type="number" id="inp-border-padding" class="toolbar__number-input" min="0" max="5" step="0.05" value="0.05" title="Distance from the text (cm)" />
-              <button type="button" id="btn-border-remove" class="margins-dropdown__remove" title="Remove the border">×</button>
-            </div>
-            <div class="margins-dropdown__row margins-dropdown__row--decor">
-              <label for="inp-watermark-text">Watermark</label>
-              <input type="text" id="inp-watermark-text" class="toolbar__number-input toolbar__number-input--wide" placeholder="none" title="Watermark text" />
-              <input type="color" id="inp-watermark-color" value="#c0c0c0" title="Watermark colour" />
-              <button type="button" id="btn-watermark-remove" class="margins-dropdown__remove" title="Remove the watermark">×</button>
-            </div>
-            <div class="margins-dropdown__row margins-dropdown__row--decor">
-              <label class="margins-dropdown__spacer" aria-hidden="true"></label>
-              <input type="number" id="inp-watermark-angle" class="toolbar__number-input" min="-180" max="180" step="15" value="45" title="Angle (degrees)" />
-              <span>°</span>
-              <input type="number" id="inp-watermark-transparency" class="toolbar__number-input" min="0" max="100" step="10" value="50" title="Transparency (%)" />
-              <span>%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- OVERFLOW GROUP (items that don't fit) -->
-        <div class="toolbar-group toolbar-dropdown toolbar-group--code-disabled" id="overflow-dropdown">
-          <button id="btn-overflow-menu" class="toolbar__btn" title="More Tools">
-            <span class="toolbar__btn-icon">⋯</span>
-          </button>
-          <div id="overflow-menu" class="dropdown-menu hidden">
-          </div>
-        </div>
-
-        <!-- MISC GROUP -->
-        <div class="toolbar-group">
-          <button id="btn-keyboard-help" class="toolbar__btn-icon-only" title="Keyboard Shortcuts">⌨</button>
-          <button id="btn-preferences" class="toolbar__btn-icon-only" title="Preferences">⚙️</button>
-          <button id="btn-theme" class="toolbar__btn-icon-only" title="Toggle Theme">🌙</button>
-        </div>
-      </header>
-
-      <div id="find-bar" class="find-bar hidden">
-        <input type="text" id="find-input" class="find-bar__input" placeholder="Find..." aria-label="Find text" />
-        <button id="find-case" class="find-bar__btn find-bar__toggle" title="Match case" aria-pressed="false">Aa</button>
-        <button id="find-word" class="find-bar__btn find-bar__toggle" title="Whole word only" aria-pressed="false">W</button>
-        <button id="find-regex" class="find-bar__btn find-bar__toggle" title="Regular expression (replacement: $1, $&)" aria-pressed="false">.*</button>
-        <span id="find-count" class="find-bar__count"></span>
-        <button id="find-prev" class="find-bar__btn" title="Previous (Shift+Enter)">▲</button>
-        <button id="find-next" class="find-bar__btn" title="Next (Enter)">▼</button>
-        <input type="text" id="replace-input" class="find-bar__input find-bar__replace" placeholder="Replace..." aria-label="Replace text" />
-        <button id="replace-one" class="find-bar__btn" title="Replace">Replace</button>
-        <button id="replace-all" class="find-bar__btn" title="Replace All">All</button>
-        <button id="find-close" class="find-bar__btn" title="Close (Escape)">✕</button>
-      </div>
-      <div id="image-toolbar" class="image-toolbar">
-        <!-- E3: TABS. Una sezione della seconda barra come le altre: involucro
-             trasparente (display: contents, regola U4) e i comandi come flex item
-             della barra. La striscia prende lo spazio libero; se la finestra si
-             stringe, la barra manda i campi a capo da sola. -->
-        <span id="tab-controls" hidden>
-          <span class="image-toolbar__label">Tabs</span>
-          <div id="tab-strip" class="tab-strip" role="group" aria-label="Tab stops"
-               title="Click to add a tab stop; drag a marker to move it, drag it off the strip to remove it"></div>
-          <label class="image-toolbar__field" title="Tab stop position, cm from the text margin">Stop
-            <input id="inp-tab-pos" type="number" min="0" max="30" step="0.1" placeholder="cm" aria-label="Tab stop position" />
-          </label>
-          <select id="sel-tab-align" class="image-toolbar__select" title="How the text lines up on the stop" aria-label="Tab stop alignment">
-            <option value="left">Left</option>
-            <option value="center">Center</option>
-            <option value="right">Right</option>
-            <option value="decimal">Decimal</option>
-          </select>
-          <select id="sel-tab-leader" class="image-toolbar__select" title="What fills the gap up to the stop" aria-label="Tab leader">
-            <option value="">No leader</option>
-            <option value=".">Dots</option>
-            <option value="-">Dashes</option>
-            <option value="_">Underscore</option>
-            <option value="&middot;">Middle dots</option>
-          </select>
-          <button type="button" id="btn-tab-add" data-tab-action="add" class="image-toolbar__btn" title="Add a tab stop at the position">Add</button>
-          <button type="button" id="btn-tab-remove" data-tab-action="remove" class="image-toolbar__btn" title="Remove the chosen tab stop" disabled>Remove</button>
-          <button type="button" id="btn-tab-clear" data-tab-action="clear" class="image-toolbar__btn" title="Remove every tab stop of this paragraph">Clear</button>
-          <label class="image-toolbar__field" title="The stops as the file keeps them (canonical list)">List
-            <input id="inp-tab-stops" type="text" placeholder="6c;12r" aria-label="Tab stops" />
-          </label>
-          <div class="image-toolbar__separator"></div>
-          <button type="button" id="btn-tab-close" class="image-toolbar__btn" title="Close (Escape)">&#10005;</button>
-        </span>
-        <!-- THE COMMON COMMANDS: one copy for every element (element-bar.ts).
-             Each section below keeps only the commands that are its own. -->
-        <span id="element-common-controls" hidden>
-        <button id="elem-free" class="image-toolbar__btn" title="Take this element out of the text flow">Free</button>
-        <div class="image-toolbar__separator"></div>
-        <button id="elem-align-left" class="image-toolbar__btn" title="Align Left">Left</button>
-        <button id="elem-align-center" class="image-toolbar__btn image-toolbar__btn--active" title="Align Center">Center</button>
-        <button id="elem-align-right" class="image-toolbar__btn" title="Align Right">Right</button>
-        <div id="elem-align-separator" class="image-toolbar__separator"></div>
-        <button id="elem-condition" class="image-toolbar__btn" title="Text around this element">Wrapped</button>
-        <div class="image-toolbar__separator"></div>
-        <label class="image-toolbar__field" title="Rotation in degrees">Rot <input id="elem-rotation" type="number" min="0" max="360" step="15" value="" placeholder="deg" /></label>
-        <button id="elem-rotate-left" class="image-toolbar__btn" title="Rotate Left 90°">↺90</button>
-        <button id="elem-rotate-right" class="image-toolbar__btn" title="Rotate Right 90°">↻90</button>
-        <div class="image-toolbar__separator"></div>
-        <button id="elem-flip-h" class="image-toolbar__btn" title="Flip Horizontal">↔</button>
-        <button id="elem-flip-v" class="image-toolbar__btn" title="Flip Vertical">↕</button>
-        <label class="image-toolbar__field" title="Opacity percent (whole element)">Opa <input id="elem-opacity" type="number" min="0" max="100" step="5" value="" placeholder="100" /></label>
-        <div class="image-toolbar__separator"></div>
-        <button id="elem-delete" class="image-toolbar__btn" title="Delete">🗑</button>
-        <div class="image-toolbar__separator"></div>
-        </span>
-        <!-- SHADOW: one block, shared by every element whose bar shows it (box, shape) -->
-        <span id="element-shadow-controls" hidden>
-        <button id="sh-toggle" class="image-toolbar__btn" title="Toggle drop shadow">Shadow</button>
-        <span id="sh-fields" hidden>
-          <label class="image-toolbar__field" title="Shadow distance in pixels">Dist <input id="sh-distance" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
-          <label class="image-toolbar__field" title="Shadow blur in pixels">Blur <input id="sh-blur" type="number" min="0" max="100" step="1" value="" placeholder="px" /></label>
-          <label class="image-toolbar__field" title="Shadow opacity percent">Opa <input id="sh-opacity" type="number" min="0" max="100" step="5" value="" placeholder="35" /></label>
-          <input id="sh-color" type="color" class="image-toolbar__color" title="Shadow color (pick a lighter tone on dark backgrounds)" value="#000000" />
-          <label class="image-toolbar__field" title="Light direction: 0=top, 90=right, 180=bottom, 270=left (shadow falls opposite)">Light <input id="sh-angle" type="number" min="0" max="359" step="15" value="" placeholder="315" /></label>
-        </span>
-        <div class="image-toolbar__separator"></div>
-        </span>
-        <span id="image-controls">
-        <label class="image-toolbar__field" title="Image width in pixels">W <input id="img-width" type="number" min="20" step="10" value="" placeholder="px" /></label>
-        <label class="image-toolbar__field" title="Image height in pixels">H <input id="img-height" type="number" min="20" step="10" value="" placeholder="px" /></label>
-        <label id="img-x-field" class="image-toolbar__field" title="Horizontal position in pixels from the left of the text column (Free only)" hidden>X <input id="img-x" type="number" step="1" value="" placeholder="px" /></label>
-        <label id="img-y-field" class="image-toolbar__field" title="Vertical position in pixels below the anchor paragraph (Free only)" hidden>Y <input id="img-y" type="number" step="1" value="" placeholder="px" /></label>
-        <div class="image-toolbar__separator"></div>
-        <button id="img-aspect-lock" class="image-toolbar__btn image-toolbar__btn--active" title="Lock Aspect Ratio">🔒</button>
-        <div class="image-toolbar__separator"></div>
-        <!-- Phase 1 enrichment: image style (radius / border / frame effect / shadow) -->
-        <span class="image-toolbar__label">Style</span>
-        <label class="image-toolbar__field" title="Corner radius in pixels">⌒ <input id="img-radius" type="number" min="0" max="300" step="2" value="" placeholder="px" /></label>
-        <select id="img-border-style" class="image-toolbar__select" title="Border style">
-          <option value="none">No border</option>
-          <option value="solid">Solid</option>
-          <option value="dashed">Dashed</option>
-          <option value="dotted">Dotted</option>
-          <option value="double">Double</option>
-        </select>
-        <label class="image-toolbar__field" title="Border width in pixels">W <input id="img-border-width" type="number" min="0" max="24" step="1" value="" placeholder="px" /></label>
-        <input id="img-border-color" type="color" class="image-toolbar__color" title="Border color" value="#333333" />
-        <select id="img-frame-effect" class="image-toolbar__select" title="Frame effect">
-          <option value="none">No effect</option>
-          <option value="raised">Raised</option>
-          <option value="inset">Inset</option>
-        </select>
-        <button id="img-shadow-toggle" class="image-toolbar__btn" title="Toggle drop shadow">Shadow</button>
-        <span id="img-shadow-fields" hidden>
-          <label class="image-toolbar__field" title="Shadow distance in pixels">Dist <input id="img-shadow-distance" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
-          <label class="image-toolbar__field" title="Shadow blur in pixels">Blur <input id="img-shadow-blur" type="number" min="0" max="100" step="1" value="" placeholder="px" /></label>
-          <label class="image-toolbar__field" title="Shadow opacity percent">Opa <input id="img-shadow-opacity" type="number" min="0" max="100" step="5" value="" placeholder="35" /></label>
-          <input id="img-shadow-color" type="color" class="image-toolbar__color" title="Shadow color (pick a lighter tone on dark backgrounds)" value="#000000" />
-          <label class="image-toolbar__field" title="Light direction: 0=top, 90=right, 180=bottom, 270=left (shadow falls opposite)">Light <input id="img-shadow-angle" type="number" min="0" max="359" step="15" value="" placeholder="315" /></label>
-        </span>
-        <div class="image-toolbar__separator"></div>
-        <button id="img-add-caption" class="image-toolbar__btn" title="Add an editable caption to this image" hidden>Add Caption</button>
-        <span id="figure-section" hidden>
-          <div class="image-toolbar__separator"></div>
-          <span class="image-toolbar__label">Caption</span>
-          <select id="fig-caption-layout" class="image-toolbar__select" title="Caption position relative to the image">
-            <option value="below">Below</option>
-            <option value="above">Above</option>
-          </select>
-          <label class="image-toolbar__field image-toolbar__field--caption-bg" title="Caption background color (pick a lighter tone on dark backgrounds)">BG <input id="img-caption-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
-          <button id="img-caption-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No caption background (transparent)">×</button>
-          <label class="image-toolbar__field image-toolbar__field--caption-pad" title="Space between the image and the caption text">Above <input id="img-caption-pad-top" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
-          <label class="image-toolbar__field image-toolbar__field--caption-pad" title="Space between the caption text and the frame">Below <input id="img-caption-pad-bottom" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
-          <button id="img-remove-caption" class="image-toolbar__btn" title="Remove the caption">Remove Caption</button>
-        </span>
-        </span>
-        <!-- BOX CONTROLS (U4): same bar as the image, shown only for a styled box -->
-        <span id="box-controls" hidden>
-        <select id="box-variant" class="image-toolbar__select" title="Box kind">
-          <option value="text">Text Box</option>
-          <option value="note">Note</option>
-        </select>
-        <div class="image-toolbar__separator"></div>
-        <label class="image-toolbar__field" title="Background fill">BG <input id="box-bg" type="color" class="image-toolbar__color" value="#fef6d8" /></label>
-        <button id="box-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background (transparent)">×</button>
-        <div class="image-toolbar__separator"></div>
-        <select id="box-border-style" class="image-toolbar__select" title="Border stroke">
-          <option value="none">none</option>
-          <option value="solid">solid</option>
-          <option value="dashed">dashed</option>
-          <option value="dotted">dotted</option>
-          <option value="double">double</option>
-        </select>
-        <label class="image-toolbar__field" title="Border width in pixels">W <input id="box-border-width" type="number" min="0" max="24" step="1" value="" placeholder="px" /></label>
-        <input id="box-border-color" type="color" class="image-toolbar__color" title="Border color" value="#999999" />
-        <label class="image-toolbar__field" title="Corner rounding in pixels">R <input id="box-radius" type="number" min="0" max="100" step="2" value="" placeholder="px" /></label>
-        <label class="image-toolbar__field" title="Box width in pixels; empty = full column">Width <input id="box-width" type="number" min="60" max="4000" step="10" value="" placeholder="full" /></label>
-        </span>
-        <!-- SHAPE CONTROLS (chapter A, S1, U4): same bar, shown only for a drawn shape -->
-        <span id="shape-controls" hidden>
-        <select id="shape-kind" class="image-toolbar__select" title="Shape">
-          <option value="line">Line</option>
-          <option value="brace">Brace</option>
-          <option value="arrow">Arrow</option>
-          <option value="arrow_both">Two heads</option>
-          <option value="arrow_curve">Curved</option>
-          <option value="ellipse">Ellipse</option>
-          <option value="star">Star</option>
-        </select>
-        <select id="shape-dash" class="image-toolbar__select" title="Pattern of the contour">
-          <option value="solid">Solid</option>
-          <option value="dashed">Dashed</option>
-          <option value="dotted">Dotted</option>
-        </select>
-        <div class="image-toolbar__separator"></div>
-        <label class="image-toolbar__field" title="Shape width in pixels">W <input id="shape-width" type="number" min="24" step="10" value="" placeholder="px" /></label>
-        <label id="shape-height-field" class="image-toolbar__field" title="Shape height in pixels (the head's width for an arrow)">H <input id="shape-height" type="number" min="2" step="2" value="" placeholder="px" /></label>
-        <div class="image-toolbar__separator"></div>
-        <input id="shape-stroke-color" type="color" class="image-toolbar__color" title="Colour of the contour" value="#333333" />
-        <label class="image-toolbar__field" title="Thickness of the contour, in pixels">Th <input id="shape-stroke-width" type="number" min="1" max="24" step="1" value="" placeholder="px" /></label>
-        <label id="shape-fill-field" class="image-toolbar__field" title="Colour of the inside (the arrow's head)" hidden>Fill <input id="shape-fill" type="color" class="image-toolbar__color" value="#333333" /></label>
-        <button id="shape-fill-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No separate fill: the inside takes the contour's colour" hidden>×</button>
-        <label id="shape-head-field" class="image-toolbar__field" title="Length of the arrow head in pixels" hidden>Head <input id="shape-head-size" type="number" min="4" max="200" step="2" value="" placeholder="px" /></label>
-        <label id="shape-body-field" class="image-toolbar__field" title="Height of the body rectangle in pixels" hidden>Body <input id="shape-body-height" type="number" min="1" max="200" step="1" value="" placeholder="px" /></label>
-        <label id="shape-curve-field" class="image-toolbar__field" title="Bend of the curved arrow in pixels" hidden>Curve <input id="shape-curve" type="number" min="-400" max="400" step="4" value="" placeholder="px" /></label>
-        <label id="shape-points-field" class="image-toolbar__field" title="How many points the star has" hidden>Points <input id="shape-points" type="number" min="3" max="24" step="1" value="" placeholder="5" /></label>
-        <label id="shape-depth-field" class="image-toolbar__field" title="How deep the notches go: 0 round, 100 spiky" hidden>Depth <input id="shape-depth" type="number" min="0" max="100" step="5" value="" placeholder="55" /></label>
-        </span>
-        <!-- BUBBLE CONTROLS (chapter A, S6): the balloon's own numbers. Free,
-             alignment, condition, turn, mirroring, opacity, shadow and delete
-             are the shared block above. -->
-        <span id="bubble-controls" hidden>
-        <select id="bubble-body" class="image-toolbar__select" title="Shape of the body">
-          <option value="rect">Rectangle</option>
-          <option value="ellipse">Ellipse</option>
-        </select>
-        <label class="image-toolbar__field" title="Where the tail leaves the body: 0 top-left, 12 top, 37 right, 62 bottom, 87 left">At <input id="bubble-at" type="number" min="0" max="100" step="1" value="" placeholder="62" /> %</label>
-        <div class="image-toolbar__separator"></div>
-        <label class="image-toolbar__field" title="Width of the body in pixels">W <input id="bubble-width" type="number" min="80" max="1600" step="10" value="" placeholder="px" /></label>
-        <label class="image-toolbar__field" title="Height of the body in pixels">H <input id="bubble-height" type="number" min="40" max="2000" step="10" value="" placeholder="px" /></label>
-        <div class="image-toolbar__separator"></div>
-        <label class="image-toolbar__field" title="Inside of the body (the balloon is a sheet of paper)">BG <input id="bubble-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
-        <button id="bubble-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background: the contour alone">×</button>
-        <select id="bubble-border-style" class="image-toolbar__select" title="Pattern of the contour">
-          <option value="solid">Solid</option>
-          <option value="dashed">Dashed</option>
-          <option value="dotted">Dotted</option>
-        </select>
-        <label class="image-toolbar__field" title="Thickness of the contour, in pixels">Th <input id="bubble-border-width" type="number" min="0" max="24" step="1" value="" placeholder="px" /></label>
-        <input id="bubble-border-color" type="color" class="image-toolbar__color" title="Colour of the contour" value="#333333" />
-        <label id="bubble-radius-field" class="image-toolbar__field" title="Corner rounding in pixels">R <input id="bubble-radius" type="number" min="0" max="120" step="2" value="" placeholder="px" /></label>
-        </span>
-        <!-- TABLE CONTROLS: the commands that CHANGE a table. The menu on the main
-             bar only creates one; these appear in this bar while the caret is
-             inside a table, so a command lives in one place only. -->
-        <span id="table-controls" hidden>
-        <span class="image-toolbar__label">Row</span>
-        <button id="tbl-row-before" class="image-toolbar__btn" title="Add a row above">Add above</button>
-        <button id="tbl-row-after" class="image-toolbar__btn" title="Add a row below">Add below</button>
-        <button id="tbl-row-delete" class="image-toolbar__btn" title="Delete this row">Delete row</button>
-        <div class="image-toolbar__separator"></div>
-        <span class="image-toolbar__label">Column</span>
-        <button id="tbl-col-before" class="image-toolbar__btn" title="Add a column on the left">Add left</button>
-        <button id="tbl-col-after" class="image-toolbar__btn" title="Add a column on the right">Add right</button>
-        <button id="tbl-col-delete" class="image-toolbar__btn" title="Delete this column">Delete col</button>
-        <div class="image-toolbar__separator"></div>
-        <button id="tbl-merge" class="image-toolbar__btn" title="Merge the selected cells into one">Merge</button>
-        <label class="image-toolbar__field" title="Where the text sits inside the cell">Align
-          <select id="tbl-valign" class="image-toolbar__select">
-            <option value="top">Top</option>
-            <option value="middle">Middle</option>
-            <option value="bottom">Bottom</option>
-          </select>
-        </label>
-        <label class="image-toolbar__field" title="Look of the whole table">Style
-          <select id="tbl-style" class="image-toolbar__select">
-            <option value="">Grid</option>
-            <option value="plain">Plain</option>
-            <option value="banded">Banded</option>
-          </select>
-        </label>
-        <button id="tbl-split" class="image-toolbar__btn" title="Distribute the selection into columns and rows of your choosing">Reorganise…</button>
-        <button id="tbl-sort" class="image-toolbar__btn" title="Sort the body rows by a column">Sort…</button>
-        <button id="tbl-padding" class="image-toolbar__btn" title="Space between the text and the cell border">Padding…</button>
-        <button id="tbl-title" class="image-toolbar__btn" title="A title above this table">Add title</button>
-        <button id="tbl-note" class="image-toolbar__btn" title="A note below this table">Add note</button>
-        <div class="image-toolbar__separator"></div>
-        <label class="image-toolbar__field" title="Fill of the selected cells">BG <input id="tbl-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
-        <button id="tbl-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No fill" hidden>×</button>
-        <button id="tbl-borders" class="image-toolbar__btn" title="Borders of the selected cells">Borders…</button>
-        <div class="image-toolbar__separator"></div>
-        <button id="tbl-sum" class="image-toolbar__btn image-toolbar__btn--small" title="Sum of what is above (or on the left)">Σ</button>
-        <select id="tbl-fn" class="image-toolbar__select" title="Function to apply to a direction">
-          <option value="SUM">SUM</option>
-          <option value="AVERAGE">AVERAGE</option>
-          <option value="MIN">MIN</option>
-          <option value="MAX">MAX</option>
-          <option value="COUNT">COUNT</option>
-          <option value="PRODUCT">PRODUCT</option>
-        </select>
-        <select id="tbl-dir" class="image-toolbar__select" title="Which cells the function reads">
-          <option value="ABOVE">Above</option>
-          <option value="BELOW">Below</option>
-          <option value="LEFT">Left</option>
-          <option value="RIGHT">Right</option>
-        </select>
-        <label class="image-toolbar__field" title="Formula of the cell, for example =SUM(ABOVE)">ƒ
-          <input id="tbl-formula" type="text" class="image-toolbar__text" placeholder="=SUM(ABOVE)" />
-        </label>
-        <select id="tbl-format" class="image-toolbar__select" title="How the number of the cell is written">
-          <option value="general">General</option>
-          <option value="integer">Integer</option>
-          <option value="decimal2">2 decimals</option>
-          <option value="thousands">Thousands</option>
-          <option value="percent">Percent</option>
-          <option value="percent0">Percent (0)</option>
-          <option value="currency">Currency</option>
-          <option value="date">Date</option>
-        </select>
-        <select id="tbl-language" class="image-toolbar__select" title="Language of this cell's number">
-          <option value="">Same as document</option>
-        </select>
-        <button id="tbl-formula-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No formula">×</button>
-        <div class="image-toolbar__separator"></div>
-        <button id="tbl-delete" class="image-toolbar__btn" title="Delete the whole table">Delete table</button>
-        </span>
-      </div>
-      <div id="ocr-bar" class="ocr-bar hidden">
-        <button id="ocr-load" class="ocr-bar__btn" title="Load file for OCR">📂 Load</button>
-        <span id="ocr-filename" class="ocr-bar__label">No file selected</span>
-        <div class="ocr-bar__separator"></div>
-        <label class="ocr-bar__field">Engine <select id="ocr-engine" class="ocr-bar__select">
-          <option value="tesseract">Tesseract</option>
-          <option value="ai">AI (LightOnOCR)</option>
-        </select></label>
-        <div id="ocr-ai-quant-wrap" class="ocr-bar__field hidden">
-          <label class="ocr-bar__field">Model <select id="ocr-ai-quant" class="ocr-bar__select">
-            <option value="q8_0">LightOnOCR Q8_0</option>
-          </select></label>
-        </div>
-        <div class="ocr-bar__separator"></div>
-        <label id="ocr-lang-wrap" class="ocr-bar__field">Lang <select id="ocr-language" class="ocr-bar__select">
-          <!-- populated dynamically by ocr-toolbar.ts -->
-        </select></label>
-        <label id="ocr-quality-wrap" class="ocr-bar__field">Quality <select id="ocr-quality" class="ocr-bar__select">
-          <option value="best">Best</option>
-          <option value="medium">Medium</option>
-          <option value="fast">Fast</option>
-        </select></label>
-        <div class="ocr-bar__separator"></div>
-        <label class="ocr-bar__field">Pages <input id="ocr-page-range" type="text" class="ocr-bar__input" placeholder="All" title="Page range for PDFs (e.g. 1-3 or 1,3,5). Leave empty for all pages." /></label>
-        <div class="ocr-bar__separator"></div>
-        <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-insert" value="insert" checked /> Insert in editor</label>
-        <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-save" value="save" /> Save to disk</label>
-        <div class="ocr-bar__separator"></div>
-        <button id="ocr-start" class="ocr-bar__btn ocr-bar__btn--primary" title="Start OCR" disabled>▶ Start</button>
-        <button id="ocr-stop" class="ocr-bar__btn ocr-bar__btn--danger" title="Stop OCR" disabled style="display:none;">■ Stop</button>
-        <div id="ocr-progress-wrap" class="ocr-bar__progress-wrap hidden">
-          <div id="ocr-progress-bar" class="ocr-bar__progress-bar"><div id="ocr-progress-fill" class="ocr-bar__progress-fill"></div></div>
-          <span id="ocr-progress-text" class="ocr-bar__label">Ready</span>
-        </div>
-        <button id="ocr-close" class="ocr-bar__btn" title="Close (Escape)">✕</button>
-      </div>
       <main class="editor-container">
         <aside id="project-panel" class="project-panel hidden">
           <div class="panel-resize-handle panel-resize-handle--projects" data-resize="projects" title="Drag to resize, double-click to reset"></div>
@@ -789,9 +74,726 @@
           </div>
           <div id="ebook-content" class="ebook-panel__content"></div>
         </aside>
+        <div class="editor-column">
+          <header class="toolbar">
+            <!-- FILE DROPDOWN -->
+            <div class="toolbar-group toolbar-dropdown" id="file-dropdown">
+              <button id="btn-file-menu" class="toolbar__btn" title="File">
+                <span class="toolbar__btn-icon">📁</span>
+                <span class="toolbar__btn-text">File</span>
+                <span class="toolbar__btn-caret">▾</span>
+              </button>
+              <div id="file-menu" class="dropdown-menu hidden">
+                <div class="dropdown-section">File Operations</div>
+                <button class="dropdown-item" data-action="new">📄 New (Ctrl+N)</button>
+                <div class="dropdown-divider"></div>
+                <button class="dropdown-item" data-action="save">💾 Save (Ctrl+S)</button>
+                <button class="dropdown-item" data-action="save-as">📄 Save As...</button>
+                <button class="dropdown-item" data-action="open">📂 Open...</button>
+                <button class="dropdown-item" data-action="import-epub">📚 Import EPUB...</button>
+                <button class="dropdown-item" data-action="export-epub">📚 Export EPUB...</button>
+                <button class="dropdown-item" data-action="export-ebook">📚 Export Project as Ebook...</button>
+                <button class="dropdown-item" data-action="export-audiobook">🎧 Export to Audiobook Generator...</button>
+                <button class="dropdown-item" data-action="export">📤 Export...</button>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-section">Print</div>
+                <button class="dropdown-item" data-action="print-preview">🖨️ Print Preview...</button>
+                <button class="dropdown-item" data-action="print">🖨️ Print (Ctrl+P)</button>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-section">Project</div>
+                <button class="dropdown-item" data-action="save-project">💿 Save Project</button>
+                <button class="dropdown-item" data-action="export-project">📁 Export Project...</button>
+                <button class="dropdown-item" data-action="index">🔍 Index Document</button>
+                <button class="dropdown-item" data-action="index-create">🔍✨ Index &amp; Create Entities</button>
+              </div>
+            </div>
+
+            <!-- EDIT GROUP -->
+            <div class="toolbar-group">
+              <button id="btn-undo" class="toolbar__btn" title="Undo (Ctrl+Z)">
+                <span class="toolbar__btn-icon">↩️</span>
+                <span class="toolbar__btn-text">Undo</span>
+              </button>
+              <button id="btn-redo" class="toolbar__btn" title="Redo (Ctrl+Y)">
+                <span class="toolbar__btn-icon">↪️</span>
+                <span class="toolbar__btn-text">Redo</span>
+              </button>
+              <button id="btn-find" class="toolbar__btn" title="Find & Replace (Ctrl+F / Ctrl+H)">
+                <span class="toolbar__btn-icon">🔍</span>
+              </button>
+              <button id="btn-ocr" class="toolbar__btn toolbar__btn--with-text" title="OCR (Optical Character Recognition)">
+                <span class="toolbar__btn-text">OCR</span>
+              </button>
+            </div>
+
+            <!-- STYLE GROUP -->
+            <div class="toolbar-group toolbar-group--code-disabled">
+              <select id="sel-font-family" class="toolbar__select" title="Font Family" aria-label="Font Family">
+                <option value="">Default</option>
+                <optgroup label="Bundled">
+                  <option value="Georgia, serif">Georgia</option>
+                  <option value="'Courier New', monospace">Courier New</option>
+                  <option value="Arial, sans-serif">Arial</option>
+                  <option value="'Times New Roman', serif">Times New Roman</option>
+                  <option value="Verdana, sans-serif">Verdana</option>
+                  <option value="'Palatino Linotype', 'Book Antiqua', serif">Palatino</option>
+                  <option value="'Segoe UI', sans-serif">Segoe UI</option>
+                  <option value="monospace">Monospace</option>
+                </optgroup>
+              </select>
+              <span id="font-family-preview" class="font-preview" aria-hidden="true">Text</span>
+              <select id="sel-font-size" class="toolbar__select" title="Font Size" aria-label="Font Size">
+                <option value="">Size</option>
+                <option value="10px">10</option>
+                <option value="12px">12</option>
+                <option value="14px">14</option>
+                <option value="16px">16</option>
+                <option value="18px">18</option>
+                <option value="20px">20</option>
+                <option value="24px">24</option>
+                <option value="30px">30</option>
+                <option value="36px">36</option>
+                <option value="48px">48</option>
+              </select>
+              <input type="color" id="btn-text-color" class="toolbar__color" title="Text Color" value="#000000" aria-label="Text Color" />
+              <button id="btn-highlight-toggle" class="toolbar__btn" title="Toggle Highlight">
+                <span class="toolbar__btn-icon">🖍</span>
+              </button>
+              <input type="color" id="btn-highlight" class="toolbar__color" title="Highlight Color" value="#ffff00" aria-label="Highlight Color" />
+            </div>
+
+            <!-- FORMAT GROUP -->
+            <div class="toolbar-group toolbar-group--code-disabled">
+              <button id="btn-bold" class="toolbar__btn" title="Bold (Ctrl+B)">
+                <span class="toolbar__btn-icon"><strong>B</strong></span>
+              </button>
+              <button id="btn-italic" class="toolbar__btn" title="Italic (Ctrl+I)">
+                <span class="toolbar__btn-icon"><em>I</em></span>
+              </button>
+              <button id="btn-underline" class="toolbar__btn" title="Underline (Ctrl+U)">
+                <span class="toolbar__btn-icon"><u>U</u></span>
+              </button>
+              <button id="btn-strikethrough" class="toolbar__btn" title="Strikethrough (Ctrl+Shift+X)">
+                <span class="toolbar__btn-icon"><s>S</s></span>
+              </button>
+              <button id="btn-link" class="toolbar__btn" title="Insert Link (Ctrl+K)">
+                <span class="toolbar__btn-icon">🔗</span>
+              </button>
+              <button id="btn-table" class="toolbar__btn" title="Insert Table">
+                <span class="toolbar__btn-icon">⊞</span>
+              </button>
+              <button id="btn-note" class="toolbar__btn toolbar__btn--with-text" title="Insert Note (sticky card)">
+                <span class="toolbar__btn-text">Note</span>
+              </button>
+              <button id="btn-textbox" class="toolbar__btn toolbar__btn--with-text" title="Insert Text Box">
+                <span class="toolbar__btn-text">Box</span>
+              </button>
+              <button id="btn-shapes" class="toolbar__btn toolbar__btn--with-text" title="Insert a shape">
+                <span class="toolbar__btn-text">Shapes</span>
+              </button>
+              <button id="btn-bubble" class="toolbar__btn toolbar__btn--with-text" title="Insert a speech balloon">
+                <span class="toolbar__btn-text">Bubble</span>
+              </button>
+              <button id="btn-image" class="toolbar__btn" title="Insert Image">
+                <span class="toolbar__btn-icon">🖼</span>
+              </button>
+              <!-- E5: a field is an inline atom that shows a value and updates itself.
+                   Temporary home: the B chapter (right after E5) re-places the bar. -->
+              <div class="toolbar-group toolbar-dropdown" id="field-group">
+                <button id="btn-field" class="toolbar__btn" title="Insert a field: date, time or name">
+                  <span class="toolbar__btn-icon">⏱</span>
+                  <span class="toolbar__btn-text">Field</span>
+                  <span class="toolbar__btn-caret">▾</span>
+                </button>
+                <div id="field-menu" class="dropdown-menu field-menu hidden">
+                  <div id="field-kinds" class="field-menu__kinds">
+                    <button type="button" class="field-menu__kind is-active" data-field-kind="date">Date</button>
+                    <button type="button" class="field-menu__kind" data-field-kind="time">Time</button>
+                    <button type="button" class="field-menu__kind" data-field-kind="name">Name</button>
+                  </div>
+                  <div id="field-format-list" class="field-menu__list"></div>
+                  <div class="dropdown-divider"></div>
+                  <label class="field-menu__auto">
+                    <input type="checkbox" id="field-auto" checked />
+                    <span>Update automatically</span>
+                  </label>
+                  <button type="button" id="field-update-all" class="dropdown-menu__item">
+                    <span class="dropdown-menu__label">Update all fields</span>
+                  </button>
+                </div>
+              </div>
+              <select id="sel-heading" class="toolbar__select" title="Heading" aria-label="Heading level">
+                <option value="0">Normal</option>
+                <option value="1">Heading 1</option>
+                <option value="2">Heading 2</option>
+                <option value="3">Heading 3</option>
+                <option value="4">Heading 4</option>
+                <option value="5">Heading 5</option>
+                <option value="6">Heading 6</option>
+              </select>
+              <div class="toolbar-group toolbar-dropdown" id="list-dropdown">
+                <button id="btn-list-menu" class="toolbar__btn" title="Lists">
+                  <span class="toolbar__btn-icon">≡</span>
+                  <span class="toolbar__btn-text">List</span>
+                  <span class="toolbar__btn-caret">▾</span>
+                </button>
+                <div id="list-menu" class="dropdown-menu hidden">
+                  <button id="btn-bullet-list" class="dropdown-menu__item" data-list="bullet">
+                    <span class="dropdown-menu__icon">•</span>
+                    <span class="dropdown-menu__label">Bullet</span>
+                  </button>
+                  <button id="btn-ordered-list" class="dropdown-menu__item" data-list="ordered">
+                    <span class="dropdown-menu__icon">1.</span>
+                    <span class="dropdown-menu__label">Numbered</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="toolbar-group toolbar-dropdown" id="decor-dropdown">
+                <button id="btn-decor-menu" class="toolbar__btn" title="Decorative elements">
+                  <span class="toolbar__btn-icon">✦</span>
+                  <span class="toolbar__btn-text">Decor</span>
+                  <span class="toolbar__btn-caret">▾</span>
+                </button>
+                <div id="decor-menu" class="dropdown-menu hidden">
+                  <button id="btn-strikethrough-decor" class="dropdown-menu__item" data-decor="strikethrough">
+                    <span class="dropdown-menu__icon"><s>S</s></span>
+                    <span class="dropdown-menu__label">Strikethrough</span>
+                  </button>
+                  <button id="btn-blockquote-decor" class="dropdown-menu__item" data-decor="blockquote">
+                    <span class="dropdown-menu__icon">"</span>
+                    <span class="dropdown-menu__label">Quote</span>
+                  </button>
+                  <button id="btn-code-block-decor" class="dropdown-menu__item" data-decor="code">
+                    <span class="dropdown-menu__icon">&lt;/&gt;</span>
+                    <span class="dropdown-menu__label">Code</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ALIGNMENT GROUP -->
+            <div class="toolbar-group toolbar-dropdown toolbar-group--code-disabled" id="align-dropdown">
+              <button id="btn-align-menu" class="toolbar__btn" title="Text Alignment">
+                <span class="toolbar__btn-icon">≡</span>
+                <span class="toolbar__btn-text">Align</span>
+                <span class="toolbar__btn-caret">▾</span>
+              </button>
+              <div id="align-menu" class="dropdown-menu hidden">
+                <button class="dropdown-menu__item" data-align="left">
+                  <span class="dropdown-menu__check" aria-hidden="true">✓</span>
+                  <span class="dropdown-menu__label">Left</span>
+                </button>
+                <button class="dropdown-menu__item" data-align="center">
+                  <span class="dropdown-menu__check" aria-hidden="true">✓</span>
+                  <span class="dropdown-menu__label">Center</span>
+                </button>
+                <button class="dropdown-menu__item" data-align="right">
+                  <span class="dropdown-menu__check" aria-hidden="true">✓</span>
+                  <span class="dropdown-menu__label">Right</span>
+                </button>
+                <div class="dropdown-divider"></div>
+                <button class="dropdown-menu__item" data-align="justify">
+                  <span class="dropdown-menu__check" aria-hidden="true">✓</span>
+                  <span class="dropdown-menu__label">Justify</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- LINE HEIGHT GROUP -->
+            <div class="toolbar-group toolbar-group--code-disabled">
+              <select id="sel-line-height" class="toolbar__select" title="Line Height" aria-label="Line Height">
+                <option value="" selected>Default</option>
+                <option value="1.0">1.0</option>
+                <option value="1.15">1.15</option>
+                <option value="1.5">1.5</option>
+                <option value="2.0">2.0</option>
+                <option value="2.5">2.5</option>
+                <option value="3.0">3.0</option>
+              </select>
+            </div>
+
+            <!-- PARAGRAPH PANEL (E1 spacing + E2 indents, one place as Word's dialog) -->
+            <div class="toolbar-group margins-dropdown toolbar-group--code-disabled" id="spacing-group">
+              <!-- E4: il ¶ è il segno dei SEGNI (Marks); il pannello del paragrafo
+                   porta l'interlinea verticale, così i due non si confondono. -->
+              <button id="btn-spacing" class="toolbar__btn" title="Paragraph: spacing and indents">
+                <span class="toolbar__btn-icon">↕</span>
+                <span class="toolbar__btn-text">Paragraph</span>
+                <span class="toolbar__btn-caret">▾</span>
+              </button>
+              <div id="spacing-panel" class="margins-dropdown__panel">
+                <div class="margins-dropdown__row">
+                  <label for="inp-space-before">Before</label>
+                  <input type="number" id="inp-space-before" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing before" />
+                  <span>pt</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-space-after">After</label>
+                  <input type="number" id="inp-space-after" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing after" />
+                  <span>pt</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-indent-left">Left</label>
+                  <input type="number" id="inp-indent-left" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent left" />
+                  <span>cm</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-indent-right">Right</label>
+                  <input type="number" id="inp-indent-right" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent right" />
+                  <span>cm</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-indent-first">First line</label>
+                  <input type="number" id="inp-indent-first" class="toolbar__number-input" min="-12" max="12" step="0.1" placeholder="0" aria-label="Indent first line" />
+                  <span>cm</span>
+                </div>
+                <!-- E7: il capolettera è una proprietà del paragrafo, come in Word:
+                     quante righe e a che distanza dal testo. -->
+                <div class="margins-dropdown__row">
+                  <label for="sel-drop-cap">Drop cap</label>
+                  <select id="sel-drop-cap" class="toolbar__select" aria-label="Drop cap">
+                    <option value="">None</option>
+                    <option value="2">2 lines</option>
+                    <option value="3">3 lines</option>
+                    <option value="4">4 lines</option>
+                    <option value="5">5 lines</option>
+                  </select>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-drop-cap-gap">Distance</label>
+                  <input type="number" id="inp-drop-cap-gap" class="toolbar__number-input" min="0" max="2" step="0.1" placeholder="0.2" aria-label="Drop cap distance" />
+                  <span>cm</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- E3: TABS. Non apre una tendina: accende la seconda barra, dove la
+                 striscia è lunga quanto la barra e i campi hanno il loro posto. -->
+            <div class="toolbar-group toolbar-group--code-disabled" id="tabs-group">
+              <button id="btn-tabs" class="toolbar__btn" title="Tab stops of this paragraph (opens the bar below)">
+                <span class="toolbar__btn-icon">⇥</span>
+                <span class="toolbar__btn-text">Tabs</span>
+              </button>
+            </div>
+
+            <!-- PAGE GROUP -->
+            <div class="toolbar-group toolbar-group--code-disabled">
+              <button id="btn-page-break" class="toolbar__btn" title="Page Break">
+                <span class="toolbar__btn-icon">⏎</span>
+                <span class="toolbar__btn-text">Break</span>
+              </button>
+              <button id="btn-cassie-pagination" class="toolbar__btn" title="Toggle Auto Page Breaks (continuous mode with automatic page-break markers)">
+                <span class="toolbar__btn-icon">⫶</span>
+                <span class="toolbar__btn-text">Breaks</span>
+              </button>
+              <button id="btn-paged-mode" class="toolbar__btn" title="Toggle Paged View (A4 page breaks with margins)">
+                <span class="toolbar__btn-icon">📋</span>
+                <span class="toolbar__btn-text">Pages</span>
+              </button>
+              <!-- E4: the formatting marks are a WAY OF LOOKING, not a document
+                   attribute: nothing is written and nothing travels with the file. -->
+              <button id="btn-formatting-marks" class="toolbar__btn" title="Formatting marks: spaces, tabs, paragraph marks (Ctrl+Shift+8)" aria-pressed="false">
+                <span class="toolbar__btn-icon">¶</span>
+                <span class="toolbar__btn-text">Marks</span>
+              </button>
+              <button id="btn-print" class="toolbar__btn" title="Print">
+                <span class="toolbar__btn-icon">🖨</span>
+                <span class="toolbar__btn-text">Print</span>
+              </button>
+            </div>
+
+            <!-- MARGINS GROUP (dropdown with 4 fields) -->
+            <div class="toolbar-group margins-dropdown toolbar-group--code-disabled" id="width-group">
+              <button id="btn-margins" class="toolbar__btn" title="Page margins">
+                <span class="toolbar__btn-icon">↔</span>
+                <span class="toolbar__btn-text">Margins</span>
+                <span class="toolbar__btn-caret">▾</span>
+              </button>
+              <div id="margins-panel" class="margins-dropdown__panel">
+                <div class="margins-dropdown__row">
+                  <label for="inp-margin-top">Top</label>
+                  <input type="number" id="inp-margin-top" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
+                  <span>px</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-margin-bottom">Bottom</label>
+                  <input type="number" id="inp-margin-bottom" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
+                  <span>px</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-margin-left">Left</label>
+                  <input type="number" id="inp-margin-left" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
+                  <span>px</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-margin-right">Right</label>
+                  <input type="number" id="inp-margin-right" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
+                  <span>px</span>
+                </div>
+                <!-- E8: the page's own decoration, in the page's own panel. No new
+                     button in the toolbar (chapter B is redrawing it). -->
+                <div class="margins-dropdown__row margins-dropdown__row--decor">
+                  <label for="inp-border-width">Border</label>
+                  <input type="number" id="inp-border-width" class="toolbar__number-input" min="0.25" max="20" step="0.25" value="0.5" title="Thickness (pt)" />
+                  <input type="color" id="inp-border-color" value="#000000" title="Border colour" />
+                  <input type="number" id="inp-border-padding" class="toolbar__number-input" min="0" max="5" step="0.05" value="0.05" title="Distance from the text (cm)" />
+                  <button type="button" id="btn-border-remove" class="margins-dropdown__remove" title="Remove the border">×</button>
+                </div>
+                <div class="margins-dropdown__row margins-dropdown__row--decor">
+                  <label for="inp-watermark-text">Watermark</label>
+                  <input type="text" id="inp-watermark-text" class="toolbar__number-input toolbar__number-input--wide" placeholder="none" title="Watermark text" />
+                  <input type="color" id="inp-watermark-color" value="#c0c0c0" title="Watermark colour" />
+                  <button type="button" id="btn-watermark-remove" class="margins-dropdown__remove" title="Remove the watermark">×</button>
+                </div>
+                <div class="margins-dropdown__row margins-dropdown__row--decor">
+                  <label class="margins-dropdown__spacer" aria-hidden="true"></label>
+                  <input type="number" id="inp-watermark-angle" class="toolbar__number-input" min="-180" max="180" step="15" value="45" title="Angle (degrees)" />
+                  <span>°</span>
+                  <input type="number" id="inp-watermark-transparency" class="toolbar__number-input" min="0" max="100" step="10" value="50" title="Transparency (%)" />
+                  <span>%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- OVERFLOW GROUP (items that don't fit) -->
+            <div class="toolbar-group toolbar-dropdown toolbar-group--code-disabled" id="overflow-dropdown">
+              <button id="btn-overflow-menu" class="toolbar__btn" title="More Tools">
+                <span class="toolbar__btn-icon">⋯</span>
+              </button>
+              <div id="overflow-menu" class="dropdown-menu hidden">
+              </div>
+            </div>
+
+            <!-- MISC GROUP -->
+            <div class="toolbar-group">
+              <button id="btn-keyboard-help" class="toolbar__btn-icon-only" title="Keyboard Shortcuts">⌨</button>
+              <button id="btn-preferences" class="toolbar__btn-icon-only" title="Preferences">⚙️</button>
+              <button id="btn-theme" class="toolbar__btn-icon-only" title="Toggle Theme">🌙</button>
+            </div>
+          </header>
+
+          <div id="find-bar" class="find-bar hidden">
+            <input type="text" id="find-input" class="find-bar__input" placeholder="Find..." aria-label="Find text" />
+            <button id="find-case" class="find-bar__btn find-bar__toggle" title="Match case" aria-pressed="false">Aa</button>
+            <button id="find-word" class="find-bar__btn find-bar__toggle" title="Whole word only" aria-pressed="false">W</button>
+            <button id="find-regex" class="find-bar__btn find-bar__toggle" title="Regular expression (replacement: $1, $&)" aria-pressed="false">.*</button>
+            <span id="find-count" class="find-bar__count"></span>
+            <button id="find-prev" class="find-bar__btn" title="Previous (Shift+Enter)">▲</button>
+            <button id="find-next" class="find-bar__btn" title="Next (Enter)">▼</button>
+            <input type="text" id="replace-input" class="find-bar__input find-bar__replace" placeholder="Replace..." aria-label="Replace text" />
+            <button id="replace-one" class="find-bar__btn" title="Replace">Replace</button>
+            <button id="replace-all" class="find-bar__btn" title="Replace All">All</button>
+            <button id="find-close" class="find-bar__btn" title="Close (Escape)">✕</button>
+          </div>
+          <div id="image-toolbar" class="image-toolbar">
+            <!-- E3: TABS. Una sezione della seconda barra come le altre: involucro
+                 trasparente (display: contents, regola U4) e i comandi come flex item
+                 della barra. La striscia prende lo spazio libero; se la finestra si
+                 stringe, la barra manda i campi a capo da sola. -->
+            <span id="tab-controls" hidden>
+              <span class="image-toolbar__label">Tabs</span>
+              <div id="tab-strip" class="tab-strip" role="group" aria-label="Tab stops"
+                   title="Click to add a tab stop; drag a marker to move it, drag it off the strip to remove it"></div>
+              <label class="image-toolbar__field" title="Tab stop position, cm from the text margin">Stop
+                <input id="inp-tab-pos" type="number" min="0" max="30" step="0.1" placeholder="cm" aria-label="Tab stop position" />
+              </label>
+              <select id="sel-tab-align" class="image-toolbar__select" title="How the text lines up on the stop" aria-label="Tab stop alignment">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+                <option value="decimal">Decimal</option>
+              </select>
+              <select id="sel-tab-leader" class="image-toolbar__select" title="What fills the gap up to the stop" aria-label="Tab leader">
+                <option value="">No leader</option>
+                <option value=".">Dots</option>
+                <option value="-">Dashes</option>
+                <option value="_">Underscore</option>
+                <option value="&middot;">Middle dots</option>
+              </select>
+              <button type="button" id="btn-tab-add" data-tab-action="add" class="image-toolbar__btn" title="Add a tab stop at the position">Add</button>
+              <button type="button" id="btn-tab-remove" data-tab-action="remove" class="image-toolbar__btn" title="Remove the chosen tab stop" disabled>Remove</button>
+              <button type="button" id="btn-tab-clear" data-tab-action="clear" class="image-toolbar__btn" title="Remove every tab stop of this paragraph">Clear</button>
+              <label class="image-toolbar__field" title="The stops as the file keeps them (canonical list)">List
+                <input id="inp-tab-stops" type="text" placeholder="6c;12r" aria-label="Tab stops" />
+              </label>
+              <div class="image-toolbar__separator"></div>
+              <button type="button" id="btn-tab-close" class="image-toolbar__btn" title="Close (Escape)">&#10005;</button>
+            </span>
+            <!-- THE COMMON COMMANDS: one copy for every element (element-bar.ts).
+                 Each section below keeps only the commands that are its own. -->
+            <span id="element-common-controls" hidden>
+            <button id="elem-free" class="image-toolbar__btn" title="Take this element out of the text flow">Free</button>
+            <div class="image-toolbar__separator"></div>
+            <button id="elem-align-left" class="image-toolbar__btn" title="Align Left">Left</button>
+            <button id="elem-align-center" class="image-toolbar__btn image-toolbar__btn--active" title="Align Center">Center</button>
+            <button id="elem-align-right" class="image-toolbar__btn" title="Align Right">Right</button>
+            <div id="elem-align-separator" class="image-toolbar__separator"></div>
+            <button id="elem-condition" class="image-toolbar__btn" title="Text around this element">Wrapped</button>
+            <div class="image-toolbar__separator"></div>
+            <label class="image-toolbar__field" title="Rotation in degrees">Rot <input id="elem-rotation" type="number" min="0" max="360" step="15" value="" placeholder="deg" /></label>
+            <button id="elem-rotate-left" class="image-toolbar__btn" title="Rotate Left 90°">↺90</button>
+            <button id="elem-rotate-right" class="image-toolbar__btn" title="Rotate Right 90°">↻90</button>
+            <div class="image-toolbar__separator"></div>
+            <button id="elem-flip-h" class="image-toolbar__btn" title="Flip Horizontal">↔</button>
+            <button id="elem-flip-v" class="image-toolbar__btn" title="Flip Vertical">↕</button>
+            <label class="image-toolbar__field" title="Opacity percent (whole element)">Opa <input id="elem-opacity" type="number" min="0" max="100" step="5" value="" placeholder="100" /></label>
+            <div class="image-toolbar__separator"></div>
+            <button id="elem-delete" class="image-toolbar__btn" title="Delete">🗑</button>
+            <div class="image-toolbar__separator"></div>
+            </span>
+            <!-- SHADOW: one block, shared by every element whose bar shows it (box, shape) -->
+            <span id="element-shadow-controls" hidden>
+            <button id="sh-toggle" class="image-toolbar__btn" title="Toggle drop shadow">Shadow</button>
+            <span id="sh-fields" hidden>
+              <label class="image-toolbar__field" title="Shadow distance in pixels">Dist <input id="sh-distance" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
+              <label class="image-toolbar__field" title="Shadow blur in pixels">Blur <input id="sh-blur" type="number" min="0" max="100" step="1" value="" placeholder="px" /></label>
+              <label class="image-toolbar__field" title="Shadow opacity percent">Opa <input id="sh-opacity" type="number" min="0" max="100" step="5" value="" placeholder="35" /></label>
+              <input id="sh-color" type="color" class="image-toolbar__color" title="Shadow color (pick a lighter tone on dark backgrounds)" value="#000000" />
+              <label class="image-toolbar__field" title="Light direction: 0=top, 90=right, 180=bottom, 270=left (shadow falls opposite)">Light <input id="sh-angle" type="number" min="0" max="359" step="15" value="" placeholder="315" /></label>
+            </span>
+            <div class="image-toolbar__separator"></div>
+            </span>
+            <span id="image-controls">
+            <label class="image-toolbar__field" title="Image width in pixels">W <input id="img-width" type="number" min="20" step="10" value="" placeholder="px" /></label>
+            <label class="image-toolbar__field" title="Image height in pixels">H <input id="img-height" type="number" min="20" step="10" value="" placeholder="px" /></label>
+            <label id="img-x-field" class="image-toolbar__field" title="Horizontal position in pixels from the left of the text column (Free only)" hidden>X <input id="img-x" type="number" step="1" value="" placeholder="px" /></label>
+            <label id="img-y-field" class="image-toolbar__field" title="Vertical position in pixels below the anchor paragraph (Free only)" hidden>Y <input id="img-y" type="number" step="1" value="" placeholder="px" /></label>
+            <div class="image-toolbar__separator"></div>
+            <button id="img-aspect-lock" class="image-toolbar__btn image-toolbar__btn--active" title="Lock Aspect Ratio">🔒</button>
+            <div class="image-toolbar__separator"></div>
+            <!-- Phase 1 enrichment: image style (radius / border / frame effect / shadow) -->
+            <span class="image-toolbar__label">Style</span>
+            <label class="image-toolbar__field" title="Corner radius in pixels">⌒ <input id="img-radius" type="number" min="0" max="300" step="2" value="" placeholder="px" /></label>
+            <select id="img-border-style" class="image-toolbar__select" title="Border style">
+              <option value="none">No border</option>
+              <option value="solid">Solid</option>
+              <option value="dashed">Dashed</option>
+              <option value="dotted">Dotted</option>
+              <option value="double">Double</option>
+            </select>
+            <label class="image-toolbar__field" title="Border width in pixels">W <input id="img-border-width" type="number" min="0" max="24" step="1" value="" placeholder="px" /></label>
+            <input id="img-border-color" type="color" class="image-toolbar__color" title="Border color" value="#333333" />
+            <select id="img-frame-effect" class="image-toolbar__select" title="Frame effect">
+              <option value="none">No effect</option>
+              <option value="raised">Raised</option>
+              <option value="inset">Inset</option>
+            </select>
+            <button id="img-shadow-toggle" class="image-toolbar__btn" title="Toggle drop shadow">Shadow</button>
+            <span id="img-shadow-fields" hidden>
+              <label class="image-toolbar__field" title="Shadow distance in pixels">Dist <input id="img-shadow-distance" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
+              <label class="image-toolbar__field" title="Shadow blur in pixels">Blur <input id="img-shadow-blur" type="number" min="0" max="100" step="1" value="" placeholder="px" /></label>
+              <label class="image-toolbar__field" title="Shadow opacity percent">Opa <input id="img-shadow-opacity" type="number" min="0" max="100" step="5" value="" placeholder="35" /></label>
+              <input id="img-shadow-color" type="color" class="image-toolbar__color" title="Shadow color (pick a lighter tone on dark backgrounds)" value="#000000" />
+              <label class="image-toolbar__field" title="Light direction: 0=top, 90=right, 180=bottom, 270=left (shadow falls opposite)">Light <input id="img-shadow-angle" type="number" min="0" max="359" step="15" value="" placeholder="315" /></label>
+            </span>
+            <div class="image-toolbar__separator"></div>
+            <button id="img-add-caption" class="image-toolbar__btn" title="Add an editable caption to this image" hidden>Add Caption</button>
+            <span id="figure-section" hidden>
+              <div class="image-toolbar__separator"></div>
+              <span class="image-toolbar__label">Caption</span>
+              <select id="fig-caption-layout" class="image-toolbar__select" title="Caption position relative to the image">
+                <option value="below">Below</option>
+                <option value="above">Above</option>
+              </select>
+              <label class="image-toolbar__field image-toolbar__field--caption-bg" title="Caption background color (pick a lighter tone on dark backgrounds)">BG <input id="img-caption-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
+              <button id="img-caption-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No caption background (transparent)">×</button>
+              <label class="image-toolbar__field image-toolbar__field--caption-pad" title="Space between the image and the caption text">Above <input id="img-caption-pad-top" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
+              <label class="image-toolbar__field image-toolbar__field--caption-pad" title="Space between the caption text and the frame">Below <input id="img-caption-pad-bottom" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
+              <button id="img-remove-caption" class="image-toolbar__btn" title="Remove the caption">Remove Caption</button>
+            </span>
+            </span>
+            <!-- BOX CONTROLS (U4): same bar as the image, shown only for a styled box -->
+            <span id="box-controls" hidden>
+            <select id="box-variant" class="image-toolbar__select" title="Box kind">
+              <option value="text">Text Box</option>
+              <option value="note">Note</option>
+            </select>
+            <div class="image-toolbar__separator"></div>
+            <label class="image-toolbar__field" title="Background fill">BG <input id="box-bg" type="color" class="image-toolbar__color" value="#fef6d8" /></label>
+            <button id="box-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background (transparent)">×</button>
+            <div class="image-toolbar__separator"></div>
+            <select id="box-border-style" class="image-toolbar__select" title="Border stroke">
+              <option value="none">none</option>
+              <option value="solid">solid</option>
+              <option value="dashed">dashed</option>
+              <option value="dotted">dotted</option>
+              <option value="double">double</option>
+            </select>
+            <label class="image-toolbar__field" title="Border width in pixels">W <input id="box-border-width" type="number" min="0" max="24" step="1" value="" placeholder="px" /></label>
+            <input id="box-border-color" type="color" class="image-toolbar__color" title="Border color" value="#999999" />
+            <label class="image-toolbar__field" title="Corner rounding in pixels">R <input id="box-radius" type="number" min="0" max="100" step="2" value="" placeholder="px" /></label>
+            <label class="image-toolbar__field" title="Box width in pixels; empty = full column">Width <input id="box-width" type="number" min="60" max="4000" step="10" value="" placeholder="full" /></label>
+            </span>
+            <!-- SHAPE CONTROLS (chapter A, S1, U4): same bar, shown only for a drawn shape -->
+            <span id="shape-controls" hidden>
+            <select id="shape-kind" class="image-toolbar__select" title="Shape">
+              <option value="line">Line</option>
+              <option value="brace">Brace</option>
+              <option value="arrow">Arrow</option>
+              <option value="arrow_both">Two heads</option>
+              <option value="arrow_curve">Curved</option>
+              <option value="ellipse">Ellipse</option>
+              <option value="star">Star</option>
+            </select>
+            <select id="shape-dash" class="image-toolbar__select" title="Pattern of the contour">
+              <option value="solid">Solid</option>
+              <option value="dashed">Dashed</option>
+              <option value="dotted">Dotted</option>
+            </select>
+            <div class="image-toolbar__separator"></div>
+            <label class="image-toolbar__field" title="Shape width in pixels">W <input id="shape-width" type="number" min="24" step="10" value="" placeholder="px" /></label>
+            <label id="shape-height-field" class="image-toolbar__field" title="Shape height in pixels (the head's width for an arrow)">H <input id="shape-height" type="number" min="2" step="2" value="" placeholder="px" /></label>
+            <div class="image-toolbar__separator"></div>
+            <input id="shape-stroke-color" type="color" class="image-toolbar__color" title="Colour of the contour" value="#333333" />
+            <label class="image-toolbar__field" title="Thickness of the contour, in pixels">Th <input id="shape-stroke-width" type="number" min="1" max="24" step="1" value="" placeholder="px" /></label>
+            <label id="shape-fill-field" class="image-toolbar__field" title="Colour of the inside (the arrow's head)" hidden>Fill <input id="shape-fill" type="color" class="image-toolbar__color" value="#333333" /></label>
+            <button id="shape-fill-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No separate fill: the inside takes the contour's colour" hidden>×</button>
+            <label id="shape-head-field" class="image-toolbar__field" title="Length of the arrow head in pixels" hidden>Head <input id="shape-head-size" type="number" min="4" max="200" step="2" value="" placeholder="px" /></label>
+            <label id="shape-body-field" class="image-toolbar__field" title="Height of the body rectangle in pixels" hidden>Body <input id="shape-body-height" type="number" min="1" max="200" step="1" value="" placeholder="px" /></label>
+            <label id="shape-curve-field" class="image-toolbar__field" title="Bend of the curved arrow in pixels" hidden>Curve <input id="shape-curve" type="number" min="-400" max="400" step="4" value="" placeholder="px" /></label>
+            <label id="shape-points-field" class="image-toolbar__field" title="How many points the star has" hidden>Points <input id="shape-points" type="number" min="3" max="24" step="1" value="" placeholder="5" /></label>
+            <label id="shape-depth-field" class="image-toolbar__field" title="How deep the notches go: 0 round, 100 spiky" hidden>Depth <input id="shape-depth" type="number" min="0" max="100" step="5" value="" placeholder="55" /></label>
+            </span>
+            <!-- BUBBLE CONTROLS (chapter A, S6): the balloon's own numbers. Free,
+                 alignment, condition, turn, mirroring, opacity, shadow and delete
+                 are the shared block above. -->
+            <span id="bubble-controls" hidden>
+            <select id="bubble-body" class="image-toolbar__select" title="Shape of the body">
+              <option value="rect">Rectangle</option>
+              <option value="ellipse">Ellipse</option>
+            </select>
+            <label class="image-toolbar__field" title="Where the tail leaves the body: 0 top-left, 12 top, 37 right, 62 bottom, 87 left">At <input id="bubble-at" type="number" min="0" max="100" step="1" value="" placeholder="62" /> %</label>
+            <div class="image-toolbar__separator"></div>
+            <label class="image-toolbar__field" title="Width of the body in pixels">W <input id="bubble-width" type="number" min="80" max="1600" step="10" value="" placeholder="px" /></label>
+            <label class="image-toolbar__field" title="Height of the body in pixels">H <input id="bubble-height" type="number" min="40" max="2000" step="10" value="" placeholder="px" /></label>
+            <div class="image-toolbar__separator"></div>
+            <label class="image-toolbar__field" title="Inside of the body (the balloon is a sheet of paper)">BG <input id="bubble-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
+            <button id="bubble-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background: the contour alone">×</button>
+            <select id="bubble-border-style" class="image-toolbar__select" title="Pattern of the contour">
+              <option value="solid">Solid</option>
+              <option value="dashed">Dashed</option>
+              <option value="dotted">Dotted</option>
+            </select>
+            <label class="image-toolbar__field" title="Thickness of the contour, in pixels">Th <input id="bubble-border-width" type="number" min="0" max="24" step="1" value="" placeholder="px" /></label>
+            <input id="bubble-border-color" type="color" class="image-toolbar__color" title="Colour of the contour" value="#333333" />
+            <label id="bubble-radius-field" class="image-toolbar__field" title="Corner rounding in pixels">R <input id="bubble-radius" type="number" min="0" max="120" step="2" value="" placeholder="px" /></label>
+            </span>
+            <!-- TABLE CONTROLS: the commands that CHANGE a table. The menu on the main
+                 bar only creates one; these appear in this bar while the caret is
+                 inside a table, so a command lives in one place only. -->
+            <span id="table-controls" hidden>
+            <span class="image-toolbar__label">Row</span>
+            <button id="tbl-row-before" class="image-toolbar__btn" title="Add a row above">Add above</button>
+            <button id="tbl-row-after" class="image-toolbar__btn" title="Add a row below">Add below</button>
+            <button id="tbl-row-delete" class="image-toolbar__btn" title="Delete this row">Delete row</button>
+            <div class="image-toolbar__separator"></div>
+            <span class="image-toolbar__label">Column</span>
+            <button id="tbl-col-before" class="image-toolbar__btn" title="Add a column on the left">Add left</button>
+            <button id="tbl-col-after" class="image-toolbar__btn" title="Add a column on the right">Add right</button>
+            <button id="tbl-col-delete" class="image-toolbar__btn" title="Delete this column">Delete col</button>
+            <div class="image-toolbar__separator"></div>
+            <button id="tbl-merge" class="image-toolbar__btn" title="Merge the selected cells into one">Merge</button>
+            <label class="image-toolbar__field" title="Where the text sits inside the cell">Align
+              <select id="tbl-valign" class="image-toolbar__select">
+                <option value="top">Top</option>
+                <option value="middle">Middle</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </label>
+            <label class="image-toolbar__field" title="Look of the whole table">Style
+              <select id="tbl-style" class="image-toolbar__select">
+                <option value="">Grid</option>
+                <option value="plain">Plain</option>
+                <option value="banded">Banded</option>
+              </select>
+            </label>
+            <button id="tbl-split" class="image-toolbar__btn" title="Distribute the selection into columns and rows of your choosing">Reorganise…</button>
+            <button id="tbl-sort" class="image-toolbar__btn" title="Sort the body rows by a column">Sort…</button>
+            <button id="tbl-padding" class="image-toolbar__btn" title="Space between the text and the cell border">Padding…</button>
+            <button id="tbl-title" class="image-toolbar__btn" title="A title above this table">Add title</button>
+            <button id="tbl-note" class="image-toolbar__btn" title="A note below this table">Add note</button>
+            <div class="image-toolbar__separator"></div>
+            <label class="image-toolbar__field" title="Fill of the selected cells">BG <input id="tbl-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
+            <button id="tbl-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No fill" hidden>×</button>
+            <button id="tbl-borders" class="image-toolbar__btn" title="Borders of the selected cells">Borders…</button>
+            <div class="image-toolbar__separator"></div>
+            <button id="tbl-sum" class="image-toolbar__btn image-toolbar__btn--small" title="Sum of what is above (or on the left)">Σ</button>
+            <select id="tbl-fn" class="image-toolbar__select" title="Function to apply to a direction">
+              <option value="SUM">SUM</option>
+              <option value="AVERAGE">AVERAGE</option>
+              <option value="MIN">MIN</option>
+              <option value="MAX">MAX</option>
+              <option value="COUNT">COUNT</option>
+              <option value="PRODUCT">PRODUCT</option>
+            </select>
+            <select id="tbl-dir" class="image-toolbar__select" title="Which cells the function reads">
+              <option value="ABOVE">Above</option>
+              <option value="BELOW">Below</option>
+              <option value="LEFT">Left</option>
+              <option value="RIGHT">Right</option>
+            </select>
+            <label class="image-toolbar__field" title="Formula of the cell, for example =SUM(ABOVE)">ƒ
+              <input id="tbl-formula" type="text" class="image-toolbar__text" placeholder="=SUM(ABOVE)" />
+            </label>
+            <select id="tbl-format" class="image-toolbar__select" title="How the number of the cell is written">
+              <option value="general">General</option>
+              <option value="integer">Integer</option>
+              <option value="decimal2">2 decimals</option>
+              <option value="thousands">Thousands</option>
+              <option value="percent">Percent</option>
+              <option value="percent0">Percent (0)</option>
+              <option value="currency">Currency</option>
+              <option value="date">Date</option>
+            </select>
+            <select id="tbl-language" class="image-toolbar__select" title="Language of this cell's number">
+              <option value="">Same as document</option>
+            </select>
+            <button id="tbl-formula-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No formula">×</button>
+            <div class="image-toolbar__separator"></div>
+            <button id="tbl-delete" class="image-toolbar__btn" title="Delete the whole table">Delete table</button>
+            </span>
+          </div>
+          <div id="ocr-bar" class="ocr-bar hidden">
+            <button id="ocr-load" class="ocr-bar__btn" title="Load file for OCR">📂 Load</button>
+            <span id="ocr-filename" class="ocr-bar__label">No file selected</span>
+            <div class="ocr-bar__separator"></div>
+            <label class="ocr-bar__field">Engine <select id="ocr-engine" class="ocr-bar__select">
+              <option value="tesseract">Tesseract</option>
+              <option value="ai">AI (LightOnOCR)</option>
+            </select></label>
+            <div id="ocr-ai-quant-wrap" class="ocr-bar__field hidden">
+              <label class="ocr-bar__field">Model <select id="ocr-ai-quant" class="ocr-bar__select">
+                <option value="q8_0">LightOnOCR Q8_0</option>
+              </select></label>
+            </div>
+            <div class="ocr-bar__separator"></div>
+            <label id="ocr-lang-wrap" class="ocr-bar__field">Lang <select id="ocr-language" class="ocr-bar__select">
+              <!-- populated dynamically by ocr-toolbar.ts -->
+            </select></label>
+            <label id="ocr-quality-wrap" class="ocr-bar__field">Quality <select id="ocr-quality" class="ocr-bar__select">
+              <option value="best">Best</option>
+              <option value="medium">Medium</option>
+              <option value="fast">Fast</option>
+            </select></label>
+            <div class="ocr-bar__separator"></div>
+            <label class="ocr-bar__field">Pages <input id="ocr-page-range" type="text" class="ocr-bar__input" placeholder="All" title="Page range for PDFs (e.g. 1-3 or 1,3,5). Leave empty for all pages." /></label>
+            <div class="ocr-bar__separator"></div>
+            <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-insert" value="insert" checked /> Insert in editor</label>
+            <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-save" value="save" /> Save to disk</label>
+            <div class="ocr-bar__separator"></div>
+            <button id="ocr-start" class="ocr-bar__btn ocr-bar__btn--primary" title="Start OCR" disabled>▶ Start</button>
+            <button id="ocr-stop" class="ocr-bar__btn ocr-bar__btn--danger" title="Stop OCR" disabled style="display:none;">■ Stop</button>
+            <div id="ocr-progress-wrap" class="ocr-bar__progress-wrap hidden">
+              <div id="ocr-progress-bar" class="ocr-bar__progress-bar"><div id="ocr-progress-fill" class="ocr-bar__progress-fill"></div></div>
+              <span id="ocr-progress-text" class="ocr-bar__label">Ready</span>
+            </div>
+            <button id="ocr-close" class="ocr-bar__btn" title="Close (Escape)">✕</button>
+          </div>
           <div id="editor"></div>
           <div id="reader-viewer" class="reader-viewer hidden"></div>
         <div id="paginated-container" style="display: none"></div>
+        </div>
         <!-- F3 LAYERS PANEL: floating, resizable, non-modal window over the editor.
              It lists the GROUPS (the elements outside the text flow on one page),
              lets the writer name the current group and reorder its rows by

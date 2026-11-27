@@ -218,6 +218,32 @@
   position: relative;
 }
 
+/* Il guscio scelto da Carlo (tappa 1, 27-11: `raw/progetto-gui/prototipi/guscio-esterno.html`):
+   i pannelli stanno a tutta altezza ai lati e la barra vive DENTRO la colonna dell'editor, non
+   sopra i pannelli. La colonna non è posizionata di proposito: `#reader-viewer` e le finestre
+   flottanti continuano ad ancorarsi a `.editor-container`, come facevano prima. */
+.editor-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-background);
+}
+
+/* Le righe della barra non si schiacciano quando l'editor è basso, e l'editor può
+   restringersi (min-height: 0) invece di spingere in fuori le righe. */
+.editor-column > .toolbar,
+.editor-column > .find-bar,
+.editor-column > .image-toolbar,
+.editor-column > .ocr-bar {
+  flex: 0 0 auto;
+}
+
+.editor-column > #editor {
+  min-height: 0;
+}
+
 .preference-checkbox-label {
   display: flex;
   align-items: center;
