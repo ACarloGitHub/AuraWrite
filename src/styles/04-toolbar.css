@@ -877,3 +877,95 @@ body.reader-mode .toolbar {
   gap: 8px;
   background: var(--color-background);
 }
+
+/* Un menu a tendina che diventa una fila di comandi (elenchi, allineamento): il pannello
+   non è più un pannello, è un gruppo della barra. Il nodo resta lo stesso — quindi il suo
+   cablaggio e il suo stato continuano a funzionare — ma si vede. */
+.ribbon-flat {
+  position: static;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.ribbon-flat .dropdown-menu__item {
+  width: auto;
+  height: 28px;
+  padding: 0 8px;
+}
+
+.ribbon-flat .dropdown-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  align-self: center;
+}
+
+.ribbon-flat .dropdown-menu__check {
+  display: none;
+}
+
+.ribbon-flat .dropdown-menu__item.selected {
+  color: var(--color-primary);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+
+/* ============================================================================
+   LA GRAMMATICA DEI COMANDI (guscio scelto, `prototipi/barra.css`)
+
+   Nessun contorno. Il comando è la sua icona o la sua parola: a riposo non ha sfondo né
+   bordo, il passaggio del mouse è una velatura, acceso vuol dire accento più la linea di
+   2 px in fondo, spento vuol dire il 40% di opacità. Queste regole vengono DOPO quelle
+   dell'app, e le sostituiscono senza `!important` perché la specificità è la stessa e
+   l'ordine è più tardi.
+   ============================================================================ */
+
+.toolbar button,
+.toolbar__btn,
+.toolbar__btn-icon-only {
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-buttons);
+  height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.toolbar button:hover,
+.toolbar__btn:hover,
+.toolbar__btn-icon-only:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  border-color: transparent;
+  color: var(--color-text);
+}
+
+.toolbar button:focus-visible,
+.toolbar__btn:focus-visible,
+.toolbar__btn-icon-only:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+
+.toolbar__btn.toolbar__btn--active,
+.toolbar__btn[aria-pressed="true"],
+.toolbar button.toolbar__btn--active {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+
+.toolbar button:disabled,
+.toolbar__btn:disabled,
+.toolbar__btn.toolbar__btn--disabled {
+  opacity: 0.4;
+  background: transparent;
+  border-color: transparent;
+}

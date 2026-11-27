@@ -35,9 +35,9 @@
           <span class="search-box__text">Search the project</span>
         </button>
         <div class="theme-row">
-          <button type="button" data-theme-choice="light" aria-pressed="true">light</button>
-          <button type="button" data-theme-choice="dark" aria-pressed="false">dark</button>
-          <button type="button" data-theme-choice="custom" aria-pressed="false">custom</button>
+          <button type="button" data-theme-choice="light" title="Light theme" aria-label="Light theme" aria-pressed="true">light</button>
+          <button type="button" data-theme-choice="dark" title="Dark theme" aria-label="Dark theme" aria-pressed="false">dark</button>
+          <button type="button" data-theme-choice="custom" title="Custom theme" aria-label="Custom theme" aria-pressed="false">custom</button>
         </div>
       </div>
       <div class="menu-row">
@@ -281,13 +281,15 @@
               <button id="btn-strikethrough" class="toolbar__btn" title="Strikethrough (Ctrl+Shift+X)">
                 <span class="toolbar__btn-icon"><s>S</s></span>
               </button>
-              <button id="btn-link" class="toolbar__btn" title="Insert Link (Ctrl+K)">
+              <button id="btn-link" class="toolbar__btn" title="Insert Link (Ctrl+K)"> class="toolbar__btn--with-text"
                 <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
-              </button>
-              <button id="btn-table" class="toolbar__btn" title="Insert Table">
+              <span class="toolbar__btn-text">Link</span>
+            </button>
+              <button id="btn-table" class="toolbar__btn" title="Insert Table"> class="toolbar__btn--with-text"
                 <span class="toolbar__btn-icon">⊞</span>
-              </button>
+              <span class="toolbar__btn-text">Table</span>
+            </button>
               <button id="btn-note" class="toolbar__btn toolbar__btn--with-text" title="Insert Note (sticky card)">
                 <span class="toolbar__btn-text">Note</span>
               </button>
@@ -300,11 +302,12 @@
               <button id="btn-bubble" class="toolbar__btn toolbar__btn--with-text" title="Insert a speech balloon">
                 <span class="toolbar__btn-text">Bubble</span>
               </button>
-              <button id="btn-image" class="toolbar__btn" title="Insert Image">
+              <button id="btn-image" class="toolbar__btn" title="Insert Image"> class="toolbar__btn--with-text"
                 <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
   <circle cx="9" cy="9" r="2" />
   <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
-              </button>
+              <span class="toolbar__btn-text">Image</span>
+            </button>
               <!-- E5: a field is an inline atom that shows a value and updates itself.
                    Temporary home: the B chapter (right after E5) re-places the bar. -->
               <div class="toolbar-group toolbar-dropdown" id="field-group">
@@ -417,19 +420,6 @@
               </div>
             </div>
 
-            <!-- LINE HEIGHT GROUP -->
-            <div id="line-height-group" class="toolbar-group toolbar-group--code-disabled">
-              <select id="sel-line-height" class="toolbar__select" title="Line Height" aria-label="Line Height">
-                <option value="" selected>Default</option>
-                <option value="1.0">1.0</option>
-                <option value="1.15">1.15</option>
-                <option value="1.5">1.5</option>
-                <option value="2.0">2.0</option>
-                <option value="2.5">2.5</option>
-                <option value="3.0">3.0</option>
-              </select>
-            </div>
-
             <!-- PARAGRAPH PANEL (E1 spacing + E2 indents, one place as Word's dialog) -->
             <div class="toolbar-group margins-dropdown toolbar-group--code-disabled" id="spacing-group">
               <!-- E4: il ¶ è il segno dei SEGNI (Marks); il pannello del paragrafo
@@ -442,6 +432,18 @@
                 <span class="toolbar__btn-caret">▾</span>
               </button>
               <div id="spacing-panel" class="margins-dropdown__panel">
+                <div class="margins-dropdown__row">
+                  <label for="sel-line-height">Line height</label>
+                  <select id="sel-line-height" class="toolbar__select" title="Line height" aria-label="Line height">
+                    <option value="" selected>Default</option>
+                    <option value="1.0">1.0</option>
+                    <option value="1.15">1.15</option>
+                    <option value="1.5">1.5</option>
+                    <option value="2.0">2.0</option>
+                    <option value="2.5">2.5</option>
+                    <option value="3.0">3.0</option>
+                  </select>
+                </div>
                 <div class="margins-dropdown__row">
                   <label for="inp-space-before">Before</label>
                   <input type="number" id="inp-space-before" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing before" />
@@ -1160,6 +1162,20 @@
         </div>
       </footer>
 
+      <div id="ribbon-extras" hidden>
+        <button id="btn-open-file" class="toolbar__btn" title="Open a file (Ctrl+O)" data-proxy="#file-menu [data-action='open']">Open</button>
+        <button id="btn-save-file" class="toolbar__btn" title="Save (Ctrl+S)" data-proxy="#file-menu [data-action='save']">Save</button>
+        <button id="btn-print-preview" class="toolbar__btn" title="Print preview" data-proxy="#file-menu [data-action='print-preview']">Print preview</button>
+        <button id="btn-print" class="toolbar__btn" title="Print (Ctrl+P)" data-proxy="#file-menu [data-action='print']">Print</button>
+        <button id="btn-view-projects" class="toolbar__btn" title="Projects panel" data-proxy="#btn-projects">Projects</button>
+        <button id="btn-view-suggestions" class="toolbar__btn" title="Suggestions panel" data-proxy="#btn-suggestions">Suggestions</button>
+        <button id="btn-view-ebooks" class="toolbar__btn" title="Ebooks panel" data-proxy="#btn-ebooks">Ebooks</button>
+        <button id="btn-view-ai" class="toolbar__btn" title="AI assistant" data-proxy="#btn-ai">AI</button>
+        <button id="btn-view-mcp" class="toolbar__btn" title="MCP panel" data-proxy="#btn-mcp">MCP</button>
+        <button id="btn-view-layers" class="toolbar__btn" title="Layers of the page" data-proxy="#btn-layers">Layers</button>
+        <button id="btn-view-zoom-out" class="toolbar__btn" title="Zoom out" data-proxy="#btn-zoom-out">Zoom −</button>
+        <button id="btn-view-zoom-in" class="toolbar__btn" title="Zoom in" data-proxy="#btn-zoom-in">Zoom +</button>
+      </div>
       <div id="preferences-modal" class="modal hidden">
         <div class="modal-overlay"></div>
         <div class="modal-content">

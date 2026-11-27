@@ -333,13 +333,18 @@ function setupTopLevelButtons(): void {
       }
     });
 
-    menu.querySelectorAll<HTMLElement>("[data-proxy]").forEach((item) => {
-      item.addEventListener("click", () => {
-        menu.classList.add("hidden");
-        const target = document.querySelector<HTMLElement>(item.dataset.proxy ?? "");
-        target?.click();
-      });
+  });
+
+  // Un solo gestore per ogni `data-proxy`, dentro i menu e nel nastro: la voce preme il
+  // comando vero. Chi non trova il suo controllo non fa niente, e si vede subito.
+  document.addEventListener("click", (event) => {
+    const item = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-proxy]");
+    if (!item) return;
+    event.preventDefault();
+    document.querySelectorAll(".menu-row .dropdown-menu").forEach((menu) => {
+      menu.classList.add("hidden");
     });
+    document.querySelector<HTMLElement>(item.dataset.proxy ?? "")?.click();
   });
 
   document.addEventListener("click", (e) => {

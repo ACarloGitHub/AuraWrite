@@ -28,10 +28,13 @@ interface Block {
   group?: string;
   /** Controlli presi da gruppi diversi, che formeranno un gruppo nuovo. */
   ids?: string[];
+  /** Un menu a tendina che si apre in fila: i suoi comandi diventano pulsanti visibili. */
+  flat?: string;
 }
 
 export const RIBBON: Record<string, Block[]> = {
   home: [
+    { ids: ["btn-open-file", "btn-save-file"] },
     { ids: ["btn-undo", "btn-redo"] },
     {
       ids: [
@@ -45,9 +48,10 @@ export const RIBBON: Record<string, Block[]> = {
     },
     { ids: ["btn-text-color", "btn-highlight-toggle", "btn-highlight"] },
     { ids: ["sel-heading"] },
-    { group: "list-dropdown" },
-    { group: "align-dropdown" },
-    { ids: ["sel-line-height"] },
+    // Elenchi e allineamento non sono tendine: sono comandi in fila, separati dal filo
+    // (Carlo, 27-11: «nell'originale non aveva un menu a tendina»).
+    { flat: "list-menu" },
+    { flat: "align-menu" },
     { group: "spacing-group" },
     { group: "tabs-group" },
   ],
@@ -68,8 +72,26 @@ export const RIBBON: Record<string, Block[]> = {
     { group: "decor-dropdown" },
     { ids: ["btn-page-break"] },
   ],
-  layout: [{ ids: ["btn-cassie-pagination"] }, { group: "width-group" }],
-  view: [{ ids: ["btn-paged-mode", "btn-formatting-marks"] }],
+  layout: [
+    { ids: ["btn-cassie-pagination"] },
+    { group: "width-group" },
+    { ids: ["btn-print-preview", "btn-print"] },
+  ],
+  view: [
+    { ids: ["btn-paged-mode", "btn-formatting-marks"] },
+    // I pannelli restano nei rail: qui ci sono i loro gemelli, che premono il pulsante vero.
+    {
+      ids: [
+        "btn-view-projects",
+        "btn-view-suggestions",
+        "btn-view-ebooks",
+        "btn-view-ai",
+        "btn-view-mcp",
+        "btn-view-layers",
+      ],
+    },
+    { ids: ["btn-view-zoom-out", "btn-view-zoom-in"] },
+  ],
 };
 
 function el(id: string): HTMLElement | null {
@@ -95,6 +117,19 @@ export function setupRibbon(onCategoryShown?: () => void): void {
         const separator = document.createElement("div");
         separator.className = "ribbon__sep";
         container.appendChild(separator);
+      }
+
+      if (block.flat) {
+        const menu = el(block.flat);
+        if (menu) {
+          menu.classList.remove("hidden");
+          menu.classList.add("ribbon-flat");
+          const group = document.createElement("div");
+          group.className = "toolbar-group";
+          group.appendChild(menu);
+          container.appendChild(group);
+        }
+        return;
       }
 
       if (block.group) {
