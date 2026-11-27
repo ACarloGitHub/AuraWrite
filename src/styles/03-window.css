@@ -6,15 +6,20 @@
   height: 100vh;
 }
 
-/* La riga del titolo è la prima riga del guscio scelto (tappa 1, 27-11): il nome del
-   documento a sinistra, il formato al centro, la ricerca a destra. La riga dei menu le sta
-   sotto, poi il corpo coi pannelli e la colonna. */
+/* ============================================================================
+   LA RIGA DELL'IDENTITÀ — 36 px (02-anatomia.md, tokens.css)
+
+   Nome del documento (icona, nome 16/600, formato, "saved") a sinistra, il campo della
+   ricerca al centro, i tre temi a destra. Le misure sono quelle del modello: icona 16,
+   nome 16, dettaglio 12, campo di ricerca 26, temi 12 con il filo d'accento di 2 px.
+   ============================================================================ */
+
 .title-bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: var(--spacing-md);
-  height: 40px;
+  gap: 12px;
+  height: 36px;
   padding: 0 12px;
   background: var(--color-toolbar);
   border-bottom: 1px solid var(--color-border);
@@ -25,8 +30,92 @@
     border-color 0.3s;
 }
 
-.title-bar > #btn-find {
+.doc-id {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.doc-id__icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  align-self: center;
+  fill: none;
+  stroke: var(--color-text-buttons);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.doc-id__saved {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Il campo della ricerca: è un pulsante — la lente apre la riga della ricerca, che è il
+   suo posto (il campo si scrive lì). Un campo che non cerca sarebbe un controllo morto. */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  width: 300px;
+  max-width: 32vw;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--color-background);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.search-box:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.search-box__lens {
+  flex: 0 0 auto;
+}
+
+.search-box__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-row {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.theme-row button {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  padding: 2px 8px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.theme-row button:hover {
+  background: var(--color-background);
+  color: var(--color-text-buttons);
+}
+
+.theme-row button[aria-pressed="true"] {
+  color: var(--color-text);
+  border-bottom-color: var(--color-primary);
 }
 
 /* La riga dei menu: File (e domani Edit, View, Insert…). Sottile, come nel disegno. */
@@ -167,10 +256,13 @@
 }
 
 #document-title {
-  font-weight: 700;
-  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 600;
   font-size: 16px;
+  letter-spacing: -0.01em;
   color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #document-title.dirty::after {

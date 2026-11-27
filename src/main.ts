@@ -140,6 +140,36 @@ function toggleTheme(): void {
   updateThemeIcon(newTheme);
 }
 
+/**
+ * I tre temi della riga dell'identità (guscio scelto): tre parole, non un interruttore che
+ * gira. Scrivono la stessa preferenza dell'ingranaggio e del pulsante in barra, e mostrano
+ * accesa quella vera — una fonte sola per il tema.
+ */
+function setupThemeChoices(): void {
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-theme-choice]"));
+  if (!buttons.length) return;
+
+  const paint = (theme: ThemeMode): void => {
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme));
+    }
+    updateThemeIcon(theme);
+  };
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const prefs = getPreferences();
+      const choice = button.dataset.themeChoice as ThemeMode | undefined;
+      if (!choice || prefs.theme === choice) return;
+      prefs.theme = choice;
+      void savePreferences(prefs);
+      paint(choice);
+    });
+  }
+
+  paint(getPreferences().theme);
+}
+
 function updateThemeIcon(theme: ThemeMode): void {
   const btn = document.getElementById("btn-theme");
   if (btn) {
@@ -213,6 +243,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   initErrorBoundaries();
   initTheme();
+  setupThemeChoices();
   initZoom();
 
   await preloadApiKey();

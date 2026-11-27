@@ -251,8 +251,9 @@ function updateWindowTitle(): void {
  */
 function updateDocumentDirtyMark(): void {
   const titleEl = document.getElementById("document-title");
-  if (!titleEl) return;
-  titleEl.classList.toggle("dirty", documentState.isDirty);
+  if (titleEl) titleEl.classList.toggle("dirty", documentState.isDirty);
+  const saved = document.getElementById("doc-saved");
+  if (saved) saved.textContent = documentState.isDirty ? "unsaved" : "saved";
 }
 
 /**

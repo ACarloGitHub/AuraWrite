@@ -24,11 +24,21 @@
   <body>
     <div id="app">
       <div class="title-bar">
-        <span id="document-title">Untitled</span>
-        <span id="document-format"></span>
-        <button id="btn-find" class="toolbar__btn" title="Find & Replace (Ctrl+F / Ctrl+H)">
-          <span class="toolbar__btn-icon">🔍</span>
+        <div class="doc-id">
+          <svg class="doc-id__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>
+          <span id="document-title">Untitled</span>
+          <span id="document-format"></span>
+          <span class="doc-id__saved" id="doc-saved">saved</span>
+        </div>
+        <button id="btn-find" class="search-box" title="Find & Replace (Ctrl+F / Ctrl+H)">
+          <span class="search-box__lens">⌕</span>
+          <span class="search-box__text">Search the project</span>
         </button>
+        <div class="theme-row">
+          <button type="button" data-theme-choice="light" aria-pressed="true">light</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">dark</button>
+          <button type="button" data-theme-choice="custom" aria-pressed="false">custom</button>
+        </div>
       </div>
       <div class="menu-row">
         <div class="toolbar-group toolbar-dropdown" id="file-dropdown">
