@@ -64,6 +64,20 @@
       </div>
 
       <main class="editor-container">
+        <div class="rail sinistra" role="toolbar" aria-label="left panels">
+          <button id="btn-projects" class="footer-btn" title="Toggle Projects Panel">
+            <span class="rail__icona">📁</span>
+            <span class="rail__parola">Projects</span>
+          </button>
+          <button id="btn-suggestions" class="footer-btn" title="Suggestions (Proactive)">
+            <span class="rail__icona">💡</span>
+            <span class="rail__parola">Suggestions</span>
+          </button>
+          <button id="btn-ebooks" class="footer-btn" title="Ebooks Panel">
+            <span class="rail__icona">📚</span>
+            <span class="rail__parola">Ebooks</span>
+          </button>
+        </div>
         <aside id="project-panel" class="project-panel hidden">
           <div class="panel-resize-handle panel-resize-handle--projects" data-resize="projects" title="Drag to resize, double-click to reset"></div>
           <div class="project-panel__header">
@@ -970,25 +984,18 @@
             </div>
           </div>
         </aside>
-      </main>
-      <footer class="status-bar">
-        <div class="footer-ai-controls">
-          <button id="btn-projects" class="footer-btn" title="Toggle Projects Panel">
-            📁 Projects
-          </button>
-          <button id="btn-suggestions" class="footer-btn" title="Suggestions (Proactive)">
-            💡 Suggestions
-          </button>
-          <button id="btn-ebooks" class="footer-btn" title="Ebooks Panel">
-            📚 Ebooks
-          </button>
+        <div class="rail destra" role="toolbar" aria-label="right panels">
           <button id="btn-mcp" class="footer-btn" title="MCP Panel">
-            🧩 MCP
+            <span class="rail__icona">🧩</span>
+            <span class="rail__parola">MCP</span>
           </button>
           <button id="btn-ai" class="footer-btn" title="AI Assistant (Reactive)">
-            ✨ AI
+            <span class="rail__icona">✨</span>
+            <span class="rail__parola">AI</span>
           </button>
         </div>
+      </main>
+      <footer class="status-bar">
         <div class="status-bar-spacer"></div>
         <span id="word-count">Words: 0</span>
         <span id="char-count">Characters: 0</span>
