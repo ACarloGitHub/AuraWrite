@@ -6,19 +6,38 @@
   height: 100vh;
 }
 
+/* La riga del titolo è la prima riga del guscio scelto (tappa 1, 27-11): il nome del
+   documento a sinistra, il formato al centro, la ricerca a destra. La riga dei menu le sta
+   sotto, poi il corpo coi pannelli e la colonna. */
 .title-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: center;
   gap: var(--spacing-md);
-  height: 32px;
-  padding: 0 var(--spacing-md);
+  height: 40px;
+  padding: 0 12px;
   background: var(--color-toolbar);
   border-bottom: 1px solid var(--color-border);
   font-size: 13px;
+  flex: 0 0 auto;
   transition:
     background 0.3s,
     border-color 0.3s;
+}
+
+.title-bar > #btn-find {
+  justify-self: end;
+}
+
+/* La riga dei menu: File (e domani Edit, View, Insert…). Sottile, come nel disegno. */
+.menu-row {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--color-toolbar);
+  border-bottom: 1px solid var(--color-border);
+  flex: 0 0 auto;
 }
 
 #document-title {

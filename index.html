@@ -26,7 +26,43 @@
       <div class="title-bar">
         <span id="document-title">Untitled</span>
         <span id="document-format"></span>
+        <button id="btn-find" class="toolbar__btn" title="Find & Replace (Ctrl+F / Ctrl+H)">
+          <span class="toolbar__btn-icon">🔍</span>
+        </button>
       </div>
+      <div class="menu-row">
+        <div class="toolbar-group toolbar-dropdown" id="file-dropdown">
+          <button id="btn-file-menu" class="toolbar__btn" title="File">
+            <span class="toolbar__btn-icon">📁</span>
+            <span class="toolbar__btn-text">File</span>
+            <span class="toolbar__btn-caret">▾</span>
+          </button>
+          <div id="file-menu" class="dropdown-menu hidden">
+            <div class="dropdown-section">File Operations</div>
+            <button class="dropdown-item" data-action="new">📄 New (Ctrl+N)</button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" data-action="save">💾 Save (Ctrl+S)</button>
+            <button class="dropdown-item" data-action="save-as">📄 Save As...</button>
+            <button class="dropdown-item" data-action="open">📂 Open...</button>
+            <button class="dropdown-item" data-action="import-epub">📚 Import EPUB...</button>
+            <button class="dropdown-item" data-action="export-epub">📚 Export EPUB...</button>
+            <button class="dropdown-item" data-action="export-ebook">📚 Export Project as Ebook...</button>
+            <button class="dropdown-item" data-action="export-audiobook">🎧 Export to Audiobook Generator...</button>
+            <button class="dropdown-item" data-action="export">📤 Export...</button>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-section">Print</div>
+            <button class="dropdown-item" data-action="print-preview">🖨️ Print Preview...</button>
+            <button class="dropdown-item" data-action="print">🖨️ Print (Ctrl+P)</button>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-section">Project</div>
+            <button class="dropdown-item" data-action="save-project">💿 Save Project</button>
+            <button class="dropdown-item" data-action="export-project">📁 Export Project...</button>
+            <button class="dropdown-item" data-action="index">🔍 Index Document</button>
+            <button class="dropdown-item" data-action="index-create">🔍✨ Index &amp; Create Entities</button>
+          </div>
+        </div>
+      </div>
+
       <main class="editor-container">
         <aside id="project-panel" class="project-panel hidden">
           <div class="panel-resize-handle panel-resize-handle--projects" data-resize="projects" title="Drag to resize, double-click to reset"></div>
@@ -77,36 +113,6 @@
         <div class="editor-column">
           <header class="toolbar">
             <!-- FILE DROPDOWN -->
-            <div class="toolbar-group toolbar-dropdown" id="file-dropdown">
-              <button id="btn-file-menu" class="toolbar__btn" title="File">
-                <span class="toolbar__btn-icon">📁</span>
-                <span class="toolbar__btn-text">File</span>
-                <span class="toolbar__btn-caret">▾</span>
-              </button>
-              <div id="file-menu" class="dropdown-menu hidden">
-                <div class="dropdown-section">File Operations</div>
-                <button class="dropdown-item" data-action="new">📄 New (Ctrl+N)</button>
-                <div class="dropdown-divider"></div>
-                <button class="dropdown-item" data-action="save">💾 Save (Ctrl+S)</button>
-                <button class="dropdown-item" data-action="save-as">📄 Save As...</button>
-                <button class="dropdown-item" data-action="open">📂 Open...</button>
-                <button class="dropdown-item" data-action="import-epub">📚 Import EPUB...</button>
-                <button class="dropdown-item" data-action="export-epub">📚 Export EPUB...</button>
-                <button class="dropdown-item" data-action="export-ebook">📚 Export Project as Ebook...</button>
-                <button class="dropdown-item" data-action="export-audiobook">🎧 Export to Audiobook Generator...</button>
-                <button class="dropdown-item" data-action="export">📤 Export...</button>
-                <div class="dropdown-divider"></div>
-                <div class="dropdown-section">Print</div>
-                <button class="dropdown-item" data-action="print-preview">🖨️ Print Preview...</button>
-                <button class="dropdown-item" data-action="print">🖨️ Print (Ctrl+P)</button>
-                <div class="dropdown-divider"></div>
-                <div class="dropdown-section">Project</div>
-                <button class="dropdown-item" data-action="save-project">💿 Save Project</button>
-                <button class="dropdown-item" data-action="export-project">📁 Export Project...</button>
-                <button class="dropdown-item" data-action="index">🔍 Index Document</button>
-                <button class="dropdown-item" data-action="index-create">🔍✨ Index &amp; Create Entities</button>
-              </div>
-            </div>
 
             <!-- EDIT GROUP -->
             <div id="edit-group" class="toolbar-group">
@@ -117,9 +123,6 @@
               <button id="btn-redo" class="toolbar__btn" title="Redo (Ctrl+Y)">
                 <span class="toolbar__btn-icon">↪️</span>
                 <span class="toolbar__btn-text">Redo</span>
-              </button>
-              <button id="btn-find" class="toolbar__btn" title="Find & Replace (Ctrl+F / Ctrl+H)">
-                <span class="toolbar__btn-icon">🔍</span>
               </button>
               <button id="btn-ocr" class="toolbar__btn toolbar__btn--with-text" title="OCR (Optical Character Recognition)">
                 <span class="toolbar__btn-text">OCR</span>
