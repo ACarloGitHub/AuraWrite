@@ -214,3 +214,55 @@
   border-radius: 4px;
   cursor: pointer;
 }
+/* ============================================================================
+   LE ANIMAZIONI DEL GUSCIO (guscio scelto, tappa 3)
+
+   Le stesse curve del disegno: in entrata decisa e morbida, in uscita rapida. Sono
+   pure CSS, senza JavaScript: la riga o il pannello anima quando smette di essere
+   `display: none`, cioè quando si apre.
+   ============================================================================ */
+
+@keyframes aw-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes aw-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--aw-da, 0px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.image-toolbar--visible,
+.find-bar:not(.hidden),
+.ocr-bar:not(.hidden) {
+  animation: aw-row-in 140ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.project-panel:not(.hidden),
+.ebook-panel:not(.hidden),
+.ai-panel:not(.hidden),
+.suggestions-panel:not(.hidden) {
+  animation: aw-panel-in 150ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.project-panel:not(.hidden),
+.ebook-panel:not(.hidden),
+.suggestions-panel:not(.hidden) {
+  --aw-da: -10px;
+}
+
+.ai-panel:not(.hidden) {
+  --aw-da: 10px;
+}

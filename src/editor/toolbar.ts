@@ -272,6 +272,9 @@ function updateDocumentTitleBar(): void {
 
   titleEl.textContent = title;
   updateDocumentDirtyMark();
+  // Le briciole sopra il foglio dicono lo stesso documento del titolo: una fonte sola.
+  const crumbs = document.getElementById("doc-crumbs");
+  if (crumbs) crumbs.innerHTML = title === "Untitled" ? "Untitled" : "<b>" + title + "</b>";
 
   const formatNames: Record<string, string> = {
     json: "JSON",
