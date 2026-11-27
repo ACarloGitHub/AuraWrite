@@ -1024,3 +1024,29 @@ body.reader-mode .toolbar {
 .margins-dropdown__panel.visible .toolbar__select:hover {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
+
+/* Le righe che si aprono (ricerca, contestuale, OCR) seguono la stessa grammatica: nessun
+   contorno attorno ai comandi, velatura al passaggio, accento quando sono accesi. */
+.find-bar__btn,
+.ocr-bar__btn,
+.image-toolbar__btn {
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.find-bar__btn:hover,
+.ocr-bar__btn:hover,
+.image-toolbar__btn:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+.image-toolbar__btn--active,
+.find-bar__toggle[aria-pressed="true"] {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+  border-color: transparent;
+}

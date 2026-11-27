@@ -75,6 +75,8 @@ function applyPreferences(prefs: Preferences): void {
     root.style.removeProperty("--custom-paper");
     root.style.removeProperty("--custom-text-editor");
     root.style.removeProperty("--custom-text-buttons");
+    root.style.removeProperty("--color-primary");
+    root.style.removeProperty("--color-primary");
   } else if (prefs.theme === "dark") {
     root.setAttribute("data-theme", "dark");
     root.style.removeProperty("--custom-bg");
@@ -82,6 +84,7 @@ function applyPreferences(prefs: Preferences): void {
     root.style.removeProperty("--custom-paper");
     root.style.removeProperty("--custom-text-editor");
     root.style.removeProperty("--custom-text-buttons");
+    root.style.removeProperty("--color-primary");
   } else if (prefs.theme === "custom") {
     root.setAttribute("data-theme", "custom");
     root.style.setProperty("--custom-bg", prefs.customBg);
@@ -89,6 +92,9 @@ function applyPreferences(prefs: Preferences): void {
     root.style.setProperty("--custom-paper", prefs.customPaper);
     root.style.setProperty("--custom-text-editor", prefs.customTextEditor);
     root.style.setProperty("--custom-text-buttons", prefs.customTextButtons);
+    // L'accento è una scelta del tema custom: la linea dei comandi accesi, la linguetta
+    // scelta e il pannello aperto nei rail usano tutti questa variabile.
+    root.style.setProperty("--color-primary", prefs.customAccent || "#2f6fb3");
   }
 
   localStorage.setItem(THEME_KEY, prefs.theme);

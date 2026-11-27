@@ -14,6 +14,8 @@ export interface Preferences {
   customPaper: string;
   customTextEditor: string;
   customTextButtons: string;
+  /** L'accento (la linea dei comandi accesi): nel tema custom lo sceglie chi scrive. */
+  customAccent: string;
   incrementalEnabled: boolean;
   incrementalMax: number;
   aiProvider: "ollama" | "openai" | "anthropic" | "deepseek" | "openrouter" | "lmstudio" | "minimax" | "zai" | "local-llamacpp" | "manual";
@@ -138,6 +140,7 @@ export const defaultPreferences: Preferences = {
   customPaper: "#ffffff",
   customTextEditor: "#222222",
   customTextButtons: "#222222",
+  customAccent: "#2f6fb3",
   incrementalEnabled: false,
   incrementalMax: 10,
   aiProvider: "ollama",

@@ -62,6 +62,7 @@ export function openPreferencesModal(): void {
   (
     document.getElementById("pref-custom-text-buttons") as HTMLInputElement
   ).value = prefs.customTextButtons;
+  (document.getElementById("pref-custom-accent") as HTMLInputElement).value = prefs.customAccent;
   (document.getElementById("pref-ai-provider") as HTMLSelectElement).value =
     prefs.aiProvider;
   (document.getElementById("pref-ai-ollama-mode") as HTMLSelectElement).value =
@@ -414,6 +415,7 @@ export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
     customPaper: inp("pref-custom-paper"),
     customTextEditor: inp("pref-custom-text-editor"),
     customTextButtons: inp("pref-custom-text-buttons"),
+    customAccent: inp("pref-custom-accent"),
     incrementalEnabled: chk("pref-incremental-enabled"),
     incrementalMax: parseInt(inp("pref-incremental-max"), 10) || 10,
     aiProvider: sel("pref-ai-provider") as Preferences["aiProvider"] || "ollama",
@@ -626,7 +628,7 @@ export function setupPreferencesModal(deps: PreferencesModalDeps): void {
 
   document
     .querySelectorAll(
-      "#pref-theme, #pref-custom-bg, #pref-custom-toolbar, #pref-custom-paper, #pref-custom-text-editor, #pref-custom-text-buttons, #pref-incremental-enabled, #pref-incremental-max, #pref-ai-model, #pref-ai-api-key, #pref-ai-base-url, #pref-ai-manual-type, #pref-ai-manual-ctx, #pref-ai-suggestions-interval, #pref-ai-context-interval, #pref-ai-interface-language, #pref-ai-interface-language-mirror, #pref-ai-writing-language, #pref-ai-writing-language-mirror, #pref-values-language, #pref-ai-assistant-name, #pref-ai-user-name, #pref-suggestions-debug, #pref-suggestions-prompt, #pref-ai-assistant-prompt, #pref-entity-extraction-role, #pref-entity-extraction-prompt, #pref-tool-calling-prompt, #pref-deselect-on-click, #pref-semantic-search-enabled, #pref-selection-highlight, #pref-updates-check-enabled, #pref-fonts-use-bundled, #pref-fonts-editor, #pref-fonts-ui, #pref-agent-planner, #pref-agent-web-search, #pref-agent-file-system, #pref-agent-shell-exec, #pref-agent-rag",
+      "#pref-theme, #pref-custom-bg, #pref-custom-toolbar, #pref-custom-paper, #pref-custom-text-editor, #pref-custom-text-buttons, #pref-custom-accent, #pref-incremental-enabled, #pref-incremental-max, #pref-ai-model, #pref-ai-api-key, #pref-ai-base-url, #pref-ai-manual-type, #pref-ai-manual-ctx, #pref-ai-suggestions-interval, #pref-ai-context-interval, #pref-ai-interface-language, #pref-ai-interface-language-mirror, #pref-ai-writing-language, #pref-ai-writing-language-mirror, #pref-values-language, #pref-ai-assistant-name, #pref-ai-user-name, #pref-suggestions-debug, #pref-suggestions-prompt, #pref-ai-assistant-prompt, #pref-entity-extraction-role, #pref-entity-extraction-prompt, #pref-tool-calling-prompt, #pref-deselect-on-click, #pref-semantic-search-enabled, #pref-selection-highlight, #pref-updates-check-enabled, #pref-fonts-use-bundled, #pref-fonts-editor, #pref-fonts-ui, #pref-agent-planner, #pref-agent-web-search, #pref-agent-file-system, #pref-agent-shell-exec, #pref-agent-rag",
     )
     .forEach((el) => {
       el.addEventListener("change", () => savePreferencesFromModal(deps));

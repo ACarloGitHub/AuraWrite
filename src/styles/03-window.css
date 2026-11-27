@@ -492,3 +492,46 @@
   border-radius: 0;
   background: var(--color-text-buttons);
 }
+
+/* ============================================================================
+   L'INDICATORE DEL PANNELLO APERTO — uno solo (guscio scelto)
+
+   Nel modello il pannello aperto si segna con UNA linea d'accento di pochi pixel sul bordo
+   del rail: niente sfondo, niente grassetto, niente riquadro. I pulsanti dei pannelli
+   portano la loro apertura in due modi diversi (`.active` dal loro modulo,
+   `aria-pressed` da altri): qui i due modi si vedono uguali.
+   ============================================================================ */
+
+.rail button,
+.rail button.active,
+.rail button[aria-pressed="true"] {
+  background: transparent;
+  border: 0;
+  font-weight: 400;
+}
+
+.rail button::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: transparent;
+}
+
+.rail.sinistra button::after {
+  right: 0;
+}
+
+.rail.destra button::after {
+  left: 0;
+}
+
+.rail button.active::after,
+.rail button[aria-pressed="true"]::after {
+  background: var(--color-primary);
+}
+
+.rail button:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
