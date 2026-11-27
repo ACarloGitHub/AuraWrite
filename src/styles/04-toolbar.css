@@ -834,3 +834,11 @@ body.reader-mode .toolbar {
   align-items: center;
   gap: 6px;
 }
+
+/* Il conteggio del ricovero: «⋯ 3» dice quanti gruppi sono scesi nel menu. */
+#btn-overflow-menu[data-count]::after {
+  content: attr(data-count);
+  margin-left: 2px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}

@@ -2093,13 +2093,11 @@ function positionDropdown(trigger: HTMLElement, menu: HTMLElement | null): void 
 // group ended up called `width-group`, and two elements shared that id).
 const OVERFLOW_ORDER: string[] = [
   "width-group",
-  "spacing-group",
-  "misc-group",
   "line-height-group",
+  "spacing-group",
+  "tabs-group",
   "page-group",
   "align-dropdown",
-  "format-group",
-  "style-group",
 ];
 
 const GROUP_LABELS: Record<string, string> = {
@@ -2169,7 +2167,13 @@ function setupOverflowMenu(): void {
 function recalcOverflow(toolbar: HTMLElement, overflowDropdown: HTMLElement, overflowMenu: HTMLElement): void {
   const isMenuOpen = !overflowMenu.classList.contains("hidden");
 
-  const allGroups = Array.from(toolbar.querySelectorAll(":scope > .toolbar-group")) as HTMLElement[];
+  // I gruppi da misurare: quelli della categoria accesa (dentro `.ribbon-cat`, che è
+  // `display: contents`) più le azioni di finestra e il ricovero, che stanno nella barra.
+  const activeCategory = toolbar.querySelector<HTMLElement>(":scope > .ribbon-cat:not(.hidden)");
+  const allGroups = [
+    ...Array.from(activeCategory?.querySelectorAll<HTMLElement>(":scope > .toolbar-group") ?? []),
+    ...Array.from(toolbar.querySelectorAll<HTMLElement>(":scope > .toolbar-group")),
+  ];
   for (const g of allGroups) {
     g.style.display = "";
   }
@@ -2192,10 +2196,14 @@ function recalcOverflow(toolbar: HTMLElement, overflowDropdown: HTMLElement, ove
     usedWidth += g.offsetWidth + gap;
   }
 
-  if (usedWidth <= toolbarWidth) {
+  // Il budget è il 90% della larghezza (regola approvata il 2026-08-25, `02-anatomia.md`):
+  // oltre, si ricovera — meglio un gruppo in meno che la barra che sborda.
+  const budget = Math.floor(toolbarWidth * 0.9);
+  if (usedWidth <= budget) {
     if (!isMenuOpen) {
       overflowMenu.innerHTML = "";
     }
+    overflowDropdown.querySelector("#btn-overflow-menu")?.removeAttribute("data-count");
     return;
   }
 
@@ -2205,16 +2213,24 @@ function recalcOverflow(toolbar: HTMLElement, overflowDropdown: HTMLElement, ove
 
   const targetWidth = toolbarWidth - overflowBtnWidth;
 
+  const targetWidthBudget = Math.min(targetWidth, budget);
   let currentWidth = usedWidth;
+  let retreated = 0;
   for (const groupId of OVERFLOW_ORDER) {
-    if (currentWidth <= targetWidth) break;
+    if (currentWidth <= targetWidthBudget) break;
 
-    const group = document.getElementById(groupId) as HTMLElement;
+    const group = allGroups.find((candidate) => candidate.id === groupId);
     if (!group) continue;
 
     currentWidth -= (group.offsetWidth + gap);
     group.style.display = "none";
+    retreated += 1;
   }
+  // Il conteggio si legge nei puntini: «⋯ 3» dice quanti gruppi sono scesi, non solo che
+  // qualcosa è sceso.
+  const overflowButton = overflowDropdown.querySelector<HTMLElement>("#btn-overflow-menu");
+  if (overflowButton && retreated > 0) overflowButton.setAttribute("data-count", String(retreated));
+  else overflowButton?.removeAttribute("data-count");
 
   overflowMenu.innerHTML = "";
 
