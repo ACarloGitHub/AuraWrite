@@ -74,14 +74,22 @@ export const RIBBON: Record<string, Block[]> = {
     { group: "decor-dropdown" },
     { ids: ["btn-page-break"] },
   ],
+  // Layout: i margini, la vista a pagina A4 e le interruzioni automatiche — le tre voci
+  // del disegno che l'app ha davvero (formato pagina, orientamento e colonne sono il
+  // capitolo P: non ci sono ancora). La stampa non sta qui: è voce del menu File.
   layout: [
-    { ids: ["btn-cassie-pagination"] },
     { group: "width-group" },
+    { ids: ["btn-paged-mode"] },
+    { ids: ["btn-cassie-pagination"] },
+    // La stampa: il disegno la mette nel menu File e qui non la elenca. Resta in barra
+    // finché Carlo non decide, ma dentro la categoria dove è sempre stata — fuori
+    // dalle categorie comparirebbe in tutte e quattro.
     { ids: ["btn-print"] },
   ],
+  // View: i segni della formattazione, poi i pannelli, poi lo zoom — l'ordine del disegno.
+  // I pannelli restano nei rail: qui ci sono i loro gemelli, che premono il pulsante vero.
   view: [
-    { ids: ["btn-paged-mode", "btn-formatting-marks"] },
-    // I pannelli restano nei rail: qui ci sono i loro gemelli, che premono il pulsante vero.
+    { ids: ["btn-formatting-marks"] },
     {
       ids: [
         "btn-view-projects",
