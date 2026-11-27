@@ -9,18 +9,18 @@
  * formats agree: Word keeps the border as `w:pgBorders` and the watermark in the
  * header, not in the text.
  *
- * Where it lives: next to the margins and the page format (`pagination-state.ts`),
- * because that is where AuraWrite keeps what belongs to the sheet. When the P
- * chapter brings the document's own properties, the decoration follows them
+ * Where it lives: in the same family as the margins and the page format — what
+ * belongs to the sheet. Unlike those, it is NOT remembered between launches
+ * (decision of 27-11: a document that never had a decoration never finds one);
+ * a new or emptied page clears it. When the P chapter brings the document's own
+ * properties, the decoration follows them
  * without the drawing changing.
  *
  * Where the drawing lives: the screen layer (`page-decor-layer.ts`), the print
  * sheets (`print-pages.ts`) and the Word section (`formats/docx.ts`). They all
  * read the same numbers through the conversions below, so the three surfaces
- * cannot disagree; this module owns the model, its storage and its geometry.
+ * cannot disagree; this module owns the model and its geometry.
  */
-
-const STORAGE_KEY = "aurawrite-page-decor";
 
 /** A page border, as both word processors draw it: one rule, four sides. */
 export interface PageBorder {
@@ -199,16 +199,7 @@ export function isEmptyPageDecor(decor: PageDecor): boolean {
   return decor.border === null && decor.watermark === null;
 }
 
-let current: PageDecor = load();
-
-function load(): PageDecor {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? normalizePageDecor(JSON.parse(raw)) : EMPTY_PAGE_DECOR;
-  } catch {
-    return EMPTY_PAGE_DECOR;
-  }
-}
+let current: PageDecor = EMPTY_PAGE_DECOR;
 
 /** The decoration of the sheet, right now. */
 export function getPageDecor(): PageDecor {
@@ -216,24 +207,29 @@ export function getPageDecor(): PageDecor {
 }
 
 /**
- * Change it, and keep it. `null` on a field removes that decoration; every value
- * is clamped and rounded on the way in, so what the drawing reads back is what
- * the file said (a border read out of a unit conversion must compare equal).
+ * Change it. `null` on a field removes that decoration; every value is clamped
+ * and rounded on the way in, so what the drawing reads back is what the file
+ * said (a border read out of a unit conversion must compare equal).
+ *
+ * Nothing is stored: the decoration is not remembered between launches (Carlo,
+ * 27-11). It lives as long as the page it was put on — a new or emptied page
+ * starts bare, and so does a launch, which opens an empty document. Keeping it
+ * in `localStorage` made a watermark set in a previous session appear on a
+ * document that never had one.
  */
 export function setPageDecor(patch: Partial<PageDecor>): PageDecor {
   const next = normalizePageDecor({ border: current.border, watermark: current.watermark, ...patch });
   current = next;
-  try {
-    if (isEmptyPageDecor(next)) localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // A storage that refuses (private window, quota) leaves the session decorated:
-    // the paper still gets it, only the next launch forgets.
-  }
   // A headless run (the DOCX proof) has no window: the value still changes,
   // only nobody is there to redraw.
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(PAGE_DECOR_EVENT, { detail: { decor: next } }));
   }
   return next;
+}
+
+/** A page with no decoration: the state of every new or emptied page. */
+export function clearPageDecor(): void {
+  if (isEmptyPageDecor(current)) return;
+  setPageDecor({ border: null, watermark: null });
 }

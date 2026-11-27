@@ -30,6 +30,7 @@ import { refreshFreeWrapBands } from "./pagination-cassie-plugin";
 import { registerDocumentFontFaces } from "./fonts-ui";
 import { installDocumentLanguage, languageFromDocumentJson, effectiveDocumentLanguage } from "./document-language";
 import { refreshAutoFields } from "./field-node";
+import { clearPageDecor } from "./page-decor";
 
 /** Stored text (ProseMirror JSON) → the node, with the legacy shape migrated. */
 export function documentNodeFromJson(view: EditorView, text: string): PMNode {
@@ -70,6 +71,9 @@ export function installDocument(view: EditorView, doc: PMNode, language: string 
 
 /** Show an empty document (File > New, and a file whose folder was deleted). */
 export function installEmptyDocument(view: EditorView): void {
+  // The page that is new is bare: the decoration belongs to the page it was put
+  // on, and a document that never had one must not find one (27-11).
+  clearPageDecor();
   installDocumentLanguage(null);
   view.updateState(
     EditorState.create({
@@ -124,6 +128,7 @@ function askForBandMeasurement(view: EditorView): void {
 
 /** Empty the editor, the same way an empty stored document empties it. */
 export function clearEditorDocument(view: EditorView): void {
+  clearPageDecor();
   const tr = view.state.tr;
   tr.delete(0, tr.doc.content.size);
   view.dispatch(tr);
