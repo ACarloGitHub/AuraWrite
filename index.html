@@ -133,15 +133,21 @@
       <main class="editor-container">
         <div class="rail sinistra" role="toolbar" aria-label="left panels">
           <button id="btn-projects" class="footer-btn" title="Toggle Projects Panel">
-            <span class="rail__icona">📁</span>
+            <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" />
+  <path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" />
+  <path d="M3 5a2 2 0 0 0 2 2h3" />
+  <path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg>
             <span class="rail__parola">Projects</span>
           </button>
           <button id="btn-suggestions" class="footer-btn" title="Suggestions (Proactive)">
-            <span class="rail__icona">💡</span>
+            <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+  <path d="M9 18h6" />
+  <path d="M10 22h4" /></svg>
             <span class="rail__parola">Suggestions</span>
           </button>
           <button id="btn-ebooks" class="footer-btn" title="Ebooks Panel">
-            <span class="rail__icona">📚</span>
+            <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" />
+  <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /></svg>
             <span class="rail__parola">Ebooks</span>
           </button>
           <button id="btn-preferences" class="toolbar__btn-icon-only" title="Preferences">
@@ -1114,11 +1120,17 @@
         </aside>
         <div class="rail destra" role="toolbar" aria-label="right panels">
           <button id="btn-mcp" class="footer-btn" title="MCP Panel">
-            <span class="rail__icona">🧩</span>
+            <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-5" />
+  <path d="M15 8V2" />
+  <path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" />
+  <path d="M9 8V2" /></svg>
             <span class="rail__parola">MCP</span>
           </button>
           <button id="btn-ai" class="footer-btn" title="AI Assistant (Reactive)">
-            <span class="rail__icona">✨</span>
+            <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+  <path d="M20 2v4" />
+  <path d="M22 4h-4" />
+  <circle cx="4" cy="20" r="2" /></svg>
             <span class="rail__parola">AI</span>
           </button>
         </div>
@@ -1129,7 +1141,12 @@
           <span id="char-count">Characters: 0</span>
         </div>
         <div class="status-bar__right">
-          <button id="btn-layers" class="footer-btn footer-btn--layers" title="Layers of the page: what covers what">Layers</button>
+          <button id="btn-layers" class="footer-btn footer-btn--layers" title="Layers of the page: what covers what">
+            <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg>
+            
+          </button>
           <span class="status-bar__sep" aria-hidden="true"></span>
           <select id="doc-language" class="footer-language" title="Language of this document"></select>
           <span class="status-bar__sep" aria-hidden="true"></span>
