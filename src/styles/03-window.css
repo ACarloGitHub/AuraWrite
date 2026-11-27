@@ -118,7 +118,13 @@
   border-bottom-color: var(--color-primary);
 }
 
-/* La riga dei menu: File (e domani Edit, View, Insert…). Sottile, come nel disegno. */
+/* ============================================================================
+   LA RIGA DEI MENU — 32 px (02-anatomia.md)
+
+   Le voci sono parole di 12 px senza cornice: «il menu va senza cornice attorno alle voci e
+   con il carattere leggermente più piccolo, come light/dark/custom» (dettati.md, 26-11).
+   ============================================================================ */
+
 .menu-row {
   display: flex;
   align-items: center;
@@ -127,6 +133,36 @@
   background: var(--color-toolbar);
   border-bottom: 1px solid var(--color-border);
   flex: 0 0 auto;
+}
+
+.menu-row .toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.menu-row__word {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-text-buttons);
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.menu-row__word:hover {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.menu-row .dropdown-menu {
+  font-size: 12px;
+}
+
+.menu-row .dropdown-item {
+  font-size: 12px;
+  padding: 5px 12px;
 }
 
 /* Le linguette: la riga che sceglie la categoria dei comandi (guscio scelto, tappa 2).
