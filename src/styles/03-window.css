@@ -270,6 +270,13 @@
   display: none;
 }
 
+/* L'ingranaggio delle impostazioni generali sta in fondo al rail sinistro (dettati.md,
+   27-11). `margin-top: auto` lo tiene in basso quando i pannelli si aprono e chiudono. */
+.rail.sinistra > #btn-preferences {
+  margin-top: auto;
+  margin-bottom: 8px;
+}
+
 /* La stessa linea d'accento della linguetta scelta: segna il pannello aperto. */
 .rail button.active,
 .rail button[aria-pressed="true"] {
