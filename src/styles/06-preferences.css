@@ -238,6 +238,19 @@
 .editor-column > .image-toolbar,
 .editor-column > .ocr-bar {
   flex: 0 0 auto;
+  /* Le righe non sbordano mai fuori dalla colonna: quando lo spazio stringe scorrono
+     dentro il loro spazio, o si ricoverano. Prima si allargavano sotto i pannelli. */
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* La riga contestuale ha molti comandi: se non ci stanno, scorre in orizzontale invece di
+   uscire dalla colonna. */
+.editor-column > .image-toolbar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .editor-column > #editor {

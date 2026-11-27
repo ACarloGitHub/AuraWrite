@@ -122,23 +122,31 @@
   margin-left: 2px;
 }
 
+/* Guscio scelto: il comando non ha contorno. A riposo è nudo; il passaggio del mouse è
+   una velatura; acceso è l'accento più la linea di 2 px in fondo; spento è il 40%. */
 .toolbar button {
-  padding: var(--spacing-xs) var(--spacing-sm);
+  height: 28px;
+  padding: 0 8px;
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border: 0;
+  border-radius: 0;
   cursor: pointer;
-  font-size: 14px;
-  color: var(--color-text);
+  font-size: 13px;
+  color: var(--color-text-buttons);
   transition:
     background 0.15s,
-    border-color 0.15s,
-    color 0.3s;
+    color 0.15s;
+  box-shadow: none;
 }
 
 .toolbar button:hover {
-  background: var(--color-background);
-  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  color: var(--color-text);
+}
+
+.toolbar button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 var(--color-primary);
 }
 
 .toolbar-separator {
@@ -156,12 +164,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border: 0;
+  border-radius: 0;
   cursor: pointer;
   font-size: 16px;
   color: var(--color-text-buttons);
@@ -180,32 +188,32 @@
 }
 
 .toolbar__btn-icon-only:hover {
-  background: var(--color-background);
-  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
 .toolbar__btn {
   display: flex;
   align-items: center;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-xs) var(--spacing-sm);
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border: 0;
+  border-radius: 0;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--color-text-buttons);
   transition:
     background 0.15s,
-    border-color 0.15s,
-    color 0.3s;
+    color 0.15s;
   flex-shrink: 0;
   white-space: nowrap;
+  box-shadow: none;
 }
 
 .toolbar__btn:hover {
-  background: var(--color-background);
-  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  color: var(--color-text);
 }
 
 .toolbar__btn.toolbar__btn--disabled,
@@ -588,15 +596,15 @@ body.reader-mode .toolbar {
 
 
 
-/* Color input */
+/* Il quadrato del colore: 16 px, filo di 1 px, nessun raggio (02-anatomia.md). */
 .toolbar input[type="color"] {
   appearance: none;
   -webkit-appearance: none;
   border: none;
-  width: 26px;
-  height: 26px;
+  width: 16px;
+  height: 16px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: 0;
   cursor: pointer;
   background: none;
   overflow: hidden;
@@ -608,44 +616,45 @@ body.reader-mode .toolbar {
 
 .toolbar input[type="color"]::-webkit-color-swatch {
   border: 1px solid var(--color-border);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .toolbar input[type="color"]::-moz-color-swatch {
   border: 1px solid var(--color-border);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 /* Select dropdowns in toolbar */
+/* I campi della barra: nessun contorno, nessun raggio, nessuna freccia (dettati.md, 26-11:
+   «niente freccia nei menu a tendina della barra; larghezza elastica sul contenuto»). Il
+   campo è il suo contenuto; il passaggio del mouse è una velatura, il fuoco una linea
+   d'accento. */
 .toolbar select.toolbar__select {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-color: var(--color-toolbar);
+  background-color: transparent;
   color: var(--color-text-buttons);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  padding: var(--spacing-xs) 28px var(--spacing-xs) var(--spacing-sm);
+  border: 0;
+  border-radius: 0;
+  padding: 0 6px;
   font-size: 13px;
   cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  background-size: 10px 6px;
-  height: 30px;
-  min-width: 60px;
-  max-width: 150px;
+  transition: background-color 0.15s;
+  background-image: none;
+  height: 26px;
+  min-width: 0;
+  max-width: none;
   flex-shrink: 0;
 }
 
 .toolbar select.toolbar__select:hover {
-  border-color: var(--color-primary);
+  background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
 .toolbar select.toolbar__select:focus {
   outline: none;
-  border-color: var(--color-primary);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
 }
 
 .toolbar select.toolbar__select option {
@@ -1049,4 +1058,15 @@ body.reader-mode .toolbar {
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
   box-shadow: inset 0 -2px 0 var(--color-primary);
   border-color: transparent;
+}
+
+/* Nella fila appiattita il comando è il segno: la parola la dice il tooltip. La casella
+   dell'etichetta resta nel DOM per la ricerca e per lo screen reader, ma non si vede. */
+.ribbon-flat .dropdown-menu__label,
+.ribbon-flat .dropdown-menu__icon {
+  display: none;
+}
+
+.ribbon-flat .dropdown-menu__item {
+  gap: 0;
 }

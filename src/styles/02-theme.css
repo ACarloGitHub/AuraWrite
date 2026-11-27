@@ -156,9 +156,11 @@
   margin-top: 24px;
 }
 
-/* Dark theme select */
+/* Dark theme select: la freccia NON c'è più (dettati.md, 26-11: «niente freccia nei menu a
+   tendina della barra»). Questa regola la rimetteva solo nel tema scuro, e senza
+   `no-repeat` la ripeteva a tappeto su tutto il campo. */
 [data-theme="dark"] .toolbar select.toolbar__select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23aaa' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+  background-image: none;
 }
 
 [data-theme="dark"] .link-popover__input--error {

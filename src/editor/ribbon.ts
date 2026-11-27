@@ -121,6 +121,10 @@ export function setupRibbon(onCategoryShown?: () => void): void {
 
       if (block.flat) {
         const menu = el(block.flat);
+        // il pulsante che apriva la tendina sparita con lei: non deve restare in barra
+        const gruppoOriginale = menu?.closest(".toolbar-group");
+        const grilletto = gruppoOriginale?.querySelector(":scope > button");
+        grilletto?.remove();
         if (menu) {
           menu.classList.remove("hidden");
           menu.classList.add("ribbon-flat");
@@ -151,8 +155,9 @@ export function setupRibbon(onCategoryShown?: () => void): void {
     bar.insertBefore(container, overflow ?? null);
   }
 
-  // I gruppi rimasti vuoti (perché i loro controlli sono entrati nelle categorie) non
-  // devono restare come gusci: un gruppo senza figli è un filo e un'imbottitura per niente.
+  // I gruppi che restano nella barra dopo lo spostamento sono gusci: o non hanno più figli,
+  // o hanno solo il pulsante che apriva una tendina ormai appiattita nella fila. Non devono
+  // restare — erano la DUPLICAZIONE che si vedeva in barra (List, Align e i loro pulsanti).
   for (const leftover of Array.from(bar.children)) {
     if (!(leftover instanceof HTMLElement)) continue;
     if (leftover.id === "misc-group" || leftover.id === "overflow-dropdown") continue;
