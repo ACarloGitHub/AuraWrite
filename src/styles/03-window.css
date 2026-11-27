@@ -186,7 +186,9 @@
 .tabs-row .tab {
   position: relative;
   border: 0;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
   font: inherit;
   font-size: 12px;
   color: var(--color-text-muted);
