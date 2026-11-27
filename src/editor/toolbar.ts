@@ -1545,12 +1545,32 @@ async function setupStyleControls(): Promise<void> {
   const selLineHeight = document.getElementById("sel-line-height") as HTMLSelectElement | null;
   const fontPreview = document.getElementById("font-family-preview") as HTMLSpanElement | null;
 
+  /**
+   * Il campo del carattere è largo quanto il NOME CHE MOSTRA, non quanto la voce più lunga
+   * dell'elenco (dettati.md, 26-11: «larghezza elastica sul contenuto»). Un <select> si
+   * dimensiona sull'opzione più lunga: qui si misura il testo scelto e si fissa la larghezza.
+   */
+  const fitSelectToValue = (select: HTMLSelectElement): void => {
+    const option = select.selectedOptions[0];
+    if (!option) return;
+    const style = getComputedStyle(select);
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.font = `${style.fontSize} ${style.fontFamily}`;
+    const testo = option.textContent ?? "";
+    const larghezza = Math.ceil(context.measureText(testo).width) + 24;
+    select.style.width = `${Math.min(220, Math.max(64, larghezza))}px`;
+  };
+
   const updateFontPreview = () => {
     if (!fontPreview || !selFont) return;
     const font = selFont.value;
     fontPreview.style.fontFamily = font || "inherit";
+    fitSelectToValue(selFont);
   };
   updateFontPreview();
+  selSize && fitSelectToValue(selSize);
 
   selFont?.addEventListener("change", () => {
     const font = selFont.value;
@@ -1565,6 +1585,7 @@ async function setupStyleControls(): Promise<void> {
     const size = selSize.value;
     if (!size) return;
     applyTextMarkOrStored("fontSize", { size });
+    fitSelectToValue(selSize);
     selSize.blur();
     editorView.focus();
   });

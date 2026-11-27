@@ -75,7 +75,7 @@ export const RIBBON: Record<string, Block[]> = {
   layout: [
     { ids: ["btn-cassie-pagination"] },
     { group: "width-group" },
-    { ids: ["btn-print-preview", "btn-print"] },
+    { ids: ["btn-print"] },
   ],
   view: [
     { ids: ["btn-paged-mode", "btn-formatting-marks"] },
