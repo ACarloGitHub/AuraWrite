@@ -1121,20 +1121,22 @@
         </div>
       </main>
       <footer class="status-bar">
-        <div class="status-bar-spacer"></div>
-        <span id="word-count">Words: 0</span>
-        <span id="char-count">Characters: 0</span>
-        <div class="status-bar-spacer"></div>
-        <!-- F3: the Layers command is NOT one of the panel switches, so it does not
-             sit with them (Carlo, 2026-09-07). It opens a window over the page, like
-             the zoom controls it is placed next to, and is spaced from both groups. -->
-        <button id="btn-layers" class="footer-btn footer-btn--layers" title="Layers of the page: what covers what">Layers</button>
-        <!-- The language of the document: above the preference, below the cell. -->
-        <select id="doc-language" class="footer-language" title="Language of this document"></select>
-        <div class="zoom-controls">
-          <button id="btn-zoom-out" title="Zoom Out">−</button>
-          <span id="zoom-level">100%</span>
-          <button id="btn-zoom-in" title="Zoom In">+</button>
+        <div class="status-bar__center">
+          <span id="word-count">Words: 0</span>
+          <span id="char-count">Characters: 0</span>
+        </div>
+        <div class="status-bar__right">
+          <button id="btn-layers" class="footer-btn footer-btn--layers" title="Layers of the page: what covers what">Layers</button>
+          <span class="status-bar__sep" aria-hidden="true"></span>
+          <select id="doc-language" class="footer-language" title="Language of this document"></select>
+          <span class="status-bar__sep" aria-hidden="true"></span>
+          <button id="btn-follow-cursor" class="footer-btn" aria-pressed="true" title="The sheet follows the cursor when it scrolls sideways" hidden>Follow cursor</button>
+          <div class="zoom-controls">
+            <button id="btn-zoom-out" title="Zoom Out">−</button>
+            <input type="range" id="zoom-slider" min="50" max="200" step="5" value="100" aria-label="Zoom" />
+            <button id="btn-zoom-in" title="Zoom In">+</button>
+            <span id="zoom-level">100%</span>
+          </div>
         </div>
       </footer>
 

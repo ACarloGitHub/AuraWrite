@@ -322,16 +322,23 @@
   font-size: 12px;
 }
 
+/* ============================================================================
+   IL FOOTER — 32 px (02-anatomia.md): conteggi al centro, i gruppi a destra
+   separati da un filo di 1 px, lo zoom con il cursore agli estremi.
+   ============================================================================ */
+
 .status-bar {
+  position: relative;
   display: flex;
-  gap: var(--spacing-lg);
-  height: var(--statusbar-height);
-  padding: 0 var(--spacing-md);
+  gap: 0;
+  height: 32px;
+  padding: 0 8px;
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
   font-size: 12px;
   color: var(--color-text-muted);
   align-items: center;
+  flex: 0 0 auto;
   transition:
     background 0.3s,
     border-color 0.3s;
@@ -405,4 +412,73 @@
 
 .ai-panel:not(.hidden) {
   --aw-da: 10px;
+}
+
+
+.status-bar__center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.status-bar__right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+}
+
+.status-bar__sep {
+  width: 1px;
+  height: 100%;
+  background: var(--color-border);
+}
+
+.status-bar .footer-btn {
+  height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+  border: 0;
+  background: none;
+  color: var(--color-text-buttons);
+  cursor: pointer;
+}
+
+.status-bar .footer-btn:hover {
+  background: var(--color-background);
+}
+
+.status-bar .footer-btn[aria-pressed="true"] {
+  color: var(--color-primary);
+}
+
+.status-bar input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 96px;
+  height: 14px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+
+.status-bar input[type="range"]::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--color-border);
+}
+
+.status-bar input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-text-buttons);
 }

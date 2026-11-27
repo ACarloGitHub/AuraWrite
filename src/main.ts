@@ -197,12 +197,69 @@ function applyZoom(): void {
   if (zoomLevelEl) {
     zoomLevelEl.textContent = `${currentZoom}%`;
   }
+  const slider = document.getElementById("zoom-slider") as HTMLInputElement | null;
+  if (slider) slider.value = String(currentZoom);
 }
 
 function setZoom(delta: number): void {
   currentZoom = Math.max(50, Math.min(200, currentZoom + delta));
   localStorage.setItem(ZOOM_KEY, currentZoom.toString());
   applyZoom();
+}
+
+/**
+ * «Follow cursor» (footer del guscio scelto): compare solo quando il foglio sborda in
+ * orizzontale — cioè quando i pannelli stringono la colonna — e, acceso, tiene il cursore
+ * dentro la parte visibile. Spento, lo scorrimento resta dove l'ha messo il lettore.
+ */
+let followCursor = true;
+let followPending = false;
+
+function updateFollowCursorVisibility(): void {
+  const host = document.getElementById("editor");
+  const button = document.getElementById("btn-follow-cursor");
+  if (!host || !button) return;
+  button.hidden = host.scrollWidth <= host.clientWidth + 1;
+}
+
+function keepCursorInView(): void {
+  if (!followCursor) return;
+  const host = document.getElementById("editor");
+  const selection = window.getSelection();
+  if (!host || !selection || selection.rangeCount === 0) return;
+  const rect = selection.getRangeAt(0).getBoundingClientRect();
+  if (!rect || (rect.width === 0 && rect.height === 0)) return;
+  const hostRect = host.getBoundingClientRect();
+  if (rect.left < hostRect.left) {
+    host.scrollLeft += rect.left - hostRect.left - 24;
+  } else if (rect.right > hostRect.right) {
+    host.scrollLeft += rect.right - hostRect.right + 24;
+  }
+}
+
+function setupFollowCursor(): void {
+  const button = document.getElementById("btn-follow-cursor") as HTMLButtonElement | null;
+  if (button) {
+    followCursor = button.getAttribute("aria-pressed") !== "false";
+    button.addEventListener("click", () => {
+      followCursor = !followCursor;
+      button.setAttribute("aria-pressed", String(followCursor));
+      keepCursorInView();
+    });
+  }
+
+  document.addEventListener("selectionchange", () => {
+    if (followPending) return;
+    followPending = true;
+    requestAnimationFrame(() => {
+      followPending = false;
+      keepCursorInView();
+      updateFollowCursorVisibility();
+    });
+  });
+
+  window.addEventListener("resize", () => updateFollowCursorVisibility());
+  updateFollowCursorVisibility();
 }
 
 let downloadListenerInstalled = false;
@@ -456,6 +513,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   const btnZoomOut = document.getElementById("btn-zoom-out");
   btnZoomIn?.addEventListener("click", () => setZoom(10));
   btnZoomOut?.addEventListener("click", () => setZoom(-10));
+
+  // Il cursore dello zoom (footer del guscio scelto): stessi limiti dei pulsanti, e i
+  // pulsanti restano agli estremi — un solo posto scrive `currentZoom`.
+  const zoomSlider = document.getElementById("zoom-slider") as HTMLInputElement | null;
+  if (zoomSlider) {
+    zoomSlider.value = String(currentZoom);
+    zoomSlider.addEventListener("input", () => {
+      currentZoom = Math.max(50, Math.min(200, Number(zoomSlider.value)));
+      localStorage.setItem(ZOOM_KEY, String(currentZoom));
+      applyZoom();
+      updateFollowCursorVisibility();
+    });
+  }
+
+  setupFollowCursor();
 
   setupAgentAndDataTabs();
 
