@@ -1,0 +1,145 @@
+// ============================================================================
+// Il nastro diviso per categoria — il cuore del guscio scelto.
+//
+// La barra di oggi è una fila unica di dodici gruppi: 59 controlli in fila, senza un filo
+// che dica dove finisce un discorso e ne comincia un altro. Il disegno scelto da Carlo la
+// divide in categorie (Home, Insert, Layout, View) e mette in ciascuna SOLO i comandi di
+// quella categoria, divisi in gruppi dal filo verticale.
+//
+// Da dove viene la divisione: non da un'idea, dal **contratto dei comandi**
+// (`wiki/raw/progetto-gui/comandi/comandi.json`), che per ogni controllo dichiara la
+// categoria, il gruppo logico e l'ordine. Questo modulo non inventa niente: traduce quella
+// tabella in contenitori veri.
+//
+// Come si costruisce: i nodi NON si ricreano, si spostano. Un pulsante si porta dietro i
+// suoi ascoltatori, il suo id e il suo stato, quindi tutto il cablaggio esistente continua
+// a funzionare senza sapere che è cambiato contenitore. Un blocco può essere un **gruppo
+// intero** (quando il gruppo è una tendina con il suo pannello: margini, spaziatura,
+// allineamento, elenchi, campi, decorazioni, tabulazioni) oppure un **elenco di controlli**
+// presi da gruppi diversi.
+//
+// Fuori dalle categorie restano le azioni di finestra (`#misc-group`: scorciatoie,
+// impostazioni, tema) e il ricovero (`#overflow-dropdown`): sono il margine della barra,
+// non il corpo, e il modello le vuole all'estrema destra dopo il filo.
+// ============================================================================
+
+interface Block {
+  /** Un gruppo che si sposta intero (con il suo pannello a tendina). */
+  group?: string;
+  /** Controlli presi da gruppi diversi, che formeranno un gruppo nuovo. */
+  ids?: string[];
+}
+
+export const RIBBON: Record<string, Block[]> = {
+  home: [
+    { ids: ["btn-undo", "btn-redo"] },
+    {
+      ids: [
+        "sel-font-family",
+        "sel-font-size",
+        "btn-bold",
+        "btn-italic",
+        "btn-underline",
+        "btn-strikethrough",
+      ],
+    },
+    { ids: ["btn-text-color", "btn-highlight-toggle", "btn-highlight"] },
+    { ids: ["sel-heading"] },
+    { group: "list-dropdown" },
+    { group: "align-dropdown" },
+    { ids: ["sel-line-height"] },
+    { group: "spacing-group" },
+    { group: "tabs-group" },
+  ],
+  insert: [
+    { ids: ["btn-ocr"] },
+    {
+      ids: [
+        "btn-link",
+        "btn-table",
+        "btn-note",
+        "btn-textbox",
+        "btn-shapes",
+        "btn-bubble",
+        "btn-image",
+      ],
+    },
+    { group: "field-group" },
+    { group: "decor-dropdown" },
+    { ids: ["btn-page-break"] },
+  ],
+  layout: [{ ids: ["btn-cassie-pagination"] }, { group: "width-group" }],
+  view: [{ ids: ["btn-paged-mode", "btn-formatting-marks"] }],
+};
+
+function el(id: string): HTMLElement | null {
+  return document.getElementById(id);
+}
+
+/**
+ * Costruisce un contenitore per ogni categoria e ci sposta dentro i nodi veri.
+ * Si chiama una volta, dopo che il markup è nel documento e prima del primo sync.
+ */
+export function setupRibbon(onCategoryShown?: () => void): void {
+  const bar = document.querySelector<HTMLElement>(".toolbar");
+  if (!bar) return;
+  const overflow = el("overflow-dropdown");
+
+  for (const [category, blocks] of Object.entries(RIBBON)) {
+    const container = document.createElement("div");
+    container.className = "ribbon-cat hidden";
+    container.dataset.cat = category;
+
+    blocks.forEach((block, index) => {
+      if (index > 0) {
+        const separator = document.createElement("div");
+        separator.className = "ribbon__sep";
+        container.appendChild(separator);
+      }
+
+      if (block.group) {
+        const group = el(block.group);
+        if (group) container.appendChild(group);
+        return;
+      }
+
+      const group = document.createElement("div");
+      group.className = "toolbar-group";
+      for (const id of block.ids ?? []) {
+        const control = el(id);
+        if (control) group.appendChild(control);
+      }
+      if (group.children.length) container.appendChild(group);
+    });
+
+    // prima delle azioni di finestra e del ricovero: il corpo, poi il margine
+    bar.insertBefore(container, overflow ?? null);
+  }
+
+  // I gruppi rimasti vuoti (perché i loro controlli sono entrati nelle categorie) non
+  // devono restare come gusci: un gruppo senza figli è un filo e un'imbottitura per niente.
+  for (const leftover of Array.from(bar.children)) {
+    if (!(leftover instanceof HTMLElement)) continue;
+    if (leftover.id === "misc-group" || leftover.id === "overflow-dropdown") continue;
+    if (!leftover.classList.contains("toolbar-group")) continue;
+    if (!leftover.querySelector("button, select, input")) leftover.remove();
+  }
+
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs-row .tab"));
+  const show = (category: string): void => {
+    for (const container of Array.from(bar.querySelectorAll<HTMLElement>(".ribbon-cat"))) {
+      container.classList.toggle("hidden", container.dataset.cat !== category);
+    }
+    for (const tab of tabs) {
+      tab.setAttribute("aria-selected", String(tab.dataset.cat === category));
+    }
+    // Il ricovero misura i gruppi visibili: cambiare categoria è cambiare la misura.
+    window.dispatchEvent(new Event("resize"));
+    onCategoryShown?.();
+  };
+
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => show(tab.dataset.cat ?? "home"));
+  }
+  show("home");
+}

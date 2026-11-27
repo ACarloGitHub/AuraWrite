@@ -133,6 +133,11 @@
   background: var(--color-toolbar);
   border-bottom: 1px solid var(--color-border);
   flex: 0 0 auto;
+  /* Il menu si apre SOPRA la barra: la barra dichiara z-index 20 (04-toolbar.css), e un
+     suo fratello senza z-index resta sotto. Qui la riga dei menu apre il suo contesto, così
+     il tendina non finisce mai coperto. */
+  position: relative;
+  z-index: 30;
 }
 
 .menu-row .toolbar-group {

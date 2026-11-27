@@ -780,3 +780,36 @@ body.reader-mode .toolbar {
   color: var(--color-text-muted);
   cursor: pointer;
 }
+
+/* ============================================================================
+   IL NASTRO PER CATEGORIA (guscio scelto)
+
+   Ogni categoria è un contenitore trasparente: i suoi gruppi restano figli flex della
+   barra, come prima, e il filo separa i gruppi. La barra è CENTRATA (il modello:
+   «comandi centrati»), e le azioni di finestra e il ricovero stanno a destra.
+   ============================================================================ */
+
+.toolbar {
+  justify-content: center;
+  gap: 0;
+}
+
+.ribbon-cat {
+  display: contents;
+}
+
+.ribbon-cat.hidden {
+  display: none;
+}
+
+.ribbon__sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 0 6px;
+  background: var(--color-border);
+}
+
+/* Il margine della barra: azioni di finestra e ricovero restano a destra, dopo il filo. */
+.toolbar > #misc-group {
+  margin-left: auto;
+}

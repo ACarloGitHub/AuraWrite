@@ -27,6 +27,7 @@ import { setupFormattingMarks } from "./formatting-marks";
 import { setupDropCapPanel, syncDropCapInputs } from "./drop-cap";
 import { setupFieldPanel } from "./field-panel";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
+import { setupRibbon } from "./ribbon";
 
 /** The document as it is saved: its content plus the language it declares. */
 function currentDocumentJson(): string {
@@ -114,7 +115,7 @@ export function setupToolbar(view: EditorView): void {
   setupParagraphIndent(() => editorView);
   setupParagraphTabs(() => editorView);
   setupTabsButton();
-  setupCategoryTabs();
+  setupRibbon();
   setupFormattingMarks(editorView);
   setupFieldPanel(editorView);
   setupDropCapPanel(editorView);
@@ -129,52 +130,6 @@ export function setupToolbar(view: EditorView): void {
  * second bar's Tabs section (the strip, the exact fields, the × to close it),
  * and asking the secondary bar to sync again decides whether the bar stays.
  */
-/**
- * Le linguette del guscio scelto: ogni categoria dichiara quali gruppi della barra
- * mostra. Per ora i gruppi sono quelli che esistono e non si sposta un comando: la
- * ripartizione fine dei singoli pulsanti è il passo successivo (le liste del disegno:
- * COMANDI e RIFINITURE in `prototipi/guscio-esterno.html`).
- * `overflow-dropdown` (⋯) resta sempre: è il ricovero, non una categoria.
- */
-const CATEGORY_GROUPS: Record<string, string[]> = {
-  home: [
-    "edit-group",
-    "style-group",
-    "format-group",
-    "align-dropdown",
-    "spacing-group",
-    "line-height-group",
-    "tabs-group",
-  ],
-  insert: ["page-group"],
-  layout: ["width-group"],
-  view: ["misc-group"],
-};
-
-const ALWAYS_SHOWN_GROUPS = ["overflow-dropdown"];
-
-function setupCategoryTabs(): void {
-  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs-row .tab"));
-  if (!tabs.length) return;
-
-  const show = (category: string): void => {
-    const shown = new Set([...(CATEGORY_GROUPS[category] ?? []), ...ALWAYS_SHOWN_GROUPS]);
-    for (const id of new Set(Object.values(CATEGORY_GROUPS).flat())) {
-      document.getElementById(id)?.classList.toggle("hidden", !shown.has(id));
-    }
-    for (const tab of tabs) {
-      tab.setAttribute("aria-selected", String(tab.dataset.cat === category));
-    }
-    // Il ricovero misura i gruppi visibili: un cambio di linguetta è un cambio di misura.
-    window.dispatchEvent(new Event("resize"));
-  };
-
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => show(tab.dataset.cat ?? "home"));
-  }
-  show("home");
-}
-
 function setupTabsButton(): void {
   const closeTabs = (): void => {
     setTabsMode(false);
