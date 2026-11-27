@@ -1,0 +1,393 @@
+/* ==========================================================================
+   FETTA A — la grammatica della barra sul DOM che c'è oggi.
+
+   Che cosa è: solo CSS. Nessun id, nessuna classe nuova nel markup, nessun
+   riordino. I selettori sono quelli dell'app (.toolbar, .toolbar-group,
+   .toolbar__btn, .image-toolbar__btn, .find-bar__*, .ocr-bar__*) e i data-*
+   già presenti.
+
+   Da dove viene: `prototipi/barra.css` (grammatica) e `prototipi/tokens.css`
+   (tre palette), lette insieme alle decisioni di Carlo in `dettati.md`:
+   fili che arrivano alle estremità, nessun riquadro né angolo né sfondo pieno,
+   stati a velatura, attivo con la linea d'accento di 2 px, tre palette con lo
+   stesso scheletro, campi senza freccia e larghi sul contenuto.
+
+   Come si applica: si importa DOPO `04-toolbar.css` e `05-document.css`
+   (per esempio in fondo a `src/styles/index.css`, o come ultimo import di
+   `04-toolbar.css`), e non si tocca altro. Nessuna regola qui usa `!important`
+   tranne dove deve battere un `!important` che c'è già (stati attivi).
+
+   Due scostamenti decisi in integrazione (27-11), entrambi dichiarati:
+   a) i comandi del menù a tendina restano fuori dalla regola generale sui
+      pulsanti — `.toolbar button` (specificità 0,1,1) batterebbe
+      `.dropdown-item` (0,1,0) e cambierebbe altezza, imbottitura e corpo delle
+      voci di tutti i menù; quindi `:not(.dropdown-item):not(.dropdown-menu__item)`
+      `:not(.overflow-item)`;
+   b) `#menu-altro` tolto: nessun elemento con quell'id esiste nel markup né
+      viene creato dal codice.
+
+   Ambito: la prima barra e le tre righe sotto (ricerca, contestuale, OCR).
+   Fuori: footer (fetta C), pannelli, rail, finestre, ricovero, linguette.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. I token. Non si inventa una palette: si DERIVA dallo scheletro che l'app
+      ha già, così i tre temi (chiaro, scuro, custom) restano tre valori delle
+      stesse chiavi. `--color-*` sono le variabili di `01-base.css` e
+      `02-theme.css`; chi le cambia, cambia la barra.
+      `color-mix` è supportato dal motore di AuraWrite (Chromium/WebView2).
+      -------------------------------------------------------------------------- */
+
+:root {
+  /* il filo e la velatura nascono dal colore del testo: nel tema custom, dove
+     --color-border resta quello del chiaro, il filo segue comunque la palette */
+  --aw-filo: color-mix(in srgb, var(--color-text) 12%, transparent);
+  --aw-filo-tenue: color-mix(in srgb, var(--color-text) 7%, transparent);
+  --aw-velatura: color-mix(in srgb, var(--color-text) 6%, transparent);
+  --aw-velatura-attiva: color-mix(in srgb, var(--color-primary) 9%, transparent);
+
+  --aw-riga: var(--color-toolbar);          /* la superficie della barra */
+  --aw-superficie: var(--color-surface);    /* i pannelli volanti */
+  --aw-testo: var(--color-text-buttons);
+  --aw-tenue: var(--color-text-muted);
+  --aw-accento: var(--color-primary);
+
+  /* la griglia: i valori di tokens.css, con l'altezza della barra DECISA A PARTE
+     perché passare da 48 a 40 è una decisione di disegno non ancora approvata.
+     Per vederla: --aw-altezza-barra: 40px. */
+  --aw-altezza-barra: 48px;
+  --aw-altezza-campo: 28px;
+  --aw-gap-gruppo: 12px;
+  --aw-gap-comando: 0px;   /* i comandi hanno già 8 px di imbottitura per lato */
+  --aw-raggio: 0;          /* nessun controllo arrotondato */
+  --aw-raggio-superficie: 4px; /* solo i pannelli volanti: sono superfici */
+  --aw-filo-spessore: 1px;
+}
+
+/* --------------------------------------------------------------------------
+   2. La riga. Altezza e fondo invariati (se non per --aw-altezza-barra); il
+      filo orizzontale in fondo diventa quello derivato, uguale nei tre temi.
+      -------------------------------------------------------------------------- */
+
+.toolbar {
+  height: var(--aw-altezza-barra);
+  gap: var(--aw-gap-gruppo);
+  padding: 0 8px;
+  background: var(--aw-riga);
+  border-bottom: var(--aw-filo-spessore) solid var(--aw-filo);
+  color: var(--aw-testo);
+  box-sizing: border-box;
+}
+
+/* Le tre righe sotto: la stessa superficie, lo stesso filo in fondo. */
+.find-bar,
+.image-toolbar,
+.ocr-bar {
+  background: var(--aw-riga);
+  border-bottom: var(--aw-filo-spessore) solid var(--aw-filo);
+  color: var(--aw-testo);
+  box-sizing: border-box;
+  min-height: 32px;
+}
+
+/* --------------------------------------------------------------------------
+   3. I gruppi e i fili. Il filo separa i GRUPPI, non i comandi, e arriva alle
+      estremità: tocca la linea di sopra e quella di sotto. Quindi il gruppo è
+      tirato in altezza (align-self: stretch) e il filo è il suo bordo sinistro,
+      con lo spazio che resta fra i gruppi diviso a metà dell'imbottitura.
+      Solo i gruppi DIRETTI della barra: i tre annidati (field-group,
+      list-dropdown, decor-dropdown) non prendono un filo proprio.
+      -------------------------------------------------------------------------- */
+
+.toolbar > .toolbar-group {
+  align-self: stretch;
+  align-items: center;
+  gap: var(--aw-gap-comando);
+  padding: 0 calc(var(--aw-gap-gruppo) / 2);
+}
+
+.toolbar > .toolbar-group:first-child {
+  padding-left: 0;
+}
+
+.toolbar > .toolbar-group + .toolbar-group {
+  border-left: var(--aw-filo-spessore) solid var(--aw-filo);
+}
+
+.toolbar > .toolbar-group.hidden {
+  display: none;   /* il ricovero resta identico: la regola che c'è già vince */
+}
+
+/* Il separatore della riga contestuale: da virgola a filo che arriva alle
+   estremità, come nella prima barra. */
+.image-toolbar__separator {
+  align-self: stretch;
+  height: auto;
+  margin: 0 calc(var(--aw-gap-gruppo) / 2);
+  background: var(--aw-filo);
+}
+
+/* --------------------------------------------------------------------------
+   4. I comandi: nessun contorno, nessuno sfondo, nessun raggio. Il comando è
+      il suo segno o la sua parola.
+      -------------------------------------------------------------------------- */
+
+.toolbar button:not(.dropdown-item):not(.dropdown-menu__item):not(.overflow-item),
+.toolbar__btn,
+.image-toolbar__btn,
+.find-bar__btn,
+.ocr-bar__btn {
+  border: 0;
+  border-radius: var(--aw-raggio);
+  background: transparent;
+  color: var(--aw-testo);
+  height: var(--aw-altezza-campo);
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 1;
+  box-sizing: border-box;
+  box-shadow: none;
+}
+
+/* il passaggio del mouse è una velatura, senza raggio */
+.toolbar button:not(.dropdown-item):not(.dropdown-menu__item):not(.overflow-item):hover,
+.toolbar__btn:hover,
+.image-toolbar__btn:hover,
+.find-bar__btn:hover,
+.ocr-bar__btn:hover {
+  background: var(--aw-velatura);
+  border: 0;
+  color: var(--aw-testo);
+}
+
+/* il fuoco si vede con la linea d'accento, non con un riquadro */
+.toolbar__btn:focus-visible,
+.toolbar button:not(.dropdown-item):not(.dropdown-menu__item):not(.overflow-item):focus-visible,
+.image-toolbar__btn:focus-visible,
+.find-bar__btn:focus-visible,
+.ocr-bar__btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 var(--aw-accento);
+}
+
+/* spento: 40% e niente velatura */
+.toolbar__btn:disabled,
+.toolbar__btn.toolbar__btn--disabled,
+.image-toolbar__btn:disabled,
+.find-bar__btn:disabled {
+  opacity: 0.4;
+  background: transparent;
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------------------
+   5. I comandi accesi. Oggi sono «pillole piene» (fondo pieno d'accento): la
+      grammatica li vuole con il testo all'accento, la velatura e la linea di
+      2 px in fondo. Il fondo pieno va battuto con !important perché le regole
+      dell'app lo usano.
+      -------------------------------------------------------------------------- */
+
+.toolbar__btn--active,
+.toolbar__btn--active:hover {
+  background: var(--aw-velatura-attiva) !important;
+  border: 0 !important;
+  color: var(--aw-accento) !important;
+  box-shadow: inset 0 -2px 0 var(--aw-accento);
+}
+
+.image-toolbar__btn--active,
+.image-toolbar__btn--active:hover {
+  background: var(--aw-velatura-attiva) !important;
+  border: 0 !important;
+  color: var(--aw-accento) !important;
+  box-shadow: inset 0 -2px 0 var(--aw-accento);
+}
+
+/* le tre regole della ricerca: accese come i comandi, non come pillole bianche */
+.find-bar__toggle[aria-pressed="true"],
+.find-bar__toggle[aria-pressed="true"]:hover {
+  background: var(--aw-velatura-attiva);
+  border: 0;
+  color: var(--aw-accento);
+  box-shadow: inset 0 -2px 0 var(--aw-accento);
+}
+
+/* --------------------------------------------------------------------------
+   6. I campi. Nessun contorno a riposo, la velatura dice che sono toccabili;
+      il fuoco lascia la linea d'accento. Le frecce dei menu a tendina non si
+      vedono (decisione del 2026-11-26) e la larghezza è quella del contenuto.
+      -------------------------------------------------------------------------- */
+
+.toolbar select.toolbar__select,
+.image-toolbar__select,
+.ocr-bar select,
+.ocr-bar input[type="text"],
+.ocr-bar input[type="number"],
+.toolbar__number-input,
+.image-toolbar__field input[type="number"],
+.image-toolbar__field input[type="text"],
+.image-toolbar__field--caption input[type="text"],
+.find-bar__input,
+.find-bar__replace {
+  appearance: none;
+  border: 0;
+  border-radius: var(--aw-raggio);
+  background-color: transparent;
+  background-image: none;
+  color: var(--aw-testo);
+  font-size: 13px;
+  height: var(--aw-altezza-campo);
+  padding: 0 8px;
+  box-sizing: border-box;
+  transition: background 0.15s;
+}
+
+.toolbar select.toolbar__select {
+  padding: 0 8px;      /* la freccia non c'è: niente spazio riservato a destra */
+  min-width: 0;
+  max-width: none;     /* larghezza elastica sul contenuto */
+}
+
+/* Nel tema scuro l'app rimette la freccia con un selettore più specifico
+   (02-theme.css:160: [data-theme="dark"] .toolbar select.toolbar__select).
+   Qui si spegne per tutte e tre le palette con la stessa specificità. */
+[data-theme] .toolbar select.toolbar__select {
+  background-image: none;
+  padding: 0 8px;
+}
+
+.toolbar select.toolbar__select:hover,
+.image-toolbar__select:hover,
+.toolbar__number-input:hover,
+.image-toolbar__field input:hover,
+.find-bar__input:hover,
+.find-bar__replace:hover {
+  background-color: var(--aw-velatura);
+  border: 0;
+}
+
+.toolbar select.toolbar__select:focus,
+.image-toolbar__select:focus,
+.toolbar__number-input:focus,
+.image-toolbar__field input:focus,
+.find-bar__input:focus,
+.find-bar__replace:focus {
+  outline: none;
+  border: 0;
+  background-color: transparent;
+  box-shadow: inset 0 -2px 0 var(--aw-accento);
+}
+
+/* la riga dell'OCR ha i suoi campi: anche loro piatti */
+.ocr-bar__label {
+  color: var(--aw-tenue);
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+/* la casella numerica non mostra i suoi due bottoncini */
+.toolbar__number-input,
+.image-toolbar__field input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  text-align: center;
+}
+
+.toolbar__number-input::-webkit-outer-spin-button,
+.toolbar__number-input::-webkit-inner-spin-button,
+.image-toolbar__field input[type="number"]::-webkit-outer-spin-button,
+.image-toolbar__field input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* il quadrato del colore: 16 px, nessun raggio, filo sottile */
+.toolbar input[type="color"],
+.image-toolbar__color,
+.image-toolbar__field input[type="color"],
+.margins-dropdown__row input[type="color"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: var(--aw-filo-spessore) solid var(--aw-filo);
+  border-radius: var(--aw-raggio);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* l'anteprima del carattere accanto al campo: è un'etichetta, non un comando:
+   niente contorno, e mostra il carattere scelto */
+.toolbar .font-preview,
+#font-family-preview {
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+  color: var(--aw-testo);
+}
+
+/* etichette dentro la riga: più piccole e tenui, come «Style» e «Line» */
+.toolbar__label,
+.image-toolbar__label,
+.image-toolbar__text {
+  color: var(--aw-tenue);
+  font-size: 11px;
+}
+
+/* --------------------------------------------------------------------------
+   7. I pannelli volanti: sono SUPERFICI, non comandi. Restano col filo, senza
+      ombre forti, col raggio minimo di 4 px. Il filo è quello derivato, così
+      anche nel tema custom il contorno del menu è coerente.
+      -------------------------------------------------------------------------- */
+
+.dropdown-menu,
+.margins-dropdown__panel,
+#overflow-menu {
+  background: var(--aw-superficie);
+  border: var(--aw-filo-spessore) solid var(--aw-filo);
+  border-radius: var(--aw-raggio-superficie);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.dropdown-item,
+.dropdown-menu__item,
+.overflow-item {
+  border-radius: var(--aw-raggio);
+}
+
+.dropdown-item:hover,
+.dropdown-menu__item:hover,
+.overflow-item:hover {
+  background: var(--aw-velatura);
+}
+
+.dropdown-section,
+.overflow-section-label {
+  color: var(--aw-tenue);
+}
+
+/* --------------------------------------------------------------------------
+   8. La striscia delle tabulazioni: resta una striscia con la sua ×, non un
+      menu. Le cambia solo il colore del filo e la velatura.
+      -------------------------------------------------------------------------- */
+
+.tab-strip {
+  background: transparent;
+  border-color: var(--aw-filo);
+}
+
+.tab-strip__stop::after {
+  background: var(--aw-filo);
+}
+
+.image-toolbar .tab-strip .tab-strip__stop.is-selected::after,
+.image-toolbar .tab-strip .tab-strip__stop:focus-visible::after {
+  background: var(--aw-accento);
+}
+
+/* --------------------------------------------------------------------------
+   9. Il tema custom e l'accento. Oggi il tema custom non rimappa
+      --color-primary (l'accento resta il blu del chiaro). Qui l'accento NON si
+      inventa: si dichiara aperto. Quando le preferenze avranno il colore
+      dell'accento (decisione del 2026-11-26), basterà che il tema custom
+      rimpiazzi --color-primary e questa fetta lo seguirà senza altre modifiche.
+      -------------------------------------------------------------------------- */
