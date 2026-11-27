@@ -969,3 +969,58 @@ body.reader-mode .toolbar {
   background: transparent;
   border-color: transparent;
 }
+
+/* ============================================================================
+   I PANNELLI CHE SI APRONO COME UNA RIGA (guscio scelto)
+
+   Carlo: «alcuni menu a tendina sarebbero più comodi se avessero una toolbar». Margini
+   (con cornice e filigrana) e paragrafo non sono più una scatola volante: si aprono sotto
+   la barra a tutta larghezza, con i campi in fila e la stessa grammatica del resto — filo in
+   cima, fondo della superficie, nessun riquadro attorno ai campi.
+   ============================================================================ */
+
+.margins-dropdown__panel.visible {
+  position: fixed;
+  /* La posizione verticale la dà il codice (sotto il suo pulsante); la larghezza è quella
+     della finestra, perché questa è una riga e non una scatola volante. */
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-text) 10%, transparent);
+  background: var(--color-surface);
+}
+
+.margins-dropdown__panel.visible .margins-dropdown__row {
+  margin-bottom: 0;
+  gap: 6px;
+}
+
+.margins-dropdown__panel.visible .margins-dropdown__row > label {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.margins-dropdown__panel.visible .toolbar__number-input,
+.margins-dropdown__panel.visible .toolbar__select,
+.margins-dropdown__panel.visible input[type="text"] {
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-buttons);
+  font-size: 12px;
+}
+
+.margins-dropdown__panel.visible .toolbar__number-input:hover,
+.margins-dropdown__panel.visible .toolbar__select:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
