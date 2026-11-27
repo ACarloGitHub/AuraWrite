@@ -40,6 +40,60 @@
   flex: 0 0 auto;
 }
 
+/* Le linguette: la riga che sceglie la categoria dei comandi (guscio scelto, tappa 2).
+   Stessa geometria del disegno: 30 px, la linguetta scelta appoggiata sulla barra con la
+   linea d'accento in cima. */
+.tabs-row {
+  display: flex;
+  align-items: flex-end;
+  height: 30px;
+  padding: 0 8px;
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+  flex: 0 0 auto;
+}
+
+.tabs-row .tab {
+  position: relative;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  padding: 0 14px;
+  height: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.tabs-row .tab + .tab {
+  border-left: 1px solid var(--color-border);
+}
+
+.tabs-row .tab:hover {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.tabs-row .tab[aria-selected="true"] {
+  color: var(--color-text);
+  background: var(--color-toolbar);
+  height: 30px;
+  padding-bottom: 2px;
+  box-shadow: inset 0 2px 0 var(--color-primary);
+}
+
+.tabs-row .tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--color-toolbar);
+}
+
 /* I rail: le icone che aprono i pannelli, a tutta altezza sui due lati (tappa 1 del
    guscio scelto). L'icona è dentro `.rail__icona`, la parola resta nel DOM ma non si
    vede: la parola serve allo screen reader e alla ricerca, non alla barra. */
