@@ -13,6 +13,7 @@ import { OcrOptions, OcrQuality, OcrProgress, OcrFileFormat } from "./ocr-types"
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { fromMarkdownToDocx, Packer } from "../formats/docx";
+import { setSecondaryRowOpen, toggleSecondaryRow } from "../editor/secondary-bar";
 import type { EditorView } from "prosemirror-view";
 import type { Node } from "prosemirror-model";
 
@@ -28,7 +29,6 @@ interface OcrLanguageInfo {
   has_fast: boolean;
 }
 
-let ocrBar: HTMLElement | null = null;
 let currentFile: string | null = null;
 let isRunning = false;
 let ocrCancelled = false;
@@ -340,7 +340,6 @@ async function runOcrAiAndInsert(
 export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): void {
   const bar = $("ocr-bar");
   if (!bar) return;
-  ocrBar = bar;
 
   (window as unknown as { _auraWriteEditorView?: EditorViewLike | null })._auraWriteEditorView = editorViewGetter();
 
@@ -359,17 +358,13 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
 
   const btnOcr = $("btn-ocr");
   btnOcr?.addEventListener("click", () => {
-    if (!ocrBar) return;
-    if (ocrBar.classList.contains("hidden")) {
-      ocrBar.classList.remove("hidden");
-      void refreshLanguageDropdown();
-    } else {
-      ocrBar.classList.add("hidden");
-    }
+    // The OCR bar is a ROW of the secondary bar, not a bar of its own: the
+    // toggle asks the row's only owner (editor/secondary-bar.ts).
+    if (toggleSecondaryRow("ocr")) void refreshLanguageDropdown();
   });
 
   $("ocr-close")?.addEventListener("click", () => {
-    ocrBar?.classList.add("hidden");
+    setSecondaryRowOpen("ocr", false);
   });
 
   $("ocr-stop")?.addEventListener("click", async () => {
@@ -511,8 +506,4 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
   });
 
   updateEngineUI();
-}
-
-export function hideOcrBar(): void {
-  ocrBar?.classList.add("hidden");
 }

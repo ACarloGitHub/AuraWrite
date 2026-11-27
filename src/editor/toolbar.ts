@@ -26,6 +26,7 @@ import { getTabsMode, setTabsMode, setupParagraphTabs, syncParagraphTabsInputs }
 import { setupFormattingMarks } from "./formatting-marks";
 import { setupDropCapPanel, syncDropCapInputs } from "./drop-cap";
 import { setupFieldPanel } from "./field-panel";
+import { setSecondaryRowOpen } from "./secondary-bar";
 
 /** The document as it is saved: its content plus the language it declares. */
 function currentDocumentJson(): string {
@@ -2563,7 +2564,6 @@ export function syncSecondaryToolbar(view: EditorView): void {
   syncParagraphIndentInputs(view);
   syncParagraphTabsInputs(view);
   syncDropCapInputs(view);
-  const bar = document.getElementById("image-toolbar");
   const tableControls = document.getElementById("table-controls");
   const info = getSelectedElement(view, ELEMENT_KINDS);
   // A table is not an element: it gets its own block of controls, and it is the
@@ -2581,16 +2581,16 @@ export function syncSecondaryToolbar(view: EditorView): void {
   void import("./bubble-toolbar").then((m) => m.syncBubbleToolbar(view));
   syncTableMenu(view);
   updateImageToolbar(view);
-  if (!bar) return;
   const tabsOpen = getTabsMode();
   if (tabsOpen) syncParagraphTabsInputs(view);
   const tabControls = document.getElementById("tab-controls");
   if (tabControls) tabControls.hidden = !tabsOpen;
-  if (!info && !inTable && !tabsOpen) {
-    bar.classList.remove("image-toolbar--visible");
-    return;
-  }
-  bar.classList.add("image-toolbar--visible");
+  // The contextual row is an inspector: it exists while there is something to
+  // inspect. It is one of the secondary bar's rows, and its visibility has ONE
+  // owner — `secondary-bar.ts` — so it never competes with find or OCR.
+  const shown = !!info || inTable || tabsOpen;
+  setSecondaryRowOpen("context", shown);
+  if (!shown) return;
   // Which block of controls the bar shows comes from the element table: the
   // image/figure section, the box section or the shape section. Inside a table
   // there is no element, so no element section is shown.

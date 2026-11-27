@@ -14,11 +14,11 @@ import {
   clearFind,
   goToFirstMatch,
 } from "./find-replace";
+import { setSecondaryRowOpen } from "./secondary-bar";
 
 export function openFindBar(): void {
-  const findBar = document.getElementById("find-bar");
   const findInput = document.getElementById("find-input") as HTMLInputElement | null;
-  findBar?.classList.remove("hidden");
+  setSecondaryRowOpen("find", true);
   // The three rules survive the bar's close (they are the writer's choice,
   // not the bar's): the buttons must say what the engine is actually doing,
   // or the next open shows a stale face. Caught by the screenshot proof.
@@ -40,7 +40,7 @@ export function setupFindReplaceUI(editorView: EditorView): void {
   const replaceInput = document.getElementById("replace-input") as HTMLInputElement | null;
 
   function closeFindBar(): void {
-    document.getElementById("find-bar")?.classList.add("hidden");
+    setSecondaryRowOpen("find", false);
     clearFind(editorView);
   }
 
