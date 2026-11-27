@@ -842,3 +842,38 @@ body.reader-mode .toolbar {
   font-size: 11px;
   color: var(--color-text-muted);
 }
+
+/* ============================================================================
+   LA RIGA CONTESTUALE — 40 px con il suo titolo (guscio scelto)
+
+   Il modello: «terza barra ancorata per i comandi dell'oggetto selezionato», con un titolo
+   che dice che cosa si sta guardando («Image selected») e la × per smettere.
+   ============================================================================ */
+
+.image-toolbar {
+  height: 40px;
+  padding: 0 8px;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.bar-title {
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+.bar-title small {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  margin-left: 4px;
+}
+
+/* La cesura fra pannello e area di scrittura: 8 px di fondo, non un filo attaccato
+   (02-anatomia.md, «la cesura dei pannelli»). */
+.editor-container {
+  gap: 8px;
+  background: var(--color-background);
+}

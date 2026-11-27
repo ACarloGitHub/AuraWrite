@@ -1,6 +1,7 @@
 import { undo, redo } from "prosemirror-history";
 import { toggleMark, wrapIn, lift, setBlockType } from "prosemirror-commands";
 import type { EditorView } from "prosemirror-view";
+import { TextSelection } from "prosemirror-state";
 import type { Transaction } from "prosemirror-state";
 import type { NodeType } from "prosemirror-model";
 
@@ -116,6 +117,7 @@ export function setupToolbar(view: EditorView): void {
   setupParagraphTabs(() => editorView);
   setupTabsButton();
   setupRibbon();
+  setupContextClose();
   setupFormattingMarks(editorView);
   setupFieldPanel(editorView);
   setupDropCapPanel(editorView);
@@ -130,6 +132,22 @@ export function setupToolbar(view: EditorView): void {
  * second bar's Tabs section (the strip, the exact fields, the × to close it),
  * and asking the secondary bar to sync again decides whether the bar stays.
  */
+/**
+ * La × della riga contestuale: chiudere l'ispezione vuol dire togliere la selezione
+ * dell'oggetto. La riga non si spegne a forza, perché il prossimo movimento del cursore la
+ * riaccenderebbe: si toglie la ragione per cui è accesa.
+ */
+function setupContextClose(): void {
+  document.getElementById("context-close")?.addEventListener("click", () => {
+    const { state, view } = { state: editorView.state, view: editorView };
+    const tr = state.tr.setSelection(TextSelection.near(state.doc.resolve(state.selection.from > 0 ? state.selection.from : 0)));
+    view.dispatch(tr);
+    setTabsMode(false);
+    syncSecondaryToolbar(view);
+    view.focus();
+  });
+}
+
 function setupTabsButton(): void {
   const closeTabs = (): void => {
     setTabsMode(false);
@@ -2629,6 +2647,26 @@ export function syncSecondaryToolbar(view: EditorView): void {
   const boxControls = document.getElementById("box-controls");
   const shapeControls = document.getElementById("shape-controls");
   const bubbleControls = document.getElementById("bubble-controls");
+  // Il titolo della riga: che cosa si sta guardando, come «Image selected» nel modello.
+  const contextTitle = document.getElementById("context-title");
+  if (contextTitle) {
+    const nome =
+      section === "image"
+        ? "Image"
+        : section === "box"
+          ? "Text box"
+          : section === "shape"
+            ? "Shape"
+            : section === "bubble"
+              ? "Speech balloon"
+              : inTable
+                ? "Table"
+                : tabsOpen
+                  ? "Tabs"
+                  : "";
+    contextTitle.innerHTML = nome ? `${nome} <small>selected</small>` : "";
+    contextTitle.hidden = !nome;
+  }
   if (imageControls) imageControls.hidden = section !== "image";
   if (boxControls) boxControls.hidden = section !== "box";
   if (shapeControls) shapeControls.hidden = section !== "shape";
