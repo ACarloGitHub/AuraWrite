@@ -47,7 +47,7 @@ export const RIBBON: Record<string, Block[]> = {
       ],
     },
     { ids: ["btn-text-color", "btn-highlight-toggle", "btn-highlight"] },
-    { ids: ["sel-heading"] },
+    { ids: ["style-field"] },
     // Elenchi e allineamento non sono tendine: sono comandi in fila, separati dal filo
     // (Carlo, 27-11: «nell'originale non aveva un menu a tendina»).
     { flat: "list-menu" },

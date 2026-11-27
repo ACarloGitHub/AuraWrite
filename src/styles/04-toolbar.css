@@ -283,6 +283,15 @@ body.reader-mode .toolbar {
   user-select: none;
 }
 
+/* Un campo con il suo segno: l'icona sta a sinistra e non è un comando
+   (dettati.md, 26-11: il campo Style resta, con l'icona del paragrafo). */
+.toolbar__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 /* Number input inside toolbar (e.g. Width control) */
 .toolbar__number-input {
   width: 56px;

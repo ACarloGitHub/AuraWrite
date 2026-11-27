@@ -347,7 +347,9 @@
                   </button>
                 </div>
               </div>
-              <select id="sel-heading" class="toolbar__select" title="Heading" aria-label="Heading level">
+              <span class="toolbar__field" id="style-field">
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16" /><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" /><path d="M9 20h6" /></svg>
+                <select id="sel-heading" class="toolbar__select" title="Style" aria-label="Style">
                 <option value="0">Normal</option>
                 <option value="1">Heading 1</option>
                 <option value="2">Heading 2</option>
@@ -355,7 +357,8 @@
                 <option value="4">Heading 4</option>
                 <option value="5">Heading 5</option>
                 <option value="6">Heading 6</option>
-              </select>
+                </select>
+              </span>
               <div class="toolbar-group toolbar-dropdown" id="list-dropdown">
                 <button id="btn-list-menu" class="toolbar__btn" title="Lists">
                   <span class="toolbar__btn-icon">≡</span>
