@@ -289,31 +289,9 @@
   margin-bottom: 8px;
 }
 
-/* La stessa linea d'accento della linguetta scelta: segna il pannello aperto. */
-.rail button.active,
-.rail button[aria-pressed="true"] {
-  color: var(--color-text);
-}
-
-.rail button.active::after,
-.rail button[aria-pressed="true"]::after {
-  content: "";
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  width: 2px;
-  background: var(--color-primary);
-}
-
-.rail.sinistra button.active::after,
-.rail.sinistra button[aria-pressed="true"]::after {
-  right: 0;
-}
-
-.rail.destra button.active::after,
-.rail.destra button[aria-pressed="true"]::after {
-  left: 0;
-}
+/* L'indicatore del pannello aperto sta in un blocco solo, più sotto (riga ~480):
+   una linea d'accento di 2 px sul bordo interno, niente colore del testo, niente
+   grassetto (Carlo, 27-11: un solo segno di selezione). */
 
 #document-title {
   font-weight: 600;

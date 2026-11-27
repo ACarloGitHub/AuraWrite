@@ -654,10 +654,10 @@
   border-color: #55cc55 !important;
 }
 
-#btn-projects.active {
-  background: var(--color-primary, #4a90d9);
-  color: white;
-}
+/* L'indicatore del pannello aperto nel rail è la linea d'accento di 2 px, in un
+   blocco solo (03-window.css): niente sfondo pieno, niente bianco sull'accento.
+   Qui c'era `#btn-projects.active { background: var(--color-primary) }`, che era
+   un secondo segno di selezione. Tolto il 27-11 (difetto 5 del guscio). */
 
 /* ============================================================================ */
 /* SAVE CHANGES DIALOG */
