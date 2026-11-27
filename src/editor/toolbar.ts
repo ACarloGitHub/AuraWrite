@@ -26,7 +26,7 @@ import { getTabsMode, setTabsMode, setupParagraphTabs, syncParagraphTabsInputs }
 import { setupFormattingMarks } from "./formatting-marks";
 import { setupDropCapPanel, syncDropCapInputs } from "./drop-cap";
 import { setupFieldPanel } from "./field-panel";
-import { setSecondaryRowOpen } from "./secondary-bar";
+import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 
 /** The document as it is saved: its content plus the language it declares. */
 function currentDocumentJson(): string {
@@ -129,23 +129,19 @@ export function setupToolbar(view: EditorView): void {
  * and asking the secondary bar to sync again decides whether the bar stays.
  */
 function setupTabsButton(): void {
+  const closeTabs = (): void => {
+    setTabsMode(false);
+    syncSecondaryToolbar(editorView);
+    editorView.focus();
+  };
   document.getElementById("btn-tabs")?.addEventListener("click", () => {
     setTabsMode(!getTabsMode());
     syncSecondaryToolbar(editorView);
   });
-  document.getElementById("btn-tab-close")?.addEventListener("click", () => {
-    setTabsMode(false);
-    syncSecondaryToolbar(editorView);
-    editorView.focus();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !getTabsMode()) return;
-    const active = document.activeElement as HTMLElement | null;
-    const inside = document.getElementById("tab-controls")?.contains(active) || active?.id === "btn-tabs";
-    if (!inside) return;
-    setTabsMode(false);
-    syncSecondaryToolbar(editorView);
-    editorView.focus();
+  document.getElementById("btn-tab-close")?.addEventListener("click", closeTabs);
+  // The same Esc as every other row and section of the secondary bar.
+  closeOnEscape("tab-controls", "btn-tabs", () => {
+    if (getTabsMode()) closeTabs();
   });
 }
 

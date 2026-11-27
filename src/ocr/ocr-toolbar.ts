@@ -13,7 +13,7 @@ import { OcrOptions, OcrQuality, OcrProgress, OcrFileFormat } from "./ocr-types"
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { fromMarkdownToDocx, Packer } from "../formats/docx";
-import { setSecondaryRowOpen, toggleSecondaryRow } from "../editor/secondary-bar";
+import { closeOnEscape, setSecondaryRowOpen, toggleSecondaryRow } from "../editor/secondary-bar";
 import type { EditorView } from "prosemirror-view";
 import type { Node } from "prosemirror-model";
 
@@ -366,6 +366,11 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
   $("ocr-close")?.addEventListener("click", () => {
     setSecondaryRowOpen("ocr", false);
   });
+
+  // The same Esc as the other rows (it was the one row without it). Closing the
+  // row does not stop a run: the OCR keeps working and the progress is found
+  // again by reopening the row.
+  closeOnEscape("ocr-bar", "btn-ocr", () => setSecondaryRowOpen("ocr", false));
 
   $("ocr-stop")?.addEventListener("click", async () => {
     if (!isRunning) return;

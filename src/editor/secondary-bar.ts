@@ -61,3 +61,24 @@ export function toggleSecondaryRow(row: SecondaryRow): boolean {
   setSecondaryRowOpen(row, !open[row]);
   return open[row];
 }
+
+/**
+ * Esc closes what the writer opened. ONE rule for every row and every section of
+ * the secondary bar: the key acts when the focus is inside the thing (its own
+ * controls) or on the button of the first toolbar that turned it on — the same
+ * gesture for all of them, whichever one it is.
+ *
+ * A press anywhere else is ignored: Esc keeps doing what it already did in the
+ * editor, in a table, in a formula and in the dropdowns, because this listener
+ * never sees those.
+ */
+export function closeOnEscape(insideId: string, triggerId: string | null, close: () => void): void {
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const active = document.activeElement as HTMLElement | null;
+    const inside = document.getElementById(insideId)?.contains(active ?? null) ?? false;
+    const onTrigger = !!triggerId && active?.id === triggerId;
+    if (!inside && !onTrigger) return;
+    close();
+  });
+}

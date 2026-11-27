@@ -14,7 +14,7 @@ import {
   clearFind,
   goToFirstMatch,
 } from "./find-replace";
-import { setSecondaryRowOpen } from "./secondary-bar";
+import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 
 export function openFindBar(): void {
   const findInput = document.getElementById("find-input") as HTMLInputElement | null;
@@ -58,10 +58,11 @@ export function setupFindReplaceUI(editorView: EditorView): void {
       e.preventDefault();
       goToFirstMatch(editorView, true);
     }
-    if (e.key === "Escape") {
-      closeFindBar();
-    }
   });
+
+  // Esc closes the row from anywhere in it (the same rule as the other rows),
+  // not only from the input.
+  closeOnEscape("find-bar", "btn-find", closeFindBar);
 
   document.getElementById("find-next")?.addEventListener("click", () => findNext(editorView));
   document.getElementById("find-prev")?.addEventListener("click", () => findPrev(editorView));
