@@ -29,6 +29,7 @@ import { setupDropCapPanel, syncDropCapInputs } from "./drop-cap";
 import { setupFieldPanel } from "./field-panel";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 import { setupRibbon } from "./ribbon";
+import { writeDocumentCrumbs } from "./doc-crumbs";
 
 /** The document as it is saved: its content plus the language it declares. */
 function currentDocumentJson(): string {
@@ -246,9 +247,10 @@ function updateDocumentTitleBar(): void {
 
   titleEl.textContent = title;
   updateDocumentDirtyMark();
-  // Le briciole sopra il foglio dicono lo stesso documento del titolo: una fonte sola.
-  const crumbs = document.getElementById("doc-crumbs");
-  if (crumbs) crumbs.innerHTML = title === "Untitled" ? "Untitled" : "<b>" + title + "</b>";
+  // Le briciole sopra il foglio dicono lo stesso documento del titolo: la stessa
+  // funzione che usa il pannello Projects, così la riga segue sempre il documento
+  // aperto (difetto 7). Un file aperto dal disco non ha progetto né sezione: c'è solo lui.
+  writeDocumentCrumbs(documentState.path ? [title] : null);
 
   const formatNames: Record<string, string> = {
     json: "JSON",

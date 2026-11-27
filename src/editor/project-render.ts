@@ -14,6 +14,7 @@ import { updateProject, updateSection, updateDocument } from "../database/db";
 import { sendProgrammaticMessage } from "../ai-panel/chat";
 import { getTemplate } from "../templates/apply";
 import { openColorPicker, applyItemColors, createColorBtn } from "./color-picker";
+import { writeDocumentCrumbs } from "./doc-crumbs";
 import {
   currentProject,
   currentSection,
@@ -144,13 +145,17 @@ export function refreshTitleBar(): void {
   if (!currentProject) {
     // Nothing open: the word the label starts with at boot (index.html:27).
     titleEl.textContent = "Untitled";
+    writeDocumentCrumbs(null);
     return;
   }
   if (currentSection && currentDocument) {
-    titleEl.textContent = `${currentProject.name} / ${currentSection.name} / ${currentDocument.title}`;
-  } else {
-    titleEl.textContent = currentProject.name;
+    const parti = [currentProject.name, currentSection.name, currentDocument.title];
+    titleEl.textContent = parti.join(" / ");
+    writeDocumentCrumbs(parti);
+    return;
   }
+  titleEl.textContent = currentProject.name;
+  writeDocumentCrumbs([currentProject.name]);
 }
 
 export function createActiveProjectElement(project: Project): HTMLElement {
