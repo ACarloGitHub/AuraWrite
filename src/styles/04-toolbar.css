@@ -813,3 +813,24 @@ body.reader-mode .toolbar {
 .toolbar > #misc-group {
   margin-left: auto;
 }
+
+/* L'icona del catalogo chiuso dentro un comando: 16 px, tratto 1,5, colore del testo.
+   Sostituisce l'emoji o il glifo tipografico, non il pulsante: l'id e il suo cablaggio
+   restano quelli di sempre. */
+.toolbar__icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toolbar__btn,
+.toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

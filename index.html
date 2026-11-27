@@ -67,6 +67,68 @@
             <button class="dropdown-item" data-action="index-create">Index &amp; Create Entities</button>
           </div>
         </div>
+          <div class="toolbar-group toolbar-dropdown" id="edit-menu-group">
+            <button id="btn-edit-menu" class="menu-row__word" title="Edit">Edit</button>
+            <div id="edit-menu" class="dropdown-menu hidden">
+              <button class="dropdown-item" data-proxy="#btn-undo">Undo (Ctrl+Z)</button>
+              <button class="dropdown-item" data-proxy="#btn-redo">Redo (Ctrl+Y)</button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" data-proxy="#btn-find">Find &amp; Replace (Ctrl+F)</button>
+            </div>
+          </div>
+          <div class="toolbar-group toolbar-dropdown" id="view-menu-group">
+            <button id="btn-view-menu" class="menu-row__word" title="View">View</button>
+            <div id="view-menu" class="dropdown-menu hidden">
+              <button class="dropdown-item" data-proxy="#btn-paged-mode">Paged view</button>
+              <button class="dropdown-item" data-proxy="#btn-formatting-marks">Formatting marks</button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" data-proxy="#btn-projects">Projects panel</button>
+              <button class="dropdown-item" data-proxy="#btn-ai">AI assistant</button>
+              <button class="dropdown-item" data-proxy="#btn-layers">Layers</button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" data-proxy="#btn-zoom-out">Zoom out</button>
+              <button class="dropdown-item" data-proxy="#btn-zoom-in">Zoom in</button>
+            </div>
+          </div>
+          <div class="toolbar-group toolbar-dropdown" id="insert-menu-group">
+            <button id="btn-insert-menu" class="menu-row__word" title="Insert">Insert</button>
+            <div id="insert-menu" class="dropdown-menu hidden">
+              <button class="dropdown-item" data-proxy="#btn-link">Link</button>
+              <button class="dropdown-item" data-proxy="#btn-table">Table</button>
+              <button class="dropdown-item" data-proxy="#btn-image">Image</button>
+              <button class="dropdown-item" data-proxy="#btn-note">Note</button>
+              <button class="dropdown-item" data-proxy="#btn-textbox">Text box</button>
+              <button class="dropdown-item" data-proxy="#btn-shapes">Shape</button>
+              <button class="dropdown-item" data-proxy="#btn-bubble">Speech balloon</button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" data-proxy="#btn-field">Field: date, time or name</button>
+              <button class="dropdown-item" data-proxy="#btn-decor-menu">Decorative elements</button>
+              <button class="dropdown-item" data-proxy="#btn-page-break">Page break</button>
+              <button class="dropdown-item" data-proxy="#btn-ocr">OCR from a file</button>
+            </div>
+          </div>
+          <div class="toolbar-group toolbar-dropdown" id="format-menu-group">
+            <button id="btn-format-menu" class="menu-row__word" title="Format">Format</button>
+            <div id="format-menu" class="dropdown-menu hidden">
+              <button class="dropdown-item" data-proxy="#btn-bold">Bold (Ctrl+B)</button>
+              <button class="dropdown-item" data-proxy="#btn-italic">Italic (Ctrl+I)</button>
+              <button class="dropdown-item" data-proxy="#btn-underline">Underline (Ctrl+U)</button>
+              <button class="dropdown-item" data-proxy="#btn-strikethrough">Strikethrough</button>
+              <button class="dropdown-item" data-proxy="#btn-highlight-toggle">Highlight</button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" data-proxy="#btn-spacing">Paragraph: spacing and indents</button>
+              <button class="dropdown-item" data-proxy="#btn-tabs">Tab stops</button>
+              <button class="dropdown-item" data-proxy="#btn-margins">Margins, border, watermark</button>
+            </div>
+          </div>
+          <div class="toolbar-group toolbar-dropdown" id="tools-menu-group">
+            <button id="btn-tools-menu" class="menu-row__word" title="Tools">Tools</button>
+            <div id="tools-menu" class="dropdown-menu hidden">
+              <button class="dropdown-item" data-proxy="#btn-preferences">Preferences</button>
+              <button class="dropdown-item" data-proxy="#btn-keyboard-help">Keyboard shortcuts</button>
+              <button class="dropdown-item" data-proxy="#btn-theme">Change theme</button>
+            </div>
+          </div>
       </div>
 
       <main class="editor-container">
@@ -143,11 +205,13 @@
             <!-- EDIT GROUP -->
             <div id="edit-group" class="toolbar-group">
               <button id="btn-undo" class="toolbar__btn" title="Undo (Ctrl+Z)">
-                <span class="toolbar__btn-icon">↩️</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6" />
+  <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>
                 <span class="toolbar__btn-text">Undo</span>
               </button>
               <button id="btn-redo" class="toolbar__btn" title="Redo (Ctrl+Y)">
-                <span class="toolbar__btn-icon">↪️</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7v6h-6" />
+  <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" /></svg>
                 <span class="toolbar__btn-text">Redo</span>
               </button>
               <button id="btn-ocr" class="toolbar__btn toolbar__btn--with-text" title="OCR (Optical Character Recognition)">
@@ -186,7 +250,8 @@
               </select>
               <input type="color" id="btn-text-color" class="toolbar__color" title="Text Color" value="#000000" aria-label="Text Color" />
               <button id="btn-highlight-toggle" class="toolbar__btn" title="Toggle Highlight">
-                <span class="toolbar__btn-icon">🖍</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3" />
+  <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg>
               </button>
               <input type="color" id="btn-highlight" class="toolbar__color" title="Highlight Color" value="#ffff00" aria-label="Highlight Color" />
             </div>
@@ -197,7 +262,9 @@
                 <span class="toolbar__btn-icon"><strong>B</strong></span>
               </button>
               <button id="btn-italic" class="toolbar__btn" title="Italic (Ctrl+I)">
-                <span class="toolbar__btn-icon"><em>I</em></span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" x2="10" y1="4" y2="4" />
+  <line x1="14" x2="5" y1="20" y2="20" />
+  <line x1="15" x2="9" y1="4" y2="20" /></svg>
               </button>
               <button id="btn-underline" class="toolbar__btn" title="Underline (Ctrl+U)">
                 <span class="toolbar__btn-icon"><u>U</u></span>
@@ -206,7 +273,8 @@
                 <span class="toolbar__btn-icon"><s>S</s></span>
               </button>
               <button id="btn-link" class="toolbar__btn" title="Insert Link (Ctrl+K)">
-                <span class="toolbar__btn-icon">🔗</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
               </button>
               <button id="btn-table" class="toolbar__btn" title="Insert Table">
                 <span class="toolbar__btn-icon">⊞</span>
@@ -224,13 +292,20 @@
                 <span class="toolbar__btn-text">Bubble</span>
               </button>
               <button id="btn-image" class="toolbar__btn" title="Insert Image">
-                <span class="toolbar__btn-icon">🖼</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+  <circle cx="9" cy="9" r="2" />
+  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
               </button>
               <!-- E5: a field is an inline atom that shows a value and updates itself.
                    Temporary home: the B chapter (right after E5) re-places the bar. -->
               <div class="toolbar-group toolbar-dropdown" id="field-group">
                 <button id="btn-field" class="toolbar__btn" title="Insert a field: date, time or name">
-                  <span class="toolbar__btn-icon">⏱</span>
+                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3" />
+  <path d="M17 15.5v1.7l1 .625" />
+  <path d="M21 8.936V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935" />
+  <path d="M3 9h9.873" />
+  <path d="M8 2v3" />
+  <circle cx="17" cy="17" r="5" /></svg>
                   <span class="toolbar__btn-text">Field</span>
                   <span class="toolbar__btn-caret">▾</span>
                 </button>
@@ -280,7 +355,9 @@
 
               <div class="toolbar-group toolbar-dropdown" id="decor-dropdown">
                 <button id="btn-decor-menu" class="toolbar__btn" title="Decorative elements">
-                  <span class="toolbar__btn-icon">✦</span>
+                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" />
+  <path d="m18.065 8.496-12.125 7" />
+  <path d="m5.94 8.504 12.125 7" /></svg>
                   <span class="toolbar__btn-text">Decor</span>
                   <span class="toolbar__btn-caret">▾</span>
                 </button>
@@ -304,7 +381,9 @@
             <!-- ALIGNMENT GROUP -->
             <div class="toolbar-group toolbar-dropdown toolbar-group--code-disabled" id="align-dropdown">
               <button id="btn-align-menu" class="toolbar__btn" title="Text Alignment">
-                <span class="toolbar__btn-icon">≡</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3" />
+  <path d="M15 12H3" />
+  <path d="M17 19H3" /></svg>
                 <span class="toolbar__btn-text">Align</span>
                 <span class="toolbar__btn-caret">▾</span>
               </button>
@@ -347,7 +426,9 @@
               <!-- E4: il ¶ è il segno dei SEGNI (Marks); il pannello del paragrafo
                    porta l'interlinea verticale, così i due non si confondono. -->
               <button id="btn-spacing" class="toolbar__btn" title="Paragraph: spacing and indents">
-                <span class="toolbar__btn-icon">↕</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="13" height="7" x="8" y="3" rx="1" />
+  <path d="m2 9 3 3-3 3" />
+  <rect width="13" height="7" x="8" y="14" rx="1" /></svg>
                 <span class="toolbar__btn-text">Paragraph</span>
                 <span class="toolbar__btn-caret">▾</span>
               </button>
@@ -401,7 +482,9 @@
                  striscia è lunga quanto la barra e i campi hanno il loro posto. -->
             <div class="toolbar-group toolbar-group--code-disabled" id="tabs-group">
               <button id="btn-tabs" class="toolbar__btn" title="Tab stops of this paragraph (opens the bar below)">
-                <span class="toolbar__btn-icon">⇥</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12H3" />
+  <path d="m11 18 6-6-6-6" />
+  <path d="M21 5v14" /></svg>
                 <span class="toolbar__btn-text">Tabs</span>
               </button>
             </div>
@@ -409,7 +492,9 @@
             <!-- PAGE GROUP -->
             <div id="page-group" class="toolbar-group toolbar-group--code-disabled">
               <button id="btn-page-break" class="toolbar__btn" title="Page Break">
-                <span class="toolbar__btn-icon">⏎</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16-4 4-4-4" />
+  <path d="M3 12h18" />
+  <path d="m8 8 4-4 4 4" /></svg>
                 <span class="toolbar__btn-text">Break</span>
               </button>
               <button id="btn-cassie-pagination" class="toolbar__btn" title="Toggle Auto Page Breaks (continuous mode with automatic page-break markers)">
@@ -417,17 +502,25 @@
                 <span class="toolbar__btn-text">Breaks</span>
               </button>
               <button id="btn-paged-mode" class="toolbar__btn" title="Toggle Paged View (A4 page breaks with margins)">
-                <span class="toolbar__btn-icon">📋</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" /></svg>
                 <span class="toolbar__btn-text">Pages</span>
               </button>
               <!-- E4: the formatting marks are a WAY OF LOOKING, not a document
                    attribute: nothing is written and nothing travels with the file. -->
               <button id="btn-formatting-marks" class="toolbar__btn" title="Formatting marks: spaces, tabs, paragraph marks (Ctrl+Shift+8)" aria-pressed="false">
-                <span class="toolbar__btn-icon">¶</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4v16" />
+  <path d="M17 4v16" />
+  <path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13" /></svg>
                 <span class="toolbar__btn-text">Marks</span>
               </button>
               <button id="btn-print" class="toolbar__btn" title="Print">
-                <span class="toolbar__btn-icon">🖨</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+  <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+  <rect x="6" y="14" width="12" height="8" rx="1" /></svg>
                 <span class="toolbar__btn-text">Print</span>
               </button>
             </div>
@@ -488,7 +581,9 @@
             <!-- OVERFLOW GROUP (items that don't fit) -->
             <div class="toolbar-group toolbar-dropdown toolbar-group--code-disabled" id="overflow-dropdown">
               <button id="btn-overflow-menu" class="toolbar__btn" title="More Tools">
-                <span class="toolbar__btn-icon">⋯</span>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" /></svg>
               </button>
               <div id="overflow-menu" class="dropdown-menu hidden">
               </div>
@@ -496,9 +591,28 @@
 
             <!-- MISC GROUP -->
             <div id="misc-group" class="toolbar-group">
-              <button id="btn-keyboard-help" class="toolbar__btn-icon-only" title="Keyboard Shortcuts">⌨</button>
-              <button id="btn-preferences" class="toolbar__btn-icon-only" title="Preferences">⚙️</button>
-              <button id="btn-theme" class="toolbar__btn-icon-only" title="Toggle Theme">🌙</button>
+              <button id="btn-keyboard-help" class="toolbar__btn-icon-only" title="Keyboard Shortcuts">
+              <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 8h.01" />
+  <path d="M12 12h.01" />
+  <path d="M14 8h.01" />
+  <path d="M16 12h.01" />
+  <path d="M18 8h.01" />
+  <path d="M6 8h.01" />
+  <path d="M7 16h10" />
+  <path d="M8 12h.01" />
+  <rect width="20" height="16" x="2" y="4" rx="2" /></svg>
+            </button>
+              <button id="btn-preferences" class="toolbar__btn-icon-only" title="Preferences">
+              <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" /></svg>
+            </button>
+              <button id="btn-theme" class="toolbar__btn-icon-only" title="Toggle Theme">
+              <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v2" />
+  <path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715" />
+  <path d="M16 12a4 4 0 0 0-4-4" />
+  <path d="m19 5-1.256 1.256" />
+  <path d="M20 12h2" /></svg>
+            </button>
             </div>
           </header>
 

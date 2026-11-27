@@ -294,6 +294,44 @@ function setupTopLevelButtons(): void {
     }
   });
 
+  // Gli altri menu della riga: si aprono come quello di File, e ogni voce RIMANDA al
+  // controllo vero della barra invece di duplicarne il cablaggio (una sola fonte per
+  // comando). Un `data-proxy` che non trova il suo controllo non fa niente, e si vede.
+  document.querySelectorAll<HTMLElement>(".menu-row [id$='-menu-group']").forEach((group) => {
+    if (group.id === "file-dropdown") return;
+    const trigger = group.querySelector<HTMLButtonElement>(".menu-row__word");
+    const menu = group.querySelector<HTMLElement>(".dropdown-menu");
+    if (!trigger || !menu) return;
+
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const eraAperto = !menu.classList.contains("hidden");
+      document.querySelectorAll(".menu-row .dropdown-menu").forEach((other) => {
+        other.classList.add("hidden");
+      });
+      if (!eraAperto) {
+        positionDropdown(trigger, menu);
+        menu.classList.remove("hidden");
+      }
+    });
+
+    menu.querySelectorAll<HTMLElement>("[data-proxy]").forEach((item) => {
+      item.addEventListener("click", () => {
+        menu.classList.add("hidden");
+        const target = document.querySelector<HTMLElement>(item.dataset.proxy ?? "");
+        target?.click();
+      });
+    });
+  });
+
+  document.addEventListener("click", (e) => {
+    const dentro = (e.target as HTMLElement | null)?.closest(".menu-row");
+    if (dentro) return;
+    document.querySelectorAll(".menu-row .dropdown-menu").forEach((menu) => {
+      menu.classList.add("hidden");
+    });
+  });
+
   fileMenu?.querySelectorAll(".dropdown-item").forEach((item) => {
     item.addEventListener("click", () => {
       const action = (item as HTMLElement).dataset.action;
