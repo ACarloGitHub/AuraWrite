@@ -2043,15 +2043,17 @@ function positionDropdown(trigger: HTMLElement, menu: HTMLElement | null): void 
 
 // Groups that can overflow, in priority order (first to hide = lowest priority).
 // width-group is first: it's least critical and already hides in paged mode.
-// Groups that can overflow, in priority order (first to hide = lowest priority).
-// width-group is first: it's least critical and already hides in paged mode.
+// The ids are declared in `index.html`, one per group: they used to be assigned here by
+// POSITION, which broke as soon as a group gained or lost an id of its own (a group with
+// an explicit id was skipped, and every group after it took the wrong name — the page
+// group ended up called `width-group`, and two elements shared that id).
 const OVERFLOW_ORDER: string[] = [
   "width-group",
   "spacing-group",
   "misc-group",
   "line-height-group",
   "page-group",
-  "alignment-group",
+  "align-dropdown",
   "format-group",
   "style-group",
 ];
@@ -2059,7 +2061,7 @@ const OVERFLOW_ORDER: string[] = [
 const GROUP_LABELS: Record<string, string> = {
   "style-group": "Style",
   "format-group": "Format",
-  "alignment-group": "Alignment",
+  "align-dropdown": "Alignment",
   "line-height-group": "Line Height",
   "spacing-group": "Paragraph",
   "page-group": "Page",
@@ -2067,35 +2069,7 @@ const GROUP_LABELS: Record<string, string> = {
   "misc-group": "Settings",
 };
 
-const GROUP_IDS_IN_ORDER: string[] = [
-  "file-dropdown",
-  "edit-group",
-  "style-group",
-  "format-group",
-  "alignment-group",
-  "line-height-group",
-  "spacing-group",
-  "page-group",
-  "width-group",
-  "overflow-dropdown",
-  "misc-group",
-];
-
-function assignGroupIds(): void {
-  const toolbar = document.querySelector(".toolbar");
-  if (!toolbar) return;
-  const groups = toolbar.querySelectorAll(":scope > .toolbar-group");
-  groups.forEach((group, i) => {
-    // Only assign if the element has no explicit id already set in HTML.
-    if (GROUP_IDS_IN_ORDER[i] && !group.id) {
-      group.id = GROUP_IDS_IN_ORDER[i];
-    }
-  });
-}
-
 function setupOverflowMenu(): void {
-  assignGroupIds();
-
   const btn = document.getElementById("btn-overflow-menu") as HTMLButtonElement;
   const menu = document.getElementById("overflow-menu") as HTMLElement;
   if (!btn || !menu) return;
