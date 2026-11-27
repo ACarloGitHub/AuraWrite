@@ -33,26 +33,28 @@ interface Block {
 }
 
 export const RIBBON: Record<string, Block[]> = {
+  // L'ordine è quello del disegno (`prototipi/guscio-esterno.html`, COMANDI.home):
+  // annulla/ripeti · carattere e corpo · colore e evidenziatore · B I U S · Style ·
+  // allineamento · spaziatura · elenchi · tabulazioni. Aprire e salvare non stanno in
+  // barra: sono nel menu File e nelle scorciatoie (Carlo, 26-11).
   home: [
-    { ids: ["btn-open-file", "btn-save-file"] },
     { ids: ["btn-undo", "btn-redo"] },
+    { ids: ["sel-font-family", "sel-font-size"] },
+    { ids: ["btn-text-color", "btn-highlight-toggle", "btn-highlight"] },
     {
       ids: [
-        "sel-font-family",
-        "sel-font-size",
         "btn-bold",
         "btn-italic",
         "btn-underline",
         "btn-strikethrough",
       ],
     },
-    { ids: ["btn-text-color", "btn-highlight-toggle", "btn-highlight"] },
     { ids: ["style-field"] },
     // Elenchi e allineamento non sono tendine: sono comandi in fila, separati dal filo
     // (Carlo, 27-11: «nell'originale non aveva un menu a tendina»).
-    { flat: "list-menu" },
     { flat: "align-menu" },
     { group: "spacing-group" },
+    { flat: "list-menu" },
     { group: "tabs-group" },
   ],
   insert: [
