@@ -67,24 +67,22 @@ export const RIBBON: Record<string, Block[]> = {
     { flat: "list-menu" },
     { group: "tabs-group" },
   ],
-  // Insert: tutto ciò che entra nel documento. Prima le pagine (interruzione), poi gli
-  // oggetti (tabella, immagine, forma, fumetto), poi il testo (casella, nota, link), poi i
-  // campi; l'importazione chiude. È l'ordine dei gruppi di Word (Pages · Tables ·
-  // Illustrations · Links · Text). Cornice e filigrana non stanno qui: sono la pagina, e
-  // stanno in Layout.
+  // Insert: gli oggetti e i campi. L'ordine è quello di Word (Illustrations · Links · Text):
+  // prima ciò che si vede sulla pagina — immagine, forma, fumetto, casella, nota — poi il
+  // campo, poi il collegamento, che è un'altra cosa. L'interruzione di pagina non sta qui:
+  // è la pagina, e vive in Page accanto alla vista a pagina e alle interruzioni automatiche.
+  // L'importazione (OCR) non è un inserimento: sta nel menu Tools e apre la sua barra.
   insert: [
-    { ids: ["btn-page-break"] },
-    { ids: ["btn-table", "btn-image", "btn-shapes", "btn-bubble"] },
-    { ids: ["btn-textbox", "btn-note", "btn-link"] },
+    { ids: ["btn-image", "btn-shapes", "btn-bubble", "btn-textbox", "btn-note"] },
     { group: "field-group" },
-    { ids: ["btn-ocr"] },
+    { ids: ["btn-link"] },
   ],
-  // Layout: la pagina — margini, vista a pagina A4, interruzioni automatiche, cornice e
-  // filigrana. Formato pagina, orientamento e colonne arriveranno col capitolo P.
-  // La stampa non è in barra: è voce del menu File (dettati.md: la barra non la elenca).
+  // Page: la pagina — margini, vista a pagina A4, interruzioni automatiche e interruzione
+  // manuale, cornice e filigrana. Formato pagina, orientamento e colonne arriveranno col
+  // capitolo P. La stampa non è in barra: è voce del menu File.
   layout: [
     { group: "width-group" },
-    { ids: ["btn-paged-mode", "btn-cassie-pagination"] },
+    { ids: ["btn-paged-mode", "btn-cassie-pagination", "btn-page-break"] },
     { group: "decor-dropdown" },
   ],
   // View: i segni della formattazione, poi i pannelli, poi lo zoom — l'ordine del disegno.
