@@ -18,6 +18,7 @@
  */
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
+import { placeRowPanel } from "./row-panel";
 import type { BlockSpacing } from "./text-metrics";
 
 /** Word counts spacing in pt; the screen lives in px (96 dpi). */
@@ -144,9 +145,7 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
     }
     const view = getView();
     if (view) syncParagraphSpacingInputs(view);
-    const rect = btn.getBoundingClientRect();
-    panel.style.top = `${rect.bottom + 4}px`;
-    panel.style.left = `${rect.left}px`;
+    placeRowPanel(panel, btn);
     panel.classList.add("visible");
   });
   panel.addEventListener("click", (e) => e.stopPropagation());

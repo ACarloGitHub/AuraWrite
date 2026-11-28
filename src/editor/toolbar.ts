@@ -44,6 +44,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { showErrorToast, showInfoToast } from "../error-boundary";
 import { getCassieMode, setCassieMode, getCassiePagedMode } from "./pagination-state";
 import { toggleCassiePagedMode } from "./editor";
+import { placeRowPanel } from "./row-panel";
 import {
   currentProject,
   currentDocument,
@@ -1946,9 +1947,7 @@ function toggleMarginsPanel(): void {
   }
   syncInputFields();
   syncDecorFields();
-  const rect = _marginsBtn.getBoundingClientRect();
-  _marginsPanel.style.top = `${rect.bottom + 4}px`;
-  _marginsPanel.style.left = `${rect.left}px`;
+  placeRowPanel(_marginsPanel, _marginsBtn);
   _marginsPanel.classList.add("visible");
 }
 

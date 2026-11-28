@@ -355,7 +355,8 @@ body.reader-mode .toolbar {
 }
 
 .margins-dropdown__row input {
-  width: 56px;
+  /* 64 e non 56: il segnaposto «Default» in un campo da 56 px si tagliava a «Defau». */
+  width: 64px;
   padding: 2px 4px;
   font-size: 12px;
   border: 1px solid var(--color-border);
@@ -1000,10 +1001,11 @@ body.reader-mode .toolbar {
 .margins-dropdown__panel.visible {
   position: fixed;
   /* La posizione verticale la dà il codice (sotto il suo pulsante); la larghezza è quella
-     della finestra, perché questa è una riga e non una scatola volante. */
-  left: 0 !important;
-  right: 0 !important;
-  width: auto !important;
+     della **colonna di scrittura**, non della finestra: così la riga non copre più i rail e
+     i pannelli aperti. I due valori li scrive `placeRowPanel()` in `src/editor/row-panel.ts`. */
+  left: var(--riga-sinistra, 0);
+  right: var(--riga-destra, 0);
+  width: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
