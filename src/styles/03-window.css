@@ -405,6 +405,12 @@
 }
 
 
+.status-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .status-bar__center {
   position: absolute;
   left: 50%;
