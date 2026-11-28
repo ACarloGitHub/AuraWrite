@@ -27,8 +27,8 @@
   min-width: 220px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-radius: 0;
+  box-shadow: none;
   z-index: 10000;
   padding: var(--spacing-xs) 0;
 }
@@ -379,8 +379,8 @@ body.reader-mode .toolbar {
   min-width: 200px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-radius: 0;
+  box-shadow: none;
   z-index: 10000;
   padding: 10px 12px;
   display: none;
@@ -1070,7 +1070,7 @@ body.reader-mode .toolbar {
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
   border-radius: 0;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-text) 10%, transparent);
+  box-shadow: none;
   background: var(--color-surface);
 }
 
