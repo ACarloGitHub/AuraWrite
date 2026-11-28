@@ -207,3 +207,21 @@ button:has(> .segno-chiudi) {
   align-items: center;
   justify-content: center;
 }
+
+
+/* ============================================================================
+   LA × STA ALL'ESTREMA DESTRA DELLA SUA RIGA — sempre.
+   Anche quando i comandi vanno a capo su due righe, la chiusura non si sposta:
+   resta al margine destro, allineata in alto, mai in mezzo ai comandi.
+   ============================================================================ */
+#find-close,
+#context-close,
+#ocr-close,
+#btn-tab-close,
+#spacing-close,
+#margins-close {
+  margin-left: auto;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  order: 999;
+}
