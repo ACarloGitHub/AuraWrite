@@ -379,7 +379,7 @@
   <circle cx="4" cy="20" r="2" /></svg>
             </button>
                 <div id="decor-menu" class="dropdown-menu hidden">
-                  <button id="btn-strikethrough-decor" class="dropdown-menu__item" data-decor="strikethrough">
+                  <button id="btn-strikethrough-decor" class="dropdown-menu__item" data-decor="strikethrough"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5H9a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H7"/><path d="M4 12h16"/></svg>
                     <span class="dropdown-menu__icon"><s>S</s></span>
                     <span class="dropdown-menu__label">Strikethrough</span>
                   </button>
@@ -574,7 +574,7 @@
                   <input type="number" id="inp-border-width" class="toolbar__number-input" min="0.25" max="20" step="0.25" value="0.5" title="Thickness (pt)" />
                   <input type="color" id="inp-border-color" value="#000000" title="Border colour" />
                   <input type="number" id="inp-border-padding" class="toolbar__number-input" min="0" max="5" step="0.05" value="0.05" title="Distance from the text (cm)" />
-                  <button type="button" id="btn-border-remove" class="margins-dropdown__remove" title="Remove the border">×</button>
+                  <button type="button" id="btn-border-remove" class="margins-dropdown__remove" title="Remove the border"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="m3 21 18-18"/></svg>×</button>
                 </div>
                 <div class="margins-dropdown__row margins-dropdown__row--decor">
                   <label for="inp-watermark-text">Watermark</label>
@@ -660,9 +660,9 @@
                 <option value="_">Underscore</option>
                 <option value="&middot;">Middle dots</option>
               </select>
-              <button type="button" id="btn-tab-add" data-tab-action="add" class="image-toolbar__btn" title="Add a tab stop at the position">Add</button>
-              <button type="button" id="btn-tab-remove" data-tab-action="remove" class="image-toolbar__btn" title="Remove the chosen tab stop" disabled>Remove</button>
-              <button type="button" id="btn-tab-clear" data-tab-action="clear" class="image-toolbar__btn" title="Remove every tab stop of this paragraph">Clear</button>
+              <button type="button" id="btn-tab-add" data-tab-action="add" class="image-toolbar__btn" title="Add a tab stop at the position"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="13" height="7" x="8" y="3" rx="1" /><path d="m2 9 3 3-3 3" /><rect width="13" height="7" x="8" y="14" rx="1" /></svg></button>
+              <button type="button" id="btn-tab-remove" data-tab-action="remove" class="image-toolbar__btn" title="Remove the chosen tab stop" disabled><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="13" height="7" x="3" y="3" rx="1" /><path d="m22 15-3-3 3-3" /><rect width="13" height="7" x="3" y="14" rx="1" /></svg></button>
+              <button type="button" id="btn-tab-clear" data-tab-action="clear" class="image-toolbar__btn" title="Remove every tab stop of this paragraph"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /><path d="m5.082 11.09 8.828 8.828" /></svg></button>
               <label class="image-toolbar__field" title="The stops as the file keeps them (canonical list)">List
                 <input id="inp-tab-stops" type="text" placeholder="6c;12r" aria-label="Tab stops" />
               </label>
@@ -672,28 +672,28 @@
             <!-- THE COMMON COMMANDS: one copy for every element (element-bar.ts).
                  Each section below keeps only the commands that are its own. -->
             <span id="element-common-controls" hidden>
-            <button id="elem-free" class="image-toolbar__btn" title="Take this element out of the text flow"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20" /><path d="m15 19-3 3-3-3" /><path d="m19 9 3 3-3 3" /><path d="M2 12h20" /><path d="m5 9-3 3 3 3" /><path d="m9 5 3-3 3 3" /></svg>Free</button>
+            <button id="elem-free" class="image-toolbar__btn" title="Take this element out of the text flow"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20" /><path d="m15 19-3 3-3-3" /><path d="m19 9 3 3-3 3" /><path d="M2 12h20" /><path d="m5 9-3 3 3 3" /><path d="m9 5 3-3 3 3" /></svg></button>
             <div class="image-toolbar__separator"></div>
-            <button id="elem-align-left" class="image-toolbar__btn" title="Align Left"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="16" x="4" y="6" rx="2" /><rect width="6" height="9" x="14" y="6" rx="2" /><path d="M22 2H2" /></svg>Left</button>
-            <button id="elem-align-center" class="image-toolbar__btn image-toolbar__btn--active" title="Align Center">Center</button>
-            <button id="elem-align-right" class="image-toolbar__btn" title="Align Right">Right</button>
+            <button id="elem-align-left" class="image-toolbar__btn" title="Align Left"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="16" x="4" y="6" rx="2" /><rect width="6" height="9" x="14" y="6" rx="2" /><path d="M22 2H2" /></svg></button>
+            <button id="elem-align-center" class="image-toolbar__btn image-toolbar__btn--active" title="Align Center"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3" /><path d="M17 12H7" /><path d="M19 19H5" /></svg></button>
+            <button id="elem-align-right" class="image-toolbar__btn" title="Align Right"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3" /><path d="M21 12H9" /><path d="M21 19H7" /></svg></button>
             <div id="elem-align-separator" class="image-toolbar__separator"></div>
-            <button id="elem-condition" class="image-toolbar__btn" title="Text around this element">Wrapped</button>
+            <button id="elem-condition" class="image-toolbar__btn" title="Text around this element"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="8" width="7" height="7"/><path d="M3 5h18"/><path d="M3 12h4"/><path d="M3 19h18"/></svg></button>
             <div class="image-toolbar__separator"></div>
             <label class="image-toolbar__field" title="Rotation in degrees">Rot <input id="elem-rotation" type="number" min="0" max="360" step="15" value="" placeholder="deg" /></label>
-            <button id="elem-rotate-left" class="image-toolbar__btn" title="Rotate Left 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>↺90</button>
-            <button id="elem-rotate-right" class="image-toolbar__btn" title="Rotate Right 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg>↻90</button>
+            <button id="elem-rotate-left" class="image-toolbar__btn" title="Rotate Left 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg></button>
+            <button id="elem-rotate-right" class="image-toolbar__btn" title="Rotate Right 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg></button>
             <div class="image-toolbar__separator"></div>
-            <button id="elem-flip-h" class="image-toolbar__btn" title="Flip Horizontal"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14v2" /><path d="M12 20v2" /><path d="M12 2v2" /><path d="M12 8v2" /><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" /><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3" /></svg>↔</button>
-            <button id="elem-flip-v" class="image-toolbar__btn" title="Flip Vertical"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12H8" /><path d="M16 12h-2" /><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" /><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3" /><path d="M22 12h-2" /><path d="M4 12H2" /></svg>↕</button>
+            <button id="elem-flip-h" class="image-toolbar__btn" title="Flip Horizontal"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14v2" /><path d="M12 20v2" /><path d="M12 2v2" /><path d="M12 8v2" /><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" /><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3" /></svg></button>
+            <button id="elem-flip-v" class="image-toolbar__btn" title="Flip Vertical"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12H8" /><path d="M16 12h-2" /><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" /><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3" /><path d="M22 12h-2" /><path d="M4 12H2" /></svg></button>
             <label class="image-toolbar__field" title="Opacity percent (whole element)">Opa <input id="elem-opacity" type="number" min="0" max="100" step="5" value="" placeholder="100" /></label>
             <div class="image-toolbar__separator"></div>
-            <button id="elem-delete" class="image-toolbar__btn" title="Delete"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>🗑</button>
+            <button id="elem-delete" class="image-toolbar__btn" title="Delete"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>
             <div class="image-toolbar__separator"></div>
             </span>
             <!-- SHADOW: one block, shared by every element whose bar shows it (box, shape) -->
             <span id="element-shadow-controls" hidden>
-            <button id="sh-toggle" class="image-toolbar__btn" title="Toggle drop shadow">Shadow</button>
+            <button id="sh-toggle" class="image-toolbar__btn" title="Toggle drop shadow"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12" fill="currentColor" stroke="none" opacity="0.35"/></svg></button>
             <span id="sh-fields" hidden>
               <label class="image-toolbar__field" title="Shadow distance in pixels">Dist <input id="sh-distance" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
               <label class="image-toolbar__field" title="Shadow blur in pixels">Blur <input id="sh-blur" type="number" min="0" max="100" step="1" value="" placeholder="px" /></label>
@@ -709,7 +709,7 @@
             <label id="img-x-field" class="image-toolbar__field" title="Horizontal position in pixels from the left of the text column (Free only)" hidden>X <input id="img-x" type="number" step="1" value="" placeholder="px" /></label>
             <label id="img-y-field" class="image-toolbar__field" title="Vertical position in pixels below the anchor paragraph (Free only)" hidden>Y <input id="img-y" type="number" step="1" value="" placeholder="px" /></label>
             <div class="image-toolbar__separator"></div>
-            <button id="img-aspect-lock" class="image-toolbar__btn image-toolbar__btn--active" title="Lock Aspect Ratio"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>🔒</button>
+            <button id="img-aspect-lock" class="image-toolbar__btn image-toolbar__btn--active" title="Lock Aspect Ratio"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg></button>
             <div class="image-toolbar__separator"></div>
             <!-- Phase 1 enrichment: image style (radius / border / frame effect / shadow) -->
             <span class="image-toolbar__label">Style</span>
@@ -728,7 +728,7 @@
               <option value="raised">Raised</option>
               <option value="inset">Inset</option>
             </select>
-            <button id="img-shadow-toggle" class="image-toolbar__btn" title="Toggle drop shadow">Shadow</button>
+            <button id="img-shadow-toggle" class="image-toolbar__btn" title="Toggle drop shadow"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12" fill="currentColor" stroke="none" opacity="0.35"/></svg></button>
             <span id="img-shadow-fields" hidden>
               <label class="image-toolbar__field" title="Shadow distance in pixels">Dist <input id="img-shadow-distance" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
               <label class="image-toolbar__field" title="Shadow blur in pixels">Blur <input id="img-shadow-blur" type="number" min="0" max="100" step="1" value="" placeholder="px" /></label>
@@ -737,7 +737,7 @@
               <label class="image-toolbar__field" title="Light direction: 0=top, 90=right, 180=bottom, 270=left (shadow falls opposite)">Light <input id="img-shadow-angle" type="number" min="0" max="359" step="15" value="" placeholder="315" /></label>
             </span>
             <div class="image-toolbar__separator"></div>
-            <button id="img-add-caption" class="image-toolbar__btn" title="Add an editable caption to this image" hidden>Add Caption</button>
+            <button id="img-add-caption" class="image-toolbar__btn" title="Add an editable caption to this image" hidden><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12"/><path d="M7 20h10"/></svg></button>
             <span id="figure-section" hidden>
               <div class="image-toolbar__separator"></div>
               <span class="image-toolbar__label">Caption</span>
@@ -746,10 +746,10 @@
                 <option value="above">Above</option>
               </select>
               <label class="image-toolbar__field image-toolbar__field--caption-bg" title="Caption background color (pick a lighter tone on dark backgrounds)">BG <input id="img-caption-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
-              <button id="img-caption-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No caption background (transparent)">×</button>
+              <button id="img-caption-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No caption background (transparent)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="m3 21 18-18"/></svg></button>
               <label class="image-toolbar__field image-toolbar__field--caption-pad" title="Space between the image and the caption text">Above <input id="img-caption-pad-top" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
               <label class="image-toolbar__field image-toolbar__field--caption-pad" title="Space between the caption text and the frame">Below <input id="img-caption-pad-bottom" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
-              <button id="img-remove-caption" class="image-toolbar__btn" title="Remove the caption">Remove Caption</button>
+              <button id="img-remove-caption" class="image-toolbar__btn" title="Remove the caption"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12"/><path d="M7 20h10"/><path d="m9.5 17.5 5 5"/><path d="m14.5 17.5-5 5"/></svg></button>
             </span>
             </span>
             <!-- BOX CONTROLS (U4): same bar as the image, shown only for a styled box -->
@@ -760,7 +760,7 @@
             </select>
             <div class="image-toolbar__separator"></div>
             <label class="image-toolbar__field" title="Background fill">BG <input id="box-bg" type="color" class="image-toolbar__color" value="#fef6d8" /></label>
-            <button id="box-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background (transparent)">×</button>
+            <button id="box-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background (transparent)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="m3 21 18-18"/></svg></button>
             <div class="image-toolbar__separator"></div>
             <select id="box-border-style" class="image-toolbar__select" title="Border stroke">
               <option value="none">none</option>
@@ -797,7 +797,7 @@
             <input id="shape-stroke-color" type="color" class="image-toolbar__color" title="Colour of the contour" value="#333333" />
             <label class="image-toolbar__field" title="Thickness of the contour, in pixels">Th <input id="shape-stroke-width" type="number" min="1" max="24" step="1" value="" placeholder="px" /></label>
             <label id="shape-fill-field" class="image-toolbar__field" title="Colour of the inside (the arrow's head)" hidden>Fill <input id="shape-fill" type="color" class="image-toolbar__color" value="#333333" /></label>
-            <button id="shape-fill-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No separate fill: the inside takes the contour's colour" hidden>×</button>
+            <button id="shape-fill-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No separate fill: the inside takes the contour's colour" hidden><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="m3 21 18-18"/></svg></button>
             <label id="shape-head-field" class="image-toolbar__field" title="Length of the arrow head in pixels" hidden>Head <input id="shape-head-size" type="number" min="4" max="200" step="2" value="" placeholder="px" /></label>
             <label id="shape-body-field" class="image-toolbar__field" title="Height of the body rectangle in pixels" hidden>Body <input id="shape-body-height" type="number" min="1" max="200" step="1" value="" placeholder="px" /></label>
             <label id="shape-curve-field" class="image-toolbar__field" title="Bend of the curved arrow in pixels" hidden>Curve <input id="shape-curve" type="number" min="-400" max="400" step="4" value="" placeholder="px" /></label>
@@ -818,7 +818,7 @@
             <label class="image-toolbar__field" title="Height of the body in pixels">H <input id="bubble-height" type="number" min="40" max="2000" step="10" value="" placeholder="px" /></label>
             <div class="image-toolbar__separator"></div>
             <label class="image-toolbar__field" title="Inside of the body (the balloon is a sheet of paper)">BG <input id="bubble-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
-            <button id="bubble-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background: the contour alone">×</button>
+            <button id="bubble-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background: the contour alone"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="m3 21 18-18"/></svg></button>
             <select id="bubble-border-style" class="image-toolbar__select" title="Pattern of the contour">
               <option value="solid">Solid</option>
               <option value="dashed">Dashed</option>
@@ -833,16 +833,16 @@
                  inside a table, so a command lives in one place only. -->
             <span id="table-controls" hidden>
             <span class="image-toolbar__label">Row</span>
-            <button id="tbl-row-before" class="image-toolbar__btn" title="Add a row above">Add above</button>
-            <button id="tbl-row-after" class="image-toolbar__btn" title="Add a row below">Add below</button>
-            <button id="tbl-row-delete" class="image-toolbar__btn" title="Delete this row">Delete row</button>
+            <button id="tbl-row-before" class="image-toolbar__btn" title="Add a row above"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="13" height="7" x="8" y="3" rx="1" /><path d="m2 9 3 3-3 3" /><rect width="13" height="7" x="8" y="14" rx="1" /></svg></button>
+            <button id="tbl-row-after" class="image-toolbar__btn" title="Add a row below"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="13" height="7" x="3" y="3" rx="1" /><path d="m22 15-3-3 3-3" /><rect width="13" height="7" x="3" y="14" rx="1" /></svg></button>
+            <button id="tbl-row-delete" class="image-toolbar__btn" title="Delete this row"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
             <div class="image-toolbar__separator"></div>
             <span class="image-toolbar__label">Column</span>
-            <button id="tbl-col-before" class="image-toolbar__btn" title="Add a column on the left">Add left</button>
-            <button id="tbl-col-after" class="image-toolbar__btn" title="Add a column on the right">Add right</button>
-            <button id="tbl-col-delete" class="image-toolbar__btn" title="Delete this column">Delete col</button>
+            <button id="tbl-col-before" class="image-toolbar__btn" title="Add a column on the left"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="13" x="3" y="8" rx="1" /><path d="m15 2-3 3-3-3" /><rect width="7" height="13" x="14" y="8" rx="1" /></svg></button>
+            <button id="tbl-col-after" class="image-toolbar__btn" title="Add a column on the right"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M12 3v18" /></svg></button>
+            <button id="tbl-col-delete" class="image-toolbar__btn" title="Delete this column"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
             <div class="image-toolbar__separator"></div>
-            <button id="tbl-merge" class="image-toolbar__btn" title="Merge the selected cells into one"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-6" /><path d="M12 9V3" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg>Merge</button>
+            <button id="tbl-merge" class="image-toolbar__btn" title="Merge the selected cells into one"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-6" /><path d="M12 9V3" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg></button>
             <label class="image-toolbar__field" title="Where the text sits inside the cell">Align
               <select id="tbl-valign" class="image-toolbar__select">
                 <option value="top">Top</option>
@@ -857,17 +857,17 @@
                 <option value="banded">Banded</option>
               </select>
             </label>
-            <button id="tbl-split" class="image-toolbar__btn" title="Distribute the selection into columns and rows of your choosing"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V9" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg>Reorganise…</button>
-            <button id="tbl-sort" class="image-toolbar__btn" title="Sort the body rows by a column"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></svg>Sort…</button>
-            <button id="tbl-padding" class="image-toolbar__btn" title="Space between the text and the cell border">Padding…</button>
-            <button id="tbl-title" class="image-toolbar__btn" title="A title above this table">Add title</button>
-            <button id="tbl-note" class="image-toolbar__btn" title="A note below this table">Add note</button>
+            <button id="tbl-split" class="image-toolbar__btn" title="Distribute the selection into columns and rows of your choosing"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V9" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg></button>
+            <button id="tbl-sort" class="image-toolbar__btn" title="Sort the body rows by a column"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></svg></button>
+            <button id="tbl-padding" class="image-toolbar__btn" title="Space between the text and the cell border"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3a2 2 0 0 0-2 2" /><path d="M19 3a2 2 0 0 1 2 2" /><path d="M21 19a2 2 0 0 1-2 2" /><path d="M5 21a2 2 0 0 1-2-2" /><path d="M9 3h1" /><path d="M9 21h1" /><path d="M14 3h1" /><path d="M14 21h1" /><path d="M3 9v1" /><path d="M21 9v1" /><path d="M3 14v1" /><path d="M21 14v1" /></svg></button>
+            <button id="tbl-title" class="image-toolbar__btn" title="A title above this table"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16" /><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" /><path d="M9 20h6" /></svg></button>
+            <button id="tbl-note" class="image-toolbar__btn" title="A note below this table"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path d="M7 15h4M15 15h2M7 11h2M13 11h4" /></svg></button>
             <div class="image-toolbar__separator"></div>
             <label class="image-toolbar__field" title="Fill of the selected cells">BG <input id="tbl-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
-            <button id="tbl-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No fill" hidden>×</button>
-            <button id="tbl-borders" class="image-toolbar__btn" title="Borders of the selected cells">Borders…</button>
+            <button id="tbl-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No fill" hidden><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="m3 21 18-18"/></svg></button>
+            <button id="tbl-borders" class="image-toolbar__btn" title="Borders of the selected cells"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /><path d="M9 3v18" /><path d="M15 3v18" /></svg></button>
             <div class="image-toolbar__separator"></div>
-            <button id="tbl-sum" class="image-toolbar__btn image-toolbar__btn--small" title="Sum of what is above (or on the left)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" /></svg>Σ</button>
+            <button id="tbl-sum" class="image-toolbar__btn image-toolbar__btn--small" title="Sum of what is above (or on the left)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" /></svg></button>
             <select id="tbl-fn" class="image-toolbar__select" title="Function to apply to a direction">
               <option value="SUM">SUM</option>
               <option value="AVERAGE">AVERAGE</option>
@@ -898,9 +898,9 @@
             <select id="tbl-language" class="image-toolbar__select" title="Language of this cell's number">
               <option value="">Same as document</option>
             </select>
-            <button id="tbl-formula-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No formula">×</button>
+            <button id="tbl-formula-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No formula"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="m3 21 18-18"/></svg></button>
             <div class="image-toolbar__separator"></div>
-            <button id="tbl-delete" class="image-toolbar__btn" title="Delete the whole table">Delete table</button>
+            <button id="tbl-delete" class="image-toolbar__btn" title="Delete the whole table"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>
             </span>
             <div class="image-toolbar__separator"></div>
             <button id="context-close" class="image-toolbar__btn" title="Close (Escape)"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
@@ -933,7 +933,7 @@
             <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-insert" value="insert" checked /> Insert in editor</label>
             <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-save" value="save" /> Save to disk</label>
             <div class="ocr-bar__separator"></div>
-            <button id="ocr-start" class="ocr-bar__btn ocr-bar__btn--primary" title="Start OCR" disabled>▶ Start</button>
+            <button id="ocr-start" class="ocr-bar__btn ocr-bar__btn--primary" title="Start OCR" disabled><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>▶ Start</button>
             <button id="ocr-stop" class="ocr-bar__btn ocr-bar__btn--danger" title="Stop OCR" disabled style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><rect x="9" y="9" width="6" height="6" rx="1" /></svg>■ Stop</button>
             <div id="ocr-progress-wrap" class="ocr-bar__progress-wrap hidden">
               <div id="ocr-progress-bar" class="ocr-bar__progress-bar"><div id="ocr-progress-fill" class="ocr-bar__progress-fill"></div></div>
@@ -1113,7 +1113,7 @@
             <div class="ai-panel__input-row">
               <textarea id="ai-input" placeholder="Ask Aura..." aria-label="AI chat input"></textarea>
               <button id="ai-attach" class="ai-panel__attach-btn" title="Attach image or document"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></svg>+</button>
-              <button id="ai-stop" title="Stop" aria-label="Stop generating" style="display:none;">■</button>
+              <button id="ai-stop" title="Stop" aria-label="Stop generating" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" fill="currentColor" stroke="none"/></svg>■</button>
               <button id="ai-send" title="Send" aria-label="Send"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>↑</button>
             </div>
             <div class="ai-panel__actions">
