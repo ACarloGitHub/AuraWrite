@@ -411,6 +411,10 @@
   gap: 8px;
 }
 
+.status-bar__left .footer-btn__text {
+  margin-left: 6px;
+}
+
 .status-bar__center {
   position: absolute;
   left: 50%;
