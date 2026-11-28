@@ -75,7 +75,7 @@ export const RIBBON: Record<string, Block[]> = {
   // è la pagina, e vive in Page accanto alla vista a pagina e alle interruzioni automatiche.
   // L'importazione (OCR) non è un inserimento: sta nel menu Tools e apre la sua barra.
   insert: [
-    { ids: ["btn-image", "btn-shapes", "btn-bubble", "btn-textbox", "btn-note"] },
+    { ids: ["btn-table", "btn-image", "btn-shapes", "btn-bubble", "btn-textbox", "btn-note"] },
     { group: "field-group" },
     { group: "decor-dropdown" },
     { ids: ["btn-link"] },
