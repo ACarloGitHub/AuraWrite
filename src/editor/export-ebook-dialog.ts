@@ -72,7 +72,7 @@ export async function openExportEbookDialog(projectId: string): Promise<void> {
     <div class="export-ebook-dialog">
       <div class="export-ebook-header">
         <h3>Export Ebook</h3>
-        <button class="export-ebook-close" title="Close">&times;</button>
+        <button class="export-ebook-close" title="Close"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
       </div>
       <div class="export-ebook-body">
         <div class="export-ebook-meta">
@@ -277,7 +277,7 @@ function openEbookHelpWindow(): void {
     <div class="export-ebook-help">
       <div class="export-ebook-help-header">
         <h4>Ebook Export Help</h4>
-        <button class="export-ebook-help-close" title="Close">&times;</button>
+        <button class="export-ebook-help-close" title="Close"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
       </div>
       <pre class="export-ebook-help-body">${escapeHtml(HELP_TEXT)}</pre>
     </div>

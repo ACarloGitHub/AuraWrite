@@ -155,7 +155,7 @@ function buildViewer(): void {
       </div>
       <button id="reader-audiobook" class="ebook-panel__btn-sm" title="Export to Audiobook Generator">🎧</button>
       <button id="reader-fullscreen" class="ebook-panel__btn-sm" title="Fullscreen">⛶</button>
-      <button id="reader-close" class="ebook-panel__btn-sm" title="Close reader">✕</button>
+      <button id="reader-close" class="ebook-panel__btn-sm" title="Close reader"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
     </div>
     <div class="reader-viewer__content">
       <div class="reader-content"></div>

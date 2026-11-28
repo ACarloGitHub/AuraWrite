@@ -137,7 +137,7 @@ function showModal(title: string, message: string): void {
     <div class="modal-content" style="min-width:400px;min-height:auto;max-width:500px;">
       <div class="modal-header">
         <h2>${safeTitle}</h2>
-        <button class="modal-close">&times;</button>
+        <button class="modal-close"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
       </div>
       <div class="modal-body">
         <p style="white-space:pre-wrap;word-break:break-word;">${safeMessage}</p>

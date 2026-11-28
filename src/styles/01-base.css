@@ -182,3 +182,28 @@ html[data-aw-preview] {
 html[data-aw-preview] body {
   visibility: hidden;
 }
+
+/* ============================================================================
+   IL SEGNO DI CHIUDERE — uno solo, il `circle-x` del catalogo
+   (icone/scelte.md, gruppo 13). Vale per barre, pannelli, finestre, avvisi:
+   una sola forma per il gesto di chiudere. Il modulo che lo scrive è
+   `src/ui/close-icon.ts`; qui c'è solo la misura.
+   ============================================================================ */
+.segno-chiudi {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  display: block;
+}
+
+/* Il pulsante che porta il segno lo tiene al centro, qualunque forma avesse prima. */
+button:has(> .segno-chiudi) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

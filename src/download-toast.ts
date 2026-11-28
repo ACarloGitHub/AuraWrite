@@ -123,7 +123,7 @@ function attach(id: string, name: string): DownloadState {
   toastEl.innerHTML = `
     <div class="download-progress-header">
       <span class="download-progress-name"></span>
-      <button class="download-progress-close" aria-label="Dismiss">&times;</button>
+      <button class="download-progress-close" aria-label="Dismiss"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
     </div>
     <div class="download-progress-track">
       <div class="download-progress-bar"></div>

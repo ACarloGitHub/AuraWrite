@@ -1,3 +1,5 @@
+import { CLOSE_ICON } from "./ui/close-icon";
+
 let toastTimeout: ReturnType<typeof setTimeout> | null = null;
 
 export function initErrorBoundaries(): void {
@@ -33,7 +35,7 @@ export function showToast(
 
   const closeBtn = document.createElement("button");
   closeBtn.className = "error-toast-close";
-  closeBtn.innerHTML = "&times;";
+  closeBtn.innerHTML = CLOSE_ICON;
   closeBtn.addEventListener("click", () => {
     toast.classList.add("error-toast--fade");
     setTimeout(() => toast.remove(), 300);

@@ -54,7 +54,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
     <div class="color-picker-modal">
       <div class="color-picker-header">
         <span>Customize ${labelMap[itemType]}</span>
-        <button class="color-picker-close" title="Close">&times;</button>
+        <button class="color-picker-close" title="Close"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
       </div>
       <div class="color-picker-body">
         <div class="color-picker-section">

@@ -177,7 +177,7 @@ export async function startPrintPreviewWindow(): Promise<void> {
         <option value="1.5">150%</option>
       </select>
       <button class="pv-btn pv-btn--primary" id="pv-print">Print</button>
-      <button class="pv-btn" id="pv-close">Close</button>
+      <button class="pv-btn pv-btn--close" id="pv-close" title="Close preview (Escape)" aria-label="Close preview"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
     </header>
     <div class="pv-stage" id="pv-stage"><div class="pv-empty">Preparing preview…</div></div>
   `;
