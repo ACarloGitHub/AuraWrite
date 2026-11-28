@@ -1942,19 +1942,17 @@ function syncInputFields(): void {
 function toggleMarginsPanel(): void {
   if (!_marginsPanel || !_marginsBtn) return;
   if (_marginsPanel.classList.contains("visible")) {
-    _marginsPanel.classList.remove("visible");
+    setSecondaryRowOpen("margins", false);
     return;
   }
   syncInputFields();
   syncDecorFields();
   placeRowPanel(_marginsPanel, _marginsBtn);
-  _marginsPanel.classList.add("visible");
+  setSecondaryRowOpen("margins", true);
 }
 
 function closeMarginsPanel(): void {
-  if (_marginsPanel) {
-    _marginsPanel.classList.remove("visible");
-  }
+  setSecondaryRowOpen("margins", false);
 }
 
 function clampAndApply(field: "top" | "bottom" | "left" | "right", value: string): void {
@@ -2078,6 +2076,9 @@ function setupWidthControl(): void {
     _marginsPanel.addEventListener("click", (e) => {
       e.stopPropagation();
     });
+    // La × della riga e il tasto Esc: la stessa chiusura per tutte le righe.
+    document.getElementById("margins-close")?.addEventListener("click", closeMarginsPanel);
+    closeOnEscape("margins-panel", "btn-margins", closeMarginsPanel);
 
     document.addEventListener("click", (e) => {
       if (_marginsPanel && !_marginsPanel.contains(e.target as Node) && _marginsBtn && !_marginsBtn.contains(e.target as Node)) {

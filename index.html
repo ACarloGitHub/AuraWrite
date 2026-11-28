@@ -282,7 +282,7 @@
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v6a5 5 0 0 0 10 0V5"/><path d="M6 20h12"/></svg>
             </button>
               <button id="btn-strikethrough" class="toolbar__btn" title="Strikethrough (Ctrl+Shift+X)">
-              <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4H9a3 3 0 0 0-2.8 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/></svg>
+              <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5H9a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H7"/><path d="M4 12h16"/></svg>
             </button>
               <button id="btn-link" class="toolbar__btn toolbar__btn--with-text" title="Insert Link (Ctrl+K)">
                 <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
@@ -294,8 +294,7 @@
               <span class="toolbar__btn-text">Table</span>
             </button>
               <button id="btn-note" class="toolbar__btn toolbar__btn--with-text" title="Insert Note (sticky card)">
-              <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" />
-  <path d="M15 3v5a1 1 0 0 0 1 1h5" /></svg>
+              <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8z"/><path d="M16 3v5h5"/></svg>
               <span class="toolbar__btn-text">Note</span>
             </button>
               <button id="btn-textbox" class="toolbar__btn toolbar__btn--with-text" title="Insert Text Box">
@@ -412,33 +411,23 @@
             <!-- ALIGNMENT GROUP -->
             <div class="toolbar-group toolbar-dropdown toolbar-group--code-disabled" id="align-dropdown">
               <button id="btn-align-menu" class="toolbar__btn" title="Text Alignment">
-                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3" />
-  <path d="M15 12H3" />
-  <path d="M17 19H3" /></svg>
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 10h10"/><path d="M4 14h16"/><path d="M4 18h10"/></svg>
                 <span class="toolbar__btn-text">Align</span>
                 <span class="toolbar__btn-caret">▾</span>
               </button>
               <div id="align-menu" class="dropdown-menu hidden">
                 <button title="Align left" class="dropdown-menu__item" data-align="left">
-                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3" />
-  <path d="M15 12H3" />
-  <path d="M17 19H3" /></svg>
+                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 10h10"/><path d="M4 14h16"/><path d="M4 18h10"/></svg>
                 </button>
                 <button title="Align center" class="dropdown-menu__item" data-align="center">
-                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3" />
-  <path d="M17 12H7" />
-  <path d="M19 19H5" /></svg>
+                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M7 10h10"/><path d="M4 14h16"/><path d="M7 18h10"/></svg>
                 </button>
                 <button title="Align right" class="dropdown-menu__item" data-align="right">
-                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3" />
-  <path d="M21 12H9" />
-  <path d="M21 19H7" /></svg>
+                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M10 10h10"/><path d="M4 14h16"/><path d="M10 18h10"/></svg>
                 </button>
                 <div class="dropdown-divider"></div>
                 <button title="Justify" class="dropdown-menu__item" data-align="justify">
-                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18" />
-  <path d="M3 12h18" />
-  <path d="M3 19h18" /></svg>
+                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18"/><path d="M3 12h18"/><path d="M3 19h18"/></svg>
                 </button>
               </div>
             </div>
@@ -455,6 +444,12 @@
                 <span class="toolbar__btn-caret">▾</span>
               </button>
               <div id="spacing-panel" class="margins-dropdown__panel">
+                <span class="riga__titolo">Paragraph</span>
+                <div class="riga__filo"></div>
+                <span class="riga__spazio"></span>
+                <button id="spacing-close" class="riga__chiudi" title="Close paragraph (Escape)" aria-label="Close paragraph">
+                  <svg class="riga__chiudi-segno" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
+                </button>
                 <div class="margins-dropdown__row">
                   <label for="sel-line-height">Line height</label>
                   <select id="sel-line-height" class="toolbar__select" title="Line height" aria-label="Line height">
@@ -559,6 +554,12 @@
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M7 4v3"/><path d="M7 17v3"/><path d="M17 4v3"/><path d="M17 17v3"/><path d="M3 8h3"/><path d="M18 8h3"/><path d="M3 16h3"/><path d="M18 16h3"/></svg>
             </button>
               <div id="margins-panel" class="margins-dropdown__panel">
+                <span class="riga__titolo">Page</span>
+                <div class="riga__filo"></div>
+                <span class="riga__spazio"></span>
+                <button id="margins-close" class="riga__chiudi" title="Close page (Escape)" aria-label="Close page">
+                  <svg class="riga__chiudi-segno" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
+                </button>
                 <div class="margins-dropdown__row">
                   <label for="inp-margin-top">Top</label>
                   <input type="number" id="inp-margin-top" class="toolbar__number-input" min="0" max="200" step="1" value="96" />

@@ -19,6 +19,7 @@
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
 import { placeRowPanel } from "./row-panel";
+import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 import type { BlockSpacing } from "./text-metrics";
 
 /** Word counts spacing in pt; the screen lives in px (96 dpi). */
@@ -136,7 +137,9 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
   const panel = document.getElementById("spacing-panel");
   if (!btn || !panel) return;
 
-  const close = (): void => panel.classList.remove("visible");
+  // La riga ha un proprietario solo: `secondary-bar.ts` la accende e la spegne come le
+  // altre, quindi non si scrive più la classe qui.
+  const close = (): void => setSecondaryRowOpen("spacing", false);
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     if (panel.classList.contains("visible")) {
@@ -146,8 +149,10 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
     const view = getView();
     if (view) syncParagraphSpacingInputs(view);
     placeRowPanel(panel, btn);
-    panel.classList.add("visible");
+    setSecondaryRowOpen("spacing", true);
   });
+  document.getElementById("spacing-close")?.addEventListener("click", close);
+  closeOnEscape("spacing-panel", "btn-spacing", close);
   panel.addEventListener("click", (e) => e.stopPropagation());
   document.addEventListener("click", (e) => {
     if (!panel.contains(e.target as Node) && !btn.contains(e.target as Node)) close();

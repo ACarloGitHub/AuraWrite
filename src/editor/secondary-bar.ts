@@ -22,7 +22,7 @@
 // that is a task declares its row here. Nothing else opens a row of its own.
 // ============================================================================
 
-export type SecondaryRow = "find" | "context" | "ocr";
+export type SecondaryRow = "find" | "context" | "spacing" | "margins" | "ocr";
 
 interface RowSpec {
   /** The element that is the row. */
@@ -36,6 +36,11 @@ interface RowSpec {
 const ROWS: Record<SecondaryRow, RowSpec> = {
   find: { id: "find-bar", show: null, hide: "hidden" },
   context: { id: "image-toolbar", show: "image-toolbar--visible", hide: null },
+  // Le due righe del paragrafo e della pagina: stanno sotto la barra come la ricerca e
+  // l'OCR, con il loro titolo e la loro ×. Non sono scatole volanti: la loro forma è quella
+  // di una riga (`concepts/gui-shell-state.md`, difetti 4 e 6).
+  spacing: { id: "spacing-panel", show: "visible", hide: null },
+  margins: { id: "margins-panel", show: "visible", hide: null },
   ocr: { id: "ocr-bar", show: null, hide: "hidden" },
 };
 
@@ -44,7 +49,13 @@ const ROWS: Record<SecondaryRow, RowSpec> = {
  * `hidden`, the contextual one has no `--visible`). The state is kept here so the
  * toggles do not have to read the DOM back.
  */
-const open: Record<SecondaryRow, boolean> = { find: false, context: false, ocr: false };
+const open: Record<SecondaryRow, boolean> = {
+  find: false,
+  context: false,
+  spacing: false,
+  margins: false,
+  ocr: false,
+};
 
 /** Show or hide one row. The only writer of a row's class in the whole code. */
 export function setSecondaryRowOpen(row: SecondaryRow, isOpen: boolean): void {

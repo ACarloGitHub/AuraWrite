@@ -314,6 +314,61 @@ body.reader-mode .toolbar {
   display: none;
 }
 
+/* La testata di una riga che si apre: titolo a sinistra, filo, e la × in fondo.
+   La × è `circle-x` per tutte (APPLICAZIONE.md, regola 2: una sola forma per chiudere). */
+.margins-dropdown__panel .riga__titolo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.margins-dropdown__panel .riga__filo {
+  width: 1px;
+  align-self: stretch;
+  min-height: 20px;
+  background: var(--color-border);
+  flex-shrink: 0;
+}
+
+.margins-dropdown__panel .riga__spazio {
+  /* Non serve: la × va all'estremo destro anche quando i campi vanno a capo (sotto). */
+  display: none;
+}
+
+.margins-dropdown__panel .riga__chiudi {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-buttons);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.margins-dropdown__panel .riga__chiudi:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+.margins-dropdown__panel .riga__chiudi-segno {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Margins dropdown panel */
 .margins-dropdown {
   position: relative;
@@ -1010,7 +1065,7 @@ body.reader-mode .toolbar {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding: 8px 12px;
+  padding: 8px 40px 8px 12px;
   border: 0;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
