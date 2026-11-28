@@ -216,6 +216,9 @@ function setupToolbarButton(): void {
   btnSuggestions?.addEventListener("click", () => {
     const wasHidden = suggestionsPanel?.classList.contains("hidden");
     suggestionsPanel?.classList.toggle("hidden");
+    // Il pannello aperto si segna come gli altri due del rail sinistro: `.active` accende
+    // la linea d'accento, che è l'unico indicatore di selezione del rail.
+    btnSuggestions.classList.toggle("active", !suggestionsPanel?.classList.contains("hidden"));
 
     if (wasHidden) {
       startSuggestionsMode();
@@ -231,6 +234,7 @@ function setupPanelToggle(): void {
 
   suggestionsToggle?.addEventListener("click", () => {
     suggestionsPanel?.classList.add("hidden");
+    document.getElementById("btn-suggestions")?.classList.remove("active");
     stopSuggestionsMode();
   });
 }
