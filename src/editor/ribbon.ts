@@ -48,6 +48,8 @@ export const RIBBON: Record<string, Block[]> = {
   // allineamento · spaziatura · elenchi · tabulazioni. Aprire e salvare non stanno in
   // barra: sono nel menu File e nelle scorciatoie (Carlo, 26-11).
   home: [
+    // Apri e salva: c'erano, li avevo tolti io, e non era una decisione di Carlo.
+    { ids: ["btn-open-file", "btn-save-file"] },
     { ids: ["btn-undo", "btn-redo"] },
     { ids: ["sel-font-family", "sel-font-size"] },
     { ids: ["btn-text-color", "btn-highlight-toggle", "btn-highlight"] },
@@ -75,6 +77,7 @@ export const RIBBON: Record<string, Block[]> = {
   insert: [
     { ids: ["btn-image", "btn-shapes", "btn-bubble", "btn-textbox", "btn-note"] },
     { group: "field-group" },
+    { group: "decor-dropdown" },
     { ids: ["btn-link"] },
   ],
   // Page: la pagina — margini, vista a pagina A4, interruzioni automatiche e interruzione
@@ -83,12 +86,12 @@ export const RIBBON: Record<string, Block[]> = {
   layout: [
     { group: "width-group" },
     { ids: ["btn-paged-mode", "btn-cassie-pagination", "btn-page-break"] },
-    { group: "decor-dropdown" },
+    { ids: ["btn-formatting-marks"] },
+    { ids: ["btn-print", "btn-print-preview"] },
   ],
   // View: i segni della formattazione, poi i pannelli, poi lo zoom — l'ordine del disegno.
   // I pannelli restano nei rail: qui ci sono i loro gemelli, che premono il pulsante vero.
   view: [
-    { ids: ["btn-formatting-marks"] },
     {
       ids: [
         "btn-view-projects",
@@ -97,6 +100,7 @@ export const RIBBON: Record<string, Block[]> = {
         "btn-view-ai",
         "btn-view-mcp",
         "btn-view-layers",
+        "btn-ocr",
       ],
     },
     { ids: ["btn-view-zoom-out", "btn-view-zoom-in"] },
