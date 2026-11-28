@@ -32,6 +32,16 @@ interface Block {
   flat?: string;
 }
 
+/**
+ * Vero per i menu che il nastro ha appiattito in una fila di comandi (elenchi, allineamento).
+ * Non sono più tendine: chi li apriva è stato tolto dal markup, quindi nasconderli vorrebbe
+ * dire non poterli più riaprire — è il difetto per cui i quattro allineamenti sparivano al
+ * primo clic nella barra.
+ */
+export function isCommandRow(node: Element | null): boolean {
+  return node instanceof HTMLElement && node.dataset.fila === "1";
+}
+
 export const RIBBON: Record<string, Block[]> = {
   // L'ordine è quello del disegno (`prototipi/guscio-esterno.html`, COMANDI.home):
   // annulla/ripeti · carattere e corpo · colore e evidenziatore · B I U S · Style ·
@@ -138,6 +148,8 @@ export function setupRibbon(onCategoryShown?: () => void): void {
         if (menu) {
           menu.classList.remove("hidden");
           menu.classList.add("ribbon-flat");
+          // Da qui in poi è una fila di comandi, non una tendina: nessuno la nasconde.
+          menu.dataset.fila = "1";
           const group = document.createElement("div");
           group.className = "toolbar-group";
           group.appendChild(menu);

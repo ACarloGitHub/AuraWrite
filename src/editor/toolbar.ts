@@ -28,7 +28,7 @@ import { setupFormattingMarks } from "./formatting-marks";
 import { setupDropCapPanel, syncDropCapInputs } from "./drop-cap";
 import { setupFieldPanel } from "./field-panel";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
-import { setupRibbon } from "./ribbon";
+import { setupRibbon, isCommandRow } from "./ribbon";
 import { writeDocumentCrumbs } from "./doc-crumbs";
 
 /** The document as it is saved: its content plus the language it declares. */
@@ -1326,6 +1326,9 @@ function setupListControls(): void {
   });
 
   document.addEventListener("click", (e: MouseEvent) => {
+    // Una fila di comandi (elenchi appiattiti nel nastro) non si chiude: il suo pulsante
+    // non c'è più, quindi chiuderia vorrebbe dire perderla.
+    if (isCommandRow(menu)) return;
     if (!btn.contains(e.target as Node) && !menu.contains(e.target as Node)) {
       menu.classList.add("hidden");
     }
@@ -1336,11 +1339,11 @@ function setupListControls(): void {
 
   bullet?.addEventListener("click", () => {
     wrapInList(editorView.state.schema.nodes.bullet_list);
-    menu.classList.add("hidden");
+    if (!isCommandRow(menu)) menu.classList.add("hidden");
   });
   ordered?.addEventListener("click", () => {
     wrapInList(editorView.state.schema.nodes.ordered_list);
-    menu.classList.add("hidden");
+    if (!isCommandRow(menu)) menu.classList.add("hidden");
   });
 }
 
@@ -1448,6 +1451,7 @@ function setupAlignmentControls(): void {
   });
 
   document.addEventListener("click", (e: MouseEvent) => {
+    if (isCommandRow(menu)) return;
     if (!btn.contains(e.target as Node) && !menu.contains(e.target as Node)) {
       menu.classList.add("hidden");
     }
@@ -1461,7 +1465,7 @@ function setupAlignmentControls(): void {
         | "right"
         | "justify";
       setAlignment(align);
-      menu.classList.add("hidden");
+      if (!isCommandRow(menu)) menu.classList.add("hidden");
     });
   });
 }
