@@ -809,6 +809,9 @@ body.reader-mode .toolbar {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
+  /* Senza z-index la tendina finiva SOTTO il foglio dell'editor: la barra ha
+     z-index 20, il foglio sta sopra. Stesso livello delle altre tendine. */
+  z-index: 10000;
   min-width: 230px;
   max-height: 60vh;
   overflow-y: auto;
