@@ -67,34 +67,25 @@ export const RIBBON: Record<string, Block[]> = {
     { flat: "list-menu" },
     { group: "tabs-group" },
   ],
+  // Insert: tutto ciò che entra nel documento. Prima le pagine (interruzione), poi gli
+  // oggetti (tabella, immagine, forma, fumetto), poi il testo (casella, nota, link), poi i
+  // campi; l'importazione chiude. È l'ordine dei gruppi di Word (Pages · Tables ·
+  // Illustrations · Links · Text). Cornice e filigrana non stanno qui: sono la pagina, e
+  // stanno in Layout.
   insert: [
-    { ids: ["btn-ocr"] },
-    {
-      ids: [
-        "btn-link",
-        "btn-table",
-        "btn-note",
-        "btn-textbox",
-        "btn-shapes",
-        "btn-bubble",
-        "btn-image",
-      ],
-    },
-    { group: "field-group" },
-    { group: "decor-dropdown" },
     { ids: ["btn-page-break"] },
+    { ids: ["btn-table", "btn-image", "btn-shapes", "btn-bubble"] },
+    { ids: ["btn-textbox", "btn-note", "btn-link"] },
+    { group: "field-group" },
+    { ids: ["btn-ocr"] },
   ],
-  // Layout: i margini, la vista a pagina A4 e le interruzioni automatiche — le tre voci
-  // del disegno che l'app ha davvero (formato pagina, orientamento e colonne sono il
-  // capitolo P: non ci sono ancora). La stampa non sta qui: è voce del menu File.
+  // Layout: la pagina — margini, vista a pagina A4, interruzioni automatiche, cornice e
+  // filigrana. Formato pagina, orientamento e colonne arriveranno col capitolo P.
+  // La stampa non è in barra: è voce del menu File (dettati.md: la barra non la elenca).
   layout: [
     { group: "width-group" },
-    { ids: ["btn-paged-mode"] },
-    { ids: ["btn-cassie-pagination"] },
-    // La stampa: il disegno la mette nel menu File e qui non la elenca. Resta in barra
-    // finché Carlo non decide, ma dentro la categoria dove è sempre stata — fuori
-    // dalle categorie comparirebbe in tutte e quattro.
-    { ids: ["btn-print"] },
+    { ids: ["btn-paged-mode", "btn-cassie-pagination"] },
+    { group: "decor-dropdown" },
   ],
   // View: i segni della formattazione, poi i pannelli, poi lo zoom — l'ordine del disegno.
   // I pannelli restano nei rail: qui ci sono i loro gemelli, che premono il pulsante vero.
