@@ -430,68 +430,6 @@
                 <span class="toolbar__btn-text">Paragraph</span>
                 <span class="toolbar__btn-caret">▾</span>
               </button>
-              <div id="spacing-panel" class="margins-dropdown__panel">
-                <span class="riga__titolo">Paragraph</span>
-                <div class="riga__filo"></div>
-                <span class="riga__spazio"></span>
-                <button id="spacing-close" class="riga__chiudi" title="Close paragraph (Escape)" aria-label="Close paragraph">
-                  <svg class="riga__chiudi-segno" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
-                </button>
-                <div class="margins-dropdown__row">
-                  <label for="sel-line-height">Line height</label>
-                  <select id="sel-line-height" class="toolbar__select" title="Line height" aria-label="Line height">
-                    <option value="" selected>Default</option>
-                    <option value="1.0">1.0</option>
-                    <option value="1.15">1.15</option>
-                    <option value="1.5">1.5</option>
-                    <option value="2.0">2.0</option>
-                    <option value="2.5">2.5</option>
-                    <option value="3.0">3.0</option>
-                  </select>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-space-before">Before</label>
-                  <input type="number" id="inp-space-before" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing before" />
-                  <span>pt</span>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-space-after">After</label>
-                  <input type="number" id="inp-space-after" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing after" />
-                  <span>pt</span>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-indent-left">Left</label>
-                  <input type="number" id="inp-indent-left" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent left" />
-                  <span>cm</span>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-indent-right">Right</label>
-                  <input type="number" id="inp-indent-right" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent right" />
-                  <span>cm</span>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-indent-first">First line</label>
-                  <input type="number" id="inp-indent-first" class="toolbar__number-input" min="-12" max="12" step="0.1" placeholder="0" aria-label="Indent first line" />
-                  <span>cm</span>
-                </div>
-                <!-- E7: il capolettera è una proprietà del paragrafo, come in Word:
-                     quante righe e a che distanza dal testo. -->
-                <div class="margins-dropdown__row">
-                  <label for="sel-drop-cap">Drop cap</label>
-                  <select id="sel-drop-cap" class="toolbar__select" aria-label="Drop cap">
-                    <option value="">None</option>
-                    <option value="2">2 lines</option>
-                    <option value="3">3 lines</option>
-                    <option value="4">4 lines</option>
-                    <option value="5">5 lines</option>
-                  </select>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-drop-cap-gap">Distance</label>
-                  <input type="number" id="inp-drop-cap-gap" class="toolbar__number-input" min="0" max="2" step="0.1" placeholder="0.2" aria-label="Drop cap distance" />
-                  <span>cm</span>
-                </div>
-              </div>
             </div>
 
             <!-- E3: TABS. Non apre una tendina: accende la seconda barra, dove la
@@ -544,56 +482,6 @@
               <button id="btn-margins" class="toolbar__btn" title="Page margins">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M7 4v3"/><path d="M7 17v3"/><path d="M17 4v3"/><path d="M17 17v3"/><path d="M3 8h3"/><path d="M18 8h3"/><path d="M3 16h3"/><path d="M18 16h3"/></svg>
             </button>
-              <div id="margins-panel" class="margins-dropdown__panel">
-                <span class="riga__titolo">Page</span>
-                <div class="riga__filo"></div>
-                <span class="riga__spazio"></span>
-                <button id="margins-close" class="riga__chiudi" title="Close page (Escape)" aria-label="Close page">
-                  <svg class="riga__chiudi-segno" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
-                </button>
-                <div class="margins-dropdown__row">
-                  <label for="inp-margin-top">Top</label>
-                  <input type="number" id="inp-margin-top" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
-                  <span>px</span>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-margin-bottom">Bottom</label>
-                  <input type="number" id="inp-margin-bottom" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
-                  <span>px</span>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-margin-left">Left</label>
-                  <input type="number" id="inp-margin-left" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
-                  <span>px</span>
-                </div>
-                <div class="margins-dropdown__row">
-                  <label for="inp-margin-right">Right</label>
-                  <input type="number" id="inp-margin-right" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
-                  <span>px</span>
-                </div>
-                <!-- E8: the page's own decoration, in the page's own panel. No new
-                     button in the toolbar (chapter B is redrawing it). -->
-                <div class="margins-dropdown__row margins-dropdown__row--decor">
-                  <label for="inp-border-width">Border</label>
-                  <input type="number" id="inp-border-width" class="toolbar__number-input" min="0.25" max="20" step="0.25" value="0.5" title="Thickness (pt)" />
-                  <input type="color" id="inp-border-color" value="#000000" title="Border colour" />
-                  <input type="number" id="inp-border-padding" class="toolbar__number-input" min="0" max="5" step="0.05" value="0.05" title="Distance from the text (cm)" />
-                  <button type="button" id="btn-border-remove" class="margins-dropdown__remove" title="Remove the border">×</button>
-                </div>
-                <div class="margins-dropdown__row margins-dropdown__row--decor">
-                  <label for="inp-watermark-text">Watermark</label>
-                  <input type="text" id="inp-watermark-text" class="toolbar__number-input toolbar__number-input--wide" placeholder="none" title="Watermark text" />
-                  <input type="color" id="inp-watermark-color" value="#c0c0c0" title="Watermark colour" />
-                  <button type="button" id="btn-watermark-remove" class="margins-dropdown__remove" title="Remove the watermark">×</button>
-                </div>
-                <div class="margins-dropdown__row margins-dropdown__row--decor">
-                  <label class="margins-dropdown__spacer" aria-hidden="true"></label>
-                  <input type="number" id="inp-watermark-angle" class="toolbar__number-input" min="-180" max="180" step="15" value="45" title="Angle (degrees)" />
-                  <span>°</span>
-                  <input type="number" id="inp-watermark-transparency" class="toolbar__number-input" min="0" max="100" step="10" value="50" title="Transparency (%)" />
-                  <span>%</span>
-                </div>
-              </div>
             </div>
 
             <!-- OVERFLOW GROUP (items that don't fit) -->
@@ -908,6 +796,118 @@
             </span>
             <div class="image-toolbar__separator"></div>
             <button id="context-close" class="image-toolbar__btn" title="Close (Escape)"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
+          </div>
+          <div id="spacing-panel" class="margins-dropdown__panel">
+            <span class="riga__titolo">Paragraph</span>
+            <div class="riga__filo"></div>
+            <span class="riga__spazio"></span>
+            <button id="spacing-close" class="riga__chiudi" title="Close paragraph (Escape)" aria-label="Close paragraph">
+              <svg class="riga__chiudi-segno" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
+            </button>
+            <div class="margins-dropdown__row">
+              <label for="sel-line-height">Line height</label>
+              <select id="sel-line-height" class="toolbar__select" title="Line height" aria-label="Line height">
+                <option value="" selected>Default</option>
+                <option value="1.0">1.0</option>
+                <option value="1.15">1.15</option>
+                <option value="1.5">1.5</option>
+                <option value="2.0">2.0</option>
+                <option value="2.5">2.5</option>
+                <option value="3.0">3.0</option>
+              </select>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-space-before">Before</label>
+              <input type="number" id="inp-space-before" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing before" />
+              <span>pt</span>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-space-after">After</label>
+              <input type="number" id="inp-space-after" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing after" />
+              <span>pt</span>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-indent-left">Left</label>
+              <input type="number" id="inp-indent-left" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent left" />
+              <span>cm</span>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-indent-right">Right</label>
+              <input type="number" id="inp-indent-right" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent right" />
+              <span>cm</span>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-indent-first">First line</label>
+              <input type="number" id="inp-indent-first" class="toolbar__number-input" min="-12" max="12" step="0.1" placeholder="0" aria-label="Indent first line" />
+              <span>cm</span>
+            </div>
+            <!-- E7: il capolettera è una proprietà del paragrafo, come in Word:
+                 quante righe e a che distanza dal testo. -->
+            <div class="margins-dropdown__row">
+              <label for="sel-drop-cap">Drop cap</label>
+              <select id="sel-drop-cap" class="toolbar__select" aria-label="Drop cap">
+                <option value="">None</option>
+                <option value="2">2 lines</option>
+                <option value="3">3 lines</option>
+                <option value="4">4 lines</option>
+                <option value="5">5 lines</option>
+              </select>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-drop-cap-gap">Distance</label>
+              <input type="number" id="inp-drop-cap-gap" class="toolbar__number-input" min="0" max="2" step="0.1" placeholder="0.2" aria-label="Drop cap distance" />
+              <span>cm</span>
+            </div>
+          </div>
+          <div id="margins-panel" class="margins-dropdown__panel">
+            <span class="riga__titolo">Page</span>
+            <div class="riga__filo"></div>
+            <span class="riga__spazio"></span>
+            <button id="margins-close" class="riga__chiudi" title="Close page (Escape)" aria-label="Close page">
+              <svg class="riga__chiudi-segno" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
+            </button>
+            <div class="margins-dropdown__row">
+              <label for="inp-margin-top">Top</label>
+              <input type="number" id="inp-margin-top" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
+              <span>px</span>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-margin-bottom">Bottom</label>
+              <input type="number" id="inp-margin-bottom" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
+              <span>px</span>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-margin-left">Left</label>
+              <input type="number" id="inp-margin-left" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
+              <span>px</span>
+            </div>
+            <div class="margins-dropdown__row">
+              <label for="inp-margin-right">Right</label>
+              <input type="number" id="inp-margin-right" class="toolbar__number-input" min="0" max="200" step="1" value="96" />
+              <span>px</span>
+            </div>
+            <!-- E8: the page's own decoration, in the page's own panel. No new
+                 button in the toolbar (chapter B is redrawing it). -->
+            <div class="margins-dropdown__row margins-dropdown__row--decor">
+              <label for="inp-border-width">Border</label>
+              <input type="number" id="inp-border-width" class="toolbar__number-input" min="0.25" max="20" step="0.25" value="0.5" title="Thickness (pt)" />
+              <input type="color" id="inp-border-color" value="#000000" title="Border colour" />
+              <input type="number" id="inp-border-padding" class="toolbar__number-input" min="0" max="5" step="0.05" value="0.05" title="Distance from the text (cm)" />
+              <button type="button" id="btn-border-remove" class="margins-dropdown__remove" title="Remove the border">×</button>
+            </div>
+            <div class="margins-dropdown__row margins-dropdown__row--decor">
+              <label for="inp-watermark-text">Watermark</label>
+              <input type="text" id="inp-watermark-text" class="toolbar__number-input toolbar__number-input--wide" placeholder="none" title="Watermark text" />
+              <input type="color" id="inp-watermark-color" value="#c0c0c0" title="Watermark colour" />
+              <button type="button" id="btn-watermark-remove" class="margins-dropdown__remove" title="Remove the watermark">×</button>
+            </div>
+            <div class="margins-dropdown__row margins-dropdown__row--decor">
+              <label class="margins-dropdown__spacer" aria-hidden="true"></label>
+              <input type="number" id="inp-watermark-angle" class="toolbar__number-input" min="-180" max="180" step="15" value="45" title="Angle (degrees)" />
+              <span>°</span>
+              <input type="number" id="inp-watermark-transparency" class="toolbar__number-input" min="0" max="100" step="10" value="50" title="Transparency (%)" />
+              <span>%</span>
+            </div>
           </div>
           <div id="ocr-bar" class="ocr-bar hidden">
             <button id="ocr-load" class="ocr-bar__btn" title="Load file for OCR"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M12 12v6" /><path d="m15 15-3-3-3 3" /></svg>📂 Load</button>
