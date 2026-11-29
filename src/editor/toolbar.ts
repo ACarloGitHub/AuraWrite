@@ -44,7 +44,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { showErrorToast, showInfoToast } from "../error-boundary";
 import { getCassieMode, setCassieMode, getCassiePagedMode } from "./pagination-state";
 import { toggleCassiePagedMode } from "./editor";
-import { placeRowPanel } from "./row-panel";
 import {
   currentProject,
   currentDocument,
@@ -1958,7 +1957,6 @@ function toggleMarginsPanel(): void {
   }
   syncInputFields();
   syncDecorFields();
-  placeRowPanel(_marginsPanel, _marginsBtn);
   setSecondaryRowOpen("margins", true);
 }
 

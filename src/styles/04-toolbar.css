@@ -1069,15 +1069,17 @@ body.reader-mode .toolbar {
    (con cornice e filigrana) e paragrafo non sono più una scatola volante: si aprono sotto
    la barra a tutta larghezza, con i campi in fila e la stessa grammatica del resto — filo in
    cima, fondo della superficie, nessun riquadro attorno ai campi.
+
+   Sono righe del guscio in ogni senso, non pannelli volanti: stanno NEL FLUSSO della
+   colonna, come ricerca, contestuale e OCR, e si impilano con loro. Prima erano
+   `position: fixed` sotto il loro pulsante: aperta insieme alla riga contestuale la
+   copriva (la pagina si abbassava di 40 px e la riga di tab stava dietro il pannello).
    ============================================================================ */
 
 .margins-dropdown__panel.visible {
-  position: fixed;
-  /* La posizione verticale la dà il codice (sotto il suo pulsante); la larghezza è quella
-     della **colonna di scrittura**, non della finestra: così la riga non copre più i rail e
-     i pannelli aperti. I due valori li scrive `placeRowPanel()` in `src/editor/row-panel.ts`. */
-  left: var(--riga-sinistra, 0);
-  right: var(--riga-destra, 0);
+  /* La larghezza è quella della colonna di scrittura: la riga è un figlio del flusso,
+     come le altre. */
+  position: static;
   width: auto;
   display: flex;
   flex-wrap: wrap;
@@ -1089,6 +1091,7 @@ body.reader-mode .toolbar {
   border-bottom: 1px solid var(--color-border);
   border-radius: 0;
   box-shadow: none;
+  z-index: auto;
   background: var(--color-surface);
 }
 

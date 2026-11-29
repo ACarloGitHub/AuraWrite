@@ -18,7 +18,6 @@
  */
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
-import { placeRowPanel } from "./row-panel";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 import type { BlockSpacing } from "./text-metrics";
 
@@ -148,7 +147,6 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
     }
     const view = getView();
     if (view) syncParagraphSpacingInputs(view);
-    placeRowPanel(panel, btn);
     setSecondaryRowOpen("spacing", true);
   });
   document.getElementById("spacing-close")?.addEventListener("click", close);
