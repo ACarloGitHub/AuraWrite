@@ -166,8 +166,9 @@ export function setupRibbon(onCategoryShown?: () => void): void {
       if (group.children.length) container.appendChild(group);
     });
 
-    // prima delle azioni di finestra e del ricovero: il corpo, poi il margine
-    bar.insertBefore(container, overflow ?? null);
+    // prima delle azioni di finestra e del ricovero: il corpo, poi il margine (misc,
+    // poi i puntini, che sono l'ultima voce della barra — Carlo, 28-11)
+    bar.insertBefore(container, el("misc-group") ?? overflow ?? null);
   }
 
   // I gruppi che restano nella barra dopo lo spostamento sono gusci: o non hanno più figli,

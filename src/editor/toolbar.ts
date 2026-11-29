@@ -2151,6 +2151,9 @@ const OVERFLOW_ORDER: string[] = [
   "tabs-group",
   "page-group",
   "align-dropdown",
+  // Le azioni di finestra scendono per ultime: il ricovero è la voce finale della
+  // barra, e «Shortcuts» non deve restare oltre i puntini (Carlo, 28-11).
+  "misc-group",
 ];
 
 const GROUP_LABELS: Record<string, string> = {
