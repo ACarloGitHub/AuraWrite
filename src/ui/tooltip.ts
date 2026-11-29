@@ -13,8 +13,8 @@
 // accorge di niente.
 // ============================================================================
 
-/** Il tempo fisso, in millisecondi. */
-const DELAY_MS = 1000;
+/** Il tempo fisso, in millisecondi (Carlo, 28-11: un quinto meno di un secondo). */
+const DELAY_MS = 800;
 
 const tooltip = document.createElement("div");
 tooltip.className = "aw-tooltip";

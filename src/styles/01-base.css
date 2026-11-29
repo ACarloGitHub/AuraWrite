@@ -208,6 +208,40 @@ button:has(> .segno-chiudi) {
   justify-content: center;
 }
 
+/* ============================================================================
+   LA × È UN SEGNO, NON UN PULSANTE — nessun contorno attorno.
+   Dopo il clic il browser disegna il suo rettangolo di focus attorno al
+   pulsante, e le icone della toolbar non ce l'hanno: là l'outline è tolto e
+   resta la linea d'accento. Qui la × non vuole nemmeno quella: il gesto è
+   compiuto, la riga si chiude.
+   ============================================================================ */
+#find-close,
+#context-close,
+#ocr-close,
+#btn-tab-close,
+#spacing-close,
+#margins-close,
+#suggestions-toggle,
+#mcp-close,
+#ai-close,
+.modal-close {
+  border: 0;
+  box-shadow: none;
+}
+
+#find-close:focus-visible,
+#context-close:focus-visible,
+#ocr-close:focus-visible,
+#btn-tab-close:focus-visible,
+#spacing-close:focus-visible,
+#margins-close:focus-visible,
+#suggestions-toggle:focus-visible,
+#mcp-close:focus-visible,
+#ai-close:focus-visible,
+.modal-close:focus-visible {
+  outline: none;
+}
+
 
 /* ============================================================================
    LA × STA ALL'ESTREMA DESTRA DELLA SUA RIGA — sempre.
