@@ -101,6 +101,10 @@ function applyPreferences(prefs: Preferences): void {
 
   localStorage.setItem(THEME_KEY, prefs.theme);
 
+  // How the toolbar's buttons show themselves (icon, icon and text, text):
+  // one attribute on the root, the stylesheet does the rest.
+  root.dataset.toolbarMode = prefs.toolbarDisplayMode || "icons";
+
   // Apply selection highlight color (works in all themes)
   const hlColor = prefs.selectionHighlightColor || "#ffff00";
   root.style.setProperty("--selection-highlight", hexToRgba(hlColor, 0.4));

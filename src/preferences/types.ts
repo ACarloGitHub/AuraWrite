@@ -7,8 +7,14 @@ import type { ManualProfile } from "../ai-panel/manual-providers";
 
 export type ThemeMode = "light" | "dark" | "custom";
 
+/** How the command buttons of the toolbar show themselves: the sign, the
+ * sign with its word, or the word alone. */
+export type ToolbarDisplayMode = "icons" | "iconsText" | "text";
+
 export interface Preferences {
   theme: ThemeMode;
+  /** How the toolbar's buttons are shown: sign, sign and word, word alone. */
+  toolbarDisplayMode: ToolbarDisplayMode;
   customBg: string;
   customToolbar: string;
   customPaper: string;
@@ -135,6 +141,7 @@ export const defaultEntityExtractionRole = "";
 
 export const defaultPreferences: Preferences = {
   theme: "light",
+  toolbarDisplayMode: "icons",
   customBg: "#f0f0f0",
   customToolbar: "#ffffff",
   customPaper: "#ffffff",

@@ -50,6 +50,8 @@ export function openPreferencesModal(): void {
 
   (document.getElementById("pref-theme") as HTMLSelectElement).value =
     prefs.theme;
+  (document.getElementById("pref-toolbar-display") as HTMLSelectElement).value =
+    prefs.toolbarDisplayMode;
   (document.getElementById("pref-custom-bg") as HTMLInputElement).value =
     prefs.customBg;
   (document.getElementById("pref-custom-toolbar") as HTMLInputElement).value =
@@ -410,6 +412,7 @@ export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
 
   const prefs: Preferences = {
     theme: sel("pref-theme") as ThemeMode,
+    toolbarDisplayMode: (sel("pref-toolbar-display") as Preferences["toolbarDisplayMode"]) || "icons",
     customBg: inp("pref-custom-bg"),
     customToolbar: inp("pref-custom-toolbar"),
     customPaper: inp("pref-custom-paper"),

@@ -239,6 +239,22 @@
   display: inline;
 }
 
+/* La preferenza di visualizzazione (preferences → General): il segno, il segno
+   con la parola, la parola. I comandi che non hanno ancora la loro parola (le
+   darà il lavoro per aree) tengono il segno anche a «solo testo», altrimenti il
+   pulsante sparirebbe. I campi e le tendine non cambiano: mostrano il valore. */
+html[data-toolbar-mode="iconsText"] .toolbar .toolbar__btn-text {
+  display: inline;
+}
+
+html[data-toolbar-mode="text"] .toolbar .toolbar__btn-text {
+  display: inline;
+}
+
+html[data-toolbar-mode="text"] .toolbar .toolbar__btn:has(.toolbar__btn-text) .toolbar__icon {
+  display: none;
+}
+
 /* Code mode: disable text-formatting toolbar groups */
 body.codemirror-mode .toolbar-group--code-disabled {
   pointer-events: none;
