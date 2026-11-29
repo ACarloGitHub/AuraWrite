@@ -2299,62 +2299,6 @@ function recalcOverflow(toolbar: HTMLElement, overflowDropdown: HTMLElement, ove
       overflowMenu.appendChild(sectionHeader);
     }
 
-    // If the group is a margins-dropdown, replicate its input fields
-    // with labels so the user can still adjust margins from the overflow menu.
-    if (group.classList.contains("margins-dropdown")) {
-      const panel = group.querySelector(".margins-dropdown__panel") as HTMLElement | null;
-      if (panel) {
-        const rows = panel.querySelectorAll<HTMLElement>(".margins-dropdown__row");
-        for (const row of Array.from(rows)) {
-          const proxyRow = document.createElement("div");
-          proxyRow.className = "overflow-group-row";
-          proxyRow.style.gap = "6px";
-          proxyRow.style.alignItems = "center";
-          proxyRow.style.paddingBottom = "4px";
-
-          // Direct children only: a row's own label and unit are its own, not
-          // the ones living inside a control (the tab strip's cm labels are
-          // spans too, and stealing one left the marker without its number).
-          const label = row.querySelector(":scope > label");
-          const unit = row.querySelector(":scope > span");
-
-          if (label && label.textContent?.trim()) {
-            const proxyLabel = document.createElement("span");
-            proxyLabel.textContent = label.textContent;
-            proxyLabel.style.fontSize = "11px";
-            proxyLabel.style.color = "var(--color-text-muted)";
-            proxyLabel.style.minWidth = "48px";
-            proxyRow.appendChild(proxyLabel);
-          }
-
-          // Every control of the row is mirrored, whatever kind it is: the
-          // Paragraph panel holds numbers (spacing, indents), a text field and
-          // selects (tab stops, E3), and their buttons. A drawn strip has no
-          // proxy — the fields do the same job from here.
-          for (const control of Array.from(row.children)) {
-            if (control === label || control === unit) continue;
-            const proxy = createProxyControl(control as HTMLElement);
-            if (proxy) proxyRow.appendChild(proxy);
-          }
-
-          if (unit) {
-            const proxyUnit = document.createElement("span");
-            proxyUnit.textContent = unit.textContent;
-            proxyUnit.style.fontSize = "10px";
-            proxyUnit.style.color = "var(--color-text-muted)";
-            proxyRow.appendChild(proxyUnit);
-          }
-
-          if (proxyRow.children.length > 0) overflowMenu.appendChild(proxyRow);
-        }
-      }
-
-      const divider = document.createElement("div");
-      divider.className = "dropdown-divider";
-      overflowMenu.appendChild(divider);
-      continue;
-    }
-
     // If the group is a toolbar-dropdown (e.g. "List", "Align", "Decor"),
     // we replicate the dropdown items inline so the user can still
     // reach them. Without this, the user would see only the toggle
@@ -2379,6 +2323,10 @@ function recalcOverflow(toolbar: HTMLElement, overflowDropdown: HTMLElement, ove
       continue;
     }
 
+    // The rows of the paragraph and the page are no longer mirrored here: they are
+    // rows of the flow now, always reachable below the bar even when their group
+    // retreats. What the menu needs is their trigger, which the generic path below
+    // mirrors - clicking it opens (or closes) the row itself.
     const row = document.createElement("div");
     row.className = "overflow-group-row";
 
@@ -2408,78 +2356,6 @@ function recalcOverflow(toolbar: HTMLElement, overflowDropdown: HTMLElement, ove
     overflowMenu.classList.remove("hidden");
     positionDropdown(overflowDropdown.querySelector("#btn-overflow-menu") as HTMLElement, overflowMenu);
   }
-}
-
-/**
- * The mirror of ONE control of the Paragraph panel (or of any margins-dropdown
- * row) inside the overflow menu. Numbers, text, choices and buttons all travel;
- * anything else (the drawn strip of tab stops) is left to the fields.
- */
-function createProxyControl(original: HTMLElement): HTMLElement | null {
-  // A drawn strip (the tab stops of E3) is mirrored as a copy of itself: the
-  // panel's own click handler is on the document, so the copy works as it is.
-  if (original.classList.contains("tab-strip")) {
-    const copy = original.cloneNode(true) as HTMLElement;
-    // The copy lives beside the original: two elements with one id would make
-    // `getElementById` pick the wrong strip.
-    copy.removeAttribute("id");
-    return copy;
-  }
-
-  if (original instanceof HTMLInputElement) {
-    const input = document.createElement("input");
-    input.type = original.type === "text" ? "text" : original.type;
-    input.value = original.value;
-    input.className = "toolbar__number-input";
-    input.style.width = original.type === "text" ? "96px" : "56px";
-    if (original.type === "number") {
-      input.min = original.min;
-      input.max = original.max;
-      input.step = original.step;
-    }
-    input.placeholder = original.placeholder;
-    input.setAttribute("aria-label", original.getAttribute("aria-label") || original.title || "");
-    input.addEventListener("change", () => {
-      original.value = input.value;
-      original.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    return input;
-  }
-
-  if (original instanceof HTMLSelectElement) {
-    const select = document.createElement("select");
-    select.className = "toolbar__select";
-    for (const option of Array.from(original.options)) {
-      const copy = document.createElement("option");
-      copy.value = option.value;
-      copy.textContent = option.textContent;
-      select.appendChild(copy);
-    }
-    select.value = original.value;
-    select.setAttribute("aria-label", original.getAttribute("aria-label") || original.title || "");
-    select.addEventListener("change", () => {
-      original.value = select.value;
-      original.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    return select;
-  }
-
-  if (original instanceof HTMLButtonElement) {
-    const btn = document.createElement("button");
-    btn.className = original.className;
-    btn.title = original.title || "";
-    btn.textContent = original.textContent?.trim() || "";
-    for (const attr of Array.from(original.attributes)) {
-      if (attr.name.startsWith("data-")) btn.setAttribute(attr.name, attr.value);
-    }
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      original.click();
-    });
-    return btn;
-  }
-
-  return null;
 }
 
 function createProxyButton(original: HTMLElement): HTMLElement | null {
