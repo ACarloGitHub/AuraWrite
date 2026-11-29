@@ -145,6 +145,9 @@ export function setupRibbon(onCategoryShown?: () => void): void {
           menu.dataset.fila = "1";
           const group = document.createElement("div");
           group.className = "toolbar-group";
+          // Id stabile anche per la fila appiattita: il ricovero la trova come
+          // ogni altro gruppo.
+          group.id = `grp-${block.flat}`;
           group.appendChild(menu);
           container.appendChild(group);
         }
@@ -159,6 +162,10 @@ export function setupRibbon(onCategoryShown?: () => void): void {
 
       const group = document.createElement("div");
       group.className = "toolbar-group";
+      // Il ricovero cerca i gruppi per id: anche i gruppi nati qui (i blocchi per
+      // controlli) ne hanno uno, derivato dal primo controllo — così, quando la
+      // barra stringe, può scendere qualsiasi gruppo, non solo quelli vecchi.
+      if (block.ids?.length) group.id = `grp-${block.ids[0]}`;
       for (const id of block.ids ?? []) {
         const control = el(id);
         if (control) group.appendChild(control);

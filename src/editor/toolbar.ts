@@ -2272,13 +2272,33 @@ function recalcOverflow(toolbar: HTMLElement, overflowDropdown: HTMLElement, ove
   const targetWidthBudget = Math.min(targetWidth, budget);
   let currentWidth = usedWidth;
   let retreated = 0;
-  for (const groupId of OVERFLOW_ORDER) {
+  // La sequenza del recesso: prima i gruppi dichiarati (i più di pagina e di
+  // paragrafo), poi TUTTI gli altri, dal più a destra. Se un gruppo restasse
+  // fuori dalla sequenza, non scenderebbe mai: la barra sfora e il ricovero
+  // finisce spinto oltre il bordo — More spariva proprio così (Carlo, 28-11).
+  const extraGroups = allGroups
+    .filter((g) => g.id !== "overflow-dropdown" && !OVERFLOW_ORDER.includes(g.id))
+    .reverse();
+  const retreatOrder: string[] = [...OVERFLOW_ORDER, ...extraGroups.map((g) => g.id)];
+  for (const groupId of retreatOrder) {
     if (currentWidth <= targetWidthBudget) break;
 
     const group = allGroups.find((candidate) => candidate.id === groupId);
     if (!group) continue;
 
     currentWidth -= (group.offsetWidth + gap);
+    group.style.display = "none";
+    retreated += 1;
+  }
+  // Verifica REALE, non stimata: i campi si stringono con la barra e le stime
+  // sbagliano — se il ricovero sporge ancora dal bordo, scende altro finché non
+  // sta dentro. More sparisce solo quando in barra non resta più niente.
+  const barRight = () => toolbar.getBoundingClientRect().right;
+  const dotsRight = () => overflowDropdown.getBoundingClientRect().right;
+  for (const groupId of retreatOrder) {
+    if (dotsRight() <= barRight() + 1) break;
+    const group = allGroups.find((candidate) => candidate.id === groupId);
+    if (!group || group.style.display === "none") continue;
     group.style.display = "none";
     retreated += 1;
   }
@@ -2290,7 +2310,7 @@ function recalcOverflow(toolbar: HTMLElement, overflowDropdown: HTMLElement, ove
 
   overflowMenu.innerHTML = "";
 
-  for (const groupId of OVERFLOW_ORDER) {
+  for (const groupId of retreatOrder) {
     const group = document.getElementById(groupId) as HTMLElement;
     if (!group || group.style.display !== "none") continue;
 
