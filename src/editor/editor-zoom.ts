@@ -40,6 +40,13 @@ let scheduled = 0;
  */
 const SHEET_EDGE = 24;
 
+/**
+ * Said when the zoom sync has written the mount's width and centre: the page
+ * decoration layer re-reads the sheet's corner then, because its own paint may
+ * have run before the sync (the paged switch paints first and syncs after).
+ */
+export const ZOOM_SYNCED_EVENT = "aurawrite:editor-zoom-synced";
+
 /** Store the elements the zoom works on (called once, after the boot). */
 export function setEditorZoomParts(parts: EditorZoomParts | null): void {
   currentParts = parts;
@@ -146,4 +153,5 @@ export function syncEditorZoom(parts: EditorZoomParts | null): void {
   mount.style.transformOrigin = "top left";
   sizer.style.width = `${sizerWidth}px`;
   sizer.style.height = `${Math.round(mount.offsetHeight * zoom)}px`;
+  window.dispatchEvent(new CustomEvent(ZOOM_SYNCED_EVENT));
 }

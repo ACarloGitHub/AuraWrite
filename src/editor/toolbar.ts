@@ -1262,7 +1262,13 @@ function setupFormattingButtons(): void {
 
   const btnPagedMode = document.getElementById("btn-paged-mode");
   btnPagedMode?.addEventListener("click", () => {
-    handleToggleCassiePagedMode();
+    // Two commands that light each other (Carlo, 28-11): each button sets the
+    // mode it names, never inverts its own state.
+    handleSetCassiePagedMode(true);
+  });
+  const btnContinuousMode = document.getElementById("btn-continuous-mode");
+  btnContinuousMode?.addEventListener("click", () => {
+    handleSetCassiePagedMode(false);
   });
   updateCassiePagedModeButton();
   window.addEventListener("aurawrite:cassie-paged-changed", () => {
@@ -1779,7 +1785,8 @@ function togglePageBreak(): void {
   }
 }
 
-function handleToggleCassiePagedMode(): void {
+function handleSetCassiePagedMode(paged: boolean): void {
+  if (getCassiePagedMode() === paged) return;
   toggleCassiePagedMode(editorView);
   updateCassiePagedModeButton();
   editorView.focus();
@@ -1804,13 +1811,17 @@ function updateCassieModeButton(): void {
 }
 
 function updateCassiePagedModeButton(): void {
-  const btn = document.getElementById("btn-paged-mode");
-  if (!btn) return;
-  const btnText = btn.querySelector(".toolbar__btn-text");
-  if (!btnText) return;
   const isPaged = getCassiePagedMode();
-  btnText.textContent = isPaged ? "Scroll" : "Pages";
-  btn.classList.toggle("toolbar__btn--active", isPaged);
+  const btnPaged = document.getElementById("btn-paged-mode") as HTMLButtonElement | null;
+  const btnContinuous = document.getElementById("btn-continuous-mode") as HTMLButtonElement | null;
+  if (btnPaged) {
+    btnPaged.classList.toggle("toolbar__btn--active", isPaged);
+    btnPaged.setAttribute("aria-pressed", String(isPaged));
+  }
+  if (btnContinuous) {
+    btnContinuous.classList.toggle("toolbar__btn--active", !isPaged);
+    btnContinuous.setAttribute("aria-pressed", String(!isPaged));
+  }
   syncWidthGroupVisibility();
   updateCassieModeButton();
 }

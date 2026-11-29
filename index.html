@@ -516,13 +516,17 @@
               <button id="btn-cassie-pagination" class="toolbar__btn" title="Toggle Auto Page Breaks (continuous mode with automatic page-break markers)">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="7"/><rect x="4" y="14" width="16" height="7"/><path d="M4 11.5c2 1.2 3.5-1.2 5.5 0s3.5-1.2 5.5 0 3.5-1.2 5 0" stroke-dasharray="2 1.5"/></svg>
             </button>
-              <button id="btn-paged-mode" class="toolbar__btn" title="Toggle Paged View (A4 page breaks with margins)">
+              <button id="btn-paged-mode" class="toolbar__btn" title="Paged view: A4 pages with margins" aria-pressed="true">
                 <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
   <path d="M14 2v5a1 1 0 0 0 1 1h5" />
   <path d="M10 9H8" />
   <path d="M16 13H8" />
   <path d="M16 17H8" /></svg>
-                <span class="toolbar__btn-text">Pages</span>
+                <span class="toolbar__btn-text">Paged</span>
+              </button>
+              <button id="btn-continuous-mode" class="toolbar__btn" title="Continuous view: the document as one roll" aria-pressed="false">
+                <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12h-5" /><path d="M15 8h-5" /><path d="M19 17V5a2 2 0 0 0-2-2H4" /><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></svg>
+                <span class="toolbar__btn-text">Continuous</span>
               </button>
               <!-- E4: the formatting marks are a WAY OF LOOKING, not a document
                    attribute: nothing is written and nothing travels with the file. -->

@@ -85,7 +85,7 @@ export const RIBBON: Record<string, Block[]> = {
   // capitolo P. La stampa non è in barra: è voce del menu File.
   layout: [
     { group: "width-group" },
-    { ids: ["btn-paged-mode", "btn-cassie-pagination", "btn-page-break"] },
+    { ids: ["btn-paged-mode", "btn-continuous-mode", "btn-cassie-pagination", "btn-page-break"] },
     { ids: ["btn-formatting-marks"] },
     { ids: ["btn-print", "btn-print-preview"] },
   ],

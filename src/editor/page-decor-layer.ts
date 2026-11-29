@@ -25,7 +25,7 @@ import { Plugin, PluginKey } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { getPageFormat, getContentWidth, getContentHeight } from "./pagination-cassie";
 import { getMargins } from "./pagination-state";
-import { appliedScale } from "./editor-zoom";
+import { appliedScale, ZOOM_SYNCED_EVENT } from "./editor-zoom";
 import {
   PAGE_DECOR_EVENT,
   WATERMARK_FONT_PX,
@@ -99,6 +99,13 @@ class PageDecorLayer {
     window.addEventListener("scroll", this.schedule, { capture: true, passive: true });
     window.addEventListener("resize", this.schedule);
     window.addEventListener(PAGE_DECOR_EVENT, this.schedule);
+    // The zoom sync runs AFTER this layer's own paint when the paged mode is
+    // switched: the mount is re-measured in a later frame, so a paint that
+    // reads the sheet's corner before that sync draws the sheets where the
+    // sheet no longer is (the "overlapped pages" of the paged switch). The
+    // sync says so when it is done, and the paint runs again on the numbers
+    // it has just written.
+    window.addEventListener(ZOOM_SYNCED_EVENT, this.schedule);
     this.schedule();
   }
 
@@ -113,6 +120,7 @@ class PageDecorLayer {
     window.removeEventListener("scroll", this.schedule, { capture: true });
     window.removeEventListener("resize", this.schedule);
     window.removeEventListener(PAGE_DECOR_EVENT, this.schedule);
+    window.removeEventListener(ZOOM_SYNCED_EVENT, this.schedule);
     this.layer.remove();
   }
 
