@@ -42,7 +42,7 @@ import { setLoading } from "./loading-state";
 import { setupResizablePanels } from "./editor/resizable-panels";
 import { openFindBar, setupFindReplaceUI } from "./editor/find-replace-ui";
 import { setupAppShortcuts } from "./editor/app-shortcuts";
-import { applyEditorZoom, scheduleEditorZoomSync, setEditorZoomParts } from "./editor/editor-zoom";
+import { applyEditorZoom, scheduleEditorZoomSync, setEditorZoomParts, ZOOM_SYNCED_EVENT } from "./editor/editor-zoom";
 import { reformatTables } from "./editor/table-formulas-plugin";
 import { resolveLanguage, setValuesLanguage } from "./i18n/regional";
 import {
@@ -266,6 +266,10 @@ function setupFollowCursor(): void {
   });
 
   window.addEventListener("resize", () => updateFollowCursorVisibility());
+  // The panels resize the column without touching the window: the zoom sync
+  // that follows is the moment the scroll area has its new size, and the
+  // button (which exists only when the sheet overflows) is re-judged then.
+  window.addEventListener(ZOOM_SYNCED_EVENT, () => updateFollowCursorVisibility());
   updateFollowCursorVisibility();
 }
 
@@ -359,6 +363,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   // and continuous view changes it while the mount keeps its height, so the
   // zoom has to be told to re-reserve the area (it reads the page's width).
   new ResizeObserver(() => scheduleEditorZoomSync()).observe(editorView.dom);
+  // The column itself is not the window: opening and closing the side panels
+  // shrinks and widens it, and the sheet must be re-centred in what is left of
+  // it (the panels take the background first; the sheet stays behind them, and
+  // only a column narrower than the sheet makes it overflow). A window resize
+  // was the only thing that re-ran the sync, so a panel left the sheet where
+  // the panel was now standing.
+  new ResizeObserver(() => scheduleEditorZoomSync()).observe(editorElement);
   window.addEventListener("aurawrite:page-format-changed", () => scheduleEditorZoomSync());
   window.addEventListener("aurawrite:cassie-paged-changed", () => scheduleEditorZoomSync());
   window.addEventListener("resize", () => scheduleEditorZoomSync());
