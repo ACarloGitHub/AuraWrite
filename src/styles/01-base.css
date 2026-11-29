@@ -225,3 +225,25 @@ button:has(> .segno-chiudi) {
   align-self: flex-start;
   order: 999;
 }
+
+/* ============================================================================
+   IL SUGGERIMENTO DEI COMANDI — un tempo fisso, una forma sola.
+   Piatta come il resto della shell: filo di 1 px, nessun angolo, nessuna
+   ombra. Il testo è quello del `title`, che il fumetto nativo non mostra più
+   (src/ui/tooltip.ts).
+   ============================================================================ */
+.aw-tooltip {
+  position: fixed;
+  z-index: 20000;
+  padding: 4px 8px;
+  max-width: 280px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  pointer-events: none;
+  white-space: normal;
+}

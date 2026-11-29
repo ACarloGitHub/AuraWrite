@@ -15,6 +15,7 @@ import { initKeyboardHelp } from "./editor/keyboard-help";
 import { initEbookPanel } from "./ebook/panel";
 import { initErrorBoundaries } from "./error-boundary";
 import { applyCloseIcon } from "./ui/close-icon";
+import { setupCommandTooltips } from "./ui/tooltip";
 import { checkForUpdatesOnStartup } from "./updates";
 import { invoke } from "@tauri-apps/api/core";
 import { listen as tauriListen } from "@tauri-apps/api/event";
@@ -312,6 +313,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   initErrorBoundaries();
   // Un solo segno di chiudere in tutto il programma, anche dove la finestra la crea il codice.
   applyCloseIcon(document);
+  // Il suggerimento dei comandi: tempo fisso, una forma sola, tutta la shell.
+  setupCommandTooltips();
   initTheme();
   setupThemeChoices();
   initZoom();
