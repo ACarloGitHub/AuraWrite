@@ -102,8 +102,15 @@ function applyPreferences(prefs: Preferences): void {
   localStorage.setItem(THEME_KEY, prefs.theme);
 
   // How the toolbar's buttons show themselves (icon, icon and text, text):
-  // one attribute on the root, the stylesheet does the rest.
-  root.dataset.toolbarMode = prefs.toolbarDisplayMode || "icons";
+  // one attribute on the root, the stylesheet does the rest. The words change
+  // the width of every group, so the overflow rescue re-measures the bar: no
+  // window was resized, nothing else would wake it up.
+  const nextToolbarMode = prefs.toolbarDisplayMode || "icons";
+  const toolbarModeChanged = root.dataset.toolbarMode !== nextToolbarMode;
+  root.dataset.toolbarMode = nextToolbarMode;
+  if (toolbarModeChanged) {
+    window.dispatchEvent(new Event("resize"));
+  }
 
   // Apply selection highlight color (works in all themes)
   const hlColor = prefs.selectionHighlightColor || "#ffff00";
