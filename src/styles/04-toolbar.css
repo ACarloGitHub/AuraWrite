@@ -354,9 +354,8 @@ body.reader-mode .toolbar {
 }
 
 .margins-dropdown__panel .riga__chiudi {
-  position: absolute;
-  top: 4px;
-  right: 4px;
+  /* Non è più assoluta: la regola dell'estrema destra in 01-base.css la mette
+     a fine riga come le × delle altre barre, e centrata in altezza. */
   width: 24px;
   height: 24px;
   padding: 0;
