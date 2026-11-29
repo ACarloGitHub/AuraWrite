@@ -615,6 +615,10 @@ body.reader-mode .toolbar {
 
 #overflow-dropdown.visible {
   display: flex;
+  /* Il ricovero è il margine della barra, non un gruppo come gli altri: si
+     stacca da ciò che lo precede (Carlo, 28-11: «lascia un po' di spazio vuoto
+     fra More e gli elementi che lo precedono»), così si vede che è un altrove. */
+  margin-left: auto;
 }
 
 #overflow-menu {
