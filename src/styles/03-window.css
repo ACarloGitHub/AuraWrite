@@ -80,10 +80,6 @@
   border-color: var(--color-text-muted);
 }
 
-.search-box__lens {
-  flex: 0 0 auto;
-}
-
 .search-box__text {
   overflow: hidden;
   text-overflow: ellipsis;
