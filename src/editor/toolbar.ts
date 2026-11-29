@@ -2090,12 +2090,6 @@ function setupWidthControl(): void {
     // La × della riga e il tasto Esc: la stessa chiusura per tutte le righe.
     document.getElementById("margins-close")?.addEventListener("click", closeMarginsPanel);
     closeOnEscape("margins-panel", "btn-margins", closeMarginsPanel);
-
-    document.addEventListener("click", (e) => {
-      if (_marginsPanel && !_marginsPanel.contains(e.target as Node) && _marginsBtn && !_marginsBtn.contains(e.target as Node)) {
-        closeMarginsPanel();
-      }
-    });
   }
 
   const fields: Array<{ id: string; field: "top" | "bottom" | "left" | "right" }> = [

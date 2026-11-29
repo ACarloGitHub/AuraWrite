@@ -154,9 +154,6 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
   document.getElementById("spacing-close")?.addEventListener("click", close);
   closeOnEscape("spacing-panel", "btn-spacing", close);
   panel.addEventListener("click", (e) => e.stopPropagation());
-  document.addEventListener("click", (e) => {
-    if (!panel.contains(e.target as Node) && !btn.contains(e.target as Node)) close();
-  });
 
   const fields: Array<{ id: string; field: "spaceBefore" | "spaceAfter" }> = [
     { id: "inp-space-before", field: "spaceBefore" },
