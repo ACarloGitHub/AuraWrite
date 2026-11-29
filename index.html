@@ -32,7 +32,8 @@
         </div>
         <button id="btn-find" class="search-box" title="Find &amp; Replace (Ctrl+F / Ctrl+H)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
           <span class="search-box__text">Search the project</span>
-        </button>
+                <span class="toolbar__btn-text">Find &amp; Replace</span>
+                </button>
         <div class="theme-row">
           <button type="button" data-theme-choice="light" title="Light theme" aria-label="Light theme" aria-pressed="true">light</button>
           <button type="button" data-theme-choice="dark" title="Dark theme" aria-label="Dark theme" aria-pressed="false">dark</button>
@@ -137,23 +138,20 @@
   <path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" />
   <path d="M3 5a2 2 0 0 0 2 2h3" />
   <path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg>
-            <span class="rail__parola">Projects</span>
-          </button>
+            <span class="rail__parola">Projects</span></button>
           <button id="btn-suggestions" class="footer-btn" title="Suggestions (Proactive)">
             <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
   <path d="M9 18h6" />
   <path d="M10 22h4" /></svg>
-            <span class="rail__parola">Suggestions</span>
-          </button>
+            <span class="rail__parola">Suggestions</span></button>
           <button id="btn-ebooks" class="footer-btn" title="Ebooks Panel">
             <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" />
   <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /></svg>
-            <span class="rail__parola">Ebooks</span>
-          </button>
+            <span class="rail__parola">Ebooks</span></button>
           <button id="btn-preferences" class="toolbar__btn-icon-only" title="Preferences">
   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
   <circle cx="12" cy="12" r="3" /></svg>
-  </button>
+  <span class="rail__parola">Preferences</span></button>
         </div>
         <aside id="project-panel" class="project-panel hidden">
           <div class="panel-resize-handle panel-resize-handle--projects" data-resize="projects" title="Drag to resize, double-click to reset"></div>
@@ -162,11 +160,19 @@
               <h3>Projects</h3>
             </div>
             <div class="project-panel__header-right">
-              <button id="btn-back-projects" class="project-panel__btn-sm" title="Back to project list" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>←</button>
+              <button id="btn-back-projects" class="project-panel__btn-sm" title="Back to project list" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>←
+                <span class="toolbar__btn-text">Back to project list</span>
+                </button>
               <button id="btn-read-project" class="project-panel__btn-sm" title="Send entire project to AI chat for reading">AI</button>
-              <button id="btn-new-project" class="project-panel__btn-sm" title="New Project"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>+</button>
-              <button id="btn-ai-settings" class="project-panel__btn-sm" title="AI Settings (prompts, style, reset)" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></svg></button>
-              <button id="btn-save-db" class="project-panel__btn-sm" title="Save to Database"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5V19A9 3 0 0 0 21 19V5" /><path d="M3 12A9 3 0 0 0 21 12" /></svg>💾</button>
+              <button id="btn-new-project" class="project-panel__btn-sm" title="New Project"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>+
+                <span class="toolbar__btn-text">New Project</span>
+                </button>
+              <button id="btn-ai-settings" class="project-panel__btn-sm" title="AI Settings (prompts, style, reset)" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></svg>
+                <span class="toolbar__btn-text">AI Settings</span>
+                </button>
+              <button id="btn-save-db" class="project-panel__btn-sm" title="Save to Database"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5V19A9 3 0 0 0 21 19V5" /><path d="M3 12A9 3 0 0 0 21 12" /></svg>💾
+                <span class="toolbar__btn-text">Save to Database</span>
+                </button>
             </div>
           </div>
           <div class="project-panel__content">
@@ -190,11 +196,19 @@
               <button id="ebook-tab-reader" class="ebook-tab" data-ebook-tab="reader">Reader</button>
             </div>
             <div class="ebook-panel__header-right">
-              <button id="btn-ebook-back" class="ebook-panel__btn-sm" title="Back" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>←</button>
-              <button id="btn-ebook-export" class="ebook-panel__btn-sm" title="Export EPUB" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>⬇</button>
+              <button id="btn-ebook-back" class="ebook-panel__btn-sm" title="Back" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>←
+                <span class="toolbar__btn-text">Back</span>
+                </button>
+              <button id="btn-ebook-export" class="ebook-panel__btn-sm" title="Export EPUB" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>⬇
+                <span class="toolbar__btn-text">Export EPUB</span>
+                </button>
               <button id="btn-ebook-audiobook" class="ebook-panel__btn-sm" title="Export to Audiobook Generator" style="display:none;">🎧</button>
-              <button id="btn-ebook-import" class="ebook-panel__btn-sm" title="Import EPUB"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6" /><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /><path d="M9 10h6" /></svg>+</button>
-              <button id="btn-reader-import" class="ebook-panel__btn-sm" title="Add ebook to Reader" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6" /><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /><path d="M9 10h6" /></svg>+</button>
+              <button id="btn-ebook-import" class="ebook-panel__btn-sm" title="Import EPUB"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6" /><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /><path d="M9 10h6" /></svg>+
+                <span class="toolbar__btn-text">Import EPUB</span>
+                </button>
+              <button id="btn-reader-import" class="ebook-panel__btn-sm" title="Add ebook to Reader" style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6" /><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /><path d="M9 10h6" /></svg>+
+                <span class="toolbar__btn-text">Add ebook to Reader</span>
+                </button>
             </div>
           </div>
           <div id="ebook-content" class="ebook-panel__content"></div>
@@ -534,14 +548,24 @@
           <div id="find-bar" class="find-bar hidden">
             <input type="text" id="find-input" class="find-bar__input" placeholder="Find..." aria-label="Find text" />
             <button id="find-case" class="find-bar__btn find-bar__toggle" title="Match case" aria-pressed="false">Aa</button>
-            <button id="find-word" class="find-bar__btn find-bar__toggle" title="Whole word only" aria-pressed="false"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="3" /><path d="M10 9v6" /><circle cx="17" cy="12" r="3" /><path d="M14 7v8" /><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1" /></svg></button>
+            <button id="find-word" class="find-bar__btn find-bar__toggle" title="Whole word only" aria-pressed="false"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="3" /><path d="M10 9v6" /><circle cx="17" cy="12" r="3" /><path d="M14 7v8" /><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1" /></svg>
+                <span class="toolbar__btn-text">Whole word only</span>
+                </button>
             <button id="find-regex" class="find-bar__btn find-bar__toggle" title="Regular expression (replacement: $1, $&)" aria-pressed="false">.*</button>
             <span id="find-count" class="find-bar__count"></span>
-            <button id="find-prev" class="find-bar__btn" title="Previous (Shift+Enter)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></button>
-            <button id="find-next" class="find-bar__btn" title="Next (Enter)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+            <button id="find-prev" class="find-bar__btn" title="Previous (Shift+Enter)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
+                <span class="toolbar__btn-text">Previous</span>
+                </button>
+            <button id="find-next" class="find-bar__btn" title="Next (Enter)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                <span class="toolbar__btn-text">Next</span>
+                </button>
             <input type="text" id="replace-input" class="find-bar__input find-bar__replace" placeholder="Replace..." aria-label="Replace text" />
-            <button id="replace-one" class="find-bar__btn" title="Replace"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a1 1 0 0 1 1-1" /><path d="M15 10a1 1 0 0 1-1-1" /><path d="M21 4a1 1 0 0 0-1-1" /><path d="M21 9a1 1 0 0 1-1 1" /><path d="m3 7 3 3 3-3" /><path d="M6 10V5a2 2 0 0 1 2-2h2" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg></button>
-            <button id="replace-all" class="find-bar__btn" title="Replace All"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1" /><path d="M14 4a1 1 0 0 1 1-1" /><path d="M15 10a1 1 0 0 1-1-1" /><path d="M19 14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1" /><path d="M21 4a1 1 0 0 0-1-1" /><path d="M21 9a1 1 0 0 1-1 1" /><path d="m3 7 3 3 3-3" /><path d="M6 10V5a2 2 0 0 1 2-2h2" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg></button>
+            <button id="replace-one" class="find-bar__btn" title="Replace"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a1 1 0 0 1 1-1" /><path d="M15 10a1 1 0 0 1-1-1" /><path d="M21 4a1 1 0 0 0-1-1" /><path d="M21 9a1 1 0 0 1-1 1" /><path d="m3 7 3 3 3-3" /><path d="M6 10V5a2 2 0 0 1 2-2h2" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg>
+                <span class="toolbar__btn-text">Replace</span>
+                </button>
+            <button id="replace-all" class="find-bar__btn" title="Replace All"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1" /><path d="M14 4a1 1 0 0 1 1-1" /><path d="M15 10a1 1 0 0 1-1-1" /><path d="M19 14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1" /><path d="M21 4a1 1 0 0 0-1-1" /><path d="M21 9a1 1 0 0 1-1 1" /><path d="m3 7 3 3 3-3" /><path d="M6 10V5a2 2 0 0 1 2-2h2" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg>
+                <span class="toolbar__btn-text">Replace All</span>
+                </button>
             <button id="find-close" class="find-bar__btn" title="Close (Escape)"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
           </div>
           <div id="image-toolbar" class="image-toolbar">
@@ -584,21 +608,33 @@
             <span id="element-common-controls" hidden>
             <button id="elem-free" class="image-toolbar__btn" title="Take this element out of the text flow"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20" /><path d="m15 19-3 3-3-3" /><path d="m19 9 3 3-3 3" /><path d="M2 12h20" /><path d="m5 9-3 3 3 3" /><path d="m9 5 3-3 3 3" /></svg></button>
             <div class="image-toolbar__separator"></div>
-            <button id="elem-align-left" class="image-toolbar__btn" title="Align Left"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="16" x="4" y="6" rx="2" /><rect width="6" height="9" x="14" y="6" rx="2" /><path d="M22 2H2" /></svg></button>
+            <button id="elem-align-left" class="image-toolbar__btn" title="Align Left"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="16" x="4" y="6" rx="2" /><rect width="6" height="9" x="14" y="6" rx="2" /><path d="M22 2H2" /></svg>
+                <span class="toolbar__btn-text">Align Left</span>
+                </button>
             <button id="elem-align-center" class="image-toolbar__btn image-toolbar__btn--active" title="Align Center"></button>
             <button id="elem-align-right" class="image-toolbar__btn" title="Align Right"></button>
             <div id="elem-align-separator" class="image-toolbar__separator"></div>
             <button id="elem-condition" class="image-toolbar__btn" title="Text around this element"></button>
             <div class="image-toolbar__separator"></div>
             <label class="image-toolbar__field" title="Rotation in degrees">Rot <input id="elem-rotation" type="number" min="0" max="360" step="15" value="" placeholder="deg" /></label>
-            <button id="elem-rotate-left" class="image-toolbar__btn" title="Rotate Left 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg></button>
-            <button id="elem-rotate-right" class="image-toolbar__btn" title="Rotate Right 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg></button>
+            <button id="elem-rotate-left" class="image-toolbar__btn" title="Rotate Left 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+                <span class="toolbar__btn-text">Rotate Left 90°</span>
+                </button>
+            <button id="elem-rotate-right" class="image-toolbar__btn" title="Rotate Right 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg>
+                <span class="toolbar__btn-text">Rotate Right 90°</span>
+                </button>
             <div class="image-toolbar__separator"></div>
-            <button id="elem-flip-h" class="image-toolbar__btn" title="Flip Horizontal"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14v2" /><path d="M12 20v2" /><path d="M12 2v2" /><path d="M12 8v2" /><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" /><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3" /></svg></button>
-            <button id="elem-flip-v" class="image-toolbar__btn" title="Flip Vertical"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12H8" /><path d="M16 12h-2" /><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" /><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3" /><path d="M22 12h-2" /><path d="M4 12H2" /></svg></button>
+            <button id="elem-flip-h" class="image-toolbar__btn" title="Flip Horizontal"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14v2" /><path d="M12 20v2" /><path d="M12 2v2" /><path d="M12 8v2" /><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" /><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3" /></svg>
+                <span class="toolbar__btn-text">Flip Horizontal</span>
+                </button>
+            <button id="elem-flip-v" class="image-toolbar__btn" title="Flip Vertical"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12H8" /><path d="M16 12h-2" /><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" /><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3" /><path d="M22 12h-2" /><path d="M4 12H2" /></svg>
+                <span class="toolbar__btn-text">Flip Vertical</span>
+                </button>
             <label class="image-toolbar__field" title="Opacity percent (whole element)">Opa <input id="elem-opacity" type="number" min="0" max="100" step="5" value="" placeholder="100" /></label>
             <div class="image-toolbar__separator"></div>
-            <button id="elem-delete" class="image-toolbar__btn" title="Delete"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>
+            <button id="elem-delete" class="image-toolbar__btn" title="Delete"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                <span class="toolbar__btn-text">Delete</span>
+                </button>
             <div class="image-toolbar__separator"></div>
             </span>
             <!-- SHADOW: one block, shared by every element whose bar shows it (box, shape) -->
@@ -619,7 +655,9 @@
             <label id="img-x-field" class="image-toolbar__field" title="Horizontal position in pixels from the left of the text column (Free only)" hidden>X <input id="img-x" type="number" step="1" value="" placeholder="px" /></label>
             <label id="img-y-field" class="image-toolbar__field" title="Vertical position in pixels below the anchor paragraph (Free only)" hidden>Y <input id="img-y" type="number" step="1" value="" placeholder="px" /></label>
             <div class="image-toolbar__separator"></div>
-            <button id="img-aspect-lock" class="image-toolbar__btn image-toolbar__btn--active" title="Lock Aspect Ratio"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg></button>
+            <button id="img-aspect-lock" class="image-toolbar__btn image-toolbar__btn--active" title="Lock Aspect Ratio"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                <span class="toolbar__btn-text">Lock Aspect Ratio</span>
+                </button>
             <div class="image-toolbar__separator"></div>
             <!-- Phase 1 enrichment: image style (radius / border / frame effect / shadow) -->
             <span class="image-toolbar__label">Style</span>
@@ -752,7 +790,9 @@
             <button id="tbl-col-after" class="image-toolbar__btn" title="Add a column on the right"></button>
             <button id="tbl-col-delete" class="image-toolbar__btn" title="Delete this column"></button>
             <div class="image-toolbar__separator"></div>
-            <button id="tbl-merge" class="image-toolbar__btn" title="Merge the selected cells into one"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-6" /><path d="M12 9V3" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg></button>
+            <button id="tbl-merge" class="image-toolbar__btn" title="Merge the selected cells into one"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-6" /><path d="M12 9V3" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg>
+                <span class="toolbar__btn-text">Merge the selected cells into one</span>
+                </button>
             <label class="image-toolbar__field" title="Where the text sits inside the cell">Align
               <select id="tbl-valign" class="image-toolbar__select">
                 <option value="top">Top</option>
@@ -767,8 +807,12 @@
                 <option value="banded">Banded</option>
               </select>
             </label>
-            <button id="tbl-split" class="image-toolbar__btn" title="Distribute the selection into columns and rows of your choosing"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V9" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg></button>
-            <button id="tbl-sort" class="image-toolbar__btn" title="Sort the body rows by a column"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></svg></button>
+            <button id="tbl-split" class="image-toolbar__btn" title="Distribute the selection into columns and rows of your choosing"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V9" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg>
+                <span class="toolbar__btn-text">Distribute the selection into columns and rows of your choosing</span>
+                </button>
+            <button id="tbl-sort" class="image-toolbar__btn" title="Sort the body rows by a column"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></svg>
+                <span class="toolbar__btn-text">Sort the body rows by a column</span>
+                </button>
             <button id="tbl-padding" class="image-toolbar__btn" title="Space between the text and the cell border"></button>
             <button id="tbl-title" class="image-toolbar__btn" title="A title above this table"></button>
             <button id="tbl-note" class="image-toolbar__btn" title="A note below this table"></button>
@@ -777,7 +821,9 @@
             <button id="tbl-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No fill" hidden></button>
             <button id="tbl-borders" class="image-toolbar__btn" title="Borders of the selected cells"></button>
             <div class="image-toolbar__separator"></div>
-            <button id="tbl-sum" class="image-toolbar__btn image-toolbar__btn--small" title="Sum of what is above (or on the left)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" /></svg></button>
+            <button id="tbl-sum" class="image-toolbar__btn image-toolbar__btn--small" title="Sum of what is above (or on the left)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" /></svg>
+                <span class="toolbar__btn-text">Sum of what is above</span>
+                </button>
             <select id="tbl-fn" class="image-toolbar__select" title="Function to apply to a direction">
               <option value="SUM">SUM</option>
               <option value="AVERAGE">AVERAGE</option>
@@ -928,7 +974,9 @@
             </div>
           </div>
           <div id="ocr-bar" class="ocr-bar hidden">
-            <button id="ocr-load" class="ocr-bar__btn" title="Load file for OCR"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M12 12v6" /><path d="m15 15-3-3-3 3" /></svg>📂 Load</button>
+            <button id="ocr-load" class="ocr-bar__btn" title="Load file for OCR"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M12 12v6" /><path d="m15 15-3-3-3 3" /></svg>📂 Load
+                <span class="toolbar__btn-text">Load file for OCR</span>
+                </button>
             <span id="ocr-filename" class="ocr-bar__label">No file selected</span>
             <div class="ocr-bar__separator"></div>
             <label class="ocr-bar__field">Engine <select id="ocr-engine" class="ocr-bar__select">
@@ -956,7 +1004,9 @@
             <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-save" value="save" /> Save to disk</label>
             <div class="ocr-bar__separator"></div>
             <button id="ocr-start" class="ocr-bar__btn ocr-bar__btn--primary" title="Start OCR" disabled>▶ Start</button>
-            <button id="ocr-stop" class="ocr-bar__btn ocr-bar__btn--danger" title="Stop OCR" disabled style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><rect x="9" y="9" width="6" height="6" rx="1" /></svg>■ Stop</button>
+            <button id="ocr-stop" class="ocr-bar__btn ocr-bar__btn--danger" title="Stop OCR" disabled style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><rect x="9" y="9" width="6" height="6" rx="1" /></svg>■ Stop
+                <span class="toolbar__btn-text">Stop OCR</span>
+                </button>
             <div id="ocr-progress-wrap" class="ocr-bar__progress-wrap hidden">
               <div id="ocr-progress-bar" class="ocr-bar__progress-bar"><div id="ocr-progress-fill" class="ocr-bar__progress-fill"></div></div>
               <span id="ocr-progress-text" class="ocr-bar__label">Ready</span>
@@ -980,7 +1030,9 @@
           <div class="aw-layers__header" id="layers-drag-handle">
             <span class="aw-layers__title">Layers</span>
             <select id="layers-group-select" class="aw-layers__select aw-layers__groups" title="Group: the free elements of one page"></select>
-            <button id="layers-close" class="aw-layers__close" title="Close layers" aria-label="Close layers"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
+            <button id="layers-close" class="aw-layers__close" title="Close layers" aria-label="Close layers"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
+                <span class="toolbar__btn-text">Close layers</span>
+                </button>
           </div>
           <div class="aw-layers__body">
             <label class="aw-layers__row aw-layers__row--name">
@@ -1023,9 +1075,13 @@
                   <option value="">— Select plan —</option>
                 </select>
                 <div class="mcp-panel__plan-actions">
-                  <button id="mcp-plan-new" class="mcp-panel__btn" title="New plan"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>+ New</button>
+                  <button id="mcp-plan-new" class="mcp-panel__btn" title="New plan"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>+ New
+                <span class="toolbar__btn-text">New plan</span>
+                </button>
                   <button id="mcp-plan-delete" class="mcp-panel__btn mcp-panel__btn--danger" title="Delete plan">🗑</button>
-                  <button id="mcp-plan-open-editor" class="mcp-panel__btn" title="Open in editor"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>📂</button>
+                  <button id="mcp-plan-open-editor" class="mcp-panel__btn" title="Open in editor"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>📂
+                <span class="toolbar__btn-text">Open in editor</span>
+                </button>
                 </div>
                 <div id="mcp-plan-new-form" class="mcp-panel__new-plan-form">
                   <input id="mcp-new-plan-name" type="text" placeholder="Plan name..." aria-label="New plan name" />
@@ -1046,7 +1102,9 @@
               <div class="mcp-panel__section-body">
                 <div class="mcp-panel__plan-actions">
                   <button id="mcp-wiki-refresh" class="mcp-panel__btn" title="Refresh wiki pages">🔄</button>
-                  <button id="mcp-wiki-new" class="mcp-panel__btn" title="New wiki page"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>+ New</button>
+                  <button id="mcp-wiki-new" class="mcp-panel__btn" title="New wiki page"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>+ New
+                <span class="toolbar__btn-text">New wiki page</span>
+                </button>
                 </div>
                 <div id="mcp-wiki-new-form" class="mcp-panel__new-plan-form" style="display:none;">
                   <input id="mcp-wiki-new-name" type="text" placeholder="Page name..." aria-label="New wiki page name" />
@@ -1107,7 +1165,9 @@
             <h3>AI Assistant</h3>
             <div class="ai-panel__header-actions">
               <button id="ai-ingest" class="ai-panel__toggle ai-panel__toggle--boxed" title="Ingest the document in the editor into this chat">↧</button>
-              <button id="ai-new-chat" class="ai-panel__toggle ai-panel__toggle--boxed" title="New chat — close the current session and start a fresh one"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>+</button>
+              <button id="ai-new-chat" class="ai-panel__toggle ai-panel__toggle--boxed" title="New chat — close the current session and start a fresh one"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>+
+                <span class="toolbar__btn-text">New chat — close the current session and start a fresh one</span>
+                </button>
               <button id="ai-close" class="ai-panel__toggle"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
             </div>
           </div>
@@ -1134,14 +1194,19 @@
             <div class="ai-panel__attachments" id="ai-attachments-preview"></div>
             <div class="ai-panel__input-row">
               <textarea id="ai-input" placeholder="Ask Aura..." aria-label="AI chat input"></textarea>
-              <button id="ai-attach" class="ai-panel__attach-btn" title="Attach image or document"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></svg>+</button>
+              <button id="ai-attach" class="ai-panel__attach-btn" title="Attach image or document"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></svg>+
+                <span class="toolbar__btn-text">Attach image or document</span>
+                </button>
               <button id="ai-stop" title="Stop" aria-label="Stop generating" style="display:none;">■</button>
-              <button id="ai-send" title="Send" aria-label="Send"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>↑</button>
+              <button id="ai-send" title="Send" aria-label="Send"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>↑
+                <span class="toolbar__btn-text">Send</span>
+                </button>
             </div>
             <div class="ai-panel__actions">
               <button id="ai-synonyms" class="ai-panel__action-btn" disabled title="Synonyms — Select a word first"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /><path d="m8 13 4-7 4 7" /><path d="M9.1 11h5.7" /></svg>
                 📖 Synonyms
-              </button>
+                <span class="toolbar__btn-text">Synonyms — Select a word first</span>
+                </button>
             </div>
           </div>
         </aside>
@@ -1152,20 +1217,24 @@
   <path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" />
   <path d="M9 8V2" /></svg>
             <span class="rail__parola">MCP</span>
-          </button>
+                <span class="toolbar__btn-text">MCP Panel</span>
+                </button>
           <button id="btn-ai" class="footer-btn" title="AI Assistant (Reactive)">
             <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
   <path d="M20 2v4" />
   <path d="M22 4h-4" />
   <circle cx="4" cy="20" r="2" /></svg>
             <span class="rail__parola">AI</span>
-          </button>
+                <span class="toolbar__btn-text">AI Assistant</span>
+                </button>
         </div>
       </main>
       <footer class="status-bar">
         <!-- OCR anche qui, in basso a sinistra: preme il comando vero della barra. -->
         <div class="status-bar__left">
-          <button id="btn-ocr-footer" class="footer-btn" title="OCR (import text from an image or a PDF)" data-proxy="#btn-ocr"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M8 21h8"/><path d="M12 15v6"/></svg><span class="footer-btn__text">OCR</span></button>
+          <button id="btn-ocr-footer" class="footer-btn" title="OCR (import text from an image or a PDF)" data-proxy="#btn-ocr"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M8 21h8"/><path d="M12 15v6"/></svg><span class="footer-btn__text">OCR</span>
+                <span class="toolbar__btn-text">OCR</span>
+                </button>
         </div>
         <div class="status-bar__center">
           <span id="word-count">Words: 0</span>
@@ -1176,8 +1245,8 @@
             <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
   <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
   <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg>
-            
-          </button>
+                <span class="toolbar__btn-text">Layers of the page</span>
+                </button>
           <span class="status-bar__sep" aria-hidden="true"></span>
           <select id="doc-language" class="footer-language" title="Language of this document"></select>
           <span class="status-bar__sep" aria-hidden="true"></span>
@@ -1194,57 +1263,70 @@
       <div id="ribbon-extras" hidden>
         <button id="btn-open-file" class="toolbar__btn" title="Open a file (Ctrl+O)" data-proxy="#file-menu [data-action='open']">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg>
-            </button>
+                <span class="toolbar__btn-text">Open a file</span>
+                </button>
         <button id="btn-save-file" class="toolbar__btn" title="Save (Ctrl+S)" data-proxy="#file-menu [data-action='save']">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
   <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
   <path d="M7 3v4a1 1 0 0 0 1 1h7" /></svg>
-            </button>
-        <button id="btn-print-preview" class="toolbar__btn" title="Print preview" data-proxy="#file-menu [data-action='print-preview']"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2"/><path d="M12 11v7"/><path d="m9 15 3 3 3-3"/><path d="M5 21h14"/></svg></button>
+                <span class="toolbar__btn-text">Save</span>
+                </button>
+        <button id="btn-print-preview" class="toolbar__btn" title="Print preview" data-proxy="#file-menu [data-action='print-preview']"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2"/><path d="M12 11v7"/><path d="m9 15 3 3 3-3"/><path d="M5 21h14"/></svg>
+                <span class="toolbar__btn-text">Print preview</span>
+                </button>
         <button id="btn-print" class="toolbar__btn" title="Print">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
   <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
   <rect x="6" y="14" width="12" height="8" rx="1" /></svg>
-            </button>
+                <span class="toolbar__btn-text">Print</span>
+                </button>
         <button id="btn-view-projects" class="toolbar__btn" title="Projects panel" data-proxy="#btn-projects">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" />
   <path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" />
   <path d="M3 5a2 2 0 0 0 2 2h3" />
   <path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg>
-            </button>
+                <span class="toolbar__btn-text">Projects panel</span>
+                </button>
         <button id="btn-view-suggestions" class="toolbar__btn" title="Suggestions panel" data-proxy="#btn-suggestions">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
   <path d="M9 18h6" />
   <path d="M10 22h4" /></svg>
-            </button>
+                <span class="toolbar__btn-text">Suggestions panel</span>
+                </button>
         <button id="btn-view-ebooks" class="toolbar__btn" title="Ebooks panel" data-proxy="#btn-ebooks">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" />
   <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /></svg>
-            </button>
+                <span class="toolbar__btn-text">Ebooks panel</span>
+                </button>
         <button id="btn-view-ai" class="toolbar__btn" title="AI assistant" data-proxy="#btn-ai">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
   <path d="M20 2v4" />
   <path d="M22 4h-4" />
   <circle cx="4" cy="20" r="2" /></svg>
-            </button>
+                <span class="toolbar__btn-text">AI assistant</span>
+                </button>
         <button id="btn-view-mcp" class="toolbar__btn" title="MCP panel" data-proxy="#btn-mcp">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-5" />
   <path d="M15 8V2" />
   <path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" />
   <path d="M9 8V2" /></svg>
-            </button>
+                <span class="toolbar__btn-text">MCP panel</span>
+                </button>
         <button id="btn-view-layers" class="toolbar__btn" title="Layers of the page" data-proxy="#btn-layers">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
   <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
   <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg>
-            </button>
+                <span class="toolbar__btn-text">Layers of the page</span>
+                </button>
         <button id="btn-view-zoom-out" class="toolbar__btn" title="Zoom out" data-proxy="#btn-zoom-out">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
-            </button>
+                <span class="toolbar__btn-text">Zoom out</span>
+                </button>
         <button id="btn-view-zoom-in" class="toolbar__btn" title="Zoom in" data-proxy="#btn-zoom-in">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" />
   <path d="M12 5v14" /></svg>
-            </button>
+                <span class="toolbar__btn-text">Zoom in</span>
+                </button>
         <button id="btn-ocr" class="toolbar__btn toolbar__btn--with-text" title="OCR (Optical Character Recognition)">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
   <path d="M14 2v5a1 1 0 0 0 1 1h5" />

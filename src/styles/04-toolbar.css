@@ -240,18 +240,20 @@
 }
 
 /* La preferenza di visualizzazione (preferences → General): il segno, il segno
-   con la parola, la parola. I comandi che non hanno ancora la loro parola (le
-   darà il lavoro per aree) tengono il segno anche a «solo testo», altrimenti il
-   pulsante sparirebbe. I campi e le tendine non cambiano: mostrano il valore. */
-html[data-toolbar-mode="iconsText"] .toolbar .toolbar__btn-text {
+   con la parola, la parola — in TUTTA la shell, non solo nel nastro: righe
+   secondarie, pannelli e footer usano la stessa meccanica (lo span
+   `.toolbar__btn-text`, nascosto a riposo). I comandi che non hanno la parola
+   tengono il segno; i campi e le tendine non cambiano: mostrano il valore. */
+html[data-toolbar-mode="iconsText"] .toolbar__btn-text {
   display: inline;
 }
 
-html[data-toolbar-mode="text"] .toolbar .toolbar__btn-text {
+html[data-toolbar-mode="text"] .toolbar__btn-text {
   display: inline;
 }
 
-html[data-toolbar-mode="text"] .toolbar .toolbar__btn:has(.toolbar__btn-text) .toolbar__icon {
+html[data-toolbar-mode="text"] button:has(> .toolbar__btn-text) > .toolbar__icon,
+html[data-toolbar-mode="text"] button:has(> .toolbar__btn-text) > .rail__icona {
   display: none;
 }
 

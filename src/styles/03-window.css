@@ -268,6 +268,35 @@
   display: none;
 }
 
+/* La preferenza di visualizzazione vale anche per i rail: la parola che sta
+   già nel markup (serviva allo screen reader) si vede, e la colonna si allarga
+   per contenerla. A «solo testo» il segno si nasconde come altrove. */
+html[data-toolbar-mode="iconsText"] .rail,
+html[data-toolbar-mode="text"] .rail {
+  width: auto;
+  min-width: 44px;
+  flex: 0 0 auto;
+}
+
+html[data-toolbar-mode="iconsText"] .rail button,
+html[data-toolbar-mode="text"] .rail button {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 10px;
+}
+
+html[data-toolbar-mode="iconsText"] .rail__parola,
+html[data-toolbar-mode="text"] .rail__parola {
+  display: inline;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+html[data-toolbar-mode="text"] .rail__icona {
+  display: none;
+}
+
 .rail__icona {
   width: 16px;
   height: 16px;
