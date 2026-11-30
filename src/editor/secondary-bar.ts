@@ -1,28 +1,24 @@
 // ============================================================================
-// The rows under the first toolbar — one owner for all of them.
+// Le righe che si aprono sotto la prima barra — un solo proprietario.
 //
-// Three rows live between the first toolbar and the editor: the find bar, the
-// contextual bar of elements and tables, and the OCR bar. Each one used to open
-// and close on its own, with its own idiom (two carried `.hidden`, one a
-// `--visible` modifier) and no place in the code knew that all three existed —
-// so a fourth mechanism was free to be invented any day, and a feature ended up
-// owning a row without anyone deciding it.
+// Le righe sono: la ricerca, la riga contestuale (i comandi dell'oggetto selezionato), il
+// paragrafo, la pagina, le tabulazioni e l'OCR. Non sono la stessa cosa: la riga
+// contestuale è un ispettore (segue la selezione), ricerca e OCR sono lavori con un ciclo
+// di vita e il loro Stop. Non competono, e possono stare aperte insieme.
 //
-// They are NOT one bar, and they never compete, because they are not the same
-// thing: the contextual row is an inspector (it follows the selection and the
-// caret), find and OCR are tasks (a state, a lifecycle, a running job with its
-// progress and its Stop). A task must be able to stay open while the inspector
-// follows the caret into a table, and the OCR must keep its Stop reachable while
-// the document is edited. So the rows stay independent; what they gain here is a
-// single owner: the id, the idiom and the order in the document are declared
-// once, in this table.
+// Governo (deciso da Carlo il 2026-11-30): si vedono insieme al massimo TRE righe; alla
+// quarta esce la più vecchia della sua categoria, o la più vecchia in assoluto se la sua
+// categoria è vuota; le righe uscite restano in memoria e rientrano quando si libera un
+// posto, con l'età del rientro. La regola sta in `row-stack.ts`, senza DOM.
 //
-// The order below is the order of `index.html`: find, contextual, OCR. A feature
-// that inspects something becomes a SECTION of the contextual row; a feature
-// that is a task declares its row here. Nothing else opens a row of its own.
+// Questo file è l'unico che scrive nel documento: la tabella dichiara, per ogni riga, il
+// suo id, la classe che la mostra, la classe che la nasconde e la categoria. Nessun altro
+// modulo tocca quelle classi.
 // ============================================================================
 
-export type SecondaryRow = "find" | "context" | "spacing" | "margins" | "ocr";
+import { createRowStack, type RowCategory } from "./row-stack";
+
+export type SecondaryRow = "find" | "context" | "spacing" | "margins" | "tabs" | "ocr";
 
 interface RowSpec {
   /** The element that is the row. */
@@ -31,57 +27,64 @@ interface RowSpec {
   show: string | null;
   /** The class that means "not shown" — absent when the row has no hide class. */
   hide: string | null;
+  /** Per l'uscita quando le righe visibili sono troppe (vedi `row-stack.ts`). */
+  category: RowCategory;
 }
 
 const ROWS: Record<SecondaryRow, RowSpec> = {
-  find: { id: "find-bar", show: null, hide: "hidden" },
-  context: { id: "image-toolbar", show: "image-toolbar--visible", hide: null },
+  find: { id: "find-bar", show: null, hide: "hidden", category: "ricerca" },
   // Le due righe del paragrafo e della pagina: stanno sotto la barra come la ricerca e
-  // l'OCR, con il loro titolo e la loro ×. Non sono scatole volanti: la loro forma è quella
-  // di una riga (`concepts/gui-shell-state.md`, difetti 4 e 6).
-  spacing: { id: "spacing-panel", show: "visible", hide: null },
-  margins: { id: "margins-panel", show: "visible", hide: null },
-  ocr: { id: "ocr-bar", show: null, hide: "hidden" },
+  // l'OCR, con il loro titolo e la loro ×. Non sono scatole volanti.
+  context: { id: "image-toolbar", show: "image-toolbar--visible", hide: null, category: "insert" },
+  spacing: { id: "spacing-panel", show: "visible", hide: null, category: "format" },
+  margins: { id: "margins-panel", show: "visible", hide: null, category: "format" },
+  tabs: { id: "tab-controls", show: null, hide: "hidden", category: "format" },
+  ocr: { id: "ocr-bar", show: null, hide: "hidden", category: "ricerca" },
 };
 
-/**
- * What the markup says at startup: all three rows are closed (find and OCR carry
- * `hidden`, the contextual one has no `--visible`). The state is kept here so the
- * toggles do not have to read the DOM back.
- */
-const open: Record<SecondaryRow, boolean> = {
-  find: false,
-  context: false,
-  spacing: false,
-  margins: false,
-  ocr: false,
-};
+const stack = createRowStack(
+  (Object.keys(ROWS) as SecondaryRow[]).map((row) => ({ id: row, category: ROWS[row].category })),
+);
 
-/** Show or hide one row. The only writer of a row's class in the whole code. */
+/** L'unico punto che scrive la visibilità delle righe nel documento. */
+function applyRowVisibility(): void {
+  const visible = new Set(stack.visible());
+  for (const row of Object.keys(ROWS) as SecondaryRow[]) {
+    const spec = ROWS[row];
+    const element = document.getElementById(spec.id);
+    if (!element) continue;
+    const shown = visible.has(row);
+    if (spec.show) element.classList.toggle(spec.show, shown);
+    if (spec.hide) element.classList.toggle(spec.hide, !shown);
+  }
+}
+
+/** Apre o chiude una riga, e lascia che sia la regola a decidere che cosa si vede. */
 export function setSecondaryRowOpen(row: SecondaryRow, isOpen: boolean): void {
-  open[row] = isOpen;
-  const spec = ROWS[row];
-  const element = document.getElementById(spec.id);
-  if (!element) return;
-  if (spec.show) element.classList.toggle(spec.show, isOpen);
-  if (spec.hide) element.classList.toggle(spec.hide, !isOpen);
+  if (isOpen) stack.open(row);
+  else stack.close(row);
+  applyRowVisibility();
 }
 
 /** Turn a row over; returns the state it now has. */
 export function toggleSecondaryRow(row: SecondaryRow): boolean {
-  setSecondaryRowOpen(row, !open[row]);
-  return open[row];
+  setSecondaryRowOpen(row, !stack.isOpen(row));
+  return stack.isOpen(row);
+}
+
+/** Whether a row is open, whether or not it is one of the visible ones. */
+export function isSecondaryRowOpen(row: SecondaryRow): boolean {
+  return stack.isOpen(row);
 }
 
 /**
- * Esc closes what the writer opened. ONE rule for every row and every section of
- * the secondary bar: the key acts when the focus is inside the thing (its own
- * controls) or on the button of the first toolbar that turned it on — the same
- * gesture for all of them, whichever one it is.
+ * Esc closes what the writer opened. ONE rule for every row and every section of the
+ * secondary bar: the key acts when the focus is inside the thing (its own controls) or
+ * on the button of the first toolbar that turned it on — the same gesture for all of
+ * them, whichever one it is.
  *
- * A press anywhere else is ignored: Esc keeps doing what it already did in the
- * editor, in a table, in a formula and in the dropdowns, because this listener
- * never sees those.
+ * A press anywhere else is ignored: Esc keeps doing what it already did in the editor, in
+ * a table, in a formula and in the dropdowns, because this listener never sees those.
  */
 export function closeOnEscape(insideId: string, triggerId: string | null, close: () => void): void {
   document.addEventListener("keydown", (event) => {

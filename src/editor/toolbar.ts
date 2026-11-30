@@ -2565,8 +2565,6 @@ export function syncSecondaryToolbar(view: EditorView): void {
   updateImageToolbar(view);
   const tabsOpen = getTabsMode();
   if (tabsOpen) syncParagraphTabsInputs(view);
-  const tabControls = document.getElementById("tab-controls");
-  if (tabControls) tabControls.hidden = !tabsOpen;
   // The contextual row is an inspector: it exists while there is something to
   // inspect. It is one of the secondary bar's rows, and its visibility has ONE
   // owner — `secondary-bar.ts` — so it never competes with find or OCR.

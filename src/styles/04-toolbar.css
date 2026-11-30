@@ -516,11 +516,8 @@ body.reader-mode .toolbar {
   display: none;
 }
 
-/* La riga delle tabulazioni si nasconde con l'attributo finché il governo delle righe
-   non passa dal proprietario unico: `secondary-bar.ts`. */
-#tab-controls[hidden] {
-  display: none !important;
-}
+/* `.tab-strip[hidden]` resta: la striscia si spegne quando il cursore non è in un
+   paragrafo. Della riga che la contiene si occupa `secondary-bar.ts`. */
 
 /* `.toolbar button` (class + element) paints every button transparent with a
    pointer cursor: the marker is a drawn shape and a handle, so it wins on

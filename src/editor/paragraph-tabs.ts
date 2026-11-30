@@ -29,6 +29,7 @@ import { sinkListItem, liftListItem } from "prosemirror-schema-list";
 import { goToNextCell } from "prosemirror-tables";
 import { Transform } from "prosemirror-transform";
 import { CM_TO_PX } from "./paragraph-indent";
+import { setSecondaryRowOpen } from "./secondary-bar";
 
 export { CM_TO_PX };
 
@@ -327,8 +328,9 @@ export function getTabsMode(): boolean {
  */
 export function setTabsMode(on: boolean): void {
   tabsMode = on;
-  const section = document.getElementById("tab-controls");
-  if (section) section.hidden = !on;
+  // La riga delle tabulazioni è una riga come le altre: chi la mostra è il proprietario
+  // unico delle righe, che sa anche quante se ne vedono. Qui resta solo lo stato.
+  setSecondaryRowOpen("tabs", on);
   document.getElementById("btn-tabs")?.classList.toggle("toolbar__btn--active", on);
 }
 
@@ -421,8 +423,6 @@ function updateSelected(field: "pos" | "align" | "leader", raw: string): void {
 
 /** The fields say what the block the caret is in carries. */
 export function syncParagraphTabsInputs(view: EditorView): void {
-  const section = document.getElementById("tab-controls");
-  if (section) section.hidden = !tabsMode;
   if (!tabsMode) return;
   const block = shownTabBlock(view);
   const stops = tabStopsOf(block);
