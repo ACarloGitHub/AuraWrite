@@ -28,6 +28,7 @@ import { Plugin, PluginKey } from "prosemirror-state";
 import type { EditorState } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
 import type { EditorView } from "prosemirror-view";
+import { setPressed } from "../ui/pressed";
 
 const STORAGE_KEY = "aurawrite-formatting-marks";
 const ROOT_CLASS = "aw-formatting-marks";
@@ -186,8 +187,7 @@ function refresh(view: EditorView): void {
 function syncButton(): void {
   const button = document.getElementById(BUTTON_ID);
   if (!button) return;
-  button.classList.toggle("toolbar__btn--active", marksOn);
-  button.setAttribute("aria-pressed", marksOn ? "true" : "false");
+  setPressed(button, marksOn);
 }
 
 export function applyFormattingMarks(view: EditorView): void {

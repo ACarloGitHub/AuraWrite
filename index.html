@@ -81,8 +81,8 @@
           <div class="toolbar-group toolbar-dropdown" id="view-menu-group">
             <button id="btn-view-menu" class="menu-row__word" title="View">View</button>
             <div id="view-menu" class="dropdown-menu hidden">
-              <button class="dropdown-item" data-proxy="#btn-paged-mode" data-view-mode="paged"><span class="dropdown-menu__check">✓</span>Paged view</button>
-              <button class="dropdown-item" data-proxy="#btn-continuous-mode" data-view-mode="continuous"><span class="dropdown-menu__check">✓</span>Continuous view</button>
+              <button class="dropdown-item" data-proxy="#btn-paged-mode"><span class="dropdown-menu__check">✓</span>Paged view</button>
+              <button class="dropdown-item" data-proxy="#btn-continuous-mode"><span class="dropdown-menu__check">✓</span>Continuous view</button>
               <button class="dropdown-item" data-proxy="#btn-formatting-marks">Formatting marks</button>
               <div class="dropdown-divider"></div>
               <button class="dropdown-item" data-proxy="#btn-projects">Projects panel</button>
@@ -135,18 +135,18 @@
 
       <main class="editor-container">
         <div class="rail sinistra" role="toolbar" aria-label="left panels">
-          <button id="btn-projects" class="footer-btn" title="Toggle Projects Panel">
+          <button id="btn-projects" class="footer-btn" aria-pressed="false" title="Toggle Projects Panel">
             <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" />
   <path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" />
   <path d="M3 5a2 2 0 0 0 2 2h3" />
   <path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg>
             <span class="rail__parola">Projects</span></button>
-          <button id="btn-suggestions" class="footer-btn" title="Suggestions (Proactive)">
+          <button id="btn-suggestions" class="footer-btn" aria-pressed="false" title="Suggestions (Proactive)">
             <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
   <path d="M9 18h6" />
   <path d="M10 22h4" /></svg>
             <span class="rail__parola">Suggestions</span></button>
-          <button id="btn-ebooks" class="footer-btn" title="Ebooks Panel">
+          <button id="btn-ebooks" class="footer-btn" aria-pressed="false" title="Ebooks Panel">
             <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" />
   <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /></svg>
             <span class="rail__parola">Ebooks</span></button>
@@ -465,7 +465,7 @@
             <!-- E3: TABS. Non apre una tendina: accende la seconda barra, dove la
                  striscia è lunga quanto la barra e i campi hanno il loro posto. -->
             <div class="toolbar-group toolbar-group--code-disabled" id="tabs-group">
-              <button id="btn-tabs" class="toolbar__btn" title="Tab stops of this paragraph (opens the bar below)">
+              <button id="btn-tabs" class="toolbar__btn" aria-pressed="false" title="Tab stops of this paragraph (opens the bar below)">
                 <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12H3" />
   <path d="m11 18 6-6-6-6" />
   <path d="M21 5v14" /></svg>
@@ -481,7 +481,7 @@
   <path d="m8 8 4-4 4 4" /></svg>
                 <span class="toolbar__btn-text">Break</span>
               </button>
-              <button id="btn-cassie-pagination" class="toolbar__btn" title="Toggle Auto Page Breaks (continuous mode with automatic page-break markers)">
+              <button id="btn-cassie-pagination" class="toolbar__btn" aria-pressed="false" title="Toggle Auto Page Breaks (continuous mode with automatic page-break markers)">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="7"/><rect x="4" y="14" width="16" height="7"/><path d="M4 11.5c2 1.2 3.5-1.2 5.5 0s3.5-1.2 5.5 0 3.5-1.2 5 0" stroke-dasharray="2 1.5"/></svg>
                 <span class="toolbar__btn-text">Auto breaks</span>
               </button>
@@ -575,15 +575,15 @@
             <!-- THE COMMON COMMANDS: one copy for every element (element-bar.ts).
                  Each section below keeps only the commands that are its own. -->
             <span id="element-common-controls" hidden>
-            <button id="elem-free" class="image-toolbar__btn" title="Take this element out of the text flow"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20" /><path d="m15 19-3 3-3-3" /><path d="m19 9 3 3-3 3" /><path d="M2 12h20" /><path d="m5 9-3 3 3 3" /><path d="m9 5 3-3 3 3" /></svg></button>
+            <button id="elem-free" class="image-toolbar__btn" aria-pressed="false" title="Take this element out of the text flow"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20" /><path d="m15 19-3 3-3-3" /><path d="m19 9 3 3-3 3" /><path d="M2 12h20" /><path d="m5 9-3 3 3 3" /><path d="m9 5 3-3 3 3" /></svg></button>
             <div class="image-toolbar__separator"></div>
-            <button id="elem-align-left" class="image-toolbar__btn" title="Align Left"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="16" x="4" y="6" rx="2" /><rect width="6" height="9" x="14" y="6" rx="2" /><path d="M22 2H2" /></svg>
+            <button id="elem-align-left" class="image-toolbar__btn" aria-pressed="false" title="Align Left"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="16" x="4" y="6" rx="2" /><rect width="6" height="9" x="14" y="6" rx="2" /><path d="M22 2H2" /></svg>
                 <span class="toolbar__btn-text">Align Left</span>
                 </button>
-            <button id="elem-align-center" class="image-toolbar__btn image-toolbar__btn--active" title="Align Center"></button>
-            <button id="elem-align-right" class="image-toolbar__btn" title="Align Right"></button>
+            <button id="elem-align-center" class="image-toolbar__btn" aria-pressed="true" title="Align Center"></button>
+            <button id="elem-align-right" class="image-toolbar__btn" aria-pressed="false" title="Align Right"></button>
             <div id="elem-align-separator" class="image-toolbar__separator"></div>
-            <button id="elem-condition" class="image-toolbar__btn" title="Text around this element"></button>
+            <button id="elem-condition" class="image-toolbar__btn" aria-pressed="false" title="Text around this element"></button>
             <div class="image-toolbar__separator"></div>
             <label class="image-toolbar__field" title="Rotation in degrees">Rot <input id="elem-rotation" type="number" min="0" max="360" step="15" value="" placeholder="deg" /></label>
             <button id="elem-rotate-left" class="image-toolbar__btn" title="Rotate Left 90°"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
@@ -593,10 +593,10 @@
                 <span class="toolbar__btn-text">Rotate Right 90°</span>
                 </button>
             <div class="image-toolbar__separator"></div>
-            <button id="elem-flip-h" class="image-toolbar__btn" title="Flip Horizontal"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14v2" /><path d="M12 20v2" /><path d="M12 2v2" /><path d="M12 8v2" /><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" /><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3" /></svg>
+            <button id="elem-flip-h" class="image-toolbar__btn" aria-pressed="false" title="Flip Horizontal"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14v2" /><path d="M12 20v2" /><path d="M12 2v2" /><path d="M12 8v2" /><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" /><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3" /></svg>
                 <span class="toolbar__btn-text">Flip Horizontal</span>
                 </button>
-            <button id="elem-flip-v" class="image-toolbar__btn" title="Flip Vertical"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12H8" /><path d="M16 12h-2" /><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" /><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3" /><path d="M22 12h-2" /><path d="M4 12H2" /></svg>
+            <button id="elem-flip-v" class="image-toolbar__btn" aria-pressed="false" title="Flip Vertical"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12H8" /><path d="M16 12h-2" /><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" /><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3" /><path d="M22 12h-2" /><path d="M4 12H2" /></svg>
                 <span class="toolbar__btn-text">Flip Vertical</span>
                 </button>
             <label class="image-toolbar__field" title="Opacity percent (whole element)">Opa <input id="elem-opacity" type="number" min="0" max="100" step="5" value="" placeholder="100" /></label>
@@ -608,7 +608,7 @@
             </span>
             <!-- SHADOW: one block, shared by every element whose bar shows it (box, shape) -->
             <span id="element-shadow-controls" hidden>
-            <button id="sh-toggle" class="image-toolbar__btn" title="Toggle drop shadow"></button>
+            <button id="sh-toggle" class="image-toolbar__btn" aria-pressed="false" title="Toggle drop shadow"></button>
             <span id="sh-fields" hidden>
               <label class="image-toolbar__field" title="Shadow distance in pixels">Dist <input id="sh-distance" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
               <label class="image-toolbar__field" title="Shadow blur in pixels">Blur <input id="sh-blur" type="number" min="0" max="100" step="1" value="" placeholder="px" /></label>
@@ -624,7 +624,7 @@
             <label id="img-x-field" class="image-toolbar__field" title="Horizontal position in pixels from the left of the text column (Free only)" hidden>X <input id="img-x" type="number" step="1" value="" placeholder="px" /></label>
             <label id="img-y-field" class="image-toolbar__field" title="Vertical position in pixels below the anchor paragraph (Free only)" hidden>Y <input id="img-y" type="number" step="1" value="" placeholder="px" /></label>
             <div class="image-toolbar__separator"></div>
-            <button id="img-aspect-lock" class="image-toolbar__btn image-toolbar__btn--active" title="Lock Aspect Ratio"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+            <button id="img-aspect-lock" class="image-toolbar__btn" aria-pressed="true" title="Lock Aspect Ratio"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
                 <span class="toolbar__btn-text">Lock Aspect Ratio</span>
                 </button>
             <div class="image-toolbar__separator"></div>
@@ -645,7 +645,7 @@
               <option value="raised">Raised</option>
               <option value="inset">Inset</option>
             </select>
-            <button id="img-shadow-toggle" class="image-toolbar__btn" title="Toggle drop shadow"></button>
+            <button id="img-shadow-toggle" class="image-toolbar__btn" aria-pressed="false" title="Toggle drop shadow"></button>
             <span id="img-shadow-fields" hidden>
               <label class="image-toolbar__field" title="Shadow distance in pixels">Dist <input id="img-shadow-distance" type="number" min="0" max="60" step="1" value="" placeholder="px" /></label>
               <label class="image-toolbar__field" title="Shadow blur in pixels">Blur <input id="img-shadow-blur" type="number" min="0" max="100" step="1" value="" placeholder="px" /></label>
@@ -1213,7 +1213,7 @@
   <path d="M20 2v4" />
   <path d="M22 4h-4" />
   <circle cx="4" cy="20" r="2" /></svg>
-            <span class="rail__parola">AI</span></button>          <button id="btn-mcp" class="footer-btn" title="MCP Panel">
+            <span class="rail__parola">AI</span></button>          <button id="btn-mcp" class="footer-btn" aria-pressed="false" title="MCP Panel">
             <svg class="rail__icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-5" />
   <path d="M15 8V2" />
   <path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" />

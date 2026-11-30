@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { setPressed } from "../ui/pressed";
 
 let currentPlanName: string | null = null;
 
@@ -16,7 +17,7 @@ export function setupMCPPanel(): void {
 
   btnMcp.addEventListener("click", () => {
     panel.classList.toggle("hidden");
-    btnMcp.classList.toggle("active", !panel.classList.contains("hidden"));
+    setPressed(btnMcp, !panel.classList.contains("hidden"));
     if (!panel.classList.contains("hidden")) {
       loadPlanList();
     }
@@ -24,7 +25,7 @@ export function setupMCPPanel(): void {
 
   btnClose?.addEventListener("click", () => {
     panel.classList.add("hidden");
-    btnMcp.classList.remove("active");
+    setPressed(btnMcp, false);
   });
 
   planSelect?.addEventListener("change", () => {
@@ -101,7 +102,7 @@ export function setupMCPPanel(): void {
     });
     if (panel.classList.contains("hidden")) {
       panel.classList.remove("hidden");
-      btnMcp.classList.add("active");
+      setPressed(btnMcp, true);
     }
   }) as EventListener);
 
@@ -143,7 +144,7 @@ export function setupMCPPanel(): void {
     const mcpBtn = document.getElementById("btn-mcp");
     if (mcpPanel?.classList.contains("hidden")) {
       mcpPanel.classList.remove("hidden");
-      mcpBtn?.classList.add("active");
+      setPressed(mcpBtn, true);
     }
   }) as EventListener);
 
@@ -154,7 +155,7 @@ export function setupMCPPanel(): void {
     const mcpBtn = document.getElementById("btn-mcp");
     if (mcpPanel?.classList.contains("hidden")) {
       mcpPanel.classList.remove("hidden");
-      mcpBtn?.classList.add("active");
+      setPressed(mcpBtn, true);
     }
   }) as EventListener);
 

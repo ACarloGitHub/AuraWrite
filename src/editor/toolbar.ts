@@ -30,6 +30,7 @@ import { setupFieldPanel } from "./field-panel";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 import { setupRibbon, isCommandRow } from "./ribbon";
 import { writeDocumentCrumbs } from "./doc-crumbs";
+import { setPressed } from "../ui/pressed";
 
 /** The document as it is saved: its content plus the language it declares. */
 function currentDocumentJson(): string {
@@ -338,7 +339,21 @@ function isMenuRowOpen(): boolean {
 function openMenuRow(trigger: HTMLElement, menu: HTMLElement): void {
   closeMenuRow();
   positionDropdown(trigger, menu);
+  syncMenuChecks(menu);
   menu.classList.remove("hidden");
+}
+
+/**
+ * La spunta di una voce di menu è una lettura, non una copia: legge `aria-pressed`
+ * del controllo che la voce preme. Una voce senza stato non ha spunta, e non deve
+ * inventarne una.
+ */
+function syncMenuChecks(menu: HTMLElement): void {
+  menu.querySelectorAll<HTMLElement>("[data-proxy]").forEach((item) => {
+    const target = document.querySelector<HTMLElement>(item.dataset.proxy ?? "");
+    const pressed = target?.getAttribute("aria-pressed");
+    item.classList.toggle("selected", pressed === "true");
+  });
 }
 
 function setupTopLevelButtons(): void {
@@ -1832,7 +1847,7 @@ function handleToggleCassieMode(): void {
 function updateCassieModeButton(): void {
   const btn = document.getElementById("btn-cassie-pagination") as HTMLButtonElement | null;
   if (!btn) return;
-  btn.classList.toggle("toolbar__btn--active", getCassieMode());
+  setPressed(btn, getCassieMode());
   btn.disabled = getCassiePagedMode();
 }
 
@@ -1840,19 +1855,8 @@ function updateCassiePagedModeButton(): void {
   const isPaged = getCassiePagedMode();
   const btnPaged = document.getElementById("btn-paged-mode") as HTMLButtonElement | null;
   const btnContinuous = document.getElementById("btn-continuous-mode") as HTMLButtonElement | null;
-  if (btnPaged) {
-    btnPaged.classList.toggle("toolbar__btn--active", isPaged);
-    btnPaged.setAttribute("aria-pressed", String(isPaged));
-  }
-  if (btnContinuous) {
-    btnContinuous.classList.toggle("toolbar__btn--active", !isPaged);
-    btnContinuous.setAttribute("aria-pressed", String(!isPaged));
-  }
-  // La voce del menu View dice lo stesso modo dei due pulsanti della barra Layout:
-  // una sola fonte, due luoghi che lo mostrano.
-  document.querySelectorAll<HTMLElement>("#view-menu [data-view-mode]").forEach((item) => {
-    item.classList.toggle("selected", item.dataset.viewMode === (isPaged ? "paged" : "continuous"));
-  });
+  setPressed(btnPaged, isPaged);
+  setPressed(btnContinuous, !isPaged);
   syncWidthGroupVisibility();
   updateCassieModeButton();
 }
@@ -2418,7 +2422,8 @@ function createProxyButton(original: HTMLElement): HTMLElement | null {
     const btn = document.createElement("button");
     btn.className = original.className;
     btn.title = original.title || "";
-    if (original.classList.contains("active")) btn.classList.add("active");
+    const pressed = original.getAttribute("aria-pressed");
+    if (pressed !== null) btn.setAttribute("aria-pressed", pressed);
 
     const icon = original.querySelector(".toolbar__btn-icon");
     const isIconOnly = original.classList.contains("toolbar__btn-icon-only");
@@ -2652,7 +2657,7 @@ export function updateImageToolbar(view: EditorView): void {
     // photo's own.
     const isFree = !!attrs.free;
     const btnAspectLock = document.getElementById("img-aspect-lock");
-    btnAspectLock?.classList.toggle("image-toolbar__btn--active", attrs.aspectLocked !== false);
+    setPressed(btnAspectLock, attrs.aspectLocked !== false);
 
     const inputWidth = document.getElementById("img-width") as HTMLInputElement | null;
     const inputHeight = document.getElementById("img-height") as HTMLInputElement | null;

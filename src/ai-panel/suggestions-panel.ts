@@ -4,6 +4,7 @@ import { sendToAI, extractJson } from "./ai-manager";
 import { escapeHtml } from "../html-escape";
 import { notifyDocumentChange } from "./modification-hub";
 import { currentProject, currentSection, currentDocument } from "../editor/project-panel";
+import { setPressed } from "../ui/pressed";
 import { resolveWritingStyleFragment } from "../templates/apply";
 import {
   suggestionsMarkerPluginKey,
@@ -218,7 +219,7 @@ function setupToolbarButton(): void {
     suggestionsPanel?.classList.toggle("hidden");
     // Il pannello aperto si segna come gli altri due del rail sinistro: `.active` accende
     // la linea d'accento, che è l'unico indicatore di selezione del rail.
-    btnSuggestions.classList.toggle("active", !suggestionsPanel?.classList.contains("hidden"));
+    setPressed(btnSuggestions, !suggestionsPanel?.classList.contains("hidden"));
 
     if (wasHidden) {
       startSuggestionsMode();
@@ -234,7 +235,7 @@ function setupPanelToggle(): void {
 
   suggestionsToggle?.addEventListener("click", () => {
     suggestionsPanel?.classList.add("hidden");
-    document.getElementById("btn-suggestions")?.classList.remove("active");
+    setPressed(document.getElementById("btn-suggestions"), false);
     stopSuggestionsMode();
   });
 }

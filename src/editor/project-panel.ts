@@ -22,6 +22,7 @@ import { sendProgrammaticMessage } from "../ai-panel/chat";
 import { setLoading as setLoadingState } from "../loading-state";
 import { createProjectFromTemplate } from "../templates/apply";
 import { documentLanguageOverride, languageFromDocumentJson } from "./document-language";
+import { setPressed } from "../ui/pressed";
 import {
   currentProject,
   currentSection,
@@ -149,7 +150,7 @@ function toggleProjectPanel(): void {
   if (panel) {
     panel.classList.toggle("hidden");
     // active = panel is VISIBLE (not hidden)
-    btnProjects?.classList.toggle("active", !panel.classList.contains("hidden"));
+    setPressed(btnProjects, !panel.classList.contains("hidden"));
   }
 }
 

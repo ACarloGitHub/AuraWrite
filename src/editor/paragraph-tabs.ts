@@ -28,6 +28,7 @@ import type { Node as PMNode, ResolvedPos } from "prosemirror-model";
 import { sinkListItem, liftListItem } from "prosemirror-schema-list";
 import { goToNextCell } from "prosemirror-tables";
 import { Transform } from "prosemirror-transform";
+import { setPressed } from "../ui/pressed";
 import { CM_TO_PX } from "./paragraph-indent";
 import { setSecondaryRowOpen } from "./secondary-bar";
 
@@ -331,7 +332,7 @@ export function setTabsMode(on: boolean): void {
   // La riga delle tabulazioni è una riga come le altre: chi la mostra è il proprietario
   // unico delle righe, che sa anche quante se ne vedono. Qui resta solo lo stato.
   setSecondaryRowOpen("tabs", on);
-  document.getElementById("btn-tabs")?.classList.toggle("toolbar__btn--active", on);
+  setPressed(document.getElementById("btn-tabs"), on);
 }
 
 /** Draw the caret block's stops on the strip (percent of the text column). */

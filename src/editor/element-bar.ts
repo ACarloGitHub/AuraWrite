@@ -18,6 +18,7 @@ import type { EditorView } from "prosemirror-view";
 import { getSelectedElement, removeSelectedElement, setNodeAttrs } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import { CONDITION_LABEL, isWrapping, nextCondition, textConditionOf } from "./element-condition";
+import { setPressed } from "../ui/pressed";
 
 function el<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -113,7 +114,7 @@ export function syncElementBar(view: EditorView): void {
     freeBtn.title = isFree
       ? "Put this element back between the paragraphs"
       : "Take this element out of the text flow";
-    freeBtn.classList.toggle("image-toolbar__btn--active", isFree);
+    setPressed(freeBtn, isFree);
   }
 
   const alignButtons: Record<string, HTMLElement | null> = {
@@ -122,7 +123,7 @@ export function syncElementBar(view: EditorView): void {
     right: el("elem-align-right"),
   };
   for (const [value, btn] of Object.entries(alignButtons)) {
-    btn?.classList.toggle("image-toolbar__btn--active", String(attrs.align ?? "center") === value);
+    setPressed(btn, String(attrs.align ?? "center") === value);
   }
   // In Free the horizontal is decided by the mouse: hide Left/Center/Right.
   for (const btn of Object.values(alignButtons)) {
@@ -136,20 +137,20 @@ export function syncElementBar(view: EditorView): void {
   if (conditionBtn) {
     conditionBtn.textContent = CONDITION_LABEL[condition];
     conditionBtn.title = `Text around this element: ${CONDITION_LABEL[condition]}`;
-    conditionBtn.classList.toggle("image-toolbar__btn--active", isWrapping(condition));
+    setPressed(conditionBtn, isWrapping(condition));
   }
 
   const rotation = el<HTMLInputElement>("elem-rotation");
   if (rotation) rotation.value = String(Number(attrs.rotation) || 0);
   const opacity = el<HTMLInputElement>("elem-opacity");
   if (opacity) opacity.value = String(attrs.opacity ?? 100);
-  el("elem-flip-h")?.classList.toggle("image-toolbar__btn--active", !!attrs.flipH);
+  setPressed(el("elem-flip-h"), !!attrs.flipH);
 
   // A command that cannot change anything is not shown: a line and an arrow are
   // symmetric about their own axis, so mirroring them vertically does nothing.
   const flipV = el("elem-flip-v");
   if (flipV) {
     flipV.hidden = elementTypeOf(target.node)?.capabilities.flipVertical === false;
-    flipV.classList.toggle("image-toolbar__btn--active", !!attrs.flipV);
+    setPressed(flipV, !!attrs.flipV);
   }
 }

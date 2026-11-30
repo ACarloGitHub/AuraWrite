@@ -1927,7 +1927,7 @@ body.codemirror-mode .editor-zoom-mount.aw-paged-start {
   cursor: not-allowed;
 }
 
-.image-toolbar__btn--active {
+.image-toolbar__btn[aria-pressed="true"] {
   background: var(--color-primary);
   color: #fff;
   border-color: var(--color-primary);

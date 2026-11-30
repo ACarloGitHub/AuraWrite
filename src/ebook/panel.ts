@@ -9,6 +9,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { closeCurrentFileIfInside } from "../editor/toolbar";
 import { escapeHtml } from "../html-escape";
+import { setPressed } from "../ui/pressed";
 import { createColorBtn, openColorPicker } from "../editor/color-picker";
 import {
   ebookListAll,
@@ -125,7 +126,7 @@ function toggleEbookPanel(): void {
   if (!panel) return;
   const opening = panel.classList.contains("hidden");
   panel.classList.toggle("hidden");
-  document.getElementById("btn-ebooks")?.classList.toggle("active", !panel.classList.contains("hidden"));
+  setPressed(document.getElementById("btn-ebooks"), !panel.classList.contains("hidden"));
   if (opening) maybeShowEbookInfo();
 }
 

@@ -11,6 +11,7 @@
 import type { EditorView } from "prosemirror-view";
 import { getSelectedImage } from "./image-commands";
 import { setImageStyleAttrs } from "./image-commands";
+import { setPressed } from "../ui/pressed";
 
 function el<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -122,7 +123,7 @@ export async function syncImageStyleControls(view: EditorView): Promise<void> {
 
   const shadowToggle = el<HTMLButtonElement>("img-shadow-toggle");
   const enabled = !!a.shadowEnabled;
-  shadowToggle?.classList.toggle("image-toolbar__btn--active", enabled);
+  setPressed(shadowToggle, enabled);
 
   const fields = el<HTMLElement>("img-shadow-fields");
   if (fields) fields.hidden = !enabled;

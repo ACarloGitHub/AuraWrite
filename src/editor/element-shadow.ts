@@ -12,6 +12,7 @@
 import type { EditorView } from "prosemirror-view";
 import { getSelectedElement, setNodeAttrs } from "./element-commands";
 import { elementTypeOf } from "./element-types";
+import { setPressed } from "../ui/pressed";
 
 /** The element kinds whose bar shows this block. */
 const SHADOW_SECTIONS = new Set(["box", "shape", "bubble"]);
@@ -71,7 +72,7 @@ export function syncElementShadow(view: EditorView): void {
 
   const attrs = info.node.attrs as Record<string, unknown>;
   const enabled = !!attrs.shadowEnabled;
-  el("sh-toggle")?.classList.toggle("image-toolbar__btn--active", enabled);
+  setPressed(el("sh-toggle"), enabled);
   const fields = el("sh-fields");
   if (fields) fields.hidden = !enabled;
   if (!enabled) return;
