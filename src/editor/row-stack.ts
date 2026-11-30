@@ -1,17 +1,21 @@
 // ============================================================================
-// Quali righe stanno aperte, e quante se ne vedono.
+// Quali righe stanno aperte, in che ordine si vedono, e chi esce.
 //
 // Regola di Carlo: sotto la barra principale si vedono al massimo TRE righe, qualunque
-// altezza abbiano. Quando ne arriva una quarta esce la più vecchia della sua categoria;
-// se nella sua categoria non c'è un'altra riga aperta, esce la più vecchia in assoluto.
-// Le righe uscite restano in memoria: chiudendone una rientra l'ultima uscita, con l'età
-// del rientro. Una riga riaperta torna al posto che aveva — l'ordine in cui le righe sono
-// dichiarate — e la sua età riparte.
+// altezza abbiano. Quando ne arriva una quarta esce la più vecchia della sua categoria; se
+// nella sua categoria non c'è un'altra riga visibile, esce la più vecchia in assoluto.
+// La riga che arriva PRENDE IL POSTO di quella che esce.
 //
-// L'età è quella dell'apertura: aprire una riga già aperta non la ringiovanisce.
+// Le righe uscite restano in memoria, con il posto che avevano: chiudendone una rientra
+// l'ultima uscita, al suo posto, con l'età del rientro; cliccando l'icona di una riga uscita
+// quella rientra al posto che aveva. Una riga riaperta dopo essere stata chiusa entra in
+// fondo e la sua età riparte.
 //
-// Qui non c'è DOM: la regola si prova da sola (Tests/righe/regola.test.ts). Chi scrive
-// nel documento è `secondary-bar.ts`, e solo lui.
+// L'ordine di vista è una lista, non l'ordine del markup: è `place`. L'età è quella
+// dell'apertura, e aprire una riga già aperta non la ringiovanisce.
+//
+// Qui non c'è DOM: la regola si prova da sola (Tests/righe/regola.test.ts). Chi scrive nel
+// documento è `secondary-bar.ts`, e solo lui.
 // ============================================================================
 
 export type RowCategory = "ricerca" | "insert" | "format";
@@ -22,20 +26,16 @@ export interface RowDefinition {
 }
 
 export interface RowStack {
-  /** Apre una riga. Se era già aperta non cambia niente; se era uscita, rientra. */
+  /** Apre una riga: nuova in fondo, uscita al posto che aveva. Se era visibile, niente. */
   open(id: string): void;
-  /** Chiude una riga. Se c'erano righe uscite, rientra l'ultima uscita. */
+  /** Chiude una riga. Se c'erano righe uscite, rientra l'ultima uscita, al suo posto. */
   close(id: string): void;
-  /**
-   * Chiude una riga senza far rientrare nessuno: è il caso di una riga che si spegne da
-   * sola perché non ha più niente da mostrare (l'ispettore senza selezione), non di un
-   * gesto dell'utente.
-   */
+  /** Spegne una riga senza far rientrare nessuno: è la riga che si spegne da sola. */
   hide(id: string): void;
   /** Apre una riga chiusa, chiude una riga aperta. */
   toggle(id: string): void;
   isOpen(id: string): boolean;
-  /** Le righe aperte e visibili, nell'ordine in cui sono dichiarate. */
+  /** Le righe visibili, dall'alto in basso: questo è l'ordine in cui si vedono. */
   visible(): string[];
   /** Le righe aperte ma uscite, dall'ultima uscita alla prima. */
   hidden(): string[];
@@ -45,21 +45,22 @@ export interface RowStack {
 export const MAX_VISIBLE_ROWS = 3;
 
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
-  const order = rows.map((row) => row.id);
   const category = new Map(rows.map((row) => [row.id, row.category]));
-  /** Età di apertura: 0 = chiusa. Più alto = aperta più di recente. */
+  /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
   const age = new Map<string, number>();
-  /** Le righe aperte e uscite, in ordine di uscita: l'ultima è quella che rientra. */
-  const evicted: string[] = [];
+  /** L'ordine di vista, dall'alto in basso. */
+  const place: string[] = [];
+  /** Le righe uscite, in ordine di uscita, con il posto che avevano. */
+  const evicted: { id: string; index: number }[] = [];
   let clock = 0;
 
-  const isOpen = (id: string): boolean => (age.get(id) ?? 0) > 0;
+  const isOpen = (id: string): boolean => age.has(id);
 
-  const isVisible = (id: string): boolean => isOpen(id) && !evicted.includes(id);
+  const isVisible = (id: string): boolean => place.includes(id);
 
-  const visible = (): string[] => order.filter(isVisible);
+  const visible = (): string[] => [...place];
 
-  const hidden = (): string[] => [...evicted].reverse();
+  const hidden = (): string[] => evicted.map((entry) => entry.id).reverse();
 
   const oldest = (ids: readonly string[]): string | null =>
     ids.reduce<string | null>((best, id) => {
@@ -67,50 +68,66 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
       return (age.get(id) ?? 0) < (age.get(best) ?? 0) ? id : best;
     }, null);
 
-  /** Fa posto a una riga appena aperta, se le visibili sono troppe. */
+  const forget = (id: string): void => {
+    const index = evicted.findIndex((entry) => entry.id === id);
+    if (index >= 0) evicted.splice(index, 1);
+  };
+
+  /** Fa posto a una riga appena arrivata: esce la vittima e l'arrivata ne prende il posto. */
   const makeRoom = (arrival: string): void => {
-    const shown = visible();
-    if (shown.length <= MAX_VISIBLE_ROWS) return;
-    const others = shown.filter((id) => id !== arrival);
+    if (place.length <= MAX_VISIBLE_ROWS) return;
+    const others = place.filter((id) => id !== arrival);
     const sameCategory = others.filter((id) => category.get(id) === category.get(arrival));
     const victim = oldest(sameCategory.length > 0 ? sameCategory : others);
-    if (victim !== null) evicted.push(victim);
+    if (victim === null) return;
+
+    const arrivalIndex = place.indexOf(arrival);
+    const victimIndex = place.indexOf(victim);
+    place.splice(victimIndex, 1);
+    evicted.push({ id: victim, index: victimIndex });
+
+    const target = arrivalIndex < victimIndex ? victimIndex - 1 : victimIndex;
+    const from = place.indexOf(arrival);
+    if (from >= 0) place.splice(from, 1);
+    place.splice(Math.min(target, place.length), 0, arrival);
   };
 
   const open = (id: string): void => {
     if (!category.has(id)) return;
     if (isOpen(id)) {
-      // Rientro di una riga uscita: torna al posto che aveva, con la sua età. Se era
-      // già visibile non cambia niente.
-      const index = evicted.indexOf(id);
-      if (index < 0) return;
-      evicted.splice(index, 1);
+      const entry = evicted.find((item) => item.id === id);
+      if (!entry) return;
+      forget(id);
+      place.splice(Math.min(entry.index, place.length), 0, id);
       makeRoom(id);
       return;
     }
     age.set(id, ++clock);
+    place.push(id);
     makeRoom(id);
   };
 
   const close = (id: string): void => {
     if (!isOpen(id)) return;
     age.delete(id);
-    const index = evicted.indexOf(id);
-    if (index >= 0) {
-      // Era uscita: chiuderla non libera nessun posto visibile, quindi nessuno rientra.
-      evicted.splice(index, 1);
+    if (!isVisible(id)) {
+      forget(id);
       return;
     }
-    // Un posto libero: rientra l'ultima uscita, e conta come appena aperta.
+    place.splice(place.indexOf(id), 1);
     const back = evicted.pop();
-    if (back !== undefined) age.set(back, ++clock);
+    if (back !== undefined) {
+      age.set(back.id, ++clock);
+      place.splice(Math.min(back.index, place.length), 0, back.id);
+    }
   };
 
   const hide = (id: string): void => {
     if (!isOpen(id)) return;
     age.delete(id);
-    const index = evicted.indexOf(id);
-    if (index >= 0) evicted.splice(index, 1);
+    forget(id);
+    const index = place.indexOf(id);
+    if (index >= 0) place.splice(index, 1);
   };
 
   const toggle = (id: string): void => {

@@ -46,16 +46,26 @@ const stack = createRowStack(
   (Object.keys(ROWS) as SecondaryRow[]).map((row) => ({ id: row, category: ROWS[row].category })),
 );
 
-/** L'unico punto che scrive la visibilità delle righe nel documento. */
+/** L'unico punto che scrive la visibilità delle righe nel documento, e il loro ordine. */
 function applyRowVisibility(): void {
-  const visible = new Set(stack.visible());
+  const visible = stack.visible() as SecondaryRow[];
+  const shown = new Set(visible);
   for (const row of Object.keys(ROWS) as SecondaryRow[]) {
     const spec = ROWS[row];
     const element = document.getElementById(spec.id);
     if (!element) continue;
-    const shown = visible.has(row);
-    if (spec.show) element.classList.toggle(spec.show, shown);
-    if (spec.hide) element.classList.toggle(spec.hide, !shown);
+    const isShown = shown.has(row);
+    if (spec.show) element.classList.toggle(spec.show, isShown);
+    if (spec.hide) element.classList.toggle(spec.hide, !isShown);
+  }
+  // L'ordine di vista non è quello del markup: le righe visibili si rimettono in fila
+  // nell'ordine della pila, subito prima della zona del foglio.
+  const column = document.querySelector<HTMLElement>(".editor-column");
+  const anchor = column?.querySelector<HTMLElement>(":scope > .zona-foglio") ?? null;
+  if (!column || !anchor) return;
+  for (const row of visible) {
+    const element = document.getElementById(ROWS[row].id);
+    if (element) column.insertBefore(element, anchor);
   }
 }
 
