@@ -74,12 +74,15 @@
               <button class="dropdown-item" data-proxy="#btn-redo">Redo (Ctrl+Y)</button>
               <div class="dropdown-divider"></div>
               <button class="dropdown-item" data-proxy="#btn-find">Find &amp; Replace (Ctrl+F)</button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" data-proxy="#btn-preferences">Preferences</button>
             </div>
           </div>
           <div class="toolbar-group toolbar-dropdown" id="view-menu-group">
             <button id="btn-view-menu" class="menu-row__word" title="View">View</button>
             <div id="view-menu" class="dropdown-menu hidden">
-              <button class="dropdown-item" data-proxy="#btn-paged-mode">Paged view</button>
+              <button class="dropdown-item" data-proxy="#btn-paged-mode" data-view-mode="paged"><span class="dropdown-menu__check">✓</span>Paged view</button>
+              <button class="dropdown-item" data-proxy="#btn-continuous-mode" data-view-mode="continuous"><span class="dropdown-menu__check">✓</span>Continuous view</button>
               <button class="dropdown-item" data-proxy="#btn-formatting-marks">Formatting marks</button>
               <div class="dropdown-divider"></div>
               <button class="dropdown-item" data-proxy="#btn-projects">Projects panel</button>
@@ -124,7 +127,6 @@
           <div class="toolbar-group toolbar-dropdown" id="tools-menu-group">
             <button id="btn-tools-menu" class="menu-row__word" title="Tools">Tools</button>
             <div id="tools-menu" class="dropdown-menu hidden">
-              <button class="dropdown-item" data-proxy="#btn-preferences">Preferences</button>
               <button class="dropdown-item" data-proxy="#btn-keyboard-help">Keyboard shortcuts</button>
               <button class="dropdown-item" data-proxy="#btn-ocr">OCR (import text from an image or a PDF)</button>
             </div>

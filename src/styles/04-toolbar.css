@@ -113,6 +113,12 @@
   font-weight: 600;
 }
 
+/* Le voci dei menu della riga non sono `.dropdown-menu__item`: la spunta che dice il
+   modo corrente ha bisogno della sua regola, con lo stesso segno del nastro. */
+.dropdown-item.selected .dropdown-menu__check {
+  opacity: 1;
+}
+
 .dropdown-menu__label {
   flex: 1;
 }

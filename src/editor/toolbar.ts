@@ -325,41 +325,45 @@ async function saveIncremental(): Promise<void> {
   console.log("Incremental save triggered (placeholder for DB integration)");
 }
 
+function closeMenuRow(): void {
+  document.querySelectorAll(".menu-row .dropdown-menu").forEach((menu) => {
+    menu.classList.add("hidden");
+  });
+}
+
+function isMenuRowOpen(): boolean {
+  return document.querySelector(".menu-row .dropdown-menu:not(.hidden)") !== null;
+}
+
+function openMenuRow(trigger: HTMLElement, menu: HTMLElement): void {
+  closeMenuRow();
+  positionDropdown(trigger, menu);
+  menu.classList.remove("hidden");
+}
+
 function setupTopLevelButtons(): void {
-  const fileMenuBtn = document.getElementById("btn-file-menu");
   const fileMenu = document.getElementById("file-menu");
 
-  fileMenuBtn?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (fileMenu?.classList.contains("hidden")) {
-      positionDropdown(fileMenuBtn as HTMLElement, fileMenu);
-      fileMenu?.classList.remove("hidden");
-    } else {
-      fileMenu?.classList.add("hidden");
-    }
-  });
-
-  // Gli altri menu della riga: si aprono come quello di File, e ogni voce RIMANDA al
-  // controllo vero della barra invece di duplicarne il cablaggio (una sola fonte per
-  // comando). Un `data-proxy` che non trova il suo controllo non fa niente, e si vede.
-  document.querySelectorAll<HTMLElement>(".menu-row [id$='-menu-group']").forEach((group) => {
-    if (group.id === "file-dropdown") return;
+  // I sei menu della riga, File compreso, hanno un solo proprietario dell'apertura:
+  // aprirne uno chiude gli altri. Con un menu già aperto, il puntatore che passa su
+  // un'altra parola apre la sua tendina; la prima apertura resta il clic.
+  document.querySelectorAll<HTMLElement>(".menu-row .toolbar-dropdown").forEach((group) => {
     const trigger = group.querySelector<HTMLButtonElement>(".menu-row__word");
     const menu = group.querySelector<HTMLElement>(".dropdown-menu");
     if (!trigger || !menu) return;
 
+    const isOpen = (): boolean => !menu.classList.contains("hidden");
+
     trigger.addEventListener("click", (e) => {
       e.stopPropagation();
-      const eraAperto = !menu.classList.contains("hidden");
-      document.querySelectorAll(".menu-row .dropdown-menu").forEach((other) => {
-        other.classList.add("hidden");
-      });
-      if (!eraAperto) {
-        positionDropdown(trigger, menu);
-        menu.classList.remove("hidden");
-      }
+      if (isOpen()) closeMenuRow();
+      else openMenuRow(trigger, menu);
     });
 
+    trigger.addEventListener("mouseenter", () => {
+      if (isOpen() || !isMenuRowOpen()) return;
+      openMenuRow(trigger, menu);
+    });
   });
 
   // Un solo gestore per ogni `data-proxy`, dentro i menu e nel nastro: la voce preme il
@@ -368,18 +372,14 @@ function setupTopLevelButtons(): void {
     const item = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-proxy]");
     if (!item) return;
     event.preventDefault();
-    document.querySelectorAll(".menu-row .dropdown-menu").forEach((menu) => {
-      menu.classList.add("hidden");
-    });
+    closeMenuRow();
     document.querySelector<HTMLElement>(item.dataset.proxy ?? "")?.click();
   });
 
   document.addEventListener("click", (e) => {
     const dentro = (e.target as HTMLElement | null)?.closest(".menu-row");
     if (dentro) return;
-    document.querySelectorAll(".menu-row .dropdown-menu").forEach((menu) => {
-      menu.classList.add("hidden");
-    });
+    closeMenuRow();
   });
 
   fileMenu?.querySelectorAll(".dropdown-item").forEach((item) => {
@@ -1848,6 +1848,11 @@ function updateCassiePagedModeButton(): void {
     btnContinuous.classList.toggle("toolbar__btn--active", !isPaged);
     btnContinuous.setAttribute("aria-pressed", String(!isPaged));
   }
+  // La voce del menu View dice lo stesso modo dei due pulsanti della barra Layout:
+  // una sola fonte, due luoghi che lo mostrano.
+  document.querySelectorAll<HTMLElement>("#view-menu [data-view-mode]").forEach((item) => {
+    item.classList.toggle("selected", item.dataset.viewMode === (isPaged ? "paged" : "continuous"));
+  });
   syncWidthGroupVisibility();
   updateCassieModeButton();
 }
