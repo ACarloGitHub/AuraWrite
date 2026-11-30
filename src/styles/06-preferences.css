@@ -147,11 +147,6 @@
   transition: width 0.2s ease;
 }
 
-#ocr-close {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
 .ocr-lang-row {
   display: flex;
   align-items: center;

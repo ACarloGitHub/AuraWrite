@@ -356,36 +356,7 @@ body.reader-mode .toolbar {
   display: none;
 }
 
-.riga__chiudi {
-  /* Non è più assoluta: la regola dell'estrema destra in 01-base.css la mette
-     a fine riga come le × delle altre barre, e centrata in altezza. */
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--color-text-buttons);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.riga__chiudi:hover {
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-}
-
-.riga__chiudi-segno {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+/* La × di ogni riga: una sola forma, in 01-base.css, per tutti gli id di chiusura. */
 
 /* Margins dropdown panel */
 .margins-dropdown {

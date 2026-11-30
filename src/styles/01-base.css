@@ -209,24 +209,45 @@ button:has(> .segno-chiudi) {
 }
 
 /* ============================================================================
-   LA × È UN SEGNO, NON UN PULSANTE — nessun contorno attorno.
-   Dopo il clic il browser disegna il suo rettangolo di focus attorno al
-   pulsante, e le icone della toolbar non ce l'hanno: là l'outline è tolto e
-   resta la linea d'accento. Qui la × non vuole nemmeno quella: il gesto è
-   compiuto, la riga si chiude.
+   LA × DELLE RIGHE — un solo ingombro e un solo aspetto, qualunque barra la contenga.
+
+   Le regole delle barre (`find-bar__btn`, `image-toolbar__btn`, `ocr-bar__btn`) dipingono i
+   comandi con padding e contorno: una × che le eredita sembra un pulsante, e la stessa × in
+   due righe diverse si vede diversa. Qui l'id vince sulla classe e la × è un segno: 24 × 24,
+   nessun padding, fondo trasparente, velatura del 6% al passaggio, e il rettangolo di focus
+   del browser tolto.
    ============================================================================ */
 #find-close,
 #context-close,
 #ocr-close,
 #btn-tab-close,
 #spacing-close,
-#margins-close,
-#suggestions-toggle,
-#mcp-close,
-#ai-close,
-.modal-close {
+#margins-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
+  border-radius: 0;
+  background: none;
   box-shadow: none;
+  color: var(--color-text-buttons);
+  cursor: pointer;
+  margin-left: auto;
+  flex: 0 0 auto;
+  align-self: center;
+  order: 999;
+}
+
+#find-close:hover,
+#context-close:hover,
+#ocr-close:hover,
+#btn-tab-close:hover,
+#spacing-close:hover,
+#margins-close:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
 #find-close:focus-visible,
@@ -242,22 +263,13 @@ button:has(> .segno-chiudi) {
   outline: none;
 }
 
-
-/* ============================================================================
-   LA × STA ALL'ESTREMA DESTRA DELLA SUA RIGA — sempre.
-   Anche quando i comandi vanno a capo su due righe, la chiusura non si sposta:
-   resta al margine destro, centrata in altezza, mai in mezzo ai comandi.
-   ============================================================================ */
-#find-close,
-#context-close,
-#ocr-close,
-#btn-tab-close,
-#spacing-close,
-#margins-close {
-  margin-left: auto;
-  flex: 0 0 auto;
-  align-self: center;
-  order: 999;
+/* Le × dei pannelli e delle finestre: nessun contorno, il resto lo decide la loro superficie. */
+#suggestions-toggle,
+#mcp-close,
+#ai-close,
+.modal-close {
+  border: 0;
+  box-shadow: none;
 }
 
 /* ============================================================================
