@@ -570,39 +570,6 @@
           </div>
           <div id="image-toolbar" class="image-toolbar">
             <span id="context-title" class="bar-title">Object <small>selected</small></span>
-            <!-- E3: TABS. Una sezione della seconda barra come le altre: involucro
-                 trasparente (display: contents, regola U4) e i comandi come flex item
-                 della barra. La striscia prende lo spazio libero; se la finestra si
-                 stringe, la barra manda i campi a capo da sola. -->
-            <span id="tab-controls" hidden>
-              <span class="image-toolbar__label">Tabs</span>
-              <div id="tab-strip" class="tab-strip" role="group" aria-label="Tab stops"
-                   title="Click to add a tab stop; drag a marker to move it, drag it off the strip to remove it"></div>
-              <label class="image-toolbar__field" title="Tab stop position, cm from the text margin">Stop
-                <input id="inp-tab-pos" type="number" min="0" max="30" step="0.1" placeholder="cm" aria-label="Tab stop position" />
-              </label>
-              <select id="sel-tab-align" class="image-toolbar__select" title="How the text lines up on the stop" aria-label="Tab stop alignment">
-                <option value="left">Left</option>
-                <option value="center">Center</option>
-                <option value="right">Right</option>
-                <option value="decimal">Decimal</option>
-              </select>
-              <select id="sel-tab-leader" class="image-toolbar__select" title="What fills the gap up to the stop" aria-label="Tab leader">
-                <option value="">No leader</option>
-                <option value=".">Dots</option>
-                <option value="-">Dashes</option>
-                <option value="_">Underscore</option>
-                <option value="&middot;">Middle dots</option>
-              </select>
-              <button type="button" id="btn-tab-add" data-tab-action="add" class="image-toolbar__btn" title="Add a tab stop at the position">Add</button>
-              <button type="button" id="btn-tab-remove" data-tab-action="remove" class="image-toolbar__btn" title="Remove the chosen tab stop" disabled>Remove</button>
-              <button type="button" id="btn-tab-clear" data-tab-action="clear" class="image-toolbar__btn" title="Remove every tab stop of this paragraph">Clear</button>
-              <label class="image-toolbar__field" title="The stops as the file keeps them (canonical list)">List
-                <input id="inp-tab-stops" type="text" placeholder="6c;12r" aria-label="Tab stops" />
-              </label>
-              <div class="image-toolbar__separator"></div>
-              <button type="button" id="btn-tab-close" class="image-toolbar__btn" hidden title="Close (Escape)"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
-            </span>
             <!-- THE COMMON COMMANDS: one copy for every element (element-bar.ts).
                  Each section below keeps only the commands that are its own. -->
             <span id="element-common-controls" hidden>
@@ -972,6 +939,37 @@
               <input type="number" id="inp-watermark-transparency" class="toolbar__number-input" min="0" max="100" step="10" value="50" title="Transparency (%)" />
               <span>%</span>
             </div>
+          </div>
+          <!-- E3: le tabulazioni sono una riga come le altre: la striscia vive qui, non
+               dentro la barra dell'oggetto. Titolo a sinistra, × all'estrema destra. -->
+          <div id="tab-controls" class="tab-row" hidden>
+            <span class="bar-title">Tabs</span>
+            <div id="tab-strip" class="tab-strip" role="group" aria-label="Tab stops"
+                 title="Click to add a tab stop; drag a marker to move it, drag it off the strip to remove it"></div>
+            <label class="image-toolbar__field" title="Tab stop position, cm from the text margin">Stop
+              <input id="inp-tab-pos" type="number" min="0" max="30" step="0.1" placeholder="cm" aria-label="Tab stop position" />
+            </label>
+            <select id="sel-tab-align" class="image-toolbar__select" title="How the text lines up on the stop" aria-label="Tab stop alignment">
+              <option value="left">Left</option>
+              <option value="center">Center</option>
+              <option value="right">Right</option>
+              <option value="decimal">Decimal</option>
+            </select>
+            <select id="sel-tab-leader" class="image-toolbar__select" title="What fills the gap up to the stop" aria-label="Tab leader">
+              <option value="">No leader</option>
+              <option value=".">Dots</option>
+              <option value="-">Dashes</option>
+              <option value="_">Underscore</option>
+              <option value="&middot;">Middle dots</option>
+            </select>
+            <button type="button" id="btn-tab-add" data-tab-action="add" class="image-toolbar__btn" title="Add a tab stop at the position">Add</button>
+            <button type="button" id="btn-tab-remove" data-tab-action="remove" class="image-toolbar__btn" title="Remove the chosen tab stop" disabled>Remove</button>
+            <button type="button" id="btn-tab-clear" data-tab-action="clear" class="image-toolbar__btn" title="Remove every tab stop of this paragraph">Clear</button>
+            <label class="image-toolbar__field" title="The stops as the file keeps them (canonical list)">List
+              <input id="inp-tab-stops" type="text" placeholder="6c;12r" aria-label="Tab stops" />
+            </label>
+            <div class="image-toolbar__separator"></div>
+            <button type="button" id="btn-tab-close" class="image-toolbar__btn" title="Close (Escape)"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
           </div>
           <div id="ocr-bar" class="ocr-bar hidden">
             <button id="ocr-load" class="ocr-bar__btn" title="Load file for OCR"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M12 12v6" /><path d="m15 15-3-3-3 3" /></svg>📂 Load

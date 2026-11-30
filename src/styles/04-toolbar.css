@@ -516,13 +516,8 @@ body.reader-mode .toolbar {
   display: none;
 }
 
-/* La sezione Tabs è un involucro trasparente come le altre (U4): i suoi comandi
-   sono flex item della barra, e la barra li manda a capo quando la finestra si
-   stringe. La striscia è quella che cresce. */
-#tab-controls {
-  display: contents;
-}
-
+/* La riga delle tabulazioni si nasconde con l'attributo finché il governo delle righe
+   non passa dal proprietario unico: `secondary-bar.ts`. */
 #tab-controls[hidden] {
   display: none !important;
 }
@@ -791,7 +786,8 @@ body.reader-mode .toolbar {
 .ocr-bar,
 .image-toolbar,
 #spacing-panel.visible,
-#margins-panel.visible {
+#margins-panel.visible,
+#tab-controls {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
