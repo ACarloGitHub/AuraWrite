@@ -784,38 +784,36 @@ body.reader-mode .toolbar {
   display: none !important;
 }
 
-/* La seconda barra — quella che si apre sotto la barra principale — è un solo elemento
-   che serve più strumenti: la ricerca, l'OCR e i comandi dell'oggetto. Qui sta la sua
-   definizione comune; ogni barra tiene accanto solo ciò che ha davvero di suo. */
+/* Le righe che si aprono sotto la barra principale — ricerca, OCR, oggetto, paragrafo,
+   pagina — sono lo stesso elemento: qui sta la loro definizione sola. Restano diversi solo
+   il modo in cui compaiono e il loro contenuto. */
 .find-bar,
 .ocr-bar,
-.image-toolbar {
+.image-toolbar,
+#spacing-panel.visible,
+#margins-panel.visible {
   align-items: center;
-  background: var(--color-toolbar);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.find-bar,
-.ocr-bar {
-  display: flex;
-  gap: var(--spacing-xs);
-  padding: 4px var(--spacing-md);
-}
-
-.ocr-bar,
-.image-toolbar {
   flex-wrap: wrap;
-  min-height: 32px;
+  gap: 8px;
+  padding: 0 8px;
+  min-width: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  background: var(--color-toolbar);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
   font-size: 13px;
 }
 
-/* La barra dell'oggetto si accende con `--visible` (vedi `secondary-bar.ts`). */
+/* Come compare ognuna: la ricerca e l'OCR si nascondono con `.hidden`, la barra
+   dell'oggetto si accende con `--visible`, paragrafo e pagina con `.visible`. */
+.find-bar,
+.ocr-bar {
+  display: flex;
+}
+
 .image-toolbar {
   display: none;
-  gap: 8px;
-  padding: 0 8px;
-  height: 40px;
-  box-sizing: border-box;
 }
 
 .image-toolbar--visible {
@@ -1097,22 +1095,15 @@ body.reader-mode .toolbar {
    ============================================================================ */
 
 .margins-dropdown__panel.visible {
-  /* La larghezza è quella della colonna di scrittura: la riga è un figlio del flusso,
-     come le altre. */
+  /* Le misure della riga (fondo, bordi, spaziature, altezza) stanno con la definizione
+     comune delle righe che si aprono. Qui resta solo ciò che serve a togliere i segni
+     del pannello volante delle origini. */
   position: static;
   width: auto;
+  z-index: auto;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 8px 40px 8px 12px;
-  border: 0;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
   border-radius: 0;
   box-shadow: none;
-  z-index: auto;
-  background: var(--color-surface);
 }
 
 .margins-dropdown__panel.visible .margins-dropdown__row {
