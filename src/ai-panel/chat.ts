@@ -27,6 +27,7 @@ import { resolveWritingStyleFragment } from "../templates/apply";
 import { updateContextFooter } from "./context-footer";
 import { saveChatMessage, getCurrentSessionId, resetSessionId } from "./chat-storage";
 import { shouldCompact, compactConversation, getCompactionSystemContext, clearCompactionSummary } from "./compaction";
+import { setPanelOpen, isPanelOpen } from "../ui/panels";
 import { resetSessionUsage, incrementCompactionCount, resetCompactionCount } from "./chat-session-usage";
 
 const MAX_TOOL_ITERATIONS = 10;
@@ -315,7 +316,6 @@ let messages: Message[] = [];
 let currentSelection: SelectionRange | null = null;
 let editorViewRef: EditorView | null = null;
 let highlighted: boolean = false;
-let isPanelOpen: boolean = false;
 let chunks: Chunk[] = [];
 let selectedChunkId: string | null = null;
 let documentChunksComputed: boolean = false;
@@ -440,7 +440,7 @@ function setupEditorSelectionListener(view: EditorView): void {
       currentSelection = getSelectionRange(editorViewRef);
       updateSynonymsButton();
       // Update the "Selected: ..." display in real time while the panel is open
-      if (isPanelOpen) updateContextDisplay();
+      if (isPanelOpen("ai")) updateContextDisplay();
     });
   });
 }
@@ -529,15 +529,13 @@ function setupPanelEvents(view: EditorView): void {
   window.addEventListener("aurawrite:content-changed", syncIngestState);
 
   btnAI?.addEventListener("click", () => {
-    const wasHidden = aiPanel?.classList.contains("hidden");
-    if (wasHidden) {
+    if (!isPanelOpen("ai")) {
       const selection = getSelectionRange(view);
       if (selection) {
         currentSelection = selection;
         applySelectionHighlight(view, selection);
       }
-      aiPanel?.classList.remove("hidden");
-      isPanelOpen = true;
+      setPanelOpen("ai", true);
 
       if (!documentChunksComputed) {
         computeDocumentChunks();
@@ -548,8 +546,7 @@ function setupPanelEvents(view: EditorView): void {
       updateChunkSelector();
       aiInput?.focus();
     } else {
-      aiPanel?.classList.add("hidden");
-      isPanelOpen = false;
+      setPanelOpen("ai", false);
       if (currentSelection && editorViewRef) {
         clearSelectionHighlight(editorViewRef);
       }
@@ -584,8 +581,7 @@ function setupPanelEvents(view: EditorView): void {
   });
 
   aiClose?.addEventListener("click", () => {
-    aiPanel?.classList.add("hidden");
-    isPanelOpen = false;
+    setPanelOpen("ai", false);
     if (currentSelection && editorViewRef) {
       clearSelectionHighlight(editorViewRef);
     }
@@ -1583,10 +1579,8 @@ export function clearMessages(): void {
 }
 
 export function sendProgrammaticMessage(text: string): void {
-  const aiPanel = document.getElementById("ai-panel");
-  if (aiPanel?.classList.contains("hidden")) {
-    aiPanel.classList.remove("hidden");
-    isPanelOpen = true;
+  if (!isPanelOpen("ai")) {
+    setPanelOpen("ai", true);
     if (!documentChunksComputed && editorViewRef) {
       computeDocumentChunks();
       documentChunksComputed = true;
