@@ -380,20 +380,13 @@ html[data-toolbar-mode="text"] .rail__icona {
    LE ANIMAZIONI DEL GUSCIO (guscio scelto, tappa 3)
 
    Le stesse curve del disegno: in entrata decisa e morbida, in uscita rapida. Sono
-   pure CSS, senza JavaScript: la riga o il pannello anima quando smette di essere
-   `display: none`, cioè quando si apre.
-   ============================================================================ */
+   pure CSS, senza JavaScript: il pannello anima quando smette di essere `display: none`,
+   cioè quando si apre.
 
-@keyframes aw-row-slide {
-  from {
-    opacity: 0;
-    transform: translateX(-100%);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+   Le righe che si aprono NON hanno animazione d'ingresso: comparivano a scorrimento anche
+   quando non sostituivano niente, e a volte entravano di colpo pur sostituendo una riga.
+   Deciso da Carlo il 2026-11-30: nessun effetto, la riga entra e basta.
+   ============================================================================ */
 
 @keyframes aw-panel-in {
   from {
@@ -404,15 +397,6 @@ html[data-toolbar-mode="text"] .rail__icona {
     opacity: 1;
     transform: none;
   }
-}
-
-.image-toolbar--visible,
-.find-bar:not(.hidden),
-.ocr-bar:not(.hidden),
-#spacing-panel.visible,
-#margins-panel.visible,
-#tab-controls:not(.hidden) {
-  animation: aw-row-slide 140ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 .project-panel:not(.hidden),
