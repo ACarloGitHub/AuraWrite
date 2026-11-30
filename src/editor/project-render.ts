@@ -43,6 +43,25 @@ import {
   handleDeleteDocument,
 } from "./project-panel";
 import { initSortable } from "./project-dnd";
+
+/**
+ * I segni della riga di progetto, sezione e documento. Lucide, ISC, 24x24 al
+ * tratto 1,5 come il resto della shell; scelti da Carlo il 30-11 sulla tavola 14
+ * di `raw/progetto-gui/icone/`.
+ */
+const SIGNS = {
+  folderPlus:
+    '<path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  listChecks:
+    '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
+  trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  eraser:
+    '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>',
+} as const;
+
+function sign(name: keyof typeof SIGNS): string {
+  return `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">${SIGNS[name]}</svg>`;
+}
 import type { Project, Section, Document } from "../types/database";
 
 /**
@@ -189,7 +208,7 @@ export function createActiveProjectElement(project: Project): HTMLElement {
   // Pulsante + Section
   const addSectionBtn = document.createElement("button");
   addSectionBtn.className = "item-action-btn";
-  addSectionBtn.textContent = "+ Sec";
+  addSectionBtn.innerHTML = sign("folderPlus");
   addSectionBtn.title = "Add section";
   addSectionBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -199,7 +218,7 @@ export function createActiveProjectElement(project: Project): HTMLElement {
 
   const indexBtn = document.createElement("button");
   indexBtn.className = "item-action-btn index-btn";
-  indexBtn.textContent = "🗂";
+  indexBtn.innerHTML = sign("listChecks");
   indexBtn.title = "Index all entities in project";
   indexBtn.dataset.targetType = "project";
   indexBtn.dataset.targetId = project.id;
@@ -212,7 +231,7 @@ export function createActiveProjectElement(project: Project): HTMLElement {
   // Pulsante elimina
   const deleteBtn = document.createElement("button");
   deleteBtn.className = "delete-btn";
-  deleteBtn.textContent = "×";
+  deleteBtn.innerHTML = sign("trash");
   deleteBtn.title = "Delete project";
   deleteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -303,7 +322,7 @@ export function createProjectElement(project: Project): HTMLElement {
   // Pulsante + Section
   const addSectionBtn = document.createElement("button");
   addSectionBtn.className = "item-action-btn";
-  addSectionBtn.textContent = "+ Sec";
+  addSectionBtn.innerHTML = sign("folderPlus");
   addSectionBtn.title = "Add section";
   addSectionBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -314,7 +333,7 @@ export function createProjectElement(project: Project): HTMLElement {
   // Pulsante elimina
   const deleteBtn = document.createElement("button");
   deleteBtn.className = "delete-btn";
-  deleteBtn.textContent = "×";
+  deleteBtn.innerHTML = sign("trash");
   deleteBtn.title = "Delete project";
   deleteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -424,8 +443,8 @@ export function createSectionElement(section: Section): HTMLElement {
   const addToggle = document.createElement("button");
   addToggle.type = "button";
   addToggle.className = "item-action-btn";
-  addToggle.textContent = "+";
-  addToggle.title = "Aggiungi sezione o documento";
+  addToggle.innerHTML = sign("folderPlus");
+  addToggle.title = "Add section or document";
   addDropdown.appendChild(addToggle);
 
   const addMenu = document.createElement("div");
@@ -435,8 +454,8 @@ export function createSectionElement(section: Section): HTMLElement {
   const addSecItem = document.createElement("button");
   addSecItem.type = "button";
   addSecItem.className = "section-add-menu__item";
-  addSecItem.textContent = "Sec";
-  addSecItem.title = "Aggiungi sottosezione";
+  addSecItem.textContent = "Section";
+  addSecItem.title = "Add subsection";
   addSecItem.addEventListener("click", (e) => {
     e.stopPropagation();
     closeAddMenus();
@@ -447,8 +466,8 @@ export function createSectionElement(section: Section): HTMLElement {
   const addDocItem = document.createElement("button");
   addDocItem.type = "button";
   addDocItem.className = "section-add-menu__item";
-  addDocItem.textContent = "Doc";
-  addDocItem.title = "Aggiungi documento";
+  addDocItem.textContent = "Document";
+  addDocItem.title = "Add document";
   addDocItem.addEventListener("click", (e) => {
     e.stopPropagation();
     closeAddMenus();
@@ -472,7 +491,7 @@ export function createSectionElement(section: Section): HTMLElement {
   readSectionBtn.type = "button";
   readSectionBtn.className = "item-action-btn";
   readSectionBtn.textContent = "AI";
-  readSectionBtn.title = "Invia sezione alla chat AI";
+  readSectionBtn.title = "Send this section to the AI chat";
   readSectionBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     sendProgrammaticMessage(`Read all documents in the section "${section.name}". Use the read_section tool with section_id "${section.id}".`);
@@ -481,7 +500,7 @@ export function createSectionElement(section: Section): HTMLElement {
 
   const indexBtn = document.createElement("button");
   indexBtn.className = "item-action-btn index-btn";
-  indexBtn.textContent = "🗂";
+  indexBtn.innerHTML = sign("listChecks");
   indexBtn.title = "Index entities in this section";
   indexBtn.dataset.targetType = "section";
   indexBtn.dataset.targetId = section.id;
@@ -494,7 +513,7 @@ export function createSectionElement(section: Section): HTMLElement {
   // Pulsante elimina
   const deleteBtn = document.createElement("button");
   deleteBtn.className = "delete-btn";
-  deleteBtn.textContent = "×";
+  deleteBtn.innerHTML = sign("eraser");
   deleteBtn.title = "Delete section";
   deleteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -642,7 +661,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   const indexBtn = document.createElement("button");
   indexBtn.className = "item-action-btn index-btn";
-  indexBtn.textContent = "🗂";
+  indexBtn.innerHTML = sign("listChecks");
   indexBtn.title = "Index entities in this document";
   indexBtn.dataset.targetType = "document";
   indexBtn.dataset.targetId = doc.id;

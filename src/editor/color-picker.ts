@@ -244,9 +244,13 @@ export function createColorBtn(): HTMLButtonElement {
   const btn = document.createElement("button");
   btn.className = "item-color-btn";
   btn.title = "Customize";
-  btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12.1 1.4a1.4 1.4 0 0 1 2 0l.5.5a1.4 1.4 0 0 1 0 2L5.6 12.9a1 1 0 0 1-.4.2l-3 .7a.3.3 0 0 1-.4-.4l.7-3a1 1 0 0 1 .2-.4L12.1 1.4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-    <circle cx="4" cy="13" r="1.5" fill="currentColor" opacity="0.4"/>
+  // `palette` (Lucide, ISC), 24x24 al tratto 1,5 come gli altri segni della shell.
+  btn.innerHTML = `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/>
+    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
   </svg>`;
   return btn;
 }

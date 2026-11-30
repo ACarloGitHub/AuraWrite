@@ -515,6 +515,18 @@
   font-size: 9px;
   padding: 2px 5px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* I segni della riga: 14 px, per stare nell'altezza dei pulsanti piccoli (la
+   shell usa 16). Scelti da Carlo il 30-11, tavola 14. */
+.item-actions .toolbar__icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  display: block;
 }
 
 .item-action-btn:hover {
@@ -576,6 +588,9 @@
   padding: 2px 5px;
   border-radius: 3px;
   opacity: 0.3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .delete-btn:hover {
