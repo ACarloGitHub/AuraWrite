@@ -333,8 +333,9 @@ body.reader-mode .toolbar {
 }
 
 /* La testata di una riga che si apre: titolo a sinistra, filo, e la × in fondo.
-   La × è `circle-x` per tutte (APPLICAZIONE.md, regola 2: una sola forma per chiudere). */
-.margins-dropdown__panel .riga__titolo {
+   La × è `circle-x` per tutte (APPLICAZIONE.md, regola 2: una sola forma per chiudere).
+   Le classi `riga__*` sono parti di riga, non di un pannello: valgono per ogni riga che le usa. */
+.riga__titolo {
   font-size: 12px;
   font-weight: 600;
   color: var(--color-text);
@@ -342,7 +343,7 @@ body.reader-mode .toolbar {
   flex-shrink: 0;
 }
 
-.margins-dropdown__panel .riga__filo {
+.riga__filo {
   width: 1px;
   align-self: stretch;
   min-height: 20px;
@@ -350,12 +351,12 @@ body.reader-mode .toolbar {
   flex-shrink: 0;
 }
 
-.margins-dropdown__panel .riga__spazio {
+.riga__spazio {
   /* Non serve: la × va all'estremo destro anche quando i campi vanno a capo (sotto). */
   display: none;
 }
 
-.margins-dropdown__panel .riga__chiudi {
+.riga__chiudi {
   /* Non è più assoluta: la regola dell'estrema destra in 01-base.css la mette
      a fine riga come le × delle altre barre, e centrata in altezza. */
   width: 24px;
@@ -372,11 +373,11 @@ body.reader-mode .toolbar {
   flex-shrink: 0;
 }
 
-.margins-dropdown__panel .riga__chiudi:hover {
+.riga__chiudi:hover {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
-.margins-dropdown__panel .riga__chiudi-segno {
+.riga__chiudi-segno {
   width: 16px;
   height: 16px;
   fill: none;
