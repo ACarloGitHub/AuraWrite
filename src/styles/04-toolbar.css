@@ -798,10 +798,12 @@ body.reader-mode .toolbar {
   font-size: 13px;
 }
 
-/* Come compare ognuna: la ricerca e l'OCR si nascondono con `.hidden`, la barra
-   dell'oggetto si accende con `--visible`, paragrafo e pagina con `.visible`. */
+/* Come compare ognuna: la ricerca, l'OCR e la riga delle tabulazioni si nascondono con
+   `.hidden`, la barra dell'oggetto si accende con `--visible`, paragrafo e pagina con
+   `.visible`. */
 .find-bar,
-.ocr-bar {
+.ocr-bar,
+#tab-controls {
   display: flex;
 }
 

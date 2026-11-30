@@ -2567,9 +2567,11 @@ export function syncSecondaryToolbar(view: EditorView): void {
   if (tabsOpen) syncParagraphTabsInputs(view);
   // The contextual row is an inspector: it exists while there is something to
   // inspect. It is one of the secondary bar's rows, and its visibility has ONE
-  // owner — `secondary-bar.ts` — so it never competes with find or OCR.
-  const shown = !!info || inTable || tabsOpen;
-  setSecondaryRowOpen("context", shown);
+  // owner — `secondary-bar.ts` — so it never competes with find or OCR. It goes
+  // away silently when there is nothing to inspect: that is not a gesture of the
+  // writer, so it must not bring back a row that had been pushed out.
+  const shown = !!info || inTable;
+  setSecondaryRowOpen("context", shown, { silent: true });
   if (!shown) return;
   // Which block of controls the bar shows comes from the element table: the
   // image/figure section, the box section or the shape section. Inside a table
@@ -2593,9 +2595,7 @@ export function syncSecondaryToolbar(view: EditorView): void {
               ? "Speech balloon"
               : inTable
                 ? "Table"
-                : tabsOpen
-                  ? "Tabs"
-                  : "";
+                : "";
     contextTitle.innerHTML = nome ? `${nome} <small>selected</small>` : "";
     contextTitle.hidden = !nome;
   }

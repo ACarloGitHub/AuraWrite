@@ -26,6 +26,12 @@ export interface RowStack {
   open(id: string): void;
   /** Chiude una riga. Se c'erano righe uscite, rientra l'ultima uscita. */
   close(id: string): void;
+  /**
+   * Chiude una riga senza far rientrare nessuno: è il caso di una riga che si spegne da
+   * sola perché non ha più niente da mostrare (l'ispettore senza selezione), non di un
+   * gesto dell'utente.
+   */
+  hide(id: string): void;
   /** Apre una riga chiusa, chiude una riga aperta. */
   toggle(id: string): void;
   isOpen(id: string): boolean;
@@ -100,10 +106,17 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
     if (back !== undefined) age.set(back, ++clock);
   };
 
+  const hide = (id: string): void => {
+    if (!isOpen(id)) return;
+    age.delete(id);
+    const index = evicted.indexOf(id);
+    if (index >= 0) evicted.splice(index, 1);
+  };
+
   const toggle = (id: string): void => {
     if (isOpen(id)) close(id);
     else open(id);
   };
 
-  return { open, close, toggle, isOpen, visible, hidden };
+  return { open, close, hide, toggle, isOpen, visible, hidden };
 }
