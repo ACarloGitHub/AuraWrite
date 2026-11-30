@@ -1,7 +1,7 @@
 import { createEditor, syncDocumentPaginationState } from "./editor/editor";
 import { applyDocumentJson, clearEditorDocument } from "./editor/document-loader";
 import { installTestHooks } from "./editor/test-hooks";
-import { setupToolbar } from "./editor/toolbar";
+import { setupToolbar, setDocumentHome } from "./editor/toolbar";
 import { initUserFonts } from "./editor/fonts-ui";
 import { setupAIPanel, resetChatChunks } from "./ai-panel/chat";
 import { setupMCPPanel } from "./ai-panel/mcp-panel";
@@ -410,6 +410,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     setLoading(true);
     installDocumentLanguage(null);
     clearEditorDocument(editorView);
+    setDocumentHome("none");
     console.log("Editor cleared");
     setTimeout(() => setLoading(false), 50);
   });
@@ -477,6 +478,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Fallback: clear editor on parse error
         clearEditorDocument(editorView);
       }
+      // A project document lives in the database: it has a saved copy, and the
+      // title bar must not call it "not saved yet".
+      setDocumentHome("project");
       setTimeout(() => setLoading(false), 50);
     },    onProjectChange: (project) => {
       console.log("Project changed:", project?.name || "none");

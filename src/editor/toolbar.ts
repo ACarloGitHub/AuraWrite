@@ -59,6 +59,8 @@ interface DocumentState {
   format: string | null;
   isDirty: boolean;
   lastSavedContent: string | null;
+  /** Where the saved copy of what the writer sees lives: nowhere yet, on disk, in a project. */
+  savedIn: "none" | "file" | "project";
 }
 
 let documentState: DocumentState = {
@@ -66,6 +68,7 @@ let documentState: DocumentState = {
   format: null,
   isDirty: false,
   lastSavedContent: null,
+  savedIn: "none",
 };
 
 let incrementalTimer: ReturnType<typeof globalThis.setInterval> | null = null;
@@ -226,7 +229,29 @@ function updateDocumentDirtyMark(): void {
   const titleEl = document.getElementById("document-title");
   if (titleEl) titleEl.classList.toggle("dirty", documentState.isDirty);
   const saved = document.getElementById("doc-saved");
-  if (saved) saved.textContent = documentState.isDirty ? "unsaved" : "saved";
+  if (!saved) return;
+  // A document that has never been saved has no copy that could be out of date:
+  // "saved" would be false, and the changes are already the asterisk's business.
+  if (documentState.savedIn === "none") saved.textContent = "not saved yet";
+  else saved.textContent = documentState.isDirty ? "unsaved" : "saved";
+}
+
+/**
+ * Which document is in front of the writer, and where its saved copy lives.
+ *
+ * The doors that change it are not the same: a file (open, save with name), a
+ * project document (the database), and the empty document of File > New or of an
+ * emptied editor. The title bar cannot derive it from the project panel: a
+ * project document stays selected after File > New, while the writer is looking
+ * at a new empty document. So each door declares it here.
+ *
+ * Changing document also clears the modification mark: that mark belonged to the
+ * document before.
+ */
+export function setDocumentHome(home: "none" | "file" | "project"): void {
+  documentState.savedIn = home;
+  documentState.isDirty = false;
+  updateDocumentDirtyMark();
 }
 
 /**
@@ -267,6 +292,7 @@ function markSaved(content: string, path: string, format: string): void {
   documentState.lastSavedContent = content;
   documentState.path = path;
   documentState.format = format;
+  documentState.savedIn = "file";
   documentState.isDirty = false;
   updateWindowTitle();
   updateDocumentTitleBar();
@@ -465,6 +491,7 @@ async function handleNew(): Promise<void> {
   documentState.format = null;
   documentState.isDirty = false;
   documentState.lastSavedContent = currentDocumentJson();
+  setDocumentHome("none");
   updateWindowTitle();
   updateDocumentTitleBar();
 
@@ -727,6 +754,7 @@ export async function closeCurrentFileIfInside(baseDir: string): Promise<boolean
   documentState.format = null;
   documentState.isDirty = false;
   documentState.lastSavedContent = currentDocumentJson();
+  setDocumentHome("none");
   updateWindowTitle();
   updateDocumentTitleBar();
   return true;
