@@ -22,7 +22,7 @@ import { sendProgrammaticMessage } from "../ai-panel/chat";
 import { setLoading as setLoadingState } from "../loading-state";
 import { createProjectFromTemplate } from "../templates/apply";
 import { documentLanguageOverride, languageFromDocumentJson } from "./document-language";
-import { setPressed } from "../ui/pressed";
+import { togglePanel } from "../ui/panels";
 import {
   currentProject,
   currentSection,
@@ -134,7 +134,7 @@ export function initProjectPanel(
   });
 
   const btnProjects = document.getElementById("btn-projects");
-  btnProjects?.addEventListener("click", toggleProjectPanel);
+  btnProjects?.addEventListener("click", () => togglePanel("projects"));
 
   // Ascolta evento di modifica contenuto per auto-salvataggio
   window.addEventListener("aurawrite:content-changed", () => {
@@ -142,16 +142,6 @@ export function initProjectPanel(
   });
 
   loadProjects();
-}
-
-function toggleProjectPanel(): void {
-  const panel = document.getElementById("project-panel");
-  const btnProjects = document.getElementById("btn-projects");
-  if (panel) {
-    panel.classList.toggle("hidden");
-    // active = panel is VISIBLE (not hidden)
-    setPressed(btnProjects, !panel.classList.contains("hidden"));
-  }
 }
 
 // ============================================================================

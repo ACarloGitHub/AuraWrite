@@ -4,7 +4,7 @@ import { sendToAI, extractJson } from "./ai-manager";
 import { escapeHtml } from "../html-escape";
 import { notifyDocumentChange } from "./modification-hub";
 import { currentProject, currentSection, currentDocument } from "../editor/project-panel";
-import { setPressed } from "../ui/pressed";
+import { setPanelOpen, togglePanel } from "../ui/panels";
 import { resolveWritingStyleFragment } from "../templates/apply";
 import {
   suggestionsMarkerPluginKey,
@@ -212,16 +212,11 @@ export function setupSuggestionsPanel(view: EditorView): void {
 
 function setupToolbarButton(): void {
   const btnSuggestions = document.getElementById("btn-suggestions");
-  const suggestionsPanel = document.getElementById("suggestions-panel");
 
   btnSuggestions?.addEventListener("click", () => {
-    const wasHidden = suggestionsPanel?.classList.contains("hidden");
-    suggestionsPanel?.classList.toggle("hidden");
-    // Il pannello aperto si segna come gli altri due del rail sinistro: `.active` accende
-    // la linea d'accento, che è l'unico indicatore di selezione del rail.
-    setPressed(btnSuggestions, !suggestionsPanel?.classList.contains("hidden"));
-
-    if (wasHidden) {
+    // Il pannello aperto si segna come gli altri del rail: `.active` accende la linea
+    // d'accento, che è l'unico indicatore di selezione del rail.
+    if (togglePanel("suggestions")) {
       startSuggestionsMode();
     } else {
       stopSuggestionsMode();
@@ -230,12 +225,10 @@ function setupToolbarButton(): void {
 }
 
 function setupPanelToggle(): void {
-  const suggestionsPanel = document.getElementById("suggestions-panel");
   const suggestionsToggle = document.getElementById("suggestions-toggle");
 
   suggestionsToggle?.addEventListener("click", () => {
-    suggestionsPanel?.classList.add("hidden");
-    setPressed(document.getElementById("btn-suggestions"), false);
+    setPanelOpen("suggestions", false);
     stopSuggestionsMode();
   });
 }

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { setPressed } from "../ui/pressed";
+import { setPanelOpen, togglePanel } from "../ui/panels";
 
 let currentPlanName: string | null = null;
 
@@ -16,16 +16,11 @@ export function setupMCPPanel(): void {
   if (!panel || !btnMcp) return;
 
   btnMcp.addEventListener("click", () => {
-    panel.classList.toggle("hidden");
-    setPressed(btnMcp, !panel.classList.contains("hidden"));
-    if (!panel.classList.contains("hidden")) {
-      loadPlanList();
-    }
+    if (togglePanel("mcp")) loadPlanList();
   });
 
   btnClose?.addEventListener("click", () => {
-    panel.classList.add("hidden");
-    setPressed(btnMcp, false);
+    setPanelOpen("mcp", false);
   });
 
   planSelect?.addEventListener("change", () => {
@@ -101,8 +96,7 @@ export function setupMCPPanel(): void {
       }
     });
     if (panel.classList.contains("hidden")) {
-      panel.classList.remove("hidden");
-      setPressed(btnMcp, true);
+      setPanelOpen("mcp", true);
     }
   }) as EventListener);
 
@@ -140,23 +134,13 @@ export function setupMCPPanel(): void {
 
   window.addEventListener("aurawrite:wiki-changed", (() => {
     loadWikiList();
-    const mcpPanel = document.getElementById("mcp-panel");
-    const mcpBtn = document.getElementById("btn-mcp");
-    if (mcpPanel?.classList.contains("hidden")) {
-      mcpPanel.classList.remove("hidden");
-      setPressed(mcpBtn, true);
-    }
+    setPanelOpen("mcp", true);
   }) as EventListener);
 
   window.addEventListener("aurawrite:web-activity", ((e: CustomEvent) => {
     const { type, query } = e.detail as { type: "search" | "fetch" | "images"; query: string };
     logWebActivity(type, query);
-    const mcpPanel = document.getElementById("mcp-panel");
-    const mcpBtn = document.getElementById("btn-mcp");
-    if (mcpPanel?.classList.contains("hidden")) {
-      mcpPanel.classList.remove("hidden");
-      setPressed(mcpBtn, true);
-    }
+    setPanelOpen("mcp", true);
   }) as EventListener);
 
   // Data & Privacy section

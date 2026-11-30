@@ -9,7 +9,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { closeCurrentFileIfInside } from "../editor/toolbar";
 import { escapeHtml } from "../html-escape";
-import { setPressed } from "../ui/pressed";
+import { setPanelOpen, togglePanel } from "../ui/panels";
 import { createColorBtn, openColorPicker } from "../editor/color-picker";
 import {
   ebookListAll,
@@ -56,7 +56,9 @@ let readerState: Record<string, ReaderBookState> = {};
 
 export function initEbookPanel(): void {
   const btnEbooks = document.getElementById("btn-ebooks");
-  btnEbooks?.addEventListener("click", toggleEbookPanel);
+  btnEbooks?.addEventListener("click", () => {
+    if (togglePanel("ebooks")) maybeShowEbookInfo();
+  });
 
   document.getElementById("btn-ebook-import")?.addEventListener("click", () => void handleImport());
   document.getElementById("btn-ebook-export")?.addEventListener("click", () => void handleExport());
@@ -111,23 +113,13 @@ function handleBack(): void {
 
 /** Show the Ebooks panel and start the EPUB import flow (used by the File menu). */
 export async function openEbookPanelAndImport(): Promise<void> {
-  const panel = document.getElementById("ebook-panel");
-  if (panel?.classList.contains("hidden")) toggleEbookPanel();
+  if (setPanelOpen("ebooks", true)) maybeShowEbookInfo();
   await handleImport();
 }
 
 /** Export the currently selected ebook (used by the File menu). */
 export async function exportEbookFromMenu(): Promise<void> {
   await handleExport();
-}
-
-function toggleEbookPanel(): void {
-  const panel = document.getElementById("ebook-panel");
-  if (!panel) return;
-  const opening = panel.classList.contains("hidden");
-  panel.classList.toggle("hidden");
-  setPressed(document.getElementById("btn-ebooks"), !panel.classList.contains("hidden"));
-  if (opening) maybeShowEbookInfo();
 }
 
 const EBOOK_INFO_KEY = "aurawrite-ebook-editor-info-seen";
