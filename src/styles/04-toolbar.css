@@ -784,17 +784,38 @@ body.reader-mode .toolbar {
   display: none !important;
 }
 
-/* Image toolbar (secondary) */
+/* La seconda barra — quella che si apre sotto la barra principale — è un solo elemento
+   che serve più strumenti: la ricerca, l'OCR e i comandi dell'oggetto. Qui sta la sua
+   definizione comune; ogni barra tiene accanto solo ciò che ha davvero di suo. */
+.find-bar,
+.ocr-bar,
 .image-toolbar {
-  display: none;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px 12px;
   background: var(--color-toolbar);
   border-bottom: 1px solid var(--color-border);
+}
+
+.find-bar,
+.ocr-bar {
+  display: flex;
+  gap: var(--spacing-xs);
+  padding: 4px var(--spacing-md);
+}
+
+.ocr-bar,
+.image-toolbar {
+  flex-wrap: wrap;
   min-height: 32px;
   font-size: 13px;
+}
+
+/* La barra dell'oggetto si accende con `--visible` (vedi `secondary-bar.ts`). */
+.image-toolbar {
+  display: none;
+  gap: 8px;
+  padding: 0 8px;
+  height: 40px;
+  box-sizing: border-box;
 }
 
 .image-toolbar--visible {
@@ -942,18 +963,11 @@ body.reader-mode .toolbar {
 }
 
 /* ============================================================================
-   LA RIGA CONTESTUALE — 40 px con il suo titolo (guscio scelto)
+   IL TITOLO DELLA RIGA CONTESTUALE
 
-   Il modello: «terza barra ancorata per i comandi dell'oggetto selezionato», con un titolo
-   che dice che cosa si sta guardando («Image selected») e la × per smettere.
+   Dice che cosa si sta guardando («Image selected»), accanto alla × che smette.
+   Le misure della riga stanno con la definizione della seconda barra, più sopra.
    ============================================================================ */
-
-.image-toolbar {
-  height: 40px;
-  padding: 0 8px;
-  gap: 8px;
-  box-sizing: border-box;
-}
 
 .bar-title {
   font-weight: 600;

@@ -1,14 +1,7 @@
 
 
-.find-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: 4px var(--spacing-md);
-  background: var(--color-toolbar);
-  border-bottom: 1px solid var(--color-border);
-}
-
+/* Le misure della riga stanno con la definizione della seconda barra,
+   in `04-toolbar.css`. Qui resta solo come si nasconde. */
 .find-bar.hidden {
   display: none;
 }
