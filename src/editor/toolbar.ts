@@ -143,7 +143,6 @@ function setupContextClose(): void {
     const { state, view } = { state: editorView.state, view: editorView };
     const tr = state.tr.setSelection(TextSelection.near(state.doc.resolve(state.selection.from > 0 ? state.selection.from : 0)));
     view.dispatch(tr);
-    setTabsMode(false);
     syncSecondaryToolbar(view);
     view.focus();
   });

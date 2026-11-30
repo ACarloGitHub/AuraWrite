@@ -46,9 +46,20 @@ const stack = createRowStack(
   (Object.keys(ROWS) as SecondaryRow[]).map((row) => ({ id: row, category: ROWS[row].category })),
 );
 
-/** L'unico punto che scrive la visibilità delle righe nel documento, e il loro ordine. */
+/** L'ultima fotografia scritta nel documento: pila visibile, nell'ordine. */
+let applied: string | null = null;
+
+/**
+ * L'unico punto che scrive la visibilità delle righe nel documento, e il loro ordine.
+ *
+ * Quando la pila non è cambiata non tocca niente: spostare i nodi a ogni transazione
+ * mentre il puntatore è premuto su una × fa perdere il clic (il nodo si muove fra la
+ * pressione e il rilascio), ed è la ragione per cui alcune righe non si chiudevano.
+ */
 function applyRowVisibility(): void {
   const visible = stack.visible() as SecondaryRow[];
+  const snapshot = visible.join("|");
+  if (snapshot === applied) return;
   const shown = new Set(visible);
   for (const row of Object.keys(ROWS) as SecondaryRow[]) {
     const spec = ROWS[row];
@@ -67,6 +78,7 @@ function applyRowVisibility(): void {
     const element = document.getElementById(ROWS[row].id);
     if (element) column.insertBefore(element, anchor);
   }
+  applied = snapshot;
 }
 
 /** Apre o chiude una riga, e lascia che sia la regola a decidere che cosa si vede.
