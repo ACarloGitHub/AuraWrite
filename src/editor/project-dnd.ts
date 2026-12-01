@@ -40,11 +40,73 @@ let pendingChild: string | null = null;
 const sectionInstances: Sortable[] = [];
 const docSortables: Map<string, Sortable> = new Map();
 
-export function clearDropIndicators(): void {
-  document
-    .querySelectorAll(".section-item.drop-as-child, .section-item.drop-blocked")
-    .forEach((el) => el.classList.remove("drop-as-child", "drop-blocked"));
+/**
+ * Il gesto in corso. Serve a due cose: non rifare `initSortable` mentre si
+ * trascina (la resa ricostruisce il DOM e le istanze morirebbero a metà gesto) e
+ * sapere quando le misure in cache valgono.
+ */
+let isDragging = false;
+
+/**
+ * Le misure delle testate, prese una volta all'inizio del gesto. Prima ogni
+ * movimento del puntatore rifaceva `getBoundingClientRect` su tutto e
+ * `querySelectorAll` sul documento: era questo a far sembrare il gesto isterico.
+ */
+let headerRects: Map<HTMLElement, DOMRect> | null = null;
+
+/** Il solo elemento segnato come bersaglio, per non ripulire tutto a ogni movimento. */
+let markedSection: HTMLElement | null = null;
+let markedKind: "child" | "blocked" | null = null;
+/** La lista di documenti segnata come bersaglio del drop. */
+let markedList: HTMLElement | null = null;
+
+function cacheHeaderRects(): void {
+  const projectEl = document.querySelector(".project-item.active") as HTMLElement | null;
+  headerRects = null;
+  if (!projectEl) return;
+  const rects = new Map<HTMLElement, DOMRect>();
+  projectEl.querySelectorAll<HTMLElement>(".section-item").forEach((el) => {
+    const header = el.querySelector(".item-header");
+    if (header) rects.set(el, header.getBoundingClientRect());
+  });
+  headerRects = rects;
 }
+
+function headerRectFor(el: HTMLElement): DOMRect | null {
+  const cached = headerRects?.get(el);
+  if (cached) return cached;
+  const header = el.querySelector(".item-header");
+  return header ? header.getBoundingClientRect() : null;
+}
+
+function markSection(el: HTMLElement | null, kind: "child" | "blocked" | null): void {
+  if (markedSection === el && markedKind === kind) return;
+  if (markedSection) markedSection.classList.remove("drop-as-child", "drop-blocked");
+  markedSection = el;
+  markedKind = el ? kind : null;
+  if (el && kind) el.classList.add(kind === "child" ? "drop-as-child" : "drop-blocked");
+}
+
+function markList(el: HTMLElement | null): void {
+  if (markedList === el) return;
+  markedList?.classList.remove("drop-target");
+  markedList = el;
+  markedList?.classList.add("drop-target");
+}
+
+export function clearDropIndicators(): void {
+  markSection(null, null);
+  markList(null);
+}
+
+// Le misure in cache invecchiano appena qualcosa scorre.
+document.addEventListener(
+  "scroll",
+  () => {
+    if (isDragging) headerRects = null;
+  },
+  true
+);
 
 export function flashSection(id: string): void {
   const el = document.querySelector(`.section-item[data-id="${id}"]`) as HTMLElement | null;
@@ -139,16 +201,34 @@ function hideDragLabel(): void {
     dragLabelEl.style.display = "none";
   }
 }
+// La label segue il puntatore una volta per fotogramma, non una volta per evento:
+// scrivere left/top a ogni mousemove costringeva il browser a rifare il layout.
+let labelPointer = { x: 0, y: 0 };
+let labelFrame = 0;
+
+function placeLabel(): void {
+  labelFrame = 0;
+  if (!dragLabelEl || dragLabelEl.style.display === "none") return;
+  dragLabelEl.style.left = labelPointer.x + 14 + "px";
+  dragLabelEl.style.top = labelPointer.y + 14 + "px";
+}
+
+function scheduleLabel(): void {
+  if (labelFrame) return;
+  labelFrame = requestAnimationFrame(placeLabel);
+}
+
 document.addEventListener("mousemove", (e) => {
-  if (dragLabelEl && dragLabelEl.style.display === "block") {
-    dragLabelEl.style.left = e.clientX + 14 + "px";
-    dragLabelEl.style.top = e.clientY + 14 + "px";
-  }
+  labelPointer = { x: e.clientX, y: e.clientY };
+  if (dragLabelEl && dragLabelEl.style.display === "block") scheduleLabel();
 });
 
 export function initSortable(): void {
   const projectEl = document.querySelector(".project-item.active") as HTMLElement;
   if (!projectEl) return;
+  // Una resa durante il gesto ricostruirebbe il DOM sotto le dita: le istanze
+  // nuove nascono alla resa successiva, quando il gesto è finito.
+  if (isDragging) return;
 
   // Distruggi TUTTE le istanze sezione prima di re-inizializzare (evita ghost
   // duplicati e listener leak).
@@ -175,13 +255,18 @@ export function initSortable(): void {
       dragClass: "sortable-drag",
 
       onStart(evt) {
+        isDragging = true;
+        cacheHeaderRects();
         const id = evt.item.dataset.id!;
         const s = sectionById(id);
-        if (s) showDragLabel(`↕ TRASCINANDO: ${s.name}  (L${computeDepth(id)})`);
+        if (s) {
+          showDragLabel(`↕ TRASCINANDO: ${s.name}  (L${computeDepth(id)})`);
+          scheduleLabel();
+        }
       },
 
       onMove(evt, originalEvent) {
-        clearDropIndicators();
+        markSection(null, null);
         pendingChild = null;
         const draggedId = evt.dragged.dataset.id!;
 
@@ -205,9 +290,8 @@ export function initSortable(): void {
         const relatedId = relatedSectionEl.dataset.id!;
 
         // 50/50: meta' alta dell'header del target = intento FIGLIO.
-        const headerEl = relatedSectionEl.querySelector(".item-header") as HTMLElement | null;
-        if (!headerEl) return true;
-        const rect = headerEl.getBoundingClientRect();
+        const rect = headerRectFor(relatedSectionEl);
+        if (!rect) return true;
         const y = (originalEvent as MouseEvent).clientY;
         const topHalf = y - rect.top < rect.height / 2;
 
@@ -217,10 +301,10 @@ export function initSortable(): void {
           const cycle =
             draggedId === relatedId || isDescendantOf(draggedId, relatedId);
           if (wouldDepth > MAX_DEPTH || cycle) {
-            relatedSectionEl.classList.add("drop-blocked");
+            markSection(relatedSectionEl, "blocked");
             return false;
           }
-          relatedSectionEl.classList.add("drop-as-child");
+          markSection(relatedSectionEl, "child");
           pendingChild = relatedId;
           return false;
         }
@@ -228,6 +312,8 @@ export function initSortable(): void {
       },
 
       onEnd: async (evt) => {
+        isDragging = false;
+        headerRects = null;
         const draggedId = evt.item.dataset.id!;
         hideDragLabel();
         clearDropIndicators();
@@ -289,7 +375,18 @@ export function initSortable(): void {
       chosenClass: "sortable-chosen",
       dragClass: "sortable-drag",
       forceFallback: true,
+      onStart() {
+        isDragging = true;
+      },
+      // Il bersaglio si vede: la lista che ricevera' il documento si segna, cosi'
+      // non sembra che il documento vada "sopra" la sezione e poi ci rientri.
+      onMove(evt) {
+        markList(evt.to as HTMLElement);
+        return true;
+      },
       onEnd: async (evt) => {
+        isDragging = false;
+        markList(null);
         const fromSection = evt.from.closest(".section-item") as HTMLElement;
         const toSection = evt.to.closest(".section-item") as HTMLElement;
         const docEl = evt.item as HTMLElement;
