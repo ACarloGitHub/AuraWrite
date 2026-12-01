@@ -129,7 +129,7 @@ export function renderProjectsList(): void {
     header.className = "project-panel__list-header";
     header.innerHTML = `
       <span class="project-panel__list-title">Select a project:</span>
-      <select class="project-sort" id="project-sort" aria-label="Ordina i progetti">
+      <select class="project-sort" id="project-sort" aria-label="Sort projects">
         ${PROJECT_SORT_OPTIONS.map(
           (o) => `<option value="${o.value}" ${o.value === mode ? "selected" : ""}>${o.label}</option>`
         ).join("")}

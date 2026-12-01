@@ -17,10 +17,10 @@ export interface ProjectSortOption {
 
 /** The words of the dropdown, in the language of the interface. */
 export const PROJECT_SORT_OPTIONS: ProjectSortOption[] = [
-  { value: "date-desc", label: "Data (più recenti prima)" },
-  { value: "date-asc", label: "Data (più vecchi prima)" },
+  { value: "date-desc", label: "Date (newest first)" },
+  { value: "date-asc", label: "Date (oldest first)" },
   { value: "alpha", label: "A → Z" },
-  { value: "manual", label: "Manuale" },
+  { value: "manual", label: "Manual" },
 ];
 
 const STORAGE_KEY = "aurawrite-project-sort";
