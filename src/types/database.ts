@@ -13,6 +13,8 @@ export interface Project {
   suggestions_prompt_override?: string | null;
   chat_prompt_override?: string | null;
   selected_style?: string | null;
+  /** JSON of the row box style (item-box-style.ts); null = default look. */
+  box_style?: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -44,6 +46,7 @@ export interface Section {
   text_color?: string | null;
   section_type?: string | null;
   selected_style?: string | null;
+  box_style?: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -61,6 +64,7 @@ export interface Document {
   text_color?: string | null;
   recipe_entity_id?: string | null;
   selected_style?: string | null;
+  box_style?: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -246,6 +250,7 @@ export function createProject(name: string, type: ProjectType = "novel", descrip
     suggestions_prompt_override: undefined,
     chat_prompt_override: undefined,
     selected_style: undefined,
+    box_style: null,
     created_at: now,
     updated_at: now,
   };

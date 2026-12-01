@@ -980,6 +980,104 @@ kbd {
   overflow: hidden;
   transform: scale(0.95);
   transition: transform 0.2s ease;
+  position: relative;
+}
+
+/* The Box section of the Customize window: the same parametric options as the
+   image elements, but they dress the ROW (see 10-project.css), not this window. */
+.cp-box-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Un gruppo = un argomento: «Shadow» tiene distanza, sfocatura, opacità,
+   angolo e colore; così si sa a che cosa appartiene ogni campo. */
+.cp-box-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 8px;
+  border-left: 2px solid var(--color-border, #ddd);
+}
+
+.cp-box-group__title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--color-text, #333);
+  margin-bottom: 2px;
+}
+
+.cp-bg-alpha-row {
+  margin-top: 6px;
+}
+
+.cp-box-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-text, #333);
+}
+
+.cp-box-row > span {
+  color: var(--color-text-muted, #888);
+  flex: 0 0 110px;
+}
+
+.cp-box-row input[type="number"] {
+  width: 70px;
+  padding: 3px 6px;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 4px;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #333);
+  font-size: 12px;
+}
+
+.cp-box-row input[type="color"] {
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.cp-box-row select {
+  padding: 3px 6px;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 4px;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #333);
+  font-size: 12px;
+}
+
+.cp-box-toggle {
+  accent-color: var(--color-primary, #4a90d9);
+}
+
+.cp-box-img-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.cp-box-img-btns button {
+  padding: 3px 8px;
+  font-size: 11px;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text, #333);
+  cursor: pointer;
+}
+
+.cp-box-img-btns button:hover {
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+  border-color: var(--color-primary, #4a90d9);
 }
 
 .color-picker-overlay.active .color-picker-modal {
@@ -1198,19 +1296,19 @@ kbd {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 3px 4px;
   color: var(--color-text-muted, #888);
   opacity: 0;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1);
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .item-color-btn:hover {
   color: var(--color-primary, #4a90d9);
-  background: rgba(0, 0, 0, 0.05);
+  background: color-mix(in srgb, var(--color-primary, #4a90d9) 12%, transparent);
 }
 
 .ebook-item .item-color-btn,
@@ -1218,13 +1316,10 @@ kbd {
   opacity: 1;
 }
 
-/* ============================================================================
-   ITEMS WITH CUSTOM COLORS
-   ============================================================================ */
-
-.has-custom-colors:hover {
-  background: rgba(var(--custom-bg-rgb, 74, 144, 217), 0.2) !important;
-}
+/* ITEMS WITH CUSTOM COLORS — see 10-project.css: the row background and its
+   hover intensities live there, on --custom-bg-rgb. The old !important hover
+   that used to live here beat every panel rule and made the new hover
+   invisible: removed. */
 
 .download-progress-toast {
   pointer-events: auto;

@@ -117,7 +117,7 @@
 .project-panel__content {
   flex: 1;
   overflow-y: auto;
-  padding: 12px;
+  padding: 14px;
 }
 
 .projects-list {
@@ -130,6 +130,11 @@
   padding: 24px;
   text-align: center;
   color: var(--color-text-muted, #666666);
+}
+
+/* Custom text color of the row name: one place, from --custom-text. */
+.item-header.has-custom-colors .item-name {
+  color: var(--custom-text);
 }
 
 /* Gerarchia: stesso stile per tutti i titoli */
@@ -161,9 +166,10 @@
   box-sizing: border-box;
 }
 
-/* Project - spaziatura diversa ma stesso stile */
+/* Più aria fra i box: progetti, sezioni e documenti respirano, le
+   indentazioni e la gerarchia restano quelle di sempre. */
 .project-item {
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .project-item .item-header {
@@ -175,30 +181,46 @@
   cursor: pointer;
 }
 
+/* Project row background: rest and hover intensities, all types.
+   The row colour is NOT replaced on hover — the same tint comes in at a higher
+   alpha (decided with Carlo, 2026-12-01), so the hover just says "the pointer
+   is here". The full accent fill stays reserved for the active project, the
+   outline for the active section. Entry curve: a decisive-but-soft bezier. */
+.project-item .item-header {
+  --row-alpha: 0.15;
+  --row-alpha-hover: 0.38;
+  transition: background-color 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
 .project-item .item-header:hover {
-  background: var(--color-background, #f5f5f5);
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+
+.project-item .item-header.has-custom-colors {
+  background: rgba(var(--custom-bg-rgb), var(--box-alpha, var(--row-alpha)));
+}
+
+.project-item .item-header.has-custom-colors:hover {
+  background: rgba(var(--custom-bg-rgb), var(--box-alpha-hover, var(--row-alpha-hover)));
 }
 
 .project-item.active .item-header {
   background: var(--color-primary, #4a90d9);
 }
 
+.project-item.active .item-header:hover {
+  background: color-mix(in srgb, var(--color-primary, #4a90d9) 74%, var(--color-text));
+}
+
 .project-item.active .item-name {
   color: white;
 }
 
-/* Section - indentazione diversa, stesso stile */
+/* Section - indentazione diversa, stesso stile. Sezioni fra loro e dal
+   documento: non meno del doppio di prima. */
 .section-item {
   margin-left: 16px;
-  margin-top: 2px;
-}
-
-.section-item.dragging {
-  opacity: 0.5;
-}
-
-.section-item.drag-over {
-  border-top: 2px solid var(--color-primary, #4a90d9);
+  margin-top: 8px;
 }
 
 .section-toggle-btn {
@@ -224,14 +246,21 @@
   cursor: pointer;
   min-width: 0;
   overflow: visible;
+  --row-alpha: 0.12;
+  --row-alpha-hover: 0.34;
+  transition: background-color 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.section-item:not(.sortable-drag):not(.sortable-chosen):not(.sortable-ghost) .item-header {
-  background: var(--color-background, #121212);
+.section-item .item-header:hover {
+  background: color-mix(in srgb, var(--color-text) 11%, transparent);
 }
 
-.section-item:not(.sortable-drag):not(.sortable-chosen):not(.sortable-ghost) .item-header:hover {
-  background: var(--color-primary, #6c9bff);
+.section-item .item-header.has-custom-colors {
+  background: rgba(var(--custom-bg-rgb), var(--box-alpha, var(--row-alpha)));
+}
+
+.section-item .item-header.has-custom-colors:hover {
+  background: rgba(var(--custom-bg-rgb), var(--box-alpha-hover, var(--row-alpha-hover)));
 }
 
 /* La sezione attiva (quella che contiene il documento aperto) mostra solo la
@@ -249,18 +278,10 @@
   color: var(--color-primary, #4a90d9);
 }
 
-/* Document - indentazione diversa, stesso stile */
+/* Document - indentazione diversa, stesso stile; un po' più staccati. */
 .document-item {
   margin-left: 32px;
-  margin-top: 2px;
-}
-
-.document-item.dragging {
-  opacity: 0.5;
-}
-
-.document-item.drag-over {
-  border-top: 2px solid var(--color-primary, #4a90d9);
+  margin-top: 6px;
 }
 
 .section-item:hover .drag-handle,
@@ -281,12 +302,22 @@
   cursor: pointer;
 }
 
-.document-item:not(.sortable-drag):not(.sortable-chosen):not(.sortable-ghost) .item-header {
-  background: var(--color-background, #121212);
+.document-item .item-header {
+  --row-alpha: 0.08;
+  --row-alpha-hover: 0.28;
+  transition: background-color 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.document-item:not(.sortable-drag):not(.sortable-chosen):not(.sortable-ghost) .item-header:hover {
-  background: var(--color-primary, #6c9bff);
+.document-item .item-header:hover {
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.document-item .item-header.has-custom-colors {
+  background: rgba(var(--custom-bg-rgb), var(--box-alpha, var(--row-alpha)));
+}
+
+.document-item .item-header.has-custom-colors:hover {
+  background: rgba(var(--custom-bg-rgb), var(--box-alpha-hover, var(--row-alpha-hover)));
 }
 
 .document-item.active .item-header {
@@ -299,39 +330,22 @@
   font-weight: 600;
 }
 
-/* SortableJS ghost â€” section */
-.section-item.sortable-ghost {
-  opacity: 0.5;
-  background: var(--color-primary, #4a90d9) !important;
-  border: 2px dashed var(--color-primary, #4a90d9);
-  padding: 8px 10px;
-}
-
-/* Hide docs when section is ghost */
-.section-item.sortable-ghost .docs-list {
-  display: none !important;
-}
-
-/* SortableJS ghost â€” document */
+/* SortableJS ghost (the original row stays in the list as the placeholder,
+   forceFallback mode): reserved space, kept at full size so siblings don't
+   jump — no primary fill, no dashed border, no text labels. */
+.section-item.sortable-ghost,
 .document-item.sortable-ghost {
-  opacity: 0.5;
-  background: var(--color-primary, #4a90d9) !important;
-  border: 2px dashed var(--color-primary, #4a90d9);
-  min-height: 20px;
-  padding: 0;
-  margin: 0;
+  opacity: 0.35;
 }
 
-.section-item.sortable-chosen {
-  background: var(--color-background-elevated, #fff);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border-radius: 3px;
+.section-item.sortable-ghost .item-header,
+.document-item.sortable-ghost .item-header {
+  background: transparent;
 }
 
-.document-item.sortable-chosen {
-  background: var(--color-background-elevated, #fff);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-  border-radius: 3px;
+.section-item.sortable-ghost .docs-list,
+.section-item.sortable-ghost .section-children {
+  display: none !important;
 }
 
 /* Drag handle â€” always visible, clickable */
@@ -363,56 +377,41 @@
   color: var(--color-primary, #4a90d9);
 }
 
-/* === CLONE VOLANTE (sortable-drag = drag image) === */
+/* === CLONE VOLANTE (sortable-drag = the drag image) ===
+   The clone is a copy of the row: same background (custom tint or surface),
+   same corners and padding, actions and sublists hidden, lifted by a soft
+   shadow. No forced white box, no crushed measures. It follows the pointer
+   (SortableJS fallback) — the floating drag label is gone. */
 .sortable-drag {
-  opacity: 0.85 !important;
-  max-height: 40px !important;
-  max-width: 280px !important;
-  overflow: hidden !important;
   pointer-events: none !important;
   z-index: 9999 !important;
 }
 
-/* Sezione clonata: solo header, no nested */
-.sortable-drag.section-item {
-  background: var(--color-background-elevated, #fff) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
-  border: 1px solid var(--color-border, #ddd) !important;
-  border-radius: 3px !important;
-  padding: 4px 6px !important;
+.sortable-drag.section-item,
+.sortable-drag.document-item {
   margin: 0 !important;
+  border-radius: 6px;
+  background: var(--color-surface, #ffffff);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
-.sortable-drag.section-item .docs-list {
+.sortable-drag .item-header.has-custom-colors {
+  background: rgba(var(--custom-bg-rgb), var(--row-alpha, 0.12));
+}
+
+.sortable-drag .item-header {
+  border-radius: 6px;
+}
+
+/* The clone carries the row only: actions and sublists stay behind. */
+.sortable-drag .item-actions {
   display: none !important;
 }
 
-.sortable-drag.section-item .item-header {
-  padding: 0 !important;
-  min-height: unset !important;
-}
-
-/* Documento clonato: molto compatto */
-.sortable-drag.document-item {
-  background: var(--color-background-elevated, #fff) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important;
-  border: 1px solid var(--color-border, #ddd) !important;
-  border-radius: 3px !important;
-  padding: 2px 4px !important;
-  margin: 0 !important;
-}
-
-.sortable-drag.document-item .item-header {
-  padding: 0 !important;
-  min-height: unset !important;
-}
-
-.sortable-drag.document-item .item-name {
-  font-size: 12px !important;
-}
-
-/* Nascondi azioni nel clone */
-.sortable-drag .item-actions {
+.sortable-drag .docs-list,
+.sortable-drag .section-children {
   display: none !important;
 }
 
@@ -446,47 +445,20 @@
 /* Clone compatto durante il drag: nascondi sottoalbero nel fantasma */
 .sortable-drag .section-children { display: none !important; }
 
-/* Indicatore intento FIGLIO (meta' alta header) */
+/* Indicatore intento FIGLIO (meta' alta header): anello d'accento, senza
+   scritte. Ingresso bezier come il resto del gesto. */
 .section-item.drop-as-child > .item-header {
-  border-color: #38c172 !important;
-  box-shadow: inset 0 0 0 1px #38c172, 0 0 0 3px rgba(56,193,114,.18);
-}
-.section-item.drop-as-child > .item-header::after {
-  content: "↳ figlio";
-  position: absolute;
-  right: 8px;
-  font-size: 10px;
-  color: #38c172;
-  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--color-primary, #4a90d9);
+  transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Indicatore intento NON valido (ciclo o profondita' > 4) */
 .section-item.drop-blocked > .item-header {
-  border-color: #e74c3c !important;
+  box-shadow: inset 0 0 0 2px #e74c3c;
   cursor: not-allowed;
-}
-.section-item.drop-blocked > .item-header::after {
-  content: "🚫 max 4 / ciclo";
-  position: absolute;
-  right: 8px;
-  font-size: 10px;
-  color: #e74c3c;
+  transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 .section-item.child-flash > .item-header { animation: child-flash 0.25s 4; }
-
-/* Label floating durante il drag */
-#drag-label {
-  position: fixed;
-  z-index: 9999;
-  pointer-events: none;
-  background: rgba(0, 0, 0, 0.85);
-  color: #fff;
-  font-size: 11px;
-  padding: 4px 9px;
-  border-radius: 4px;
-  display: none;
-  white-space: nowrap;
-}
 
 .docs-list {
   display: flex;
@@ -499,7 +471,7 @@
   gap: 4px;
   margin-left: 8px;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 260ms cubic-bezier(0.2, 0, 0, 1);
   flex-shrink: 0;
 }
 
@@ -507,32 +479,47 @@
   opacity: 1;
 }
 
+/* I segni della riga: niente perimetro attorno. Il segno con la sua area di
+   click, l'hover è un velo della stessa grammatica della riga (intensità,
+   mai pieno d'accento). Nessuna eccezione: Add section, AI e Index compresi. */
 .item-action-btn {
   background: transparent;
-  color: var(--color-primary, #4a90d9);
-  border: 1px solid var(--color-border, #dddddd);
-  border-radius: 3px;
+  color: var(--color-text-muted, #888888);
+  border: none;
+  border-radius: 4px;
   font-size: 9px;
-  padding: 2px 5px;
+  padding: 3px 5px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* I segni della riga: 14 px, per stare nell'altezza dei pulsanti piccoli (la
-   shell usa 16). Scelti da Carlo il 30-11, tavola 14. */
+/* I segni della riga: 17 px, un quinto in più dei 14 di prima, per stare
+   comunque nell'altezza della riga (la shell usa 16). Scelti da Carlo il
+   30-11, tavola 14. */
 .item-actions .toolbar__icon {
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
   display: block;
 }
 
+/* La parola «AI» come segno: resta una parola (tavola 14) ma alta e grande
+   come i segni da 17 px. */
+.item-action-word {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 17px;
+  min-height: 17px;
+  padding: 0 4px;
+}
+
 .item-action-btn:hover {
-  background: var(--color-primary, #4a90d9);
-  color: white;
-  border-color: var(--color-primary, #4a90d9);
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+  color: var(--color-text);
 }
 
 /* Menu a tendina "+" per creare sezione/documento dentro una sezione */
@@ -580,22 +567,30 @@
 
 .delete-btn {
   background: transparent;
-  color: #cc0000;
+  color: var(--color-text-muted, #888888);
   border: none;
   font-size: 13px;
   font-weight: bold;
   cursor: pointer;
-  padding: 2px 5px;
-  border-radius: 3px;
-  opacity: 0.3;
+  padding: 3px 5px;
+  border-radius: 4px;
+  opacity: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.delete-btn .toolbar__icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  display: block;
 }
 
 .delete-btn:hover {
-  opacity: 1;
-  background: rgba(204, 0, 0, 0.08);
+  color: #cc0000;
+  background: rgba(204, 0, 0, 0.1);
 }
 
 /* Azioni visibili quando attivo */
@@ -616,57 +611,49 @@
 
 .project-item.active .item-action-btn {
   color: white;
-  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .project-item.active .item-action-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: white;
+  background: color-mix(in srgb, white 18%, transparent);
+  color: white;
 }
 
+/* Gli indici mantengono il loro colore di stato — solo il segno, niente
+   riquadro: la regola «nessun perimetro» vale anche qui. */
 .index-btn.index-red {
-  color: #cc3333 !important;
-  border-color: #cc3333 !important;
+  color: #cc3333;
 }
 
 .index-btn.index-red:hover {
-  background: #cc3333 !important;
-  color: white !important;
+  background: rgba(204, 51, 51, 0.12);
 }
 
 .index-btn.index-yellow {
-  color: #cc9900 !important;
-  border-color: #cc9900 !important;
+  color: #cc9900;
 }
 
 .index-btn.index-yellow:hover {
-  background: #cc9900 !important;
-  color: white !important;
+  background: rgba(204, 153, 0, 0.12);
 }
 
 .index-btn.index-green {
-  color: #33aa33 !important;
-  border-color: #33aa33 !important;
+  color: #33aa33;
 }
 
 .index-btn.index-green:hover {
-  background: #33aa33 !important;
-  color: white !important;
+  background: rgba(51, 170, 51, 0.12);
 }
 
 .project-item.active .index-btn.index-red {
-  color: #ff5555 !important;
-  border-color: #ff5555 !important;
+  color: #ff8a8a;
 }
 
 .project-item.active .index-btn.index-yellow {
-  color: #ffcc00 !important;
-  border-color: #ffcc00 !important;
+  color: #ffd966;
 }
 
 .project-item.active .index-btn.index-green {
-  color: #55cc55 !important;
-  border-color: #55cc55 !important;
+  color: #8fdc8f;
 }
 
 /* L'indicatore del pannello aperto nel rail è la linea d'accento di 2 px, in un
@@ -899,22 +886,78 @@
   opacity: 1;
 }
 
-.section-item .item-header.has-custom-colors {
-  border-left: 3px solid var(--custom-bg, var(--color-primary, #4a90d9));
-  padding-left: 7px;
-}
-
-.document-item .item-header.has-custom-colors {
-  border-left: 3px solid var(--custom-bg, var(--color-primary, #4a90d9));
-  padding-left: 5px;
-}
-
-.project-item .item-header.has-custom-colors {
-  border-left: 3px solid var(--custom-bg, var(--color-primary, #4a90d9));
-  padding-left: 9px;
-}
-
 /* Preserve active state colors for project */
 .project-item.active .item-header.has-custom-colors {
   background: var(--custom-bg, var(--color-primary, #4a90d9)) !important;
+}
+
+.project-item.active .item-header.has-custom-colors:hover {
+  background: color-mix(in srgb, var(--custom-bg, #4a90d9) 74%, var(--color-text)) !important;
+}
+
+/* Con un colore di testo proprio, anche i segni della riga lo prendono: la
+   riga è una cosa sola, nome e comandi compresi. */
+.item-header.has-custom-colors .item-action-btn,
+.item-header.has-custom-colors .delete-btn,
+.item-header.has-custom-colors .item-color-btn,
+.item-header.has-custom-colors .drag-handle,
+.item-header.has-custom-colors .section-toggle-btn {
+  color: var(--custom-text);
+}
+
+/* Il nome segue lo stesso colore, anche quando la riga è quella aperta: prima
+   le regole dell'attivo (accento, bianco) battevano il colore scelto. */
+.project-item.active .item-header.has-custom-colors .item-name,
+.section-item.active > .item-header.has-custom-colors > .item-name,
+.document-item.active .item-header.has-custom-colors .item-name,
+.item-header.has-custom-colors .item-name strong {
+  color: var(--custom-text);
+}
+
+.item-header.has-custom-colors .item-action-btn:hover,
+.item-header.has-custom-colors .delete-btn:hover,
+.item-header.has-custom-colors .item-color-btn:hover {
+  color: var(--custom-text);
+  background: color-mix(in srgb, var(--custom-text) 16%, transparent);
+}
+
+.item-header.has-custom-colors .item-action-btn:hover .toolbar__icon,
+.item-header.has-custom-colors .delete-btn:hover .toolbar__icon,
+.item-header.has-custom-colors .item-color-btn:hover .toolbar__icon {
+  stroke: var(--custom-text);
+}
+
+/* THE BOX OF THE ROW — radius, border, shadow and background image come from
+   the Customize window as custom properties (item-box-style.ts). Painted here,
+   so the sheet owns the look and the row owns only the values. */
+.project-item .item-header,
+.section-item .item-header,
+.document-item .item-header {
+  border-radius: var(--box-radius, 3px);
+  border: var(--box-border, 0);
+  box-shadow: var(--box-shadow, none);
+}
+
+/* The background image of the box keeps its own opacity: a layer under the
+   name, so the tint and the text stay readable. */
+.project-item .item-header,
+.section-item .item-header,
+.document-item .item-header {
+  position: relative;
+  isolation: isolate;
+}
+
+.project-item .item-header::before,
+.section-item .item-header::before,
+.document-item .item-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--box-image);
+  background-size: cover;
+  background-position: center;
+  opacity: var(--box-image-opacity, 0);
+  pointer-events: none;
+  z-index: -1;
 }

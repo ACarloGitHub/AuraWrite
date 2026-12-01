@@ -14,6 +14,9 @@ import { updateProject, updateSection, updateDocument } from "../database/db";
 import { sendProgrammaticMessage } from "../ai-panel/chat";
 import { getTemplate } from "../templates/apply";
 import { openColorPicker, applyItemColors, createColorBtn } from "./color-picker";
+import { sign } from "./signs";
+import { parseItemBoxStyle, applyItemBoxStyle, applyItemBoxImage } from "./item-box-style";
+import { resolveImageSrc } from "./image-uploader";
 import { writeDocumentCrumbs } from "./doc-crumbs";
 import {
   currentProject,
@@ -44,25 +47,13 @@ import {
 } from "./project-panel";
 import { initSortable } from "./project-dnd";
 
-/**
- * I segni della riga di progetto, sezione e documento. Lucide, ISC, 24x24 al
- * tratto 1,5 come il resto della shell; scelti da Carlo il 30-11 sulla tavola 14
- * di `raw/progetto-gui/icone/`.
- */
-const SIGNS = {
-  folderPlus:
-    '<path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
-  listChecks:
-    '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
-  trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-  eraser:
-    '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>',
-} as const;
-
-function sign(name: keyof typeof SIGNS): string {
-  return `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">${SIGNS[name]}</svg>`;
-}
 import type { Project, Section, Document } from "../types/database";
+
+/**
+ * I segni della riga (progetto, sezione, documento) vivono in `signs.ts`, un
+ * modulo solo: la riga di render e il pulsante Customize di color-picker
+ * chiedono a lui, niente copie del medesimo SVG.
+ */
 
 /**
  * Aggiorna le classi "active" (cornice blu) su documenti e sezioni in modo
@@ -177,27 +168,132 @@ export function refreshTitleBar(): void {
   writeDocumentCrumbs([currentProject.name]);
 }
 
-export function createActiveProjectElement(project: Project): HTMLElement {
-  const div = document.createElement("div");
-  div.className = "project-item active";
+/**
+ * Paints the box of a row: the stored style first, then the resolved URL of its
+ * background image (the stored value is an app asset path, not a URL).
+ */
+function paintRowBox(header: HTMLElement, boxStyleJson: string | null | undefined): void {
+  const style = parseItemBoxStyle(boxStyleJson);
+  applyItemBoxStyle(header, style);
+  if (style.bgImage) {
+    void resolveImageSrc(style.bgImage).then((url) => {
+      if (url) applyItemBoxImage(header, style, url);
+    });
+  }
+}
 
-  // Header del progetto con azioni
+/**
+ * La riga del Customize, una volta sola per progetto, sezione e documento:
+ * il pulsante palette che apre il color-picker, salva nome/colori/stile e
+ * riapplica i colori all'header. Era copiato in tre posti quasi identici —
+ * tre copie dello stesso contratto, tre modi di restare indietro.
+ */
+interface CustomizableRowItem {
+  id: string;
+  bg_color?: string | null;
+  text_color?: string | null;
+  selected_style?: string | null;
+  box_style?: string | null;
+  updated_at?: number;
+}
+
+/** The row name, read and written through accessors: the document calls it
+ *  `title`, the project and the section call it `name`. */
+interface RowName {
+  get(): string;
+  set(value: string): void;
+}
+
+function templateStyleNames(): string[] | undefined {
+  const tpl = currentProject?.template_type ? getTemplate(currentProject.template_type) : null;
+  const names = tpl?.styles?.map((s) => s.name) || [];
+  return names.length > 0 ? names : undefined;
+}
+
+function makeCustomizeButton<T extends CustomizableRowItem>(
+  item: T,
+  itemType: "project" | "section" | "document",
+  itemName: RowName,
+  nameEl: HTMLElement,
+  header: HTMLElement,
+  persist: (item: T) => Promise<void>,
+  onRenamed?: () => void,
+  renderName?: (name: string) => void
+): HTMLButtonElement {
+  const withStyle = itemType === "section" || itemType === "document";
+  const btn = createColorBtn();
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openColorPicker({
+      itemType,
+      itemId: item.id,
+      currentName: itemName.get(),
+      currentBg: item.bg_color,
+      currentText: item.text_color,
+      currentStyle: withStyle ? item.selected_style : undefined,
+      styles: withStyle ? templateStyleNames() : undefined,
+      currentBoxStyle: item.box_style,
+      targetEl: header,
+      onSave: async (newName, bg, text, style, boxStyleJson) => {
+        itemName.set(newName);
+        item.bg_color = bg;
+        item.text_color = text;
+        if (withStyle) item.selected_style = style || null;
+        item.box_style = boxStyleJson ?? null;
+        item.updated_at = Date.now();
+        await persist(item);
+        if (renderName) renderName(newName);
+        else nameEl.textContent = newName;
+        applyItemColors(header, bg, text, itemType);
+        paintRowBox(header, item.box_style);
+        if (onRenamed) onRenamed();
+      },
+      onReset: async () => {
+        item.bg_color = undefined;
+        item.text_color = undefined;
+        if (withStyle) item.selected_style = null;
+        item.box_style = null;
+        item.updated_at = Date.now();
+        await persist(item);
+        applyItemColors(header, undefined, undefined, itemType);
+        paintRowBox(header, null);
+      },
+    });
+  });
+  return btn;
+}
+
+/**
+ * La riga del progetto, una funzione sola: l'attiva (col titolo in strong, il
+ * pulsante Index, la gerarchia delle sezioni) e la riga della lista di
+ * selezione erano due copie dello stesso contratto già divergenti.
+ */
+function createProjectRow(project: Project, active: boolean): HTMLElement {
+  const div = document.createElement("div");
+  div.className = active ? "project-item active" : "project-item";
+
   const header = document.createElement("div");
   header.className = "item-header";
 
   const nameEl = document.createElement("div");
   nameEl.className = "item-name";
-  nameEl.innerHTML = `<strong>${project.name}</strong>`;
+  if (active) nameEl.innerHTML = `<strong>${project.name}</strong>`;
+  else nameEl.textContent = project.name;
   nameEl.addEventListener("dblclick", (e) => {
     e.stopPropagation();
     startInlineRename(nameEl, project.name, async (newName) => {
       project.name = newName;
       project.updated_at = Date.now();
       await updateProject(project);
-      nameEl.innerHTML = `<strong>${newName}</strong>`;
-      refreshTitleBar();
+      if (active) {
+        nameEl.innerHTML = `<strong>${newName}</strong>`;
+        refreshTitleBar();
+      } else {
+        renderProjectsList();
+      }
     }, () => {
-      nameEl.innerHTML = `<strong>${project.name}</strong>`;
+      if (active) nameEl.innerHTML = `<strong>${project.name}</strong>`;
+      else nameEl.textContent = project.name;
     });
   });
 
@@ -216,17 +312,20 @@ export function createActiveProjectElement(project: Project): HTMLElement {
   });
   actionsEl.appendChild(addSectionBtn);
 
-  const indexBtn = document.createElement("button");
-  indexBtn.className = "item-action-btn index-btn";
-  indexBtn.innerHTML = sign("listChecks");
-  indexBtn.title = "Index all entities in project";
-  indexBtn.dataset.targetType = "project";
-  indexBtn.dataset.targetId = project.id;
-  indexBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    handleIndexProject(project);
-  });
-  actionsEl.appendChild(indexBtn);
+  // Index: solo sulla riga del progetto attivo
+  if (active) {
+    const indexBtn = document.createElement("button");
+    indexBtn.className = "item-action-btn index-btn";
+    indexBtn.innerHTML = sign("listChecks");
+    indexBtn.title = "Index all entities in project";
+    indexBtn.dataset.targetType = "project";
+    indexBtn.dataset.targetId = project.id;
+    indexBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleIndexProject(project);
+    });
+    actionsEl.appendChild(indexBtn);
+  }
 
   // Pulsante elimina
   const deleteBtn = document.createElement("button");
@@ -241,153 +340,64 @@ export function createActiveProjectElement(project: Project): HTMLElement {
 
   header.appendChild(nameEl);
 
-  const colorBtnProject = createColorBtn();
-  colorBtnProject.addEventListener("click", (e) => {
-    e.stopPropagation();
-    openColorPicker({
-      itemType: "project",
-      itemId: project.id,
-      currentName: project.name,
-      currentBg: project.bg_color,
-      currentText: project.text_color,
-      onSave: async (newName, bg, text) => {
-        project.name = newName;
-        project.bg_color = bg;
-        project.text_color = text;
-        project.updated_at = Date.now();
-        await updateProject(project);
-        nameEl.innerHTML = `<strong>${newName}</strong>`;
-        applyItemColors(header, bg, text, "project");
-        refreshTitleBar();
-      },
-      onReset: async () => {
-        project.bg_color = undefined;
-        project.text_color = undefined;
-        project.updated_at = Date.now();
-        await updateProject(project);
-        applyItemColors(header, undefined, undefined, "project");
-      },
-    });
-  });
-  header.appendChild(colorBtnProject);
+  header.appendChild(
+    makeCustomizeButton(
+      project,
+      "project",
+      { get: () => project.name, set: (v) => { project.name = v; } },
+      nameEl,
+      header,
+      updateProject,
+      active ? refreshTitleBar : undefined,
+      active ? (n: string) => { nameEl.innerHTML = `<strong>${n}</strong>`; } : undefined
+    )
+  );
 
   header.appendChild(actionsEl);
+
+  // Click sull'header della riga di selezione: apre il progetto. Sulla riga
+  // attiva non c'è listener — è già il progetto corrente (idempotente).
+  if (!active) {
+    header.addEventListener("click", async () => {
+      if (currentProject?.id === project.id) return;
+      const action = await handleCloseDocument();
+      if (action === "proceed") {
+        selectProject(project);
+      }
+    });
+  }
   div.appendChild(header);
 
-  // Lista sezioni — render ricorsivo con container radice
-  // Regola: .section-children esiste SOLO per figli diretti del container radice
-  // (le sezioni top-level con parent_id nullo o orfano). Le sezioni nidificate
-  // sono renderizzate dentro il .section-children del rispettivo parent in
-  // createSectionElement.
-  const sectionsList = document.createElement("div");
-  sectionsList.className = "section-children root";
-  sectionsList.dataset.parent = "";
+  if (active) {
+    // Lista sezioni — render ricorsivo con container radice
+    // Regola: .section-children esiste SOLO per figli diretti del container radice
+    // (le sezioni top-level con parent_id nullo o orfano). Le sezioni nidificate
+    // sono renderizzate dentro il .section-children del rispettivo parent in
+    // createSectionElement.
+    const sectionsList = document.createElement("div");
+    sectionsList.className = "section-children root";
+    sectionsList.dataset.parent = "";
 
-  const roots = childSectionsOf(null);
-  for (const section of roots) {
-    sectionsList.appendChild(createSectionElement(section));
+    const roots = childSectionsOf(null);
+    for (const section of roots) {
+      sectionsList.appendChild(createSectionElement(section));
+    }
+    div.appendChild(sectionsList);
   }
-  div.appendChild(sectionsList);
 
   applyItemColors(header, project.bg_color, project.text_color, "project");
+  paintRowBox(header, project.box_style);
 
   return div;
 }
 
+export function createActiveProjectElement(project: Project): HTMLElement {
+  return createProjectRow(project, true);
+}
+
 export function createProjectElement(project: Project): HTMLElement {
   // Usato solo per la lista di selezione (quando nessun progetto è attivo)
-  const div = document.createElement("div");
-  div.className = "project-item";
-
-  const header = document.createElement("div");
-  header.className = "item-header";
-
-  const nameEl = document.createElement("div");
-  nameEl.className = "item-name";
-  nameEl.textContent = project.name;
-  nameEl.addEventListener("dblclick", (e) => {
-    e.stopPropagation();
-    startInlineRename(nameEl, project.name, async (newName) => {
-      project.name = newName;
-      project.updated_at = Date.now();
-      await updateProject(project);
-      renderProjectsList();
-    });
-  });
-
-  // Container per azioni inline
-  const actionsEl = document.createElement("div");
-  actionsEl.className = "item-actions";
-
-  // Pulsante + Section
-  const addSectionBtn = document.createElement("button");
-  addSectionBtn.className = "item-action-btn";
-  addSectionBtn.innerHTML = sign("folderPlus");
-  addSectionBtn.title = "Add section";
-  addSectionBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    handleNewSection(project.id);
-  });
-  actionsEl.appendChild(addSectionBtn);
-
-  // Pulsante elimina
-  const deleteBtn = document.createElement("button");
-  deleteBtn.className = "delete-btn";
-  deleteBtn.innerHTML = sign("trash");
-  deleteBtn.title = "Delete project";
-  deleteBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    handleDeleteProject(project);
-  });
-  actionsEl.appendChild(deleteBtn);
-
-  const colorBtnProjectList = createColorBtn();
-  colorBtnProjectList.addEventListener("click", (e) => {
-    e.stopPropagation();
-    openColorPicker({
-      itemType: "project",
-      itemId: project.id,
-      currentName: project.name,
-      currentBg: project.bg_color,
-      currentText: project.text_color,
-      onSave: async (newName, bg, text) => {
-        project.name = newName;
-        project.bg_color = bg;
-        project.text_color = text;
-        project.updated_at = Date.now();
-        await updateProject(project);
-        nameEl.textContent = newName;
-        applyItemColors(header, bg, text, "project");
-      },
-      onReset: async () => {
-        project.bg_color = undefined;
-        project.text_color = undefined;
-        project.updated_at = Date.now();
-        await updateProject(project);
-        applyItemColors(header, undefined, undefined, "project");
-      },
-    });
-  });
-
-  header.appendChild(nameEl);
-  header.appendChild(colorBtnProjectList);
-  header.appendChild(actionsEl);
-
-  // Click sull'header del progetto attivo: idempotente (se è già il progetto
-  // corrente, non fa nulla). Il rename è gestito esclusivamente da nameEl
-  // (dblclick), quindi qui niente timer.
-  header.addEventListener("click", async () => {
-    if (currentProject?.id === project.id) return;
-    const action = await handleCloseDocument();
-    if (action === 'proceed') {
-      selectProject(project);
-    }
-  });
-  div.appendChild(header);
-
-  applyItemColors(header, project.bg_color, project.text_color, "project");
-
-  return div;
+  return createProjectRow(project, false);
 }
 
 export function createSectionElement(section: Section): HTMLElement {
@@ -489,7 +499,7 @@ export function createSectionElement(section: Section): HTMLElement {
   // Pulsante "AI": invia i documenti di questa sezione alla chat AI
   const readSectionBtn = document.createElement("button");
   readSectionBtn.type = "button";
-  readSectionBtn.className = "item-action-btn";
+  readSectionBtn.className = "item-action-btn item-action-word";
   readSectionBtn.textContent = "AI";
   readSectionBtn.title = "Send this section to the AI chat";
   readSectionBtn.addEventListener("click", (e) => {
@@ -525,40 +535,16 @@ export function createSectionElement(section: Section): HTMLElement {
   header.appendChild(toggleBtn);
   header.appendChild(nameEl);
 
-  const colorBtnSection = createColorBtn();
-  colorBtnSection.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const tpl = currentProject?.template_type ? getTemplate(currentProject.template_type) : null;
-    const tplStyles = tpl?.styles?.map(s => s.name) || [];
-    openColorPicker({
-      itemType: "section",
-      itemId: section.id,
-      currentName: section.name,
-      currentBg: section.bg_color,
-      currentText: section.text_color,
-      currentStyle: section.selected_style,
-      styles: tplStyles.length > 0 ? tplStyles : undefined,
-      onSave: async (newName, bg, text, style) => {
-        section.name = newName;
-        section.bg_color = bg;
-        section.text_color = text;
-        section.selected_style = style || null;
-        section.updated_at = Date.now();
-        await updateSection(section);
-        nameEl.textContent = newName;
-        applyItemColors(header, bg, text, "section");
-      },
-      onReset: async () => {
-        section.bg_color = undefined;
-        section.text_color = undefined;
-        section.selected_style = null;
-        section.updated_at = Date.now();
-        await updateSection(section);
-        applyItemColors(header, undefined, undefined, "section");
-      },
-    });
-  });
-  header.appendChild(colorBtnSection);
+  header.appendChild(
+    makeCustomizeButton(
+      section,
+      "section",
+      { get: () => section.name, set: (v) => { section.name = v; } },
+      nameEl,
+      header,
+      updateSection
+    )
+  );
 
   header.appendChild(actionsEl);
 
@@ -584,22 +570,24 @@ export function createSectionElement(section: Section): HTMLElement {
     div.appendChild(childrenContainer);
   }
 
-  // Lista documenti — target di SortableJS "documents"
-  const docsList = document.createElement("div");
-  docsList.className = "docs-list";
-
+  // Lista documenti — target di SortableJS "documents". SOLO se la sezione è
+  // espansa: una sezione chiusa non ha lista, quindi non può ricevere il
+  // drop — e niente "rientra" al collasso dopo lo spostamento.
   const sectionDocs = documents
     .filter((doc) => doc.section_id === section.id)
     .sort((a, b) => a.order_index - b.order_index);
   if (isExpanded && sectionDocs.length > 0) {
+    const docsList = document.createElement("div");
+    docsList.className = "docs-list";
     sectionDocs.forEach((doc) => {
       const docEl = createDocumentElement(doc);
       docsList.appendChild(docEl);
     });
+    div.appendChild(docsList);
   }
-  div.appendChild(docsList);
 
   applyItemColors(header, section.bg_color, section.text_color, "section");
+  paintRowBox(header, section.box_style);
 
   return div;
 }
@@ -641,7 +629,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   const saveBtn = document.createElement("button");
   saveBtn.className = "item-action-btn";
-  saveBtn.textContent = "💾";
+  saveBtn.innerHTML = sign("save");
   saveBtn.title = "Save document";
   saveBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
@@ -650,7 +638,8 @@ export function createDocumentElement(doc: Document): HTMLElement {
   actionsEl.appendChild(saveBtn);
 
   const aiReadDocBtn = document.createElement("button");
-  aiReadDocBtn.className = "item-action-btn";
+  aiReadDocBtn.type = "button";
+  aiReadDocBtn.className = "item-action-btn item-action-word";
   aiReadDocBtn.textContent = "AI";
   aiReadDocBtn.title = "Send document to AI chat";
   aiReadDocBtn.addEventListener("click", (e) => {
@@ -673,7 +662,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   const deleteBtn = document.createElement("button");
   deleteBtn.className = "delete-btn";
-  deleteBtn.textContent = "×";
+  deleteBtn.innerHTML = sign("eraser");
   deleteBtn.title = "Delete document";
   deleteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -684,40 +673,16 @@ export function createDocumentElement(doc: Document): HTMLElement {
   header.appendChild(dragHandle);
   header.appendChild(nameEl);
 
-  const colorBtnDoc = createColorBtn();
-  colorBtnDoc.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const tpl = currentProject?.template_type ? getTemplate(currentProject.template_type) : null;
-    const tplStyles = tpl?.styles?.map(s => s.name) || [];
-    openColorPicker({
-      itemType: "document",
-      itemId: doc.id,
-      currentName: doc.title,
-      currentBg: doc.bg_color,
-      currentText: doc.text_color,
-      currentStyle: doc.selected_style,
-      styles: tplStyles.length > 0 ? tplStyles : undefined,
-      onSave: async (newName, bg, text, style) => {
-        doc.title = newName;
-        doc.bg_color = bg;
-        doc.text_color = text;
-        doc.selected_style = style || null;
-        doc.updated_at = Date.now();
-        await updateDocument(doc);
-        nameEl.textContent = newName;
-        applyItemColors(header, bg, text, "document");
-      },
-      onReset: async () => {
-        doc.bg_color = undefined;
-        doc.text_color = undefined;
-        doc.selected_style = null;
-        doc.updated_at = Date.now();
-        await updateDocument(doc);
-        applyItemColors(header, undefined, undefined, "document");
-      },
-    });
-  });
-  header.appendChild(colorBtnDoc);
+  header.appendChild(
+    makeCustomizeButton(
+      doc,
+      "document",
+      { get: () => doc.title, set: (v) => { doc.title = v; } },
+      nameEl,
+      header,
+      updateDocument
+    )
+  );
 
   header.appendChild(actionsEl);
   let docClickTimer: ReturnType<typeof setTimeout> | null = null;
@@ -747,6 +712,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
   div.appendChild(header);
 
   applyItemColors(header, doc.bg_color, doc.text_color, "document");
+  paintRowBox(header, doc.box_style);
 
   return div;
 }

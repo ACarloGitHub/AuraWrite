@@ -3,6 +3,18 @@
 // ============================================================================
 
 import { escapeAttr } from "../html-escape";
+import { sign } from "./signs";
+import { IMAGE_EXTENSIONS } from "./image-uploader";
+import {
+  parseItemBoxStyle,
+  applyItemBoxStyle,
+  applyItemBoxImage,
+  serializeItemBoxStyle,
+  DEFAULT_ITEM_BOX_STYLE,
+  type ItemBoxStyle,
+  type ItemBorderStyle,
+} from "./item-box-style";
+import { resolveImageSrc } from "./image-uploader";
 
 const PRESET_COLORS: string[] = [
   "#e74c3c", "#e67e22", "#f39c12", "#f1c40f",
@@ -32,12 +44,56 @@ export interface ColorPickerOptions {
   currentText?: string | null;
   currentStyle?: string | null;
   styles?: string[];
-  onSave: (newName: string, bgColor: string | undefined, textColor: string | undefined, selectedStyle?: string | undefined) => Promise<void>;
+  /** The row box style (item-box-style.ts), as stored in `box_style`. */
+  currentBoxStyle?: string | null;
+  /** The row element the window dresses live while it is open. */
+  targetEl?: HTMLElement | null;
+  onSave: (
+    newName: string,
+    bgColor: string | undefined,
+    textColor: string | undefined,
+    selectedStyle?: string | undefined,
+    boxStyleJson?: string | null,
+  ) => Promise<void>;
   onReset: () => Promise<void>;
 }
 
+// ============================================================================
+// The BOX of the row — shadow, border, corners, background image
+// ============================================================================
+// The Customize window dresses the row (project, section, document), not
+// itself: the options are the ones of the image elements, applied through the
+// custom properties of item-box-style.ts and stored per item in `box_style`.
+
+const BORDER_STYLE_OPTIONS: ItemBorderStyle[] = ["none", "solid", "dashed", "dotted", "double"];
+
+function clampInputNum(input: HTMLInputElement, min: number, max: number, fallback: number): number {
+  const v = parseInt(input.value, 10);
+  if (isNaN(v)) return fallback;
+  return Math.min(max, Math.max(min, v));
+}
+
 export function openColorPicker(options: ColorPickerOptions): void {
-  const { itemType, currentName, currentBg, currentText, currentStyle, styles, onSave, onReset } = options;
+  const {
+    itemType,
+    currentName,
+    currentBg,
+    currentText,
+    currentStyle,
+    styles,
+    currentBoxStyle,
+    targetEl,
+    onSave,
+    onReset,
+  } = options;
+
+  // Live box style: the window edits this copy and paints the row; Save
+  // persists it, closing without saving puts the original back.
+  const boxOriginal = parseItemBoxStyle(currentBoxStyle);
+  const boxNow: ItemBoxStyle = { ...boxOriginal };
+  const paintBox = (): void => {
+    if (targetEl) applyItemBoxStyle(targetEl, boxNow);
+  };
 
   let selectedBg: string | undefined = currentBg ?? undefined;
   let selectedText: string | undefined = currentText ?? undefined;
@@ -68,6 +124,10 @@ export function openColorPicker(options: ColorPickerOptions): void {
             <input type="color" id="cp-bg-custom" value="${currentBg || "#3498db"}" title="Custom color">
             <span class="color-custom-label">Custom</span>
           </div>
+          <div class="cp-box-row cp-bg-alpha-row">
+            <span>Opacity %</span>
+            <input type="number" id="cp-bg-alpha" min="0" max="100" step="1" placeholder="auto">
+          </div>
         </div>
         <div class="color-picker-section">
           <label>Text</label>
@@ -86,6 +146,38 @@ export function openColorPicker(options: ColorPickerOptions): void {
           </select>
         </div>
         ` : ''}
+        <div class="color-picker-section">
+          <label>Box</label>
+          <div class="cp-box-controls">
+            <div class="cp-box-group">
+              <div class="cp-box-group__title">Corners</div>
+              <div class="cp-box-row"><span>Radius</span><input type="number" id="cp-box-radius" min="0" max="24" step="1"></div>
+            </div>
+
+            <div class="cp-box-group">
+              <div class="cp-box-group__title">Shadow</div>
+              <div class="cp-box-row"><span>Shadow</span><input type="checkbox" id="cp-box-shadow" class="cp-box-toggle"></div>
+              <div class="cp-box-row cp-box-shadow-fields"><span>Distance</span><input type="number" id="cp-box-shadow-distance" min="0" max="40" step="1"></div>
+              <div class="cp-box-row cp-box-shadow-fields"><span>Blur</span><input type="number" id="cp-box-shadow-blur" min="0" max="80" step="1"></div>
+              <div class="cp-box-row cp-box-shadow-fields"><span>Opacity %</span><input type="number" id="cp-box-shadow-opacity" min="0" max="100" step="1"></div>
+              <div class="cp-box-row cp-box-shadow-fields"><span>Angle</span><input type="number" id="cp-box-shadow-angle" min="0" max="359" step="1"></div>
+              <div class="cp-box-row cp-box-shadow-fields"><span>Color</span><input type="color" id="cp-box-shadow-color"></div>
+            </div>
+
+            <div class="cp-box-group">
+              <div class="cp-box-group__title">Border</div>
+              <div class="cp-box-row"><span>Width</span><input type="number" id="cp-box-border-width" min="0" max="8" step="1"></div>
+              <div class="cp-box-row"><span>Style</span><select id="cp-box-border-style">${BORDER_STYLE_OPTIONS.map((b) => `<option value="${b}">${b}</option>`).join("")}</select></div>
+              <div class="cp-box-row"><span>Color</span><input type="color" id="cp-box-border-color"></div>
+            </div>
+
+            <div class="cp-box-group">
+              <div class="cp-box-group__title">Background image</div>
+              <div class="cp-box-row"><span>Image</span><div class="cp-box-img-btns"><button type="button" id="cp-box-bg-choose">Choose…</button><button type="button" id="cp-box-bg-remove">Remove</button></div></div>
+              <div class="cp-box-row"><span>Opacity %</span><input type="number" id="cp-box-bg-opacity" min="0" max="100" step="1"></div>
+            </div>
+          </div>
+        </div>
         <div class="color-picker-preview" id="cp-preview">
           <div class="color-picker-preview-label">Preview</div>
           <div class="color-picker-preview-box" id="cp-preview-box">
@@ -101,6 +193,127 @@ export function openColorPicker(options: ColorPickerOptions): void {
   `;
 
   document.body.appendChild(overlay);
+
+  // ---- The BOX of the row: painted live on the row, stored in `box_style`. ----
+  paintBox();
+
+  const boxNum = (
+    id: string,
+    min: number,
+    max: number,
+    fallback: number,
+    apply: (v: number) => void
+  ): void => {
+    const input = overlay.querySelector(`#${id}`) as HTMLInputElement | null;
+    if (!input) return;
+    input.addEventListener("change", () => {
+      apply(clampInputNum(input, min, max, fallback));
+      paintBox();
+    });
+  };
+
+  const boxInitNum = (id: string, value: number): void => {
+    const input = overlay.querySelector(`#${id}`) as HTMLInputElement | null;
+    if (input) input.value = String(value);
+  };
+
+  const boxColor = (id: string, value: string, apply: (v: string) => void): void => {
+    const input = overlay.querySelector(`#${id}`) as HTMLInputElement | null;
+    if (!input) return;
+    input.value = value;
+    input.addEventListener("input", () => {
+      apply(input.value);
+      paintBox();
+    });
+  };
+
+  boxInitNum("cp-box-radius", boxNow.cornerRadius);
+  boxNum("cp-box-radius", 0, 24, 4, (v) => { boxNow.cornerRadius = v; });
+
+  const boxShadowToggle = overlay.querySelector("#cp-box-shadow") as HTMLInputElement | null;
+  const syncBoxShadowFields = (): void => {
+    overlay.querySelectorAll(".cp-box-shadow-fields").forEach((el) => {
+      (el as HTMLElement).hidden = !boxNow.shadowEnabled;
+    });
+  };
+  if (boxShadowToggle) {
+    boxShadowToggle.checked = boxNow.shadowEnabled;
+    boxShadowToggle.addEventListener("change", () => {
+      boxNow.shadowEnabled = boxShadowToggle.checked;
+      syncBoxShadowFields();
+      paintBox();
+    });
+  }
+  syncBoxShadowFields();
+
+  boxInitNum("cp-box-shadow-distance", boxNow.shadowDistance);
+  boxNum("cp-box-shadow-distance", 0, 40, 6, (v) => { boxNow.shadowDistance = v; });
+  boxInitNum("cp-box-shadow-blur", boxNow.shadowBlur);
+  boxNum("cp-box-shadow-blur", 0, 80, 12, (v) => { boxNow.shadowBlur = v; });
+  boxInitNum("cp-box-shadow-opacity", boxNow.shadowOpacity);
+  boxNum("cp-box-shadow-opacity", 0, 100, 30, (v) => { boxNow.shadowOpacity = v; });
+  boxInitNum("cp-box-shadow-angle", boxNow.shadowAngle);
+  boxNum("cp-box-shadow-angle", 0, 359, 315, (v) => { boxNow.shadowAngle = v; });
+  boxColor("cp-box-shadow-color", boxNow.shadowColor, (v) => { boxNow.shadowColor = v; });
+
+  boxInitNum("cp-box-border-width", boxNow.borderWidth);
+  boxNum("cp-box-border-width", 0, 8, 0, (v) => {
+    boxNow.borderWidth = v;
+    if (v > 0 && boxNow.borderStyle === "none") boxNow.borderStyle = "solid";
+  });
+
+  const boxBorderStyle = overlay.querySelector("#cp-box-border-style") as HTMLSelectElement | null;
+  if (boxBorderStyle) {
+    boxBorderStyle.value = boxNow.borderStyle;
+    boxBorderStyle.addEventListener("change", () => {
+      boxNow.borderStyle = boxBorderStyle.value as ItemBorderStyle;
+      if (boxNow.borderStyle !== "none" && boxNow.borderWidth === 0) {
+        boxNow.borderWidth = 1;
+        boxInitNum("cp-box-border-width", 1);
+      }
+      paintBox();
+    });
+  }
+  boxColor("cp-box-border-color", boxNow.borderColor, (v) => { boxNow.borderColor = v; });
+
+  const boxBgChoose = overlay.querySelector("#cp-box-bg-choose") as HTMLButtonElement | null;
+  boxBgChoose?.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({
+      multiple: false,
+      filters: [{ name: "Images", extensions: [...IMAGE_EXTENSIONS] }],
+    });
+    if (picked && typeof picked === "string") {
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const relativePath = await invoke<string>("copy_image_to_assets", { path: picked });
+        boxNow.bgImage = relativePath;
+        const url = await resolveImageSrc(relativePath);
+        if (targetEl) applyItemBoxImage(targetEl, boxNow, url);
+        paintBox();
+      } catch (err) {
+        console.error("[customize] failed to copy background image:", err);
+      }
+    }
+  });
+
+  // The row background image needs its resolved URL on each paint.
+  if (boxNow.bgImage) {
+    void resolveImageSrc(boxNow.bgImage).then((url) => {
+      if (targetEl && url) applyItemBoxImage(targetEl, boxNow, url);
+    });
+  }
+
+  const boxBgRemove = overlay.querySelector("#cp-box-bg-remove") as HTMLButtonElement | null;
+  boxBgRemove?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    boxNow.bgImage = null;
+    paintBox();
+  });
+
+  boxInitNum("cp-box-bg-opacity", boxNow.bgOpacity);
+  boxNum("cp-box-bg-opacity", 0, 100, 20, (v) => { boxNow.bgOpacity = v; });
 
   const nameInput = overlay.querySelector("#cp-name") as HTMLInputElement;
   const previewText = overlay.querySelector(".color-picker-preview-text") as HTMLSpanElement;
@@ -163,6 +376,18 @@ export function openColorPicker(options: ColorPickerOptions): void {
     updatePreview();
   });
 
+  // Opacity of the background colour: empty = the alpha the row has by type.
+  const bgAlphaInput = overlay.querySelector("#cp-bg-alpha") as HTMLInputElement | null;
+  if (bgAlphaInput) {
+    bgAlphaInput.value = boxNow.bgAlpha === null ? "" : String(boxNow.bgAlpha);
+    bgAlphaInput.addEventListener("change", () => {
+      const raw = bgAlphaInput.value.trim();
+      boxNow.bgAlpha = raw === "" ? null : clampInputNum(bgAlphaInput, 0, 100, 15);
+      paintBox();
+      updatePreview();
+    });
+  }
+
   // Style dropdown (sections only)
   if (showStyle) {
     const styleSelect = overlay.querySelector("#cp-style") as HTMLSelectElement;
@@ -175,23 +400,38 @@ export function openColorPicker(options: ColorPickerOptions): void {
   function updatePreview(): void {
     const box = overlay.querySelector("#cp-preview-box") as HTMLDivElement;
     const rgb = hexToRgb(selectedBg || "#3498db");
-    box.style.background = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+    const shownAlpha = boxNow.bgAlpha === null ? alpha : boxNow.bgAlpha / 100;
+    box.style.background = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${shownAlpha})`;
     box.style.color = selectedText || "#ffffff";
   }
   updatePreview();
 
+  // Closing without saving puts the row back the way it was: the box style was
+  // painted live, so an abandoned visit must not leave a changed row behind.
+  const closeWithoutSaving = (): void => {
+    if (targetEl) applyItemBoxStyle(targetEl, boxOriginal);
+    overlay.remove();
+  };
+
   // Close
   overlay.querySelector(".color-picker-close")?.addEventListener("click", (e) => {
     e.stopPropagation();
-    overlay.remove();
+    closeWithoutSaving();
   });
   overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) overlay.remove();
+    if (e.target === overlay) closeWithoutSaving();
+  });
+  document.addEventListener("keydown", function onEsc(ev) {
+    if (ev.key === "Escape" && document.body.contains(overlay)) {
+      document.removeEventListener("keydown", onEsc);
+      closeWithoutSaving();
+    }
   });
 
-  // Reset
+  // Reset: name and colours go back to the defaults, and so does the box.
   overlay.querySelector("#cp-reset")?.addEventListener("click", async (e) => {
     e.stopPropagation();
+    if (targetEl) applyItemBoxStyle(targetEl, { ...DEFAULT_ITEM_BOX_STYLE });
     await onReset();
     overlay.remove();
   });
@@ -200,7 +440,13 @@ export function openColorPicker(options: ColorPickerOptions): void {
   overlay.querySelector("#cp-save")?.addEventListener("click", async (e) => {
     e.stopPropagation();
     const newName = nameInput.value.trim();
-    await onSave(newName || currentName, selectedBg, selectedText, showStyle ? selectedStyle : undefined);
+    await onSave(
+      newName || currentName,
+      selectedBg,
+      selectedText,
+      showStyle ? selectedStyle : undefined,
+      serializeItemBoxStyle(boxNow),
+    );
     overlay.remove();
   });
 
@@ -208,35 +454,34 @@ export function openColorPicker(options: ColorPickerOptions): void {
   nameInput.select();
 }
 
+// The row background does NOT live here anymore: `applyItemColors` only sets
+// the custom properties (`--custom-bg`, `--custom-bg-rgb`, `--custom-text`) and
+// the `has-custom-colors` class. The stylesheet composes the rest and the hover
+// intensities from them — an inline background would beat the sheet and make
+// every hover invisible on colored rows (the defect this fixes).
 export function applyItemColors(
   el: HTMLElement,
   bgColor: string | null | undefined,
   textColor: string | null | undefined,
-  itemType: "project" | "section" | "document"
+  _itemType: "project" | "section" | "document"
 ): void {
-  const alpha = ALPHA_MAP[itemType] || 0.12;
-
   if (bgColor) {
     const rgb = hexToRgb(bgColor);
     el.style.setProperty("--custom-bg", bgColor);
     el.style.setProperty("--custom-bg-rgb", `${rgb.r}, ${rgb.g}, ${rgb.b}`);
-    el.style.background = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
     el.classList.add("has-custom-colors");
   } else {
     el.style.removeProperty("--custom-bg");
     el.style.removeProperty("--custom-bg-rgb");
-    el.style.removeProperty("background");
     el.classList.remove("has-custom-colors");
   }
 
+  // The custom text color travels on --custom-text: the stylesheet applies it
+  // to the row name, no inline color to fight.
   if (textColor) {
     el.style.setProperty("--custom-text", textColor);
-    const nameEl = el.querySelector(".item-name") as HTMLElement | null;
-    if (nameEl) nameEl.style.color = textColor;
   } else {
     el.style.removeProperty("--custom-text");
-    const nameEl = el.querySelector(".item-name") as HTMLElement | null;
-    if (nameEl) nameEl.style.removeProperty("color");
   }
 }
 
@@ -245,13 +490,7 @@ export function createColorBtn(): HTMLButtonElement {
   btn.className = "item-color-btn";
   btn.title = "Customize";
   // `palette` (Lucide, ISC), 24x24 al tratto 1,5 come gli altri segni della shell.
-  btn.innerHTML = `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/>
-    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
-    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
-    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
-    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
-  </svg>`;
+  btn.innerHTML = sign("palette");
   return btn;
 }
 

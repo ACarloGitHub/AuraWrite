@@ -100,33 +100,30 @@
   color: #777;
 }
 
+/* I segni Index hanno il colore di stato anche nel tema scuro, ma restano
+   segni: nessun bordo, nessun riempimento pieno (regola «nessun perimetro»). */
 [data-theme="dark"] .index-btn.index-red {
-  color: #ff5555 !important;
-  border-color: #ff5555 !important;
+  color: #ff8a8a;
 }
 
 [data-theme="dark"] .index-btn.index-red:hover {
-  background: #ff5555 !important;
+  background: rgba(255, 138, 138, 0.14);
 }
 
 [data-theme="dark"] .index-btn.index-yellow {
-  color: #ffcc00 !important;
-  border-color: #ffcc00 !important;
+  color: #ffd966;
 }
 
 [data-theme="dark"] .index-btn.index-yellow:hover {
-  background: #ffcc00 !important;
-  color: #1e1e1e !important;
+  background: rgba(255, 217, 102, 0.14);
 }
 
 [data-theme="dark"] .index-btn.index-green {
-  color: #55cc55 !important;
-  border-color: #55cc55 !important;
+  color: #8fdc8f;
 }
 
 [data-theme="dark"] .index-btn.index-green:hover {
-  background: #55cc55 !important;
-  color: #1e1e1e !important;
+  background: rgba(143, 220, 143, 0.14);
 }
 
 /* Dark theme specific fixes */
@@ -212,7 +209,7 @@
 }
 
 [data-theme="dark"] .item-color-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
 }
 
 /* ============================================================================

@@ -258,6 +258,7 @@ fn apply_template_section_recursive(
         text_color: None,
         section_type: Some("chapter".to_string()),
         selected_style: None,
+        box_style: None,
         created_at: now,
         updated_at: now,
     };
@@ -277,6 +278,7 @@ fn apply_template_section_recursive(
             text_color: None,
             recipe_entity_id: None,
             selected_style: None,
+            box_style: None,
             created_at: now,
             updated_at: now,
         };
@@ -296,6 +298,7 @@ fn apply_template_section_recursive(
             text_color: None,
             recipe_entity_id: None,
             selected_style: None,
+            box_style: None,
             created_at: now,
             updated_at: now,
         };
@@ -744,6 +747,40 @@ fn read_image_asset_path(
         .map_err(|e| format!("app_data_dir error: {}", e))?;
     let full = app_data.join(&relative_path);
     Ok(full.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn copy_image_to_assets(app: tauri::AppHandle, path: String) -> Result<String, String> {
+    // Copies a user-picked image file into the app's images directory and
+    // returns the relative asset path ("images/<name>"), same convention as
+    // save_image_to_assets. Used by the Customize window background image.
+    let source = std::path::Path::new(&path);
+    if !source.is_file() {
+        return Err(format!("Not a file: {}", path));
+    }
+    let filename = source
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "image".to_string());
+    let bytes = std::fs::read(source).map_err(|e| e.to_string())?;
+    let app_data = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("app_data_dir error: {}", e))?;
+    let images_dir = app_data.join("images");
+    std::fs::create_dir_all(&images_dir).map_err(|e| e.to_string())?;
+    let safe_name = filename
+        .chars()
+        .map(|c| if c.is_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' })
+        .collect::<String>();
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let final_name = format!("{}-{}", unique, safe_name);
+    let dest = images_dir.join(&final_name);
+    std::fs::write(&dest, bytes).map_err(|e| e.to_string())?;
+    Ok(format!("images/{}", final_name))
 }
 
 #[tauri::command]
@@ -1389,6 +1426,7 @@ pub fn run() {
             load_binary_file,
             save_binary_file,
             save_image_to_assets,
+            copy_image_to_assets,
             read_image_asset,
             read_image_asset_base64,
             read_image_asset_path,

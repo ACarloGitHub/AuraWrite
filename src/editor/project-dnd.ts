@@ -41,9 +41,7 @@ const sectionInstances: Sortable[] = [];
 const docSortables: Map<string, Sortable> = new Map();
 
 export function clearDropIndicators(): void {
-  document
-    .querySelectorAll(".section-item.drop-as-child, .section-item.drop-blocked")
-    .forEach((el) => el.classList.remove("drop-as-child", "drop-blocked"));
+  setDropIndicator(null, null);
 }
 
 export function flashSection(id: string): void {
@@ -51,6 +49,20 @@ export function flashSection(id: string): void {
   if (!el) return;
   el.classList.add("child-flash");
   setTimeout(() => el.classList.remove("child-flash"), 1000);
+}
+
+// Drop indicator — one element at a time, updated ONLY when the target or the
+// intent changes. No document-wide scan per pointer movement: the gesture
+// walks from target to target and the indicator follows the walk.
+let indicatorEl: HTMLElement | null = null;
+let indicatorKind: "child" | "blocked" | null = null;
+
+function setDropIndicator(el: HTMLElement | null, kind: "child" | "blocked" | null): void {
+  if (indicatorEl === el && indicatorKind === kind) return;
+  if (indicatorEl) indicatorEl.classList.remove("drop-as-child", "drop-blocked");
+  indicatorEl = el;
+  indicatorKind = kind;
+  if (el && kind) el.classList.add(kind === "child" ? "drop-as-child" : "drop-blocked");
 }
 
 // Persisti lo spostamento di una sezione: aggiorna parent_id + order_index
@@ -96,6 +108,7 @@ export async function persistMove(
         order_index: section.order_index,
         bg_color: section.bg_color ?? null,
         text_color: section.text_color ?? null,
+        box_style: section.box_style ?? null,
         section_type: section.section_type ?? null,
         created_at: section.created_at,
         updated_at: section.updated_at,
@@ -123,28 +136,28 @@ export async function persistMove(
   }
 }
 
-// Floating drag label (identico pattern del v4, riusa #drag-label)
-let dragLabelEl: HTMLElement | null = null;
-function showDragLabel(text: string): void {
-  if (!dragLabelEl) {
-    dragLabelEl = document.createElement("div");
-    dragLabelEl.id = "drag-label";
-    document.body.appendChild(dragLabelEl);
-  }
-  dragLabelEl.textContent = text;
-  dragLabelEl.style.display = "block";
+// The floating drag label is gone: with forceFallback the clone follows the
+// pointer on its own, and the clone IS the row (see .sortable-drag in
+// 10-project.css) — a black tooltip on top of it was noise, and its global
+// mousemove listener ran on every move of every session.
+
+// Gesture state for the indicator: skip all DOM work (walk-up, getBoundingClientRect,
+// class writes) until the target or the half-intent actually changes.
+let lastRelated: Element | null = null;
+let lastTopHalf: boolean | null = null;
+let lastMoveResult = true;
+let gestureTarget: HTMLElement | null = null;
+let gestureHeaderRect: DOMRect | null = null;
+
+function resetGestureTracking(): void {
+  lastRelated = null;
+  lastTopHalf = null;
+  lastMoveResult = true;
+  gestureTarget = null;
+  gestureHeaderRect = null;
+  pendingChild = null;
+  setDropIndicator(null, null);
 }
-function hideDragLabel(): void {
-  if (dragLabelEl) {
-    dragLabelEl.style.display = "none";
-  }
-}
-document.addEventListener("mousemove", (e) => {
-  if (dragLabelEl && dragLabelEl.style.display === "block") {
-    dragLabelEl.style.left = e.clientX + 14 + "px";
-    dragLabelEl.style.top = e.clientY + 14 + "px";
-  }
-});
 
 export function initSortable(): void {
   const projectEl = document.querySelector(".project-item.active") as HTMLElement;
@@ -174,24 +187,26 @@ export function initSortable(): void {
       chosenClass: "sortable-chosen",
       dragClass: "sortable-drag",
 
-      onStart(evt) {
-        const id = evt.item.dataset.id!;
-        const s = sectionById(id);
-        if (s) showDragLabel(`↕ TRASCINANDO: ${s.name}  (L${computeDepth(id)})`);
+      onStart(_evt) {
+        resetGestureTracking();
       },
 
       onMove(evt, originalEvent) {
-        clearDropIndicators();
-        pendingChild = null;
         const draggedId = evt.dragged.dataset.id!;
 
-        // Walk-up al .section-item antenato. evt.related è spesso un
-        // discendente (.item-header, .drag-handle, .item-name, button); senza
-        // walk-up il check classList fallisce e si esce subito, perdendo
-        // l'intento FIGLIO sulla meta' alta dell'header target.
+        // Same target and same half-intent as the last event: nothing to decide.
+        // (evt.related is often a descendant — .item-header, .item-name, button
+        // — so the comparison is on the node, and the walk-up to the ancestor
+        // .section-item runs only when the node changes.)
         const relatedEl = evt.related as HTMLElement | null;
+        if (!relatedEl) {
+          resetGestureTracking();
+          return true;
+        }
+
         let relatedSectionEl: HTMLElement | null = null;
-        if (relatedEl) {
+        if (relatedEl !== lastRelated) {
+          lastRelated = relatedEl;
           let cur: HTMLElement | null = relatedEl;
           while (cur && cur !== document.body) {
             if (cur.classList && cur.classList.contains("section-item")) {
@@ -200,41 +215,62 @@ export function initSortable(): void {
             }
             cur = cur.parentElement;
           }
+          gestureTarget = relatedSectionEl;
+          if (!relatedSectionEl) {
+            setDropIndicator(null, null);
+            return true;
+          }
+          // One measure per target: the header rect is read when the target
+          // changes and reused while the pointer stays on it.
+          const headerEl = relatedSectionEl.querySelector(".item-header") as HTMLElement | null;
+          gestureHeaderRect = headerEl ? headerEl.getBoundingClientRect() : null;
+        } else {
+          relatedSectionEl = gestureTarget;
         }
-        if (!relatedEl || !relatedSectionEl) return true;
+        if (!relatedSectionEl) return true;
         const relatedId = relatedSectionEl.dataset.id!;
 
         // 50/50: meta' alta dell'header del target = intento FIGLIO.
-        const headerEl = relatedSectionEl.querySelector(".item-header") as HTMLElement | null;
-        if (!headerEl) return true;
-        const rect = headerEl.getBoundingClientRect();
+        if (!gestureHeaderRect) return true;
         const y = (originalEvent as MouseEvent).clientY;
-        const topHalf = y - rect.top < rect.height / 2;
+        const topHalf = y - gestureHeaderRect.top < gestureHeaderRect.height / 2;
 
-        if (topHalf) {
-          // Validazioni LIVE (feedback col bordo, non a fine drop)
-          const wouldDepth = computeDepth(relatedId) + subtreeHeight(draggedId);
-          const cycle =
-            draggedId === relatedId || isDescendantOf(draggedId, relatedId);
-          if (wouldDepth > MAX_DEPTH || cycle) {
-            relatedSectionEl.classList.add("drop-blocked");
-            return false;
-          }
-          relatedSectionEl.classList.add("drop-as-child");
-          pendingChild = relatedId;
+        if (relatedEl === lastRelated && topHalf === lastTopHalf) {
+          return lastMoveResult;
+        }
+        lastTopHalf = topHalf;
+
+        if (!topHalf) {
+          setDropIndicator(null, null);
+          pendingChild = null;
+          lastMoveResult = true;
+          return true;
+        }
+
+        // Validazioni LIVE (feedback col bordo, non a fine drop)
+        const wouldDepth = computeDepth(relatedId) + subtreeHeight(draggedId);
+        const cycle =
+          draggedId === relatedId || isDescendantOf(draggedId, relatedId);
+        if (wouldDepth > MAX_DEPTH || cycle) {
+          setDropIndicator(relatedSectionEl, "blocked");
+          pendingChild = null;
+          lastMoveResult = false;
           return false;
         }
-        return true;
+        setDropIndicator(relatedSectionEl, "child");
+        pendingChild = relatedId;
+        lastMoveResult = false;
+        return false;
       },
 
       onEnd: async (evt) => {
         const draggedId = evt.item.dataset.id!;
-        hideDragLabel();
-        clearDropIndicators();
+        const pendingChildAtEnd = pendingChild;
+        pendingChild = null;
+        resetGestureTracking();
 
-        if (pendingChild) {
-          const parentId = pendingChild;
-          pendingChild = null;
+        if (pendingChildAtEnd) {
+          const parentId = pendingChildAtEnd;
           const ok = await persistMove(draggedId, parentId, 0);
           if (ok) {
             expandedSections.add(parentId);
@@ -295,44 +331,61 @@ export function initSortable(): void {
         const docEl = evt.item as HTMLElement;
         const docId = docEl.dataset.id!;
 
-        if (!fromSection || !toSection) return;
+        // Un gesto che finisce in una posizione impossibile (fuori da ogni
+        // lista, bersaglio che non esiste) NON lascia il documento in sospeso
+        // fuori dalla sua sezione: la lista si ricostruisce dal modello e il
+        // documento torna subito alla sua posizione iniziale.
+        if (!fromSection || !toSection) {
+          renderProjectsList();
+          return;
+        }
 
         const fromSectionId = fromSection.dataset.id!;
         const toSectionId = toSection.dataset.id!;
 
-        if (fromSectionId === toSectionId && evt.oldIndex === evt.newIndex) return;
+        if (fromSectionId === toSectionId && evt.oldIndex === evt.newIndex) {
+          renderProjectsList();
+          return;
+        }
 
-        // Ricompatta ordini nella sezione di destinazione
-        const targetDocs = Array.from(toSection.querySelectorAll(".document-item") as NodeListOf<HTMLElement>).map(
-          (el, i) => [el.dataset.id!, i] as [string, number]
-        );
-        await updateDocumentsOrder(targetDocs);
-
-        // Se cambiato sezione, ricompatta anche la vecchia
-        if (fromSectionId !== toSectionId) {
-          const oldDocs = Array.from(fromSection.querySelectorAll(".document-item") as NodeListOf<HTMLElement>).map(
+        // Persistenza dentro try/catch: se il DB rifiuta, il gesto è annullato
+        // e la lista torna alla verità del modello (documento a casa sua).
+        try {
+          // Ricompatta ordini nella sezione di destinazione
+          const targetDocs = Array.from(toSection.querySelectorAll(".document-item") as NodeListOf<HTMLElement>).map(
             (el, i) => [el.dataset.id!, i] as [string, number]
           );
-          await updateDocumentsOrder(oldDocs);
+          await updateDocumentsOrder(targetDocs);
 
-          // Aggiorna sezione del doc spostato
-          const movedDoc = documents.find((d) => d.id === docId);
-          if (movedDoc) {
-            movedDoc.section_id = toSectionId;
-            movedDoc.updated_at = Date.now();
-            await updateDocument(movedDoc);
+          // Se cambiato sezione, ricompatta anche la vecchia
+          if (fromSectionId !== toSectionId) {
+            const oldDocs = Array.from(fromSection.querySelectorAll(".document-item") as NodeListOf<HTMLElement>).map(
+              (el, i) => [el.dataset.id!, i] as [string, number]
+            );
+            await updateDocumentsOrder(oldDocs);
+
+            // Aggiorna sezione del doc spostato
+            const movedDoc = documents.find((d) => d.id === docId);
+            if (movedDoc) {
+              movedDoc.section_id = toSectionId;
+              movedDoc.updated_at = Date.now();
+              await updateDocument(movedDoc);
+            }
+
+            // Niente espansione automatica: una sezione chiusa non accetta il
+            // drop (la sua .docs-list non esiste finche' e' collassata), e il
+            // documento non deve "rientrarci" al collasso dopo il drop.
+
+            // Ricarica documenti
+            if (currentSection) {
+              setDocuments(await getDocuments(currentSection.id));
+            }
+          } else {
+            // Rileggi documenti dalla stessa sezione
+            setDocuments(await getDocuments(toSectionId));
           }
-
-          // Espandi la sezione di destinazione
-          expandedSections.add(toSectionId);
-
-          // Ricarica documenti
-          if (currentSection) {
-            setDocuments(await getDocuments(currentSection.id));
-          }
-        } else {
-          // Rileggi documenti dalla stessa sezione
-          setDocuments(await getDocuments(toSectionId));
+        } catch (e) {
+          console.error("[dnd] document move failed, snapping back:", e);
         }
 
         renderProjectsList();
