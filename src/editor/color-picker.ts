@@ -48,12 +48,15 @@ export interface ColorPickerOptions {
   currentBoxStyle?: string | null;
   /** The row element the window dresses live while it is open. */
   targetEl?: HTMLElement | null;
+  /** Projects and sections can pass their look down to their children. */
+  canExtendToChildren?: boolean;
   onSave: (
     newName: string,
     bgColor: string | undefined,
     textColor: string | undefined,
     selectedStyle?: string | undefined,
     boxStyleJson?: string | null,
+    extendToChildren?: boolean,
   ) => Promise<void>;
   onReset: () => Promise<void>;
 }
@@ -83,6 +86,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
     styles,
     currentBoxStyle,
     targetEl,
+    canExtendToChildren,
     onSave,
     onReset,
   } = options;
@@ -117,6 +121,14 @@ export function openColorPicker(options: ColorPickerOptions): void {
           <label>Name</label>
           <input type="text" id="cp-name" class="cp-name-input" value="${escapeAttr(currentName)}" placeholder="Enter name...">
         </div>
+        ${canExtendToChildren ? `
+        <div class="color-picker-section">
+          <label class="cp-extend">
+            <input type="checkbox" id="cp-extend">
+            <span>Extend to children</span>
+          </label>
+        </div>
+        ` : ''}
         <div class="color-picker-section">
           <label>Background</label>
           <div class="color-swatches" id="cp-bg-swatches"></div>
@@ -440,12 +452,14 @@ export function openColorPicker(options: ColorPickerOptions): void {
   overlay.querySelector("#cp-save")?.addEventListener("click", async (e) => {
     e.stopPropagation();
     const newName = nameInput.value.trim();
+    const extendInput = overlay.querySelector("#cp-extend") as HTMLInputElement | null;
     await onSave(
       newName || currentName,
       selectedBg,
       selectedText,
       showStyle ? selectedStyle : undefined,
       serializeItemBoxStyle(boxNow),
+      !!extendInput?.checked,
     );
     overlay.remove();
   });

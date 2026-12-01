@@ -983,6 +983,33 @@ kbd {
   position: relative;
 }
 
+/* «Extend to children»: un cursore con la sua riga, staccato dagli altri campi
+   perché non è un colore né un parametro del box: è una decisione su chi altro
+   riceve quello che stai scegliendo. */
+.color-picker-section label.cp-extend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text, #333);
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.color-picker-section label.cp-extend:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+.color-picker-section label.cp-extend input[type="checkbox"] {
+  accent-color: var(--color-primary, #4a90d9);
+  cursor: pointer;
+}
+
 /* The Box section of the Customize window: the same parametric options as the
    image elements, but they dress the ROW (see 10-project.css), not this window. */
 .cp-box-controls {

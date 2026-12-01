@@ -24,9 +24,13 @@ import {
   currentDocument,
   projects,
   documents,
+  sections,
   expandedSections,
+  setSections,
+  setDocuments,
   childSectionsOf,
 } from "./project-state";
+import { getSections, getDocuments } from "../database/db";
 import {
   updateIndexIndicators,
   handleIndexDocument,
@@ -183,6 +187,52 @@ function paintRowBox(header: HTMLElement, boxStyleJson: string | null | undefine
 }
 
 /**
+ * «Extend to children»: copies the look of a row onto everything under it.
+ * A project reaches its sections, their sub-sections and the documents in
+ * them; a section reaches its sub-sections and its documents. The copy is a
+ * snapshot — after this, every child owns its values and can be changed on its
+ * own, exactly like the row it came from.
+ */
+async function extendLookToChildren(
+  itemType: "project" | "section",
+  itemId: string,
+  look: { bg_color: string | null; text_color: string | null; box_style: string | null }
+): Promise<void> {
+  const roots = itemType === "project" ? childSectionsOf(null) : childSectionsOf(itemId);
+  const branch: typeof sections = [];
+  const walk = (list: typeof sections): void => {
+    for (const s of list) {
+      branch.push(s);
+      walk(childSectionsOf(s.id));
+    }
+  };
+  walk(roots);
+
+  for (const section of branch) {
+    section.bg_color = look.bg_color;
+    section.text_color = look.text_color;
+    section.box_style = look.box_style;
+    section.updated_at = Date.now();
+    await updateSection(section);
+  }
+
+  for (const section of branch) {
+    const docs = await getDocuments(section.id);
+    for (const doc of docs) {
+      doc.bg_color = look.bg_color;
+      doc.text_color = look.text_color;
+      doc.box_style = look.box_style;
+      doc.updated_at = Date.now();
+      await updateDocument(doc);
+    }
+  }
+
+  if (currentProject) setSections(await getSections(currentProject.id));
+  if (currentSection) setDocuments(await getDocuments(currentSection.id));
+  renderProjectsList();
+}
+
+/**
  * La riga del Customize, una volta sola per progetto, sezione e documento:
  * il pulsante palette che apre il color-picker, salva nome/colori/stile e
  * riapplica i colori all'header. Era copiato in tre posti quasi identici —
@@ -234,7 +284,8 @@ function makeCustomizeButton<T extends CustomizableRowItem>(
       styles: withStyle ? templateStyleNames() : undefined,
       currentBoxStyle: item.box_style,
       targetEl: header,
-      onSave: async (newName, bg, text, style, boxStyleJson) => {
+      canExtendToChildren: itemType !== "document",
+      onSave: async (newName, bg, text, style, boxStyleJson, extendToChildren) => {
         itemName.set(newName);
         item.bg_color = bg;
         item.text_color = text;
@@ -247,6 +298,13 @@ function makeCustomizeButton<T extends CustomizableRowItem>(
         applyItemColors(header, bg, text, itemType);
         paintRowBox(header, item.box_style);
         if (onRenamed) onRenamed();
+        if (extendToChildren && itemType !== "document") {
+          await extendLookToChildren(itemType, item.id, {
+            bg_color: bg ?? null,
+            text_color: text ?? null,
+            box_style: item.box_style ?? null,
+          });
+        }
       },
       onReset: async () => {
         item.bg_color = undefined;
