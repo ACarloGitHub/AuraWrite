@@ -24,6 +24,9 @@ pub struct Project {
     pub selected_style: Option<String>,
     #[serde(default)]
     pub box_style: Option<String>,
+    /// Posizione nella lista quando questa è ordinata a mano.
+    #[serde(default)]
+    pub order_index: Option<i32>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -259,6 +262,15 @@ fn run_migrations(conn: &Connection) -> SqliteResult<()> {
         if !has_box_style {
             conn.execute_batch(&format!("ALTER TABLE {} ADD COLUMN box_style TEXT;", table))?;
         }
+    }
+
+    // Migration: the manual order of the project list.
+    let has_project_order: bool = conn
+        .prepare("SELECT order_index FROM projects LIMIT 1")
+        .map(|mut stmt| stmt.query([]).is_ok())
+        .unwrap_or(false);
+    if !has_project_order {
+        conn.execute_batch("ALTER TABLE projects ADD COLUMN order_index INTEGER NOT NULL DEFAULT 0;")?;
     }
 
     // M2.3: recipe ibrida — link bidirezionale entity ↔ document
@@ -579,8 +591,8 @@ mod tests {
 
 pub fn create_project(conn: &Connection, project: &Project) -> SqliteResult<()> {
     conn.execute(
-        "INSERT INTO projects (id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, box_style, created_at, updated_at) 
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+        "INSERT INTO projects (id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, box_style, order_index, created_at, updated_at) 
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             project.id,
             project.name,
@@ -593,6 +605,7 @@ pub fn create_project(conn: &Connection, project: &Project) -> SqliteResult<()> 
             project.chat_prompt_override,
             project.selected_style,
             project.box_style,
+            project.order_index.unwrap_or(0),
             project.created_at,
             project.updated_at
         ],
@@ -602,7 +615,7 @@ pub fn create_project(conn: &Connection, project: &Project) -> SqliteResult<()> 
 
 pub fn get_projects(conn: &Connection) -> SqliteResult<Vec<Project>> {
     let mut stmt = conn.prepare(
-        "SELECT id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, box_style, created_at, updated_at FROM projects ORDER BY updated_at DESC"
+        "SELECT id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, box_style, order_index, created_at, updated_at FROM projects ORDER BY order_index, updated_at DESC"
     )?;
 
     let projects = stmt.query_map([], |row| {
@@ -618,8 +631,9 @@ pub fn get_projects(conn: &Connection) -> SqliteResult<Vec<Project>> {
             chat_prompt_override: row.get(8)?,
             selected_style: row.get(9)?,
             box_style: row.get(10)?,
-            created_at: row.get(11)?,
-            updated_at: row.get(12)?,
+            order_index: row.get(11)?,
+            created_at: row.get(12)?,
+            updated_at: row.get(13)?,
         })
     })?;
 
@@ -628,7 +642,7 @@ pub fn get_projects(conn: &Connection) -> SqliteResult<Vec<Project>> {
 
 pub fn get_project_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Project>> {
     let mut stmt = conn.prepare(
-        "SELECT id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, box_style, created_at, updated_at FROM projects WHERE id = ?1",
+        "SELECT id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, box_style, order_index, created_at, updated_at FROM projects WHERE id = ?1",
     )?;
 
     let mut rows = stmt.query(params![id])?;
@@ -646,8 +660,9 @@ pub fn get_project_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Pro
             chat_prompt_override: row.get(8)?,
             selected_style: row.get(9)?,
             box_style: row.get(10)?,
-            created_at: row.get(11)?,
-            updated_at: row.get(12)?,
+            order_index: row.get(11)?,
+            created_at: row.get(12)?,
+            updated_at: row.get(13)?,
         }))
     } else {
         Ok(None)
@@ -656,7 +671,7 @@ pub fn get_project_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Pro
 
 pub fn update_project(conn: &Connection, project: &Project) -> SqliteResult<()> {
     conn.execute(
-        "UPDATE projects SET name = ?1, type = ?2, description = ?3, bg_color = ?4, text_color = ?5, template_type = ?6, suggestions_prompt_override = ?7, chat_prompt_override = ?8, selected_style = ?9, box_style = ?10, updated_at = ?11 WHERE id = ?12",
+        "UPDATE projects SET name = ?1, type = ?2, description = ?3, bg_color = ?4, text_color = ?5, template_type = ?6, suggestions_prompt_override = ?7, chat_prompt_override = ?8, selected_style = ?9, box_style = ?10, order_index = ?11, updated_at = ?12 WHERE id = ?13",
         params![
             project.name,
             project.project_type,
@@ -668,6 +683,7 @@ pub fn update_project(conn: &Connection, project: &Project) -> SqliteResult<()> 
             project.chat_prompt_override,
             project.selected_style,
             project.box_style,
+            project.order_index.unwrap_or(0),
             project.updated_at,
             project.id
         ],
@@ -951,6 +967,16 @@ pub fn update_document(conn: &Connection, document: &Document) -> SqliteResult<(
             document.id
         ],
     )?;
+    Ok(())
+}
+
+pub fn update_projects_order(conn: &Connection, orders: &[(String, i32)]) -> SqliteResult<()> {
+    for (id, idx) in orders {
+        conn.execute(
+            "UPDATE projects SET order_index = ?1 WHERE id = ?2",
+            params![idx, id],
+        )?;
+    }
     Ok(())
 }
 

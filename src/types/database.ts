@@ -15,6 +15,8 @@ export interface Project {
   selected_style?: string | null;
   /** JSON of the row box style (item-box-style.ts); null = default look. */
   box_style?: string | null;
+  /** Posizione nella lista quando questa è ordinata a mano. */
+  order_index?: number | null;
   created_at: number;
   updated_at: number;
 }

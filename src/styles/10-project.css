@@ -125,6 +125,63 @@
   flex-direction: column;
 }
 
+/* La riga del titolo della lista: stessa aria fra titolo e primo box che c'è
+   fra i box (12 px), più un quinto. La tendina dell'ordine sta a destra. */
+.project-panel__list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.project-panel__list-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted, #666666);
+}
+
+.project-sort {
+  padding: 3px 6px;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--color-text, #333333);
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #cccccc);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.project-sort:hover {
+  border-color: var(--color-primary, #4a90d9);
+}
+
+/* La maniglia dei progetti: nascosta, compare solo in ordine manuale. Il
+   trascinamento esiste solo lì, perché altrove il ridisegno lo annullerebbe. */
+.drag-handle-project {
+  display: none;
+}
+
+.projects-list[data-sort-mode="manual"] .drag-handle-project {
+  display: inline-flex;
+}
+
+.project-item.sortable-ghost {
+  opacity: 0.35;
+}
+
+.sortable-drag.project-item {
+  border-radius: var(--box-radius, 4px);
+  background: var(--color-surface, #ffffff);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.sortable-drag.project-item .item-actions {
+  display: none !important;
+}
+
 /* Lista vuota */
 .project-panel__empty {
   padding: 24px;

@@ -497,6 +497,12 @@ fn db_delete_document(state: State<AppState>, id: String) -> Result<(), String> 
 }
 
 #[tauri::command]
+fn db_update_projects_order(state: State<AppState>, orders: Vec<(String, i32)>) -> Result<(), String> {
+    let conn = state.db.lock().map_err(|_| "Database lock failed".to_string())?;
+    update_projects_order(&*conn, &orders).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn db_update_sections_order(state: State<AppState>, orders: Vec<(String, i32)>) -> Result<(), String> {
     let conn = state.db.lock().map_err(|_| "Database lock failed".to_string())?;
     let now = std::time::SystemTime::now()
@@ -1461,6 +1467,7 @@ pub fn run() {
             db_get_document,
             db_update_document,
             db_delete_document,
+            db_update_projects_order,
             db_update_sections_order,
             db_update_documents_order,
             // Document version commands

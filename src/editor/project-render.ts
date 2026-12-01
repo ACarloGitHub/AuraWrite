@@ -16,6 +16,14 @@ import { getTemplate } from "../templates/apply";
 import { openColorPicker, applyItemColors, createColorBtn } from "./color-picker";
 import { sign } from "./signs";
 import { parseItemBoxStyle, applyItemBoxStyle, applyItemBoxImage } from "./item-box-style";
+import {
+  PROJECT_SORT_OPTIONS,
+  getProjectSortMode,
+  setProjectSortMode,
+  sortProjects,
+  type ProjectSortMode,
+} from "./project-order";
+import { initProjectListSortable } from "./project-list-dnd";
 import { resolveImageSrc } from "./image-uploader";
 import { writeDocumentCrumbs } from "./doc-crumbs";
 import {
@@ -115,18 +123,38 @@ export function renderProjectsList(): void {
 
   // Se nessun progetto selezionato, mostra lista
   if (!currentProject) {
-    // Header con titolo
+    // Header: titolo a sinistra, tendina dell'ordine a destra.
+    const mode = getProjectSortMode();
     const header = document.createElement("div");
     header.className = "project-panel__list-header";
     header.innerHTML = `
       <span class="project-panel__list-title">Select a project:</span>
+      <select class="project-sort" id="project-sort" aria-label="Ordina i progetti">
+        ${PROJECT_SORT_OPTIONS.map(
+          (o) => `<option value="${o.value}" ${o.value === mode ? "selected" : ""}>${o.label}</option>`
+        ).join("")}
+      </select>
     `;
     container.appendChild(header);
 
-    projects.forEach((project) => {
-      const projectEl = createProjectElement(project);
-      container.appendChild(projectEl);
-    });
+    (header.querySelector("#project-sort") as HTMLSelectElement | null)?.addEventListener(
+      "change",
+      (e) => {
+        setProjectSortMode((e.target as HTMLSelectElement).value as ProjectSortMode);
+        renderProjectsList();
+      }
+    );
+
+    const list = document.createElement("div");
+    list.className = "projects-list";
+    list.dataset.sortMode = mode;
+
+    for (const project of sortProjects(projects, mode)) {
+      list.appendChild(createProjectElement(project));
+    }
+    container.appendChild(list);
+
+    if (mode === "manual") initProjectListSortable(list);
     return;
   }
 
@@ -343,6 +371,8 @@ function makeCustomizeButton<T extends CustomizableRowItem>(
 function createProjectRow(project: Project, active: boolean): HTMLElement {
   const div = document.createElement("div");
   div.className = active ? "project-item active" : "project-item";
+  div.dataset.id = project.id;
+  div.dataset.type = "project";
 
   const header = document.createElement("div");
   header.className = "item-header";
@@ -409,6 +439,17 @@ function createProjectRow(project: Project, active: boolean): HTMLElement {
     handleDeleteProject(project);
   });
   actionsEl.appendChild(deleteBtn);
+
+  // La maniglia del trascinamento esiste solo nella lista, e si vede solo in
+  // ordine manuale: trascinare dalla riga intera significherebbe aprire il
+  // progetto al rilascio.
+  if (!active) {
+    const grip = document.createElement("span");
+    grip.className = "drag-handle drag-handle-project";
+    grip.textContent = "⋮";
+    grip.title = "Drag to reorder";
+    header.appendChild(grip);
+  }
 
   header.appendChild(nameEl);
 

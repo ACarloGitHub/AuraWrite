@@ -88,6 +88,10 @@ export async function deleteDocument(id: string): Promise<void> {
 // REORDERING
 // ============================================================================
 
+export async function updateProjectsOrder(orders: [string, number][]): Promise<void> {
+  await invoke("db_update_projects_order", { orders });
+}
+
 export async function updateSectionsOrder(orders: [string, number][]): Promise<void> {
   await invoke("db_update_sections_order", { orders });
 }
