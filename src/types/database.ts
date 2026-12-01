@@ -13,7 +13,6 @@ export interface Project {
   suggestions_prompt_override?: string | null;
   chat_prompt_override?: string | null;
   selected_style?: string | null;
-  style_json?: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -45,7 +44,6 @@ export interface Section {
   text_color?: string | null;
   section_type?: string | null;
   selected_style?: string | null;
-  style_json?: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -63,7 +61,6 @@ export interface Document {
   text_color?: string | null;
   recipe_entity_id?: string | null;
   selected_style?: string | null;
-  style_json?: string | null;
   created_at: number;
   updated_at: number;
 }

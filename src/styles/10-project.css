@@ -190,9 +190,7 @@
 /* Section - indentazione diversa, stesso stile */
 .section-item {
   margin-left: 16px;
-  /* Un filo d'aria fra una riga e l'altra: con 2 px i box sembravano incollati
-     (Carlo, 30-11). */
-  margin-top: 6px;
+  margin-top: 2px;
 }
 
 .section-item.dragging {
@@ -230,13 +228,10 @@
 
 .section-item:not(.sortable-drag):not(.sortable-chosen):not(.sortable-ghost) .item-header {
   background: var(--color-background, #121212);
-  transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Il passaggio del mouse e' una tinta: il pieno e' il linguaggio del progetto
-   attivo e la cornice quello della sezione attiva (Carlo, 30-11). */
 .section-item:not(.sortable-drag):not(.sortable-chosen):not(.sortable-ghost) .item-header:hover {
-  background: color-mix(in srgb, var(--color-primary, #6c9bff) 12%, transparent);
+  background: var(--color-primary, #6c9bff);
 }
 
 /* La sezione attiva (quella che contiene il documento aperto) mostra solo la
@@ -257,7 +252,7 @@
 /* Document - indentazione diversa, stesso stile */
 .document-item {
   margin-left: 32px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .document-item.dragging {
@@ -266,22 +261,6 @@
 
 .document-item.drag-over {
   border-top: 2px solid var(--color-primary, #4a90d9);
-}
-
-/* La lista che ricevera' il documento: il segno sta sul contenitore, perche' il
-   documento entra DENTRO quella sezione. */
-.docs-list.drop-target {
-  outline: 1px dashed var(--color-primary, #4a90d9);
-  outline-offset: -2px;
-  border-radius: 3px;
-}
-
-/* Una sezione chiusa non accetta documenti: il gesto non promette un posto che
-   non esiste (Carlo, 01-12). */
-.docs-list.drop-blocked {
-  outline: 1px dashed #cc3333;
-  outline-offset: -2px;
-  border-radius: 3px;
 }
 
 .section-item:hover .drag-handle,
@@ -304,11 +283,10 @@
 
 .document-item:not(.sortable-drag):not(.sortable-chosen):not(.sortable-ghost) .item-header {
   background: var(--color-background, #121212);
-  transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .document-item:not(.sortable-drag):not(.sortable-chosen):not(.sortable-ghost) .item-header:hover {
-  background: color-mix(in srgb, var(--color-primary, #6c9bff) 12%, transparent);
+  background: var(--color-primary, #6c9bff);
 }
 
 .document-item.active .item-header {
@@ -395,17 +373,14 @@
   z-index: 9999 !important;
 }
 
-/* Il clone trascinato e' una copia della riga, non una scatola a se': fondo e
-   angoli della riga, nessun bordo netto (Carlo, 30-11: «spigoloso con margini
-   bianchi»). Il fondo chiaro forzato era quello a farne un rettangolo bianco. */
+/* Sezione clonata: solo header, no nested */
 .sortable-drag.section-item {
-  background: var(--color-surface, #2a2a2a) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
-  border: 0 !important;
-  border-radius: 4px !important;
-  padding: 2px 4px !important;
+  background: var(--color-background-elevated, #fff) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+  border: 1px solid var(--color-border, #ddd) !important;
+  border-radius: 3px !important;
+  padding: 4px 6px !important;
   margin: 0 !important;
-  max-height: none !important;
 }
 
 .sortable-drag.section-item .docs-list {
@@ -413,25 +388,23 @@
 }
 
 .sortable-drag.section-item .item-header {
-  padding: 8px 10px !important;
+  padding: 0 !important;
   min-height: unset !important;
-  border-radius: 4px !important;
 }
 
+/* Documento clonato: molto compatto */
 .sortable-drag.document-item {
-  background: var(--color-surface, #2a2a2a) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
-  border: 0 !important;
-  border-radius: 4px !important;
+  background: var(--color-background-elevated, #fff) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+  border: 1px solid var(--color-border, #ddd) !important;
+  border-radius: 3px !important;
   padding: 2px 4px !important;
   margin: 0 !important;
-  max-height: none !important;
 }
 
 .sortable-drag.document-item .item-header {
-  padding: 6px 8px !important;
+  padding: 0 !important;
   min-height: unset !important;
-  border-radius: 4px !important;
 }
 
 .sortable-drag.document-item .item-name {
@@ -534,57 +507,32 @@
   opacity: 1;
 }
 
-/* Regola della riga (Carlo, 30-11): un segno non sta dentro il perimetro del
-   pulsante. Nessuna eccezione — Add section, AI e Index compresi: la frase che
-   li elencava era un elenco di colpevoli, non di eccezioni. Al passaggio del
-   mouse il pulsante prende bordo e tinta d'accento? No: solo tinta, e il segno
-   si accende. Il riempimento pieno e' la pillola che Carlo ha vietato. */
 .item-action-btn {
   background: transparent;
   color: var(--color-primary, #4a90d9);
-  border: 0;
+  border: 1px solid var(--color-border, #dddddd);
   border-radius: 3px;
   font-size: 9px;
-  padding: 2px 4px;
+  padding: 2px 5px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Lo stile della riga (Customize): l'immagine di sfondo sta in uno strato sotto
-   il contenuto, cosi' la sua opacita' non spegne il nome ne' i pulsanti. */
-.item-header.has-item-bg {
-  position: relative;
-  isolation: isolate;
-}
-
-.item-header.has-item-bg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background-image: var(--item-bg-image, none);
-  background-size: cover;
-  background-position: center;
-  opacity: var(--item-bg-opacity, 1);
-  pointer-events: none;
-}
-
-/* I segni della riga: 17 px, un quinto in piu di 14 (Carlo, 01-12), per stare nell altezza dei pulsanti (la
+/* I segni della riga: 14 px, per stare nell'altezza dei pulsanti piccoli (la
    shell usa 16). Scelti da Carlo il 30-11, tavola 14. */
 .item-actions .toolbar__icon {
-  width: 17px;
-  height: 17px;
-  flex: 0 0 17px;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
   display: block;
 }
 
 .item-action-btn:hover {
-  background: color-mix(in srgb, var(--color-primary, #4a90d9) 14%, transparent);
-  color: var(--color-primary, #4a90d9);
+  background: var(--color-primary, #4a90d9);
+  color: white;
+  border-color: var(--color-primary, #4a90d9);
 }
 
 /* Menu a tendina "+" per creare sezione/documento dentro una sezione */
@@ -668,49 +616,57 @@
 
 .project-item.active .item-action-btn {
   color: white;
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .project-item.active .item-action-btn:hover {
   background: rgba(255, 255, 255, 0.2);
+  border-color: white;
 }
 
 .index-btn.index-red {
   color: #cc3333 !important;
+  border-color: #cc3333 !important;
 }
 
 .index-btn.index-red:hover {
-  background: color-mix(in srgb, #cc3333 14%, transparent) !important;
-  color: #cc3333 !important;
+  background: #cc3333 !important;
+  color: white !important;
 }
 
 .index-btn.index-yellow {
   color: #cc9900 !important;
+  border-color: #cc9900 !important;
 }
 
 .index-btn.index-yellow:hover {
-  background: color-mix(in srgb, #cc9900 14%, transparent) !important;
-  color: #cc9900 !important;
+  background: #cc9900 !important;
+  color: white !important;
 }
 
 .index-btn.index-green {
   color: #33aa33 !important;
+  border-color: #33aa33 !important;
 }
 
 .index-btn.index-green:hover {
-  background: color-mix(in srgb, #33aa33 14%, transparent) !important;
-  color: #33aa33 !important;
+  background: #33aa33 !important;
+  color: white !important;
 }
 
 .project-item.active .index-btn.index-red {
   color: #ff5555 !important;
+  border-color: #ff5555 !important;
 }
 
 .project-item.active .index-btn.index-yellow {
   color: #ffcc00 !important;
+  border-color: #ffcc00 !important;
 }
 
 .project-item.active .index-btn.index-green {
   color: #55cc55 !important;
+  border-color: #55cc55 !important;
 }
 
 /* L'indicatore del pannello aperto nel rail è la linea d'accento di 2 px, in un
@@ -943,27 +899,19 @@
   opacity: 1;
 }
 
-/* Il fondo delle righe colorate: la riga porta solo `--custom-bg` e
-   `--custom-bg-rgb`, e il colore si compone qui. Prima lo scriveva la funzione
-   del colore, inline, e l'inline batte il foglio di stile: sulle righe colorate
-   il passaggio del mouse non si vedeva (Carlo, 30-11). L'alfa e' quella che
-   c'era: 15% progetto, 12% sezione, 8% documento. */
-.project-item .item-header.has-custom-colors {
-  background: rgba(var(--custom-bg-rgb, 74, 144, 217), 0.15);
-  border-left: 3px solid var(--custom-bg, var(--color-primary, #4a90d9));
-  padding-left: 9px;
-}
-
 .section-item .item-header.has-custom-colors {
-  background: rgba(var(--custom-bg-rgb, 74, 144, 217), 0.12);
   border-left: 3px solid var(--custom-bg, var(--color-primary, #4a90d9));
   padding-left: 7px;
 }
 
 .document-item .item-header.has-custom-colors {
-  background: rgba(var(--custom-bg-rgb, 74, 144, 217), 0.08);
   border-left: 3px solid var(--custom-bg, var(--color-primary, #4a90d9));
   padding-left: 5px;
+}
+
+.project-item .item-header.has-custom-colors {
+  border-left: 3px solid var(--custom-bg, var(--color-primary, #4a90d9));
+  padding-left: 9px;
 }
 
 /* Preserve active state colors for project */

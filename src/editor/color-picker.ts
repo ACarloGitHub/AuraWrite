@@ -3,8 +3,6 @@
 // ============================================================================
 
 import { escapeAttr } from "../html-escape";
-import { createItemStyleForm } from "./item-style-form";
-import { parseItemStyle, serializeItemStyle } from "./item-style";
 
 const PRESET_COLORS: string[] = [
   "#e74c3c", "#e67e22", "#f39c12", "#f1c40f",
@@ -34,21 +32,12 @@ export interface ColorPickerOptions {
   currentText?: string | null;
   currentStyle?: string | null;
   styles?: string[];
-  /** Lo stile della riga (`style_json`): solo per progetto, sezione, documento. */
-  currentStyleJson?: string | null;
-  onSave: (
-    newName: string,
-    bgColor: string | undefined,
-    textColor: string | undefined,
-    selectedStyle?: string | undefined,
-    styleJson?: string | null
-  ) => Promise<void>;
+  onSave: (newName: string, bgColor: string | undefined, textColor: string | undefined, selectedStyle?: string | undefined) => Promise<void>;
   onReset: () => Promise<void>;
 }
 
 export function openColorPicker(options: ColorPickerOptions): void {
   const { itemType, currentName, currentBg, currentText, currentStyle, styles, onSave, onReset } = options;
-  const showItemStyle = itemType === "project" || itemType === "section" || itemType === "document";
 
   let selectedBg: string | undefined = currentBg ?? undefined;
   let selectedText: string | undefined = currentText ?? undefined;
@@ -97,7 +86,6 @@ export function openColorPicker(options: ColorPickerOptions): void {
           </select>
         </div>
         ` : ''}
-        ${showItemStyle ? '<div id="cp-item-style"></div>' : ''}
         <div class="color-picker-preview" id="cp-preview">
           <div class="color-picker-preview-label">Preview</div>
           <div class="color-picker-preview-box" id="cp-preview-box">
@@ -183,12 +171,6 @@ export function openColorPicker(options: ColorPickerOptions): void {
     });
   }
 
-  const itemStyleForm = showItemStyle
-    ? createItemStyleForm(parseItemStyle(options.currentStyleJson))
-    : null;
-  const itemStyleHost = overlay.querySelector("#cp-item-style");
-  if (itemStyleForm && itemStyleHost) itemStyleHost.appendChild(itemStyleForm.element);
-
   // Preview
   function updatePreview(): void {
     const box = overlay.querySelector("#cp-preview-box") as HTMLDivElement;
@@ -218,13 +200,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
   overlay.querySelector("#cp-save")?.addEventListener("click", async (e) => {
     e.stopPropagation();
     const newName = nameInput.value.trim();
-    await onSave(
-      newName || currentName,
-      selectedBg,
-      selectedText,
-      showStyle ? selectedStyle : undefined,
-      itemStyleForm ? serializeItemStyle(itemStyleForm.read()) : undefined
-    );
+    await onSave(newName || currentName, selectedBg, selectedText, showStyle ? selectedStyle : undefined);
     overlay.remove();
   });
 
@@ -235,15 +211,16 @@ export function openColorPicker(options: ColorPickerOptions): void {
 export function applyItemColors(
   el: HTMLElement,
   bgColor: string | null | undefined,
-  textColor: string | null | undefined
+  textColor: string | null | undefined,
+  itemType: "project" | "section" | "document"
 ): void {
-  // Il fondo non si scrive qui: la riga porta solo le variabili del colore
-  // (l'alfa per tipo vive nel foglio di stile, `10-project.css`). Scriverlo
-  // inline spegneva il passaggio del mouse sulle righe colorate.
+  const alpha = ALPHA_MAP[itemType] || 0.12;
+
   if (bgColor) {
     const rgb = hexToRgb(bgColor);
     el.style.setProperty("--custom-bg", bgColor);
     el.style.setProperty("--custom-bg-rgb", `${rgb.r}, ${rgb.g}, ${rgb.b}`);
+    el.style.background = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
     el.classList.add("has-custom-colors");
   } else {
     el.style.removeProperty("--custom-bg");

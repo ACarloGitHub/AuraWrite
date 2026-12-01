@@ -14,7 +14,6 @@ import { updateProject, updateSection, updateDocument } from "../database/db";
 import { sendProgrammaticMessage } from "../ai-panel/chat";
 import { getTemplate } from "../templates/apply";
 import { openColorPicker, applyItemColors, createColorBtn } from "./color-picker";
-import { parseItemStyle, paintItemStyle } from "./item-style";
 import { writeDocumentCrumbs } from "./doc-crumbs";
 import {
   currentProject,
@@ -58,7 +57,6 @@ const SIGNS = {
   trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   eraser:
     '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>',
-  save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
 } as const;
 
 function sign(name: keyof typeof SIGNS): string {
@@ -252,27 +250,22 @@ export function createActiveProjectElement(project: Project): HTMLElement {
       currentName: project.name,
       currentBg: project.bg_color,
       currentText: project.text_color,
-      currentStyleJson: project.style_json,
-      onSave: async (newName, bg, text, _style, styleJson) => {
+      onSave: async (newName, bg, text) => {
         project.name = newName;
         project.bg_color = bg;
         project.text_color = text;
-        project.style_json = styleJson;
         project.updated_at = Date.now();
         await updateProject(project);
         nameEl.innerHTML = `<strong>${newName}</strong>`;
-        applyItemColors(header, bg, text);
-        paintItemStyle(header, parseItemStyle(styleJson));
+        applyItemColors(header, bg, text, "project");
         refreshTitleBar();
       },
       onReset: async () => {
         project.bg_color = undefined;
         project.text_color = undefined;
-        project.style_json = undefined;
         project.updated_at = Date.now();
         await updateProject(project);
-        applyItemColors(header, undefined, undefined);
-        paintItemStyle(header, parseItemStyle(null));
+        applyItemColors(header, undefined, undefined, "project");
       },
     });
   });
@@ -296,8 +289,7 @@ export function createActiveProjectElement(project: Project): HTMLElement {
   }
   div.appendChild(sectionsList);
 
-  applyItemColors(header, project.bg_color, project.text_color);
-  paintItemStyle(header, parseItemStyle(project.style_json));
+  applyItemColors(header, project.bg_color, project.text_color, "project");
 
   return div;
 }
@@ -358,26 +350,21 @@ export function createProjectElement(project: Project): HTMLElement {
       currentName: project.name,
       currentBg: project.bg_color,
       currentText: project.text_color,
-      currentStyleJson: project.style_json,
-      onSave: async (newName, bg, text, _style, styleJson) => {
+      onSave: async (newName, bg, text) => {
         project.name = newName;
         project.bg_color = bg;
         project.text_color = text;
-        project.style_json = styleJson;
         project.updated_at = Date.now();
         await updateProject(project);
         nameEl.textContent = newName;
-        applyItemColors(header, bg, text);
-        paintItemStyle(header, parseItemStyle(styleJson));
+        applyItemColors(header, bg, text, "project");
       },
       onReset: async () => {
         project.bg_color = undefined;
         project.text_color = undefined;
-        project.style_json = undefined;
         project.updated_at = Date.now();
         await updateProject(project);
-        applyItemColors(header, undefined, undefined);
-        paintItemStyle(header, parseItemStyle(null));
+        applyItemColors(header, undefined, undefined, "project");
       },
     });
   });
@@ -398,8 +385,7 @@ export function createProjectElement(project: Project): HTMLElement {
   });
   div.appendChild(header);
 
-  applyItemColors(header, project.bg_color, project.text_color);
-  paintItemStyle(header, parseItemStyle(project.style_json));
+  applyItemColors(header, project.bg_color, project.text_color, "project");
 
   return div;
 }
@@ -552,28 +538,23 @@ export function createSectionElement(section: Section): HTMLElement {
       currentText: section.text_color,
       currentStyle: section.selected_style,
       styles: tplStyles.length > 0 ? tplStyles : undefined,
-      currentStyleJson: section.style_json,
-      onSave: async (newName, bg, text, style, styleJson) => {
+      onSave: async (newName, bg, text, style) => {
         section.name = newName;
         section.bg_color = bg;
         section.text_color = text;
         section.selected_style = style || null;
-        section.style_json = styleJson;
         section.updated_at = Date.now();
         await updateSection(section);
         nameEl.textContent = newName;
-        applyItemColors(header, bg, text);
-        paintItemStyle(header, parseItemStyle(styleJson));
+        applyItemColors(header, bg, text, "section");
       },
       onReset: async () => {
         section.bg_color = undefined;
         section.text_color = undefined;
         section.selected_style = null;
-        section.style_json = undefined;
         section.updated_at = Date.now();
         await updateSection(section);
-        applyItemColors(header, undefined, undefined);
-        paintItemStyle(header, parseItemStyle(null));
+        applyItemColors(header, undefined, undefined, "section");
       },
     });
   });
@@ -618,8 +599,7 @@ export function createSectionElement(section: Section): HTMLElement {
   }
   div.appendChild(docsList);
 
-  applyItemColors(header, section.bg_color, section.text_color);
-  paintItemStyle(header, parseItemStyle(section.style_json));
+  applyItemColors(header, section.bg_color, section.text_color, "section");
 
   return div;
 }
@@ -661,7 +641,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   const saveBtn = document.createElement("button");
   saveBtn.className = "item-action-btn";
-  saveBtn.innerHTML = sign("save");
+  saveBtn.textContent = "💾";
   saveBtn.title = "Save document";
   saveBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
@@ -693,7 +673,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   const deleteBtn = document.createElement("button");
   deleteBtn.className = "delete-btn";
-  deleteBtn.innerHTML = sign("eraser");
+  deleteBtn.textContent = "×";
   deleteBtn.title = "Delete document";
   deleteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -717,28 +697,23 @@ export function createDocumentElement(doc: Document): HTMLElement {
       currentText: doc.text_color,
       currentStyle: doc.selected_style,
       styles: tplStyles.length > 0 ? tplStyles : undefined,
-      currentStyleJson: doc.style_json,
-      onSave: async (newName, bg, text, style, styleJson) => {
+      onSave: async (newName, bg, text, style) => {
         doc.title = newName;
         doc.bg_color = bg;
         doc.text_color = text;
         doc.selected_style = style || null;
-        doc.style_json = styleJson;
         doc.updated_at = Date.now();
         await updateDocument(doc);
         nameEl.textContent = newName;
-        applyItemColors(header, bg, text);
-        paintItemStyle(header, parseItemStyle(styleJson));
+        applyItemColors(header, bg, text, "document");
       },
       onReset: async () => {
         doc.bg_color = undefined;
         doc.text_color = undefined;
         doc.selected_style = null;
-        doc.style_json = undefined;
         doc.updated_at = Date.now();
         await updateDocument(doc);
-        applyItemColors(header, undefined, undefined);
-        paintItemStyle(header, parseItemStyle(null));
+        applyItemColors(header, undefined, undefined, "document");
       },
     });
   });
@@ -771,8 +746,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
   });
   div.appendChild(header);
 
-  applyItemColors(header, doc.bg_color, doc.text_color);
-  paintItemStyle(header, parseItemStyle(doc.style_json));
+  applyItemColors(header, doc.bg_color, doc.text_color, "document");
 
   return div;
 }
