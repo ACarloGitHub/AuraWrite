@@ -44,6 +44,22 @@ export function clearDropIndicators(): void {
   document
     .querySelectorAll(".section-item.drop-as-child, .section-item.drop-blocked")
     .forEach((el) => el.classList.remove("drop-as-child", "drop-blocked"));
+  markList(null);
+}
+
+/**
+ * La lista dei documenti che ricevera' il drop. Il documento vive DENTRO una
+ * sezione: segnare la lista lo dice, invece di far credere che vada «sopra» la
+ * sezione (Carlo, 30-11). Si segna solo quando il bersaglio cambia, senza
+ * scandire il documento a ogni movimento.
+ */
+let markedList: HTMLElement | null = null;
+
+function markList(el: HTMLElement | null): void {
+  if (markedList === el) return;
+  markedList?.classList.remove("drop-target");
+  markedList = el;
+  markedList?.classList.add("drop-target");
 }
 
 export function flashSection(id: string): void {
@@ -133,17 +149,33 @@ function showDragLabel(text: string): void {
   }
   dragLabelEl.textContent = text;
   dragLabelEl.style.display = "block";
+  placeLabel();
 }
 function hideDragLabel(): void {
   if (dragLabelEl) {
     dragLabelEl.style.display = "none";
   }
 }
+// La label segue il puntatore una volta per fotogramma: scrivere left/top a
+// ogni mousemove costringe il browser a rifare il layout a ogni movimento.
+let labelPointer = { x: 0, y: 0 };
+let labelFrame = 0;
+
+function placeLabel(): void {
+  labelFrame = 0;
+  if (!dragLabelEl || dragLabelEl.style.display === "none") return;
+  dragLabelEl.style.left = labelPointer.x + 14 + "px";
+  dragLabelEl.style.top = labelPointer.y + 14 + "px";
+}
+
+function scheduleLabel(): void {
+  if (labelFrame) return;
+  labelFrame = requestAnimationFrame(placeLabel);
+}
+
 document.addEventListener("mousemove", (e) => {
-  if (dragLabelEl && dragLabelEl.style.display === "block") {
-    dragLabelEl.style.left = e.clientX + 14 + "px";
-    dragLabelEl.style.top = e.clientY + 14 + "px";
-  }
+  labelPointer = { x: e.clientX, y: e.clientY };
+  if (dragLabelEl && dragLabelEl.style.display === "block") scheduleLabel();
 });
 
 export function initSortable(): void {
@@ -289,7 +321,12 @@ export function initSortable(): void {
       chosenClass: "sortable-chosen",
       dragClass: "sortable-drag",
       forceFallback: true,
+      onMove(evt) {
+        markList(evt.to as HTMLElement);
+        return true;
+      },
       onEnd: async (evt) => {
+        markList(null);
         const fromSection = evt.from.closest(".section-item") as HTMLElement;
         const toSection = evt.to.closest(".section-item") as HTMLElement;
         const docEl = evt.item as HTMLElement;

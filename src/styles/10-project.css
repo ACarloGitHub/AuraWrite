@@ -265,6 +265,14 @@
   border-top: 2px solid var(--color-primary, #4a90d9);
 }
 
+/* La lista che ricevera' il documento: il segno sta sul contenitore, perche' il
+   documento entra DENTRO quella sezione. */
+.docs-list.drop-target {
+  outline: 1px dashed var(--color-primary, #4a90d9);
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+
 .section-item:hover .drag-handle,
 .document-item:hover .drag-handle {
   opacity: 1;
@@ -375,14 +383,17 @@
   z-index: 9999 !important;
 }
 
-/* Sezione clonata: solo header, no nested */
+/* Il clone trascinato e' una copia della riga, non una scatola a se': fondo e
+   angoli della riga, nessun bordo netto (Carlo, 30-11: «spigoloso con margini
+   bianchi»). Il fondo chiaro forzato era quello a farne un rettangolo bianco. */
 .sortable-drag.section-item {
-  background: var(--color-background-elevated, #fff) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
-  border: 1px solid var(--color-border, #ddd) !important;
-  border-radius: 3px !important;
-  padding: 4px 6px !important;
+  background: var(--color-surface, #2a2a2a) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  padding: 2px 4px !important;
   margin: 0 !important;
+  max-height: none !important;
 }
 
 .sortable-drag.section-item .docs-list {
@@ -390,23 +401,25 @@
 }
 
 .sortable-drag.section-item .item-header {
-  padding: 0 !important;
+  padding: 8px 10px !important;
   min-height: unset !important;
+  border-radius: 4px !important;
 }
 
-/* Documento clonato: molto compatto */
 .sortable-drag.document-item {
-  background: var(--color-background-elevated, #fff) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important;
-  border: 1px solid var(--color-border, #ddd) !important;
-  border-radius: 3px !important;
+  background: var(--color-surface, #2a2a2a) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+  border: 0 !important;
+  border-radius: 4px !important;
   padding: 2px 4px !important;
   margin: 0 !important;
+  max-height: none !important;
 }
 
 .sortable-drag.document-item .item-header {
-  padding: 0 !important;
+  padding: 6px 8px !important;
   min-height: unset !important;
+  border-radius: 4px !important;
 }
 
 .sortable-drag.document-item .item-name {
