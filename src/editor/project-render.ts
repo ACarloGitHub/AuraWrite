@@ -46,8 +46,8 @@ import { initSortable } from "./project-dnd";
 
 /**
  * I segni della riga di progetto, sezione e documento. Lucide, ISC, 24x24 al
- * tratto 1,5 come il resto della shell; scelti da Carlo il 30-11 sulle tavole 14
- * e 15 di `raw/progetto-gui/icone/`.
+ * tratto 1,5 come il resto della shell; scelti da Carlo il 30-11 sulla tavola 14
+ * di `raw/progetto-gui/icone/`.
  */
 const SIGNS = {
   folderPlus:
@@ -57,7 +57,6 @@ const SIGNS = {
   trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   eraser:
     '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>',
-  save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
 } as const;
 
 function sign(name: keyof typeof SIGNS): string {
@@ -641,8 +640,8 @@ export function createDocumentElement(doc: Document): HTMLElement {
   actionsEl.className = "item-actions";
 
   const saveBtn = document.createElement("button");
-  saveBtn.className = "item-action-btn item-action-btn--plain";
-  saveBtn.innerHTML = sign("save");
+  saveBtn.className = "item-action-btn";
+  saveBtn.textContent = "💾";
   saveBtn.title = "Save document";
   saveBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
@@ -674,7 +673,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   const deleteBtn = document.createElement("button");
   deleteBtn.className = "delete-btn";
-  deleteBtn.innerHTML = sign("eraser");
+  deleteBtn.textContent = "×";
   deleteBtn.title = "Delete document";
   deleteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
