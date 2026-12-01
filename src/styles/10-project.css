@@ -520,6 +520,23 @@
   justify-content: center;
 }
 
+/* I segni della riga non stanno dentro un perimetro: niente bordo, niente
+   riempimento, e al passaggio del mouse il segno si accende (Carlo, 30-11). Le
+   eccezioni sono i tre comandi che si scostano dalla regola — Add section, AI,
+   Index — e tengono il riquadro di `.item-action-btn`. */
+.item-action-btn--plain {
+  border: 0;
+  border-radius: 0;
+  padding: 2px 4px;
+  color: var(--color-text-muted, #888);
+}
+
+.item-action-btn--plain:hover {
+  background: transparent;
+  border: 0;
+  color: var(--color-primary, #4a90d9);
+}
+
 /* I segni della riga: 14 px, per stare nell'altezza dei pulsanti piccoli (la
    shell usa 16). Scelti da Carlo il 30-11, tavola 14. */
 .item-actions .toolbar__icon {
