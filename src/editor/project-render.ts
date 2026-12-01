@@ -198,12 +198,24 @@ async function extendLookToChildren(
   itemId: string,
   look: { bg_color: string | null; text_color: string | null; box_style: string | null }
 ): Promise<void> {
-  const roots = itemType === "project" ? childSectionsOf(null) : childSectionsOf(itemId);
+  // The tree is read from the database, not from the panel state: from the
+  // "Select a project" list there is no open project, and the state holds the
+  // sections of the OPEN project only — extending from there found nothing.
+  const projectId = itemType === "project" ? itemId : currentProject?.id;
+  if (!projectId) return;
+
+  const projectSections = await getSections(projectId);
+  const kidsOf = (parentId: string | null): typeof sections =>
+    projectSections
+      .filter((s) => (s.parent_id ?? null) === parentId)
+      .sort((a, b) => a.order_index - b.order_index);
+
+  const roots = itemType === "project" ? kidsOf(null) : kidsOf(itemId);
   const branch: typeof sections = [];
   const walk = (list: typeof sections): void => {
     for (const s of list) {
       branch.push(s);
-      walk(childSectionsOf(s.id));
+      walk(kidsOf(s.id));
     }
   };
   walk(roots);
@@ -227,8 +239,10 @@ async function extendLookToChildren(
     }
   }
 
-  if (currentProject) setSections(await getSections(currentProject.id));
-  if (currentSection) setDocuments(await getDocuments(currentSection.id));
+  if (currentProject?.id === projectId) {
+    setSections(await getSections(projectId));
+    if (currentSection) setDocuments(await getDocuments(currentSection.id));
+  }
   renderProjectsList();
 }
 
