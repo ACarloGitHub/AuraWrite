@@ -22,6 +22,7 @@ pub struct Project {
     pub suggestions_prompt_override: Option<String>,
     pub chat_prompt_override: Option<String>,
     pub selected_style: Option<String>,
+    pub style_json: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -45,6 +46,7 @@ pub struct Section {
     pub text_color: Option<String>,
     pub section_type: Option<String>,
     pub selected_style: Option<String>,
+    pub style_json: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -63,6 +65,7 @@ pub struct Document {
     pub text_color: Option<String>,
     pub recipe_entity_id: Option<String>,
     pub selected_style: Option<String>,
+    pub style_json: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -285,6 +288,23 @@ fn run_migrations(conn: &Connection) -> SqliteResult<()> {
         .unwrap_or(false);
     if has_old_embeddings {
         conn.execute_batch("DROP TABLE embeddings;")?;
+    }
+
+    // Lo stile della riga nel pannello Projects (ombra, cornice, raggio,
+    // opacita', immagine): un oggetto JSON in una colonna sola, cosi' una
+    // proprieta' nuova non tocca piu' il database.
+    for (table, column) in [
+        ("projects", "style_json"),
+        ("sections", "style_json"),
+        ("documents", "style_json"),
+    ] {
+        let has_column: bool = conn
+            .prepare(&format!("SELECT {} FROM {} LIMIT 1", column, table))
+            .map(|mut stmt| stmt.query([]).is_ok())
+            .unwrap_or(false);
+        if !has_column {
+            conn.execute_batch(&format!("ALTER TABLE {} ADD COLUMN {} TEXT;", table, column))?;
+        }
     }
 
     Ok(())
@@ -561,8 +581,8 @@ mod tests {
 
 pub fn create_project(conn: &Connection, project: &Project) -> SqliteResult<()> {
     conn.execute(
-        "INSERT INTO projects (id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, created_at, updated_at) 
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        "INSERT INTO projects (id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, created_at, updated_at, style_json) 
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             project.id,
             project.name,
@@ -575,7 +595,8 @@ pub fn create_project(conn: &Connection, project: &Project) -> SqliteResult<()> 
             project.chat_prompt_override,
             project.selected_style,
             project.created_at,
-            project.updated_at
+            project.updated_at,
+            project.style_json
         ],
     )?;
     Ok(())
@@ -583,7 +604,7 @@ pub fn create_project(conn: &Connection, project: &Project) -> SqliteResult<()> 
 
 pub fn get_projects(conn: &Connection) -> SqliteResult<Vec<Project>> {
     let mut stmt = conn.prepare(
-        "SELECT id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, created_at, updated_at FROM projects ORDER BY updated_at DESC"
+        "SELECT id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, created_at, updated_at, style_json FROM projects ORDER BY updated_at DESC"
     )?;
 
     let projects = stmt.query_map([], |row| {
@@ -600,6 +621,7 @@ pub fn get_projects(conn: &Connection) -> SqliteResult<Vec<Project>> {
             selected_style: row.get(9)?,
             created_at: row.get(10)?,
             updated_at: row.get(11)?,
+            style_json: row.get(12)?,
         })
     })?;
 
@@ -608,7 +630,7 @@ pub fn get_projects(conn: &Connection) -> SqliteResult<Vec<Project>> {
 
 pub fn get_project_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Project>> {
     let mut stmt = conn.prepare(
-        "SELECT id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, created_at, updated_at FROM projects WHERE id = ?1",
+        "SELECT id, name, type, description, bg_color, text_color, template_type, suggestions_prompt_override, chat_prompt_override, selected_style, created_at, updated_at, style_json FROM projects WHERE id = ?1",
     )?;
 
     let mut rows = stmt.query(params![id])?;
@@ -627,6 +649,7 @@ pub fn get_project_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Pro
             selected_style: row.get(9)?,
             created_at: row.get(10)?,
             updated_at: row.get(11)?,
+            style_json: row.get(12)?,
         }))
     } else {
         Ok(None)
@@ -635,7 +658,7 @@ pub fn get_project_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Pro
 
 pub fn update_project(conn: &Connection, project: &Project) -> SqliteResult<()> {
     conn.execute(
-        "UPDATE projects SET name = ?1, type = ?2, description = ?3, bg_color = ?4, text_color = ?5, template_type = ?6, suggestions_prompt_override = ?7, chat_prompt_override = ?8, selected_style = ?9, updated_at = ?10 WHERE id = ?11",
+        "UPDATE projects SET name = ?1, type = ?2, description = ?3, bg_color = ?4, text_color = ?5, template_type = ?6, suggestions_prompt_override = ?7, chat_prompt_override = ?8, selected_style = ?9, updated_at = ?10, style_json = ?11 WHERE id = ?12",
         params![
             project.name,
             project.project_type,
@@ -647,6 +670,7 @@ pub fn update_project(conn: &Connection, project: &Project) -> SqliteResult<()> 
             project.chat_prompt_override,
             project.selected_style,
             project.updated_at,
+            project.style_json,
             project.id
         ],
     )?;
@@ -732,8 +756,8 @@ pub fn delete_user_style(conn: &Connection, id: &str) -> SqliteResult<()> {
 
 pub fn create_section(conn: &Connection, section: &Section) -> SqliteResult<()> {
     conn.execute(
-        "INSERT INTO sections (id, project_id, parent_id, name, order_index, bg_color, text_color, section_type, selected_style, created_at, updated_at) 
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        "INSERT INTO sections (id, project_id, parent_id, name, order_index, bg_color, text_color, section_type, selected_style, created_at, updated_at, style_json) 
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             section.id,
             section.project_id,
@@ -745,7 +769,8 @@ pub fn create_section(conn: &Connection, section: &Section) -> SqliteResult<()> 
             section.section_type,
             section.selected_style,
             section.created_at,
-            section.updated_at
+            section.updated_at,
+            section.style_json
         ],
     )?;
     Ok(())
@@ -753,7 +778,7 @@ pub fn create_section(conn: &Connection, section: &Section) -> SqliteResult<()> 
 
 pub fn get_sections_by_project(conn: &Connection, project_id: &str) -> SqliteResult<Vec<Section>> {
     let mut stmt = conn.prepare(
-        "SELECT id, project_id, parent_id, name, order_index, bg_color, text_color, section_type, selected_style, created_at, updated_at 
+        "SELECT id, project_id, parent_id, name, order_index, bg_color, text_color, section_type, selected_style, created_at, updated_at, style_json 
          FROM sections WHERE project_id = ?1 ORDER BY order_index, created_at"
     )?;
 
@@ -770,6 +795,7 @@ pub fn get_sections_by_project(conn: &Connection, project_id: &str) -> SqliteRes
             selected_style: row.get(8)?,
             created_at: row.get(9)?,
             updated_at: row.get(10)?,
+            style_json: row.get(11)?,
         })
     })?;
 
@@ -778,8 +804,8 @@ pub fn get_sections_by_project(conn: &Connection, project_id: &str) -> SqliteRes
 
 pub fn update_section(conn: &Connection, section: &Section) -> SqliteResult<()> {
     conn.execute(
-        "UPDATE sections SET name = ?1, parent_id = ?2, order_index = ?3, bg_color = ?4, text_color = ?5, section_type = ?6, selected_style = ?7, updated_at = ?8 
-         WHERE id = ?9",
+        "UPDATE sections SET name = ?1, parent_id = ?2, order_index = ?3, bg_color = ?4, text_color = ?5, section_type = ?6, selected_style = ?7, updated_at = ?8, style_json = ?9 
+         WHERE id = ?10",
         params![
             section.name,
             section.parent_id,
@@ -789,6 +815,7 @@ pub fn update_section(conn: &Connection, section: &Section) -> SqliteResult<()> 
             section.section_type,
             section.selected_style,
             section.updated_at,
+            section.style_json,
             section.id
         ],
     )?;
@@ -806,8 +833,8 @@ pub fn delete_section(conn: &Connection, id: &str) -> SqliteResult<()> {
 
 pub fn create_document(conn: &Connection, document: &Document) -> SqliteResult<()> {
     conn.execute(
-        "INSERT INTO documents (id, section_id, title, content_json, status, word_count, tags, order_index, bg_color, text_color, recipe_entity_id, selected_style, created_at, updated_at) 
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+        "INSERT INTO documents (id, section_id, title, content_json, status, word_count, tags, order_index, bg_color, text_color, recipe_entity_id, selected_style, created_at, updated_at, style_json) 
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
             document.id,
             document.section_id,
@@ -822,7 +849,8 @@ pub fn create_document(conn: &Connection, document: &Document) -> SqliteResult<(
             document.recipe_entity_id,
             document.selected_style,
             document.created_at,
-            document.updated_at
+            document.updated_at,
+            document.style_json
         ],
     )?;
     Ok(())
@@ -846,7 +874,7 @@ pub fn get_documents_by_section(
     section_id: &str,
 ) -> SqliteResult<Vec<Document>> {
     let mut stmt = conn.prepare(
-        "SELECT id, section_id, title, content_json, status, word_count, tags, order_index, bg_color, text_color, recipe_entity_id, selected_style, created_at, updated_at 
+        "SELECT id, section_id, title, content_json, status, word_count, tags, order_index, bg_color, text_color, recipe_entity_id, selected_style, created_at, updated_at, style_json 
          FROM documents WHERE section_id = ?1 ORDER BY order_index, created_at"
     )?;
 
@@ -866,6 +894,7 @@ pub fn get_documents_by_section(
             selected_style: row.get(11)?,
             created_at: row.get(12)?,
             updated_at: row.get(13)?,
+            style_json: row.get(14)?,
         })
     })?;
 
@@ -874,7 +903,7 @@ pub fn get_documents_by_section(
 
 pub fn get_document_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Document>> {
     let mut stmt = conn.prepare(
-        "SELECT id, section_id, title, content_json, status, word_count, tags, order_index, bg_color, text_color, recipe_entity_id, selected_style, created_at, updated_at 
+        "SELECT id, section_id, title, content_json, status, word_count, tags, order_index, bg_color, text_color, recipe_entity_id, selected_style, created_at, updated_at, style_json 
          FROM documents WHERE id = ?1"
     )?;
 
@@ -896,6 +925,7 @@ pub fn get_document_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Do
             selected_style: row.get(11)?,
             created_at: row.get(12)?,
             updated_at: row.get(13)?,
+            style_json: row.get(14)?,
         }))
     } else {
         Ok(None)
@@ -904,8 +934,8 @@ pub fn get_document_by_id(conn: &Connection, id: &str) -> SqliteResult<Option<Do
 
 pub fn update_document(conn: &Connection, document: &Document) -> SqliteResult<()> {
     conn.execute(
-        "UPDATE documents SET section_id = ?1, title = ?2, content_json = ?3, status = ?4, word_count = ?5, tags = ?6, order_index = ?7, bg_color = ?8, text_color = ?9, recipe_entity_id = ?10, selected_style = ?11, updated_at = ?12 
-         WHERE id = ?13",
+        "UPDATE documents SET section_id = ?1, title = ?2, content_json = ?3, status = ?4, word_count = ?5, tags = ?6, order_index = ?7, bg_color = ?8, text_color = ?9, recipe_entity_id = ?10, selected_style = ?11, updated_at = ?12, style_json = ?13 
+         WHERE id = ?14",
         params![
             document.section_id,
             document.title,
@@ -919,6 +949,7 @@ pub fn update_document(conn: &Connection, document: &Document) -> SqliteResult<(
             document.recipe_entity_id,
             document.selected_style,
             document.updated_at,
+            document.style_json,
             document.id
         ],
     )?;

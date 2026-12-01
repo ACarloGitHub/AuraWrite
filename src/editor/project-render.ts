@@ -14,6 +14,7 @@ import { updateProject, updateSection, updateDocument } from "../database/db";
 import { sendProgrammaticMessage } from "../ai-panel/chat";
 import { getTemplate } from "../templates/apply";
 import { openColorPicker, applyItemColors, createColorBtn } from "./color-picker";
+import { parseItemStyle, paintItemStyle } from "./item-style";
 import { writeDocumentCrumbs } from "./doc-crumbs";
 import {
   currentProject,
@@ -251,22 +252,27 @@ export function createActiveProjectElement(project: Project): HTMLElement {
       currentName: project.name,
       currentBg: project.bg_color,
       currentText: project.text_color,
-      onSave: async (newName, bg, text) => {
+      currentStyleJson: project.style_json,
+      onSave: async (newName, bg, text, _style, styleJson) => {
         project.name = newName;
         project.bg_color = bg;
         project.text_color = text;
+        project.style_json = styleJson;
         project.updated_at = Date.now();
         await updateProject(project);
         nameEl.innerHTML = `<strong>${newName}</strong>`;
         applyItemColors(header, bg, text);
+        paintItemStyle(header, parseItemStyle(styleJson));
         refreshTitleBar();
       },
       onReset: async () => {
         project.bg_color = undefined;
         project.text_color = undefined;
+        project.style_json = undefined;
         project.updated_at = Date.now();
         await updateProject(project);
         applyItemColors(header, undefined, undefined);
+        paintItemStyle(header, parseItemStyle(null));
       },
     });
   });
@@ -291,6 +297,7 @@ export function createActiveProjectElement(project: Project): HTMLElement {
   div.appendChild(sectionsList);
 
   applyItemColors(header, project.bg_color, project.text_color);
+  paintItemStyle(header, parseItemStyle(project.style_json));
 
   return div;
 }
@@ -351,21 +358,26 @@ export function createProjectElement(project: Project): HTMLElement {
       currentName: project.name,
       currentBg: project.bg_color,
       currentText: project.text_color,
-      onSave: async (newName, bg, text) => {
+      currentStyleJson: project.style_json,
+      onSave: async (newName, bg, text, _style, styleJson) => {
         project.name = newName;
         project.bg_color = bg;
         project.text_color = text;
+        project.style_json = styleJson;
         project.updated_at = Date.now();
         await updateProject(project);
         nameEl.textContent = newName;
         applyItemColors(header, bg, text);
+        paintItemStyle(header, parseItemStyle(styleJson));
       },
       onReset: async () => {
         project.bg_color = undefined;
         project.text_color = undefined;
+        project.style_json = undefined;
         project.updated_at = Date.now();
         await updateProject(project);
         applyItemColors(header, undefined, undefined);
+        paintItemStyle(header, parseItemStyle(null));
       },
     });
   });
@@ -387,6 +399,7 @@ export function createProjectElement(project: Project): HTMLElement {
   div.appendChild(header);
 
   applyItemColors(header, project.bg_color, project.text_color);
+  paintItemStyle(header, parseItemStyle(project.style_json));
 
   return div;
 }
@@ -539,23 +552,28 @@ export function createSectionElement(section: Section): HTMLElement {
       currentText: section.text_color,
       currentStyle: section.selected_style,
       styles: tplStyles.length > 0 ? tplStyles : undefined,
-      onSave: async (newName, bg, text, style) => {
+      currentStyleJson: section.style_json,
+      onSave: async (newName, bg, text, style, styleJson) => {
         section.name = newName;
         section.bg_color = bg;
         section.text_color = text;
         section.selected_style = style || null;
+        section.style_json = styleJson;
         section.updated_at = Date.now();
         await updateSection(section);
         nameEl.textContent = newName;
         applyItemColors(header, bg, text);
+        paintItemStyle(header, parseItemStyle(styleJson));
       },
       onReset: async () => {
         section.bg_color = undefined;
         section.text_color = undefined;
         section.selected_style = null;
+        section.style_json = undefined;
         section.updated_at = Date.now();
         await updateSection(section);
         applyItemColors(header, undefined, undefined);
+        paintItemStyle(header, parseItemStyle(null));
       },
     });
   });
@@ -601,6 +619,7 @@ export function createSectionElement(section: Section): HTMLElement {
   div.appendChild(docsList);
 
   applyItemColors(header, section.bg_color, section.text_color);
+  paintItemStyle(header, parseItemStyle(section.style_json));
 
   return div;
 }
@@ -698,23 +717,28 @@ export function createDocumentElement(doc: Document): HTMLElement {
       currentText: doc.text_color,
       currentStyle: doc.selected_style,
       styles: tplStyles.length > 0 ? tplStyles : undefined,
-      onSave: async (newName, bg, text, style) => {
+      currentStyleJson: doc.style_json,
+      onSave: async (newName, bg, text, style, styleJson) => {
         doc.title = newName;
         doc.bg_color = bg;
         doc.text_color = text;
         doc.selected_style = style || null;
+        doc.style_json = styleJson;
         doc.updated_at = Date.now();
         await updateDocument(doc);
         nameEl.textContent = newName;
         applyItemColors(header, bg, text);
+        paintItemStyle(header, parseItemStyle(styleJson));
       },
       onReset: async () => {
         doc.bg_color = undefined;
         doc.text_color = undefined;
         doc.selected_style = null;
+        doc.style_json = undefined;
         doc.updated_at = Date.now();
         await updateDocument(doc);
         applyItemColors(header, undefined, undefined);
+        paintItemStyle(header, parseItemStyle(null));
       },
     });
   });
@@ -748,6 +772,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
   div.appendChild(header);
 
   applyItemColors(header, doc.bg_color, doc.text_color);
+  paintItemStyle(header, parseItemStyle(doc.style_json));
 
   return div;
 }
