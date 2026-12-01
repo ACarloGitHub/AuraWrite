@@ -54,12 +54,15 @@ export function clearDropIndicators(): void {
  * scandire il documento a ogni movimento.
  */
 let markedList: HTMLElement | null = null;
+let markedKind: "target" | "blocked" | null = null;
 
-function markList(el: HTMLElement | null): void {
-  if (markedList === el) return;
-  markedList?.classList.remove("drop-target");
+function markList(el: HTMLElement | null, kind: "target" | "blocked" = "target"): void {
+  if (markedList === el && markedKind === kind) return;
+  markedList?.classList.remove("drop-target", "drop-blocked");
   markedList = el;
-  markedList?.classList.add("drop-target");
+  markedKind = el ? kind : null;
+  if (!el) return;
+  markedList?.classList.add(kind === "target" ? "drop-target" : "drop-blocked");
 }
 
 export function flashSection(id: string): void {
@@ -321,8 +324,19 @@ export function initSortable(): void {
       chosenClass: "sortable-chosen",
       dragClass: "sortable-drag",
       forceFallback: true,
+      // Un documento vive dentro una sezione: se la sezione e' chiusa la sua
+      // lista non mostra niente, e accettare il drop la' faceva sembrare che il
+      // documento andasse sopra la sezione, per poi rientrarci al collasso
+      // (Carlo, 01-12). Si rifiuta, e la lista lo dice.
       onMove(evt) {
-        markList(evt.to as HTMLElement);
+        const list = evt.to as HTMLElement;
+        const sectionEl = list.closest(".section-item") as HTMLElement | null;
+        const sectionId = sectionEl?.dataset.id;
+        if (!sectionId || !expandedSections.has(sectionId)) {
+          markList(list, "blocked");
+          return false;
+        }
+        markList(list, "target");
         return true;
       },
       onEnd: async (evt) => {

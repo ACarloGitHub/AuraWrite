@@ -276,6 +276,14 @@
   border-radius: 3px;
 }
 
+/* Una sezione chiusa non accetta documenti: il gesto non promette un posto che
+   non esiste (Carlo, 01-12). */
+.docs-list.drop-blocked {
+  outline: 1px dashed #cc3333;
+  outline-offset: -2px;
+  border-radius: 3px;
+}
+
 .section-item:hover .drag-handle,
 .document-item:hover .drag-handle {
   opacity: 1;
