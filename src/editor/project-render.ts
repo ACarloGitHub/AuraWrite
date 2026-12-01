@@ -57,6 +57,7 @@ const SIGNS = {
   trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   eraser:
     '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>',
+  save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
 } as const;
 
 function sign(name: keyof typeof SIGNS): string {
@@ -257,7 +258,7 @@ export function createActiveProjectElement(project: Project): HTMLElement {
         project.updated_at = Date.now();
         await updateProject(project);
         nameEl.innerHTML = `<strong>${newName}</strong>`;
-        applyItemColors(header, bg, text, "project");
+        applyItemColors(header, bg, text);
         refreshTitleBar();
       },
       onReset: async () => {
@@ -265,7 +266,7 @@ export function createActiveProjectElement(project: Project): HTMLElement {
         project.text_color = undefined;
         project.updated_at = Date.now();
         await updateProject(project);
-        applyItemColors(header, undefined, undefined, "project");
+        applyItemColors(header, undefined, undefined);
       },
     });
   });
@@ -289,7 +290,7 @@ export function createActiveProjectElement(project: Project): HTMLElement {
   }
   div.appendChild(sectionsList);
 
-  applyItemColors(header, project.bg_color, project.text_color, "project");
+  applyItemColors(header, project.bg_color, project.text_color);
 
   return div;
 }
@@ -357,14 +358,14 @@ export function createProjectElement(project: Project): HTMLElement {
         project.updated_at = Date.now();
         await updateProject(project);
         nameEl.textContent = newName;
-        applyItemColors(header, bg, text, "project");
+        applyItemColors(header, bg, text);
       },
       onReset: async () => {
         project.bg_color = undefined;
         project.text_color = undefined;
         project.updated_at = Date.now();
         await updateProject(project);
-        applyItemColors(header, undefined, undefined, "project");
+        applyItemColors(header, undefined, undefined);
       },
     });
   });
@@ -385,7 +386,7 @@ export function createProjectElement(project: Project): HTMLElement {
   });
   div.appendChild(header);
 
-  applyItemColors(header, project.bg_color, project.text_color, "project");
+  applyItemColors(header, project.bg_color, project.text_color);
 
   return div;
 }
@@ -546,7 +547,7 @@ export function createSectionElement(section: Section): HTMLElement {
         section.updated_at = Date.now();
         await updateSection(section);
         nameEl.textContent = newName;
-        applyItemColors(header, bg, text, "section");
+        applyItemColors(header, bg, text);
       },
       onReset: async () => {
         section.bg_color = undefined;
@@ -554,7 +555,7 @@ export function createSectionElement(section: Section): HTMLElement {
         section.selected_style = null;
         section.updated_at = Date.now();
         await updateSection(section);
-        applyItemColors(header, undefined, undefined, "section");
+        applyItemColors(header, undefined, undefined);
       },
     });
   });
@@ -599,7 +600,7 @@ export function createSectionElement(section: Section): HTMLElement {
   }
   div.appendChild(docsList);
 
-  applyItemColors(header, section.bg_color, section.text_color, "section");
+  applyItemColors(header, section.bg_color, section.text_color);
 
   return div;
 }
@@ -641,7 +642,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   const saveBtn = document.createElement("button");
   saveBtn.className = "item-action-btn";
-  saveBtn.textContent = "💾";
+  saveBtn.innerHTML = sign("save");
   saveBtn.title = "Save document";
   saveBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
@@ -673,7 +674,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   const deleteBtn = document.createElement("button");
   deleteBtn.className = "delete-btn";
-  deleteBtn.textContent = "×";
+  deleteBtn.innerHTML = sign("eraser");
   deleteBtn.title = "Delete document";
   deleteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -705,7 +706,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
         doc.updated_at = Date.now();
         await updateDocument(doc);
         nameEl.textContent = newName;
-        applyItemColors(header, bg, text, "document");
+        applyItemColors(header, bg, text);
       },
       onReset: async () => {
         doc.bg_color = undefined;
@@ -713,7 +714,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
         doc.selected_style = null;
         doc.updated_at = Date.now();
         await updateDocument(doc);
-        applyItemColors(header, undefined, undefined, "document");
+        applyItemColors(header, undefined, undefined);
       },
     });
   });
@@ -746,7 +747,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
   });
   div.appendChild(header);
 
-  applyItemColors(header, doc.bg_color, doc.text_color, "document");
+  applyItemColors(header, doc.bg_color, doc.text_color);
 
   return div;
 }

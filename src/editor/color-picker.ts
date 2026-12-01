@@ -211,16 +211,15 @@ export function openColorPicker(options: ColorPickerOptions): void {
 export function applyItemColors(
   el: HTMLElement,
   bgColor: string | null | undefined,
-  textColor: string | null | undefined,
-  itemType: "project" | "section" | "document"
+  textColor: string | null | undefined
 ): void {
-  const alpha = ALPHA_MAP[itemType] || 0.12;
-
+  // Il fondo non si scrive qui: la riga porta solo le variabili del colore
+  // (l'alfa per tipo vive nel foglio di stile, `10-project.css`). Scriverlo
+  // inline spegneva il passaggio del mouse sulle righe colorate.
   if (bgColor) {
     const rgb = hexToRgb(bgColor);
     el.style.setProperty("--custom-bg", bgColor);
     el.style.setProperty("--custom-bg-rgb", `${rgb.r}, ${rgb.g}, ${rgb.b}`);
-    el.style.background = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
     el.classList.add("has-custom-colors");
   } else {
     el.style.removeProperty("--custom-bg");
