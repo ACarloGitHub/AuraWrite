@@ -258,6 +258,7 @@ fn apply_template_section_recursive(
         text_color: None,
         section_type: Some("chapter".to_string()),
         selected_style: None,
+        style_json: None,
         created_at: now,
         updated_at: now,
     };
@@ -277,6 +278,7 @@ fn apply_template_section_recursive(
             text_color: None,
             recipe_entity_id: None,
             selected_style: None,
+            style_json: None,
             created_at: now,
             updated_at: now,
         };
@@ -296,6 +298,7 @@ fn apply_template_section_recursive(
             text_color: None,
             recipe_entity_id: None,
             selected_style: None,
+            style_json: None,
             created_at: now,
             updated_at: now,
         };

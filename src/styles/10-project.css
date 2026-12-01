@@ -529,6 +529,26 @@
     border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Lo stile della riga (Customize): l'immagine di sfondo sta in uno strato sotto
+   il contenuto, cosi' la sua opacita' non spegne il nome ne' i pulsanti. */
+.item-header.has-item-bg {
+  position: relative;
+  isolation: isolate;
+}
+
+.item-header.has-item-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--item-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  opacity: var(--item-bg-opacity, 1);
+  pointer-events: none;
+}
+
 /* I segni della riga: 14 px, per stare nell'altezza dei pulsanti piccoli (la
    shell usa 16). Scelti da Carlo il 30-11, tavola 14. */
 .item-actions .toolbar__icon {
