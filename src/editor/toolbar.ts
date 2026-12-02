@@ -30,7 +30,15 @@ import { setupFieldPanel } from "./field-panel";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 import { setupRibbon, isCommandRow } from "./ribbon";
 import { writeDocumentCrumbs } from "./doc-crumbs";
+import {
+  documentState,
+  writeDocumentFormat,
+  updateDocumentDirtyMark,
+  setDocumentHome,
+} from "./title-block";
 import { setPressed } from "../ui/pressed";
+
+export { setDocumentHome };
 
 /** The document as it is saved: its content plus the language it declares. */
 function currentDocumentJson(): string {
@@ -54,23 +62,6 @@ import {
 } from "./project-panel";
 
 let editorView: EditorView;
-
-interface DocumentState {
-  path: string | null;
-  format: string | null;
-  isDirty: boolean;
-  lastSavedContent: string | null;
-  /** Where the saved copy of what the writer sees lives: nowhere yet, on disk, in a project. */
-  savedIn: "none" | "file" | "project";
-}
-
-let documentState: DocumentState = {
-  path: null,
-  format: null,
-  isDirty: false,
-  lastSavedContent: null,
-  savedIn: "none",
-};
 
 let incrementalTimer: ReturnType<typeof globalThis.setInterval> | null = null;
 
@@ -216,55 +207,14 @@ function updateWindowTitle(): void {
 }
 
 /**
- * Only the "modified" asterisk after the title (`#document-title.dirty`, the
- * ` *` of styles/03-window.css), never the text.
- *
- * Every content change reaches this line, and the text of the label belongs to
- * one of two memories that ignore each other: the file (File menu) or the
- * project document (refreshTitleBar). Writing the text here meant that opening
- * a project document showed `Progetto / Sezione / Documento` and the first
- * keystroke replaced it with `Untitled` - or with the name of a file opened
- * earlier in the session - for the rest of the writing.
- */
-function updateDocumentDirtyMark(): void {
-  const titleEl = document.getElementById("document-title");
-  if (titleEl) titleEl.classList.toggle("dirty", documentState.isDirty);
-  const saved = document.getElementById("doc-saved");
-  if (!saved) return;
-  // A document that has never been saved has no copy that could be out of date:
-  // "saved" would be false, and the changes are already the asterisk's business.
-  if (documentState.savedIn === "none") saved.textContent = "not saved yet";
-  else saved.textContent = documentState.isDirty ? "unsaved" : "saved";
-}
-
-/**
- * Which document is in front of the writer, and where its saved copy lives.
- *
- * The doors that change it are not the same: a file (open, save with name), a
- * project document (the database), and the empty document of File > New or of an
- * emptied editor. The title bar cannot derive it from the project panel: a
- * project document stays selected after File > New, while the writer is looking
- * at a new empty document. So each door declares it here.
- *
- * Changing document also clears the modification mark: that mark belonged to the
- * document before.
- */
-export function setDocumentHome(home: "none" | "file" | "project"): void {
-  documentState.savedIn = home;
-  documentState.isDirty = false;
-  updateDocumentDirtyMark();
-}
-
-/**
  * The label as the FILE sees it: the name of the open file, or `Untitled`.
  * Called only by file events (open, save with name, File > New, closing a file)
  * and once at start-up; typing no longer goes through here.
  */
 function updateDocumentTitleBar(): void {
   const titleEl = document.getElementById("document-title");
-  const formatEl = document.getElementById("document-format");
 
-  if (!titleEl || !formatEl) return;
+  if (!titleEl) return;
 
   const title = documentState.path
     ? documentState.path.split(/[/\\]/).pop() || "Untitled"
@@ -277,16 +227,7 @@ function updateDocumentTitleBar(): void {
   // aperto (difetto 7). Un file aperto dal disco non ha progetto né sezione: c'è solo lui.
   writeDocumentCrumbs(documentState.path ? [title] : null);
 
-  const formatNames: Record<string, string> = {
-    json: "JSON",
-    md: "Markdown",
-    txt: "Plain Text",
-    html: "HTML",
-    docx: "Word Document",
-  };
-  formatEl.textContent = documentState.format
-    ? formatNames[documentState.format] || documentState.format
-    : "";
+  writeDocumentFormat();
 }
 
 function markSaved(content: string, path: string, format: string): void {

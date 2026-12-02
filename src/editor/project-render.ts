@@ -26,6 +26,7 @@ import {
 import { initProjectListSortable } from "./project-list-dnd";
 import { resolveImageSrc } from "./image-uploader";
 import { writeDocumentCrumbs } from "./doc-crumbs";
+import { writeDocumentFormat } from "./title-block";
 import {
   currentProject,
   currentSection,
@@ -187,16 +188,19 @@ export function refreshTitleBar(): void {
     // Nothing open: the word the label starts with at boot (index.html:27).
     titleEl.textContent = "Untitled";
     writeDocumentCrumbs(null);
+    writeDocumentFormat();
     return;
   }
   if (currentSection && currentDocument) {
     const parti = [currentProject.name, currentSection.name, currentDocument.title];
     titleEl.textContent = parti.join(" / ");
     writeDocumentCrumbs(parti);
+    writeDocumentFormat();
     return;
   }
   titleEl.textContent = currentProject.name;
   writeDocumentCrumbs([currentProject.name]);
+  writeDocumentFormat();
 }
 
 /**
