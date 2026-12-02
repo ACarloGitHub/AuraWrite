@@ -410,6 +410,59 @@
   margin-bottom: var(--spacing-xs);
 }
 
+/* Custom theme — image rows and the list of zones that can depart from the
+   group. The colour swatches stay small: they sit in rows of a list, not in
+   the window of a single row. */
+.custom-image-row__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.custom-image-row__controls input[type="number"] {
+  width: 64px;
+  padding: 4px 6px;
+}
+
+.custom-zone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.custom-zone-row {
+  display: grid;
+  grid-template-columns: 1fr 34px auto auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.custom-zone-row__name {
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.custom-zone-row input[type="color"] {
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.custom-zone-row .pref-btn {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.custom-zone-row.has-image .custom-zone-image {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
 .preference-hint {
   display: block;
   font-size: 12px;

@@ -17,7 +17,6 @@ export type ToolbarDisplayMode = "icons" | "iconsText" | "text";
 export interface CustomZoneLook {
   color?: string | null;
   image?: string | null;
-  imageOpacity?: number;
 }
 
 /** The zones that can be given a look of their own. */

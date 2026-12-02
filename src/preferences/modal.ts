@@ -31,6 +31,7 @@ import {
 } from "./store";
 import { updateApiKeyGroupVisibility, refreshModelList, renderManualProfiles, loadManualProfileIntoForm } from "./ai-provider-tab";
 import { contrastWarning, themeInputOf } from "./custom-theme";
+import { renderCustomThemeForm, setupCustomThemeControls } from "./custom-theme-ui";
 import { loadPermissionsList } from "./agent-tab";
 import { languageOptions, SYSTEM_LANGUAGE } from "../i18n/languages";
 import { resolveLanguage, setValuesLanguage } from "../i18n/regional";
@@ -65,6 +66,9 @@ export function openPreferencesModal(): void {
     document.getElementById("pref-custom-text-editor") as HTMLInputElement
   ).value = prefs.customTextEditor;
   (document.getElementById("pref-custom-accent") as HTMLInputElement).value = prefs.customAccent;
+  // The theme's images and its per-zone looks are built here, from the stored
+  // preferences: they are not fields this form saves field by field.
+  renderCustomThemeForm(prefs);
   (document.getElementById("pref-ai-provider") as HTMLSelectElement).value =
     prefs.aiProvider;
   (document.getElementById("pref-ai-ollama-mode") as HTMLSelectElement).value =
@@ -506,6 +510,8 @@ export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
 export function setupPreferencesModal(deps: PreferencesModalDeps): void {
   const btnPreferences = document.getElementById("btn-preferences");
   btnPreferences?.addEventListener("click", openPreferencesModal);
+
+  setupCustomThemeControls(deps);
 
   const preferencesClose = document.getElementById("preferences-close");
   preferencesClose?.addEventListener("click", closePreferencesModal);

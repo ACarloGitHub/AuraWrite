@@ -1377,6 +1377,14 @@
                   <label for="pref-custom-bg">Background (around the sheet):</label>
                   <input type="color" id="pref-custom-bg" value="#f0f0f0" />
                 </div>
+                <div class="color-picker-row custom-image-row">
+                  <label for="pref-custom-bg-image-choose">Background image:</label>
+                  <span class="custom-image-row__controls">
+                    <button type="button" id="pref-custom-bg-image-choose" class="pref-btn">Choose…</button>
+                    <input type="number" id="pref-custom-bg-image-opacity" min="0" max="100" step="5" value="35" aria-label="Background image opacity" title="Image opacity (percent)" />
+                    <button type="button" id="pref-custom-bg-image-remove" class="pref-btn pref-btn-danger" title="Remove the background image">×</button>
+                  </span>
+                </div>
                 <div class="color-picker-row">
                   <label for="pref-custom-paper">Paper (the sheet):</label>
                   <input type="color" id="pref-custom-paper" value="#ffffff" />
@@ -1384,6 +1392,14 @@
                 <div class="color-picker-row">
                   <label for="pref-custom-panel">Panels:</label>
                   <input type="color" id="pref-custom-panel" value="#ffffff" />
+                </div>
+                <div class="color-picker-row custom-image-row">
+                  <label for="pref-custom-panel-image-choose">Panels image:</label>
+                  <span class="custom-image-row__controls">
+                    <button type="button" id="pref-custom-panel-image-choose" class="pref-btn">Choose…</button>
+                    <input type="number" id="pref-custom-panel-image-opacity" min="0" max="100" step="5" value="35" aria-label="Panels image opacity" title="Image opacity (percent)" />
+                    <button type="button" id="pref-custom-panel-image-remove" class="pref-btn pref-btn-danger" title="Remove the panels image">×</button>
+                  </span>
                 </div>
                 <div class="color-picker-row">
                   <label for="pref-custom-toolbar">Bars (toolbar and footer):</label>
@@ -1398,6 +1414,9 @@
                   <input type="color" id="pref-custom-accent" value="#2f6fb3" />
                 </div>
                 <p class="preference-hint hidden" id="custom-contrast-note"></p>
+                <label>Single panels</label>
+                <span class="preference-hint">Each of these follows the Panels colour and image until you give it its own. Reset returns it to the group. A zone's own image uses the Panels image opacity.</span>
+                <div id="custom-zone-list" class="custom-zone-list"></div>
               </div>
               <div class="preference-group">
                 <label>AI Selection Highlight</label>

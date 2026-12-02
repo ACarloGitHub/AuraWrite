@@ -39,6 +39,7 @@ import {
 } from "./preferences/store";
 import { setupPreferencesModal, savePreferencesFromModal } from "./preferences/modal";
 import { colorSchemeOf, CUSTOM_THEME_VARS, derivedThemeVars, themeInputOf } from "./preferences/custom-theme";
+import { applyZoneColours, applyZoneImages, clearZoneLooks } from "./preferences/custom-theme-zones";
 import { updateSecretsStatus, setupAgentAndDataTabs } from "./preferences/agent-tab";
 import { setLoading } from "./loading-state";
 import { setupResizablePanels } from "./editor/resizable-panels";
@@ -73,6 +74,8 @@ function applyPreferences(prefs: Preferences): void {
   root.removeAttribute("data-theme");
   for (const name of CUSTOM_THEME_VARS) root.style.removeProperty(name);
   root.style.removeProperty("color-scheme");
+  if (prefs.theme === "custom") applyZoneColours(prefs);
+  else clearZoneLooks();
 
   if (prefs.theme === "light") {
     root.style.removeProperty("--custom-bg");
@@ -105,6 +108,11 @@ function applyPreferences(prefs: Preferences): void {
       root.style.setProperty(name, value);
     }
     root.style.colorScheme = colorSchemeOf(input);
+    // The images are assets and have to be resolved: the colour part of the
+    // theme is already on, the backgrounds arrive a moment later.
+    void applyZoneImages(prefs).catch((error) => {
+      console.error("[custom theme] background images failed:", error);
+    });
   }
 
   localStorage.setItem(THEME_KEY, prefs.theme);
