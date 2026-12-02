@@ -49,9 +49,13 @@ export interface Preferences {
   /** Default background image of the five panels. */
   customPanelImage: string;
   customPanelImageOpacity: number;
-  /** How the two images fill their zone: fill, fit, stretch or tile. */
+  /** How the two images fill their zone: fill, fit, stretch, tile or size. */
   customBgImageFit: ImageFit;
   customPanelImageFit: ImageFit;
+  /** 1-100: the image as wide as the zone at 100, a dot at 1. Used by the
+   *  Size mode and as the tile width. */
+  customBgImageSize: number;
+  customPanelImageSize: number;
   /** Per-zone departures from the group look. */
   customZoneLooks: Partial<Record<CustomZoneKey, CustomZoneLook>>;
   customTextEditor: string;
@@ -188,6 +192,8 @@ export const defaultPreferences: Preferences = {
   customPanelImageOpacity: 35,
   customBgImageFit: "fill",
   customPanelImageFit: "fill",
+  customBgImageSize: 100,
+  customPanelImageSize: 100,
   customZoneLooks: {},
   customTextEditor: "#222222",
   customAccent: "#2f6fb3",

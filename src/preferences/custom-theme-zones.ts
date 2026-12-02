@@ -115,7 +115,7 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
   const railGroup = railColor(input);
   const groupImage = prefs.customPanelImage;
   const groupOpacity = prefs.customPanelImageOpacity;
-  const groupFit = fitVars(prefs.customPanelImageFit);
+  const groupFit = fitVars(prefs.customPanelImageFit, prefs.customPanelImageSize);
 
   // Resolve every image first, then paint in one go: no half-dressed window.
   const canvasUrl = prefs.customBgImage ? await urlOf(prefs.customBgImage) : "";
@@ -131,7 +131,7 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
   if (canvas) {
     canvas.style.removeProperty("--theme-canvas-image");
     if (canvasUrl) {
-      const canvasFit = fitVars(prefs.customBgImageFit);
+      const canvasFit = fitVars(prefs.customBgImageFit, prefs.customBgImageSize);
       canvas.style.setProperty(
         "--theme-canvas-image",
         imageValue(canvasUrl, prefs.customBg, prefs.customPanel, prefs.customBgImageOpacity),

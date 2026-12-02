@@ -18,7 +18,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { IMAGE_EXTENSIONS } from "../editor/image-uploader";
 import { getPreferences, persistPreferences } from "./store";
 import type { CustomZoneKey, Preferences } from "./types";
-import type { ImageFit } from "./custom-theme";
+import { clampImageSize, type ImageFit } from "./custom-theme";
 
 /** The little of the modal this tab needs: painting. */
 export interface CustomThemeUiDeps {
@@ -145,6 +145,20 @@ function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
   return row;
 }
 
+/** The size field belongs to Size and Tile: Fill, Fit and Stretch already answer
+ *  the question of size, and a field that does nothing would be a lie. */
+function updateImageSizeVisibility(): void {
+  const pairs: Array<[string, string]> = [
+    ["pref-custom-bg-image-fit", "pref-custom-bg-image-size"],
+    ["pref-custom-panel-image-fit", "pref-custom-panel-image-size"],
+  ];
+  for (const [fitId, sizeId] of pairs) {
+    const mode = el<HTMLSelectElement>(fitId)?.value;
+    const size = el<HTMLInputElement>(sizeId);
+    if (size) size.classList.toggle("hidden", mode !== "size" && mode !== "tile");
+  }
+}
+
 /** Refills the controls of the theme from the stored preferences. */
 export function renderCustomThemeForm(prefs: Preferences): void {
   const bgOpacity = el<HTMLInputElement>("pref-custom-bg-image-opacity");
@@ -155,6 +169,11 @@ export function renderCustomThemeForm(prefs: Preferences): void {
   if (bgFit) bgFit.value = prefs.customBgImageFit;
   const panelFit = el<HTMLSelectElement>("pref-custom-panel-image-fit");
   if (panelFit) panelFit.value = prefs.customPanelImageFit;
+  const bgSize = el<HTMLInputElement>("pref-custom-bg-image-size");
+  if (bgSize) bgSize.value = String(clampImageSize(prefs.customBgImageSize));
+  const panelSize = el<HTMLInputElement>("pref-custom-panel-image-size");
+  if (panelSize) panelSize.value = String(clampImageSize(prefs.customPanelImageSize));
+  updateImageSizeVisibility();
 
   const list = el<HTMLDivElement>("custom-zone-list");
   if (list) {
@@ -188,6 +207,13 @@ export function setupCustomThemeControls(tabDeps: CustomThemeUiDeps): void {
   el("pref-custom-bg-image-fit")?.addEventListener("change", (e) => {
     const value = (e.target as HTMLSelectElement).value as ImageFit;
     update((prefs) => { prefs.customBgImageFit = value; });
+    updateImageSizeVisibility();
+  });
+  el("pref-custom-bg-image-size")?.addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const value = clampImageSize(parseInt(input.value, 10));
+    input.value = String(value);
+    update((prefs) => { prefs.customBgImageSize = value; });
   });
 
   el("pref-custom-panel-image-choose")?.addEventListener("click", (e) => {
@@ -206,5 +232,12 @@ export function setupCustomThemeControls(tabDeps: CustomThemeUiDeps): void {
   el("pref-custom-panel-image-fit")?.addEventListener("change", (e) => {
     const value = (e.target as HTMLSelectElement).value as ImageFit;
     update((prefs) => { prefs.customPanelImageFit = value; });
+    updateImageSizeVisibility();
+  });
+  el("pref-custom-panel-image-size")?.addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const value = clampImageSize(parseInt(input.value, 10));
+    input.value = String(value);
+    update((prefs) => { prefs.customPanelImageSize = value; });
   });
 }

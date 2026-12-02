@@ -151,20 +151,39 @@ export function themeInputOf(prefs: {
   };
 }
 
-/** How an image fills its zone, the way a desktop wallpaper offers it. */
-export type ImageFit = "fill" | "fit" | "stretch" | "tile";
+/** How an image fills its zone, the way a desktop wallpaper offers it, plus a
+ *  size of our own (`size`: proportions kept, centred, not repeated). */
+export type ImageFit = "fill" | "fit" | "stretch" | "tile" | "size";
 
-export const IMAGE_FITS: ImageFit[] = ["fill", "fit", "stretch", "tile"];
+export const IMAGE_FITS: ImageFit[] = ["fill", "fit", "stretch", "tile", "size"];
 
-/** The three properties a mode turns into: size, position, repeat. */
-export function fitVars(fit: ImageFit): { size: string; position: string; repeat: string } {
+/** The largest useful size: the image as wide as the zone. Below it, a dot. */
+export const MAX_IMAGE_SIZE = 100;
+export const MIN_IMAGE_SIZE = 1;
+
+/** 1-100, with 100 for a value that was never set or cannot be read. */
+export function clampImageSize(value: number | null | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return MAX_IMAGE_SIZE;
+  return Math.min(MAX_IMAGE_SIZE, Math.max(MIN_IMAGE_SIZE, Math.round(value)));
+}
+
+/** The three properties a mode turns into: size, position, repeat. `size` is
+ *  the 1-100 of the mode that has one (Size and Tile) and is ignored by the
+ *  others, where the size is already the answer. */
+export function fitVars(
+  fit: ImageFit,
+  size?: number | null,
+): { size: string; position: string; repeat: string } {
+  const share = `${clampImageSize(size)}% auto`;
   switch (fit) {
     case "fit":
       return { size: "contain", position: "center", repeat: "no-repeat" };
     case "stretch":
       return { size: "100% 100%", position: "center", repeat: "no-repeat" };
     case "tile":
-      return { size: "auto", position: "top left", repeat: "repeat" };
+      return { size: share, position: "top left", repeat: "repeat" };
+    case "size":
+      return { size: share, position: "center", repeat: "no-repeat" };
     case "fill":
     default:
       return { size: "cover", position: "center", repeat: "no-repeat" };
