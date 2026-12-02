@@ -151,6 +151,48 @@ export function themeInputOf(prefs: {
   };
 }
 
+/** How an image fills its zone, the way a desktop wallpaper offers it. */
+export type ImageFit = "fill" | "fit" | "stretch" | "tile";
+
+export const IMAGE_FITS: ImageFit[] = ["fill", "fit", "stretch", "tile"];
+
+/** The three properties a mode turns into: size, position, repeat. */
+export function fitVars(fit: ImageFit): { size: string; position: string; repeat: string } {
+  switch (fit) {
+    case "fit":
+      return { size: "contain", position: "center", repeat: "no-repeat" };
+    case "stretch":
+      return { size: "100% 100%", position: "center", repeat: "no-repeat" };
+    case "tile":
+      return { size: "auto", position: "top left", repeat: "repeat" };
+    case "fill":
+    default:
+      return { size: "cover", position: "center", repeat: "no-repeat" };
+  }
+}
+
+/**
+ * The background value of a zone image: the zone's colour as a veil over the
+ * image, so `opacity` is how much of the image comes through and the colour
+ * stays the zone's base.
+ *
+ * `color` may arrive empty (a zone that never chose one) and then `fallback`
+ * is used: a blank colour must never turn into black — that is what made the
+ * two rails go black.
+ */
+export function imageValue(
+  url: string,
+  color: string | null | undefined,
+  fallback: string,
+  opacity: number,
+): string {
+  const base = (color || "").trim() || fallback;
+  const { r, g, b } = parseHex(base, fallback);
+  const cover = 1 - Math.max(0, Math.min(100, opacity)) / 100;
+  const veil = `rgba(${r}, ${g}, ${b}, ${cover})`;
+  return `linear-gradient(${veil}, ${veil}), url("${url}")`;
+}
+
 /** `light` or `dark`: what the browser uses for scrollbars, dropdowns and
  *  spinners. It follows the canvas, because that is the biggest area. */
 export function colorSchemeOf(input: CustomThemeInput): "light" | "dark" {

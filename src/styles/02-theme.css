@@ -65,12 +65,13 @@
 }
 
 /* The background image of a zone: the colour shows through the image, so the
-   opacity is a mix and not a second layer. Set by theme-images.ts. */
+   opacity is a mix and not a second layer. Set by theme-images.ts.
+   The layout (fill, fit, stretch, tile) arrives as three variables. */
 [data-theme="custom"] #editor {
   background-image: var(--theme-canvas-image, none);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-size: var(--theme-canvas-size, cover);
+  background-position: var(--theme-canvas-position, center);
+  background-repeat: var(--theme-canvas-repeat, no-repeat);
 }
 
 [data-theme="custom"] .rail,
@@ -80,9 +81,9 @@
 [data-theme="custom"] .mcp-panel,
 [data-theme="custom"] .ai-panel {
   background-image: var(--zone-image, none);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-size: var(--zone-size, cover);
+  background-position: var(--zone-position, center);
+  background-repeat: var(--zone-repeat, no-repeat);
 }
 [data-theme="dark"] .ocr-lang-status--installed {
   background: #0d47a1;

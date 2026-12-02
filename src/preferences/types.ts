@@ -4,6 +4,7 @@
  */
 
 import type { ManualProfile } from "../ai-panel/manual-providers";
+import type { ImageFit } from "./custom-theme";
 
 export type ThemeMode = "light" | "dark" | "custom";
 
@@ -48,6 +49,9 @@ export interface Preferences {
   /** Default background image of the five panels. */
   customPanelImage: string;
   customPanelImageOpacity: number;
+  /** How the two images fill their zone: fill, fit, stretch or tile. */
+  customBgImageFit: ImageFit;
+  customPanelImageFit: ImageFit;
   /** Per-zone departures from the group look. */
   customZoneLooks: Partial<Record<CustomZoneKey, CustomZoneLook>>;
   customTextEditor: string;
@@ -182,6 +186,8 @@ export const defaultPreferences: Preferences = {
   customBgImageOpacity: 35,
   customPanelImage: "",
   customPanelImageOpacity: 35,
+  customBgImageFit: "fill",
+  customPanelImageFit: "fill",
   customZoneLooks: {},
   customTextEditor: "#222222",
   customAccent: "#2f6fb3",

@@ -424,6 +424,13 @@
   padding: 4px 6px;
 }
 
+.custom-image-row__controls select,
+.custom-image-fit {
+  width: auto;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
 .custom-zone-list {
   display: flex;
   flex-direction: column;

@@ -18,6 +18,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { IMAGE_EXTENSIONS } from "../editor/image-uploader";
 import { getPreferences, persistPreferences } from "./store";
 import type { CustomZoneKey, Preferences } from "./types";
+import type { ImageFit } from "./custom-theme";
 
 /** The little of the modal this tab needs: painting. */
 export interface CustomThemeUiDeps {
@@ -150,6 +151,10 @@ export function renderCustomThemeForm(prefs: Preferences): void {
   if (bgOpacity) bgOpacity.value = String(prefs.customBgImageOpacity);
   const panelOpacity = el<HTMLInputElement>("pref-custom-panel-image-opacity");
   if (panelOpacity) panelOpacity.value = String(prefs.customPanelImageOpacity);
+  const bgFit = el<HTMLSelectElement>("pref-custom-bg-image-fit");
+  if (bgFit) bgFit.value = prefs.customBgImageFit;
+  const panelFit = el<HTMLSelectElement>("pref-custom-panel-image-fit");
+  if (panelFit) panelFit.value = prefs.customPanelImageFit;
 
   const list = el<HTMLDivElement>("custom-zone-list");
   if (list) {
@@ -180,6 +185,10 @@ export function setupCustomThemeControls(tabDeps: CustomThemeUiDeps): void {
     const value = clampPercent((e.target as HTMLInputElement).value, 35);
     update((prefs) => { prefs.customBgImageOpacity = value; });
   });
+  el("pref-custom-bg-image-fit")?.addEventListener("change", (e) => {
+    const value = (e.target as HTMLSelectElement).value as ImageFit;
+    update((prefs) => { prefs.customBgImageFit = value; });
+  });
 
   el("pref-custom-panel-image-choose")?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -193,5 +202,9 @@ export function setupCustomThemeControls(tabDeps: CustomThemeUiDeps): void {
   el("pref-custom-panel-image-opacity")?.addEventListener("change", (e) => {
     const value = clampPercent((e.target as HTMLInputElement).value, 35);
     update((prefs) => { prefs.customPanelImageOpacity = value; });
+  });
+  el("pref-custom-panel-image-fit")?.addEventListener("change", (e) => {
+    const value = (e.target as HTMLSelectElement).value as ImageFit;
+    update((prefs) => { prefs.customPanelImageFit = value; });
   });
 }

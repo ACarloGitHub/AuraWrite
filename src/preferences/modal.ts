@@ -431,6 +431,8 @@ export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
     customBgImageOpacity: storedTheme.customBgImageOpacity,
     customPanelImage: storedTheme.customPanelImage,
     customPanelImageOpacity: storedTheme.customPanelImageOpacity,
+    customBgImageFit: storedTheme.customBgImageFit,
+    customPanelImageFit: storedTheme.customPanelImageFit,
     customZoneLooks: storedTheme.customZoneLooks,
     customTextEditor: inp("pref-custom-text-editor"),
     customAccent: inp("pref-custom-accent"),

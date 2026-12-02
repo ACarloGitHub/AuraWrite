@@ -8,13 +8,17 @@
 //     value: the colour shows through the image, so the opacity is a mix of the
 //     two and not a second layer on top.
 //
+// The two 44px rails carry the palette colour and never the group's image: a
+// photo on a strip that narrow is a cropped slice and reads as a defect. A rail
+// shows an image only when that rail is given one of its own.
+//
 // Images are app assets: `copy_image_to_assets` copies the chosen file under
 // the app's own folder and gives back a relative path, `resolveImageSrc` turns
 // it into something a stylesheet can load. The row Customize already does
 // exactly this; this module does it for the theme's zones.
 
 import { resolveImageSrc } from "../editor/image-uploader";
-import { parseHex, themeInputOf } from "./custom-theme";
+import { fitVars, imageValue, railColor, themeInputOf } from "./custom-theme";
 import type { CustomZoneKey, Preferences } from "./types";
 
 interface ZoneElement {
@@ -36,6 +40,19 @@ const ZONES: ZoneElement[] = [
 /** The canvas around the sheet. */
 const CANVAS_SELECTOR = "#editor";
 
+/** The properties this module writes on a zone: cleared together, always. */
+const IMAGE_VARS = [
+  "--theme-canvas-image",
+  "--theme-canvas-size",
+  "--theme-canvas-position",
+  "--theme-canvas-repeat",
+  "--zone-color",
+  "--zone-image",
+  "--zone-size",
+  "--zone-position",
+  "--zone-repeat",
+];
+
 /** Resolved image URLs, by asset path: a preference change must not ask the
  *  file system again for an image already loaded. */
 const resolvedUrls = new Map<string, string>();
@@ -44,8 +61,8 @@ const resolvedUrls = new Map<string, string>();
  *  theme changed again does not get to paint. */
 let generation = 0;
 
-function removeVar(el: HTMLElement, name: string): void {
-  el.style.removeProperty(name);
+function clearVars(el: HTMLElement): void {
+  for (const name of IMAGE_VARS) el.style.removeProperty(name);
 }
 
 /**
@@ -57,7 +74,7 @@ export function applyZoneColours(prefs: Preferences): void {
   for (const zone of ZONES) {
     const el = document.querySelector<HTMLElement>(zone.selector);
     if (!el) continue;
-    removeVar(el, "--zone-color");
+    el.style.removeProperty("--zone-color");
     if (prefs.theme !== "custom") continue;
     const own = prefs.customZoneLooks[zone.key]?.color;
     if (own) el.style.setProperty("--zone-color", own);
@@ -68,23 +85,11 @@ export function applyZoneColours(prefs: Preferences): void {
 export function clearZoneLooks(): void {
   generation++;
   const canvas = document.querySelector<HTMLElement>(CANVAS_SELECTOR);
-  if (canvas) {
-    removeVar(canvas, "--theme-canvas-image");
-  }
+  if (canvas) clearVars(canvas);
   for (const zone of ZONES) {
     const el = document.querySelector<HTMLElement>(zone.selector);
-    if (!el) continue;
-    removeVar(el, "--zone-color");
-    removeVar(el, "--zone-image");
+    if (el) clearVars(el);
   }
-}
-
-/** `opacity` is the image's strength, 0-100; the colour covers the rest. */
-function imageValue(color: string, image: string, opacity: number): string {
-  const { r, g, b } = parseHex(color, "#000000");
-  const cover = 1 - Math.max(0, Math.min(100, opacity)) / 100;
-  const veil = `rgba(${r}, ${g}, ${b}, ${cover})`;
-  return `linear-gradient(${veil}, ${veil}), url("${image}")`;
 }
 
 async function urlOf(path: string): Promise<string> {
@@ -96,7 +101,7 @@ async function urlOf(path: string): Promise<string> {
 }
 
 /**
- * Repaints the background images of the canvas and of every zone. Runs after
+ * Repaints the background images of the canvas and of the zones. Runs after
  * `applyZoneColours`; a change of theme mid-flight discards the result.
  */
 export async function applyZoneImages(prefs: Preferences): Promise<void> {
@@ -106,9 +111,11 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
     return;
   }
   const input = themeInputOf(prefs);
+  // The rails' group colour: their own choice, or the panels'. Never blank.
+  const railGroup = railColor(input);
   const groupImage = prefs.customPanelImage;
   const groupOpacity = prefs.customPanelImageOpacity;
-  const groupRail = input.rail;
+  const groupFit = fitVars(prefs.customPanelImageFit);
 
   // Resolve every image first, then paint in one go: no half-dressed window.
   const canvasUrl = prefs.customBgImage ? await urlOf(prefs.customBgImage) : "";
@@ -122,26 +129,37 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
 
   const canvas = document.querySelector<HTMLElement>(CANVAS_SELECTOR);
   if (canvas) {
+    canvas.style.removeProperty("--theme-canvas-image");
     if (canvasUrl) {
+      const canvasFit = fitVars(prefs.customBgImageFit);
       canvas.style.setProperty(
         "--theme-canvas-image",
-        imageValue(prefs.customBg, canvasUrl, prefs.customBgImageOpacity),
+        imageValue(canvasUrl, prefs.customBg, prefs.customPanel, prefs.customBgImageOpacity),
       );
-    } else {
-      removeVar(canvas, "--theme-canvas-image");
+      canvas.style.setProperty("--theme-canvas-size", canvasFit.size);
+      canvas.style.setProperty("--theme-canvas-position", canvasFit.position);
+      canvas.style.setProperty("--theme-canvas-repeat", canvasFit.repeat);
     }
   }
 
-  const groupColor = prefs.customPanel;
   for (const zone of ZONES) {
     const el = document.querySelector<HTMLElement>(zone.selector);
     if (!el) continue;
-    removeVar(el, "--zone-image");
     const isRail = zone.key.startsWith("rail-");
-    const color = prefs.customZoneLooks[zone.key]?.color || (isRail ? groupRail : groupColor);
-    const ownUrl = zoneUrls.get(zone.key) || groupUrl;
-    if (ownUrl) {
-      el.style.setProperty("--zone-image", imageValue(color, ownUrl, groupOpacity));
-    }
+    const own = prefs.customZoneLooks[zone.key];
+    const baseColor = isRail ? railGroup : prefs.customPanel;
+    const color = own?.color || baseColor;
+    // A rail takes an image only from its own look; a panel also takes the
+    // group's.
+    const url = zoneUrls.get(zone.key) || (isRail ? "" : groupUrl);
+    el.style.removeProperty("--zone-image");
+    el.style.removeProperty("--zone-size");
+    el.style.removeProperty("--zone-position");
+    el.style.removeProperty("--zone-repeat");
+    if (!url) continue;
+    el.style.setProperty("--zone-image", imageValue(url, color, baseColor, groupOpacity));
+    el.style.setProperty("--zone-size", groupFit.size);
+    el.style.setProperty("--zone-position", groupFit.position);
+    el.style.setProperty("--zone-repeat", groupFit.repeat);
   }
 }
