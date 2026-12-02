@@ -196,6 +196,23 @@ function setupDirtyTracking(): void {
     updateDocumentDirtyMark();
     window.dispatchEvent(new CustomEvent("aurawrite:content-changed"));
   });
+
+  // A project save writes the document's copy into the database: the copy the
+  // block compares with is the same text, so the mark can go back to "saved".
+  // A file the writer happens to have open is not that copy: only a document
+  // living in the project listens.
+  window.addEventListener("aurawrite:document-saved", (event) => {
+    if (documentState.savedIn !== "project") return;
+    const saved = (event as CustomEvent<{ content: string }>).detail?.content;
+    if (typeof saved !== "string") return;
+    documentState.lastSavedContent = saved;
+    const isModified = currentDocumentJson() !== saved;
+    if (isModified !== documentState.isDirty) {
+      documentState.isDirty = isModified;
+      updateWindowTitle();
+      updateDocumentDirtyMark();
+    }
+  });
 }
 
 function updateWindowTitle(): void {

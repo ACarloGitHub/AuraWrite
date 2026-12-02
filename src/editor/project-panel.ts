@@ -187,6 +187,13 @@ function checkUnsavedChanges(): boolean {
 function markContentSaved(content: string): void {
   lastSavedContent = content;
   updateSaveStatus();
+  // The title block keeps its own copy of the same fact ("what the saved copy
+  // is"), and nothing else tells it: without this signal it keeps saying
+  // "unsaved" after the database has the current text. The block ignores it
+  // when what the writer sees is a file rather than a project document.
+  window.dispatchEvent(
+    new CustomEvent("aurawrite:document-saved", { detail: { content } })
+  );
 }
 
 function updateSaveStatus(): void {
@@ -351,6 +358,7 @@ export async function handleSaveDocument(doc: Document): Promise<void> {
     try {
       await saveDocumentVersion(updatedDoc);
       await updateDocument(updatedDoc);
+      markContentSaved(content);
     } catch (error) {
       console.error("Failed to save current document:", error);
     }
