@@ -34,11 +34,9 @@ import {
   documentState,
   writeDocumentFormat,
   updateDocumentDirtyMark,
-  setDocumentHome,
+  setDocumentHome as setDocumentHomeInBlock,
 } from "./title-block";
 import { setPressed } from "../ui/pressed";
-
-export { setDocumentHome };
 
 /** The document as it is saved: its content plus the language it declares. */
 function currentDocumentJson(): string {
@@ -169,16 +167,19 @@ function setupDirtyTracking(): void {
       if (transaction.docChanged) {
         const isLoading = isLoadingState();
         const newContent = currentDocumentJson();
-        if (documentState.lastSavedContent !== newContent) {
-          documentState.isDirty = true;
+        // Undo and redo are document changes too: the mark follows the saved
+        // copy in both directions, instead of only turning on.
+        const isModified = documentState.lastSavedContent !== newContent;
+        if (isModified !== documentState.isDirty) {
+          documentState.isDirty = isModified;
           updateWindowTitle();
           updateDocumentDirtyMark();
+        }
 
-          if (!isLoading) {
-            window.dispatchEvent(new CustomEvent("aurawrite:content-changed", {
-              detail: { content: newContent }
-            }));
-          }
+        if (!isLoading) {
+          window.dispatchEvent(new CustomEvent("aurawrite:content-changed", {
+            detail: { content: newContent }
+          }));
         }
       }
 
@@ -230,14 +231,29 @@ function updateDocumentTitleBar(): void {
   writeDocumentFormat();
 }
 
-function markSaved(content: string, path: string, format: string): void {
-  documentState.lastSavedContent = content;
+function markSaved(path: string, format: string): void {
+  // The snapshot is the editor's own text, not the file's bytes: the editor
+  // normalises what it installs, so a Markdown or plain-text file would never
+  // compare equal again and would look modified forever.
+  documentState.lastSavedContent = currentDocumentJson();
   documentState.path = path;
   documentState.format = format;
   documentState.savedIn = "file";
   documentState.isDirty = false;
   updateWindowTitle();
   updateDocumentTitleBar();
+}
+
+/**
+ * The document in front of the writer, plus the copy it was saved as.
+ *
+ * A project document and the empty document of File > New are installed, not
+ * written to a file: nothing else would record what they were saved as, and the
+ * saved mark could never come back after an undo.
+ */
+export function setDocumentHome(home: "none" | "file" | "project"): void {
+  setDocumentHomeInBlock(home);
+  if (home !== "file") documentState.lastSavedContent = currentDocumentJson();
 }
 
 function loadPreferences(): void {
@@ -446,7 +462,6 @@ async function handleNew(): Promise<void> {
   documentState.path = null;
   documentState.format = null;
   documentState.isDirty = false;
-  documentState.lastSavedContent = currentDocumentJson();
   setDocumentHome("none");
   updateWindowTitle();
   updateDocumentTitleBar();
@@ -514,7 +529,7 @@ async function handleSaveAs(): Promise<void> {
 async function saveToPath(path: string, format: string): Promise<void> {
   const content = await getContentByFormat(format);
   await saveFile(path, format, content);
-  markSaved(content, path, format);
+  markSaved(path, format);
 }
 
 async function getContentByFormat(format: string): Promise<string> {
@@ -609,7 +624,7 @@ export async function openJSON(path: string): Promise<void> {
   // The same text shape the project panel stores: the same door, no second copy
   // of the sequence (the migration and the re-measure live in the door).
   applyDocumentJson(editorView, content);
-  markSaved(content, path, "json");
+  markSaved(path, "json");
 }
 
 export async function openMarkdown(path: string): Promise<void> {
@@ -619,7 +634,7 @@ export async function openMarkdown(path: string): Promise<void> {
   const { Node } = await import("prosemirror-model");
 
   installDocument(editorView, Node.fromJSON(schema, json));
-  markSaved(JSON.stringify(json), path, "md");
+  markSaved(path, "md");
 }
 
 export async function openDOCX(path: string): Promise<void> {
@@ -631,7 +646,7 @@ export async function openDOCX(path: string): Promise<void> {
 
     installDocument(editorView, parseHTML(html));
 
-    markSaved(JSON.stringify(editorView.state.doc.toJSON()), path, "docx");
+    markSaved(path, "docx");
   } catch (e) {
     console.error("DOCX import failed:", e);
     alert("Failed to import DOCX.");
@@ -645,7 +660,7 @@ export async function openTXT(path: string): Promise<void> {
   const { Node } = await import("prosemirror-model");
 
   installDocument(editorView, Node.fromJSON(schema, json));
-  markSaved(JSON.stringify(json), path, "txt");
+  markSaved(path, "txt");
 }
 
 export async function openHTML(path: string, preprocess?: (html: string) => string): Promise<void> {
@@ -657,7 +672,7 @@ export async function openHTML(path: string, preprocess?: (html: string) => stri
 
     installDocument(editorView, parseHTML(content));
 
-    markSaved(JSON.stringify(editorView.state.doc.toJSON()), path, "html");
+    markSaved(path, "html");
   } catch (e) {
     console.error("HTML import failed:", e);
     alert("Failed to import HTML.");
@@ -709,7 +724,6 @@ export async function closeCurrentFileIfInside(baseDir: string): Promise<boolean
   documentState.path = null;
   documentState.format = null;
   documentState.isDirty = false;
-  documentState.lastSavedContent = currentDocumentJson();
   setDocumentHome("none");
   updateWindowTitle();
   updateDocumentTitleBar();
