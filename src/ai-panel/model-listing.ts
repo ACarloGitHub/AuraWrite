@@ -1,4 +1,4 @@
-import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import { fetchWithTimeout } from "./fetch-retry";
 import { isManualProvider, type ManualApiType } from "./manual-providers";
 import { removeKeysWithPrefix } from "../local-cache";
 
@@ -70,7 +70,7 @@ export async function listModelsForProvider(
   if (!config) {
     throw new Error(`Model listing is not supported for provider "${provider}".`);
   }
-  const response = await tauriFetch(config.url, {
+  const response = await fetchWithTimeout(config.url, {
     method: config.method || "GET",
     headers: config.headers,
   });

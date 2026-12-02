@@ -21,6 +21,7 @@ mod planner;
 mod chat_db;
 mod compaction;
 mod web_tools;
+mod ai_http;
 mod wiki;
 mod fs_tools;
 mod rag_tools;
@@ -48,6 +49,7 @@ use planner::*;
 use chat_db::*;
 use compaction::*;
 use web_tools::*;
+use ai_http::{ai_http_cancel, ai_http_request};
 use wiki::*;
 use fs_tools::*;
 use rag_tools::*;
@@ -1618,6 +1620,9 @@ pub fn run() {
             web_search,
             web_fetch,
             web_search_images,
+            // Local AI servers: the request carries no browser origin
+            ai_http_request,
+            ai_http_cancel,
             // Wiki tools (native MCP)
             wiki_search,
             wiki_read,

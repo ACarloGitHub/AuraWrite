@@ -116,6 +116,21 @@ export class ManualProvider implements AIProvider {
     return headers;
   }
 
+  /**
+   * One line that says what to check, for the answers a local server gives.
+   * `status` is null when the request never got an answer at all.
+   */
+  private localHint(status: number | null): string {
+    if (!this.isLocal) return "";
+    if (status === 401 || status === 403) {
+      return " The server refused the request: check that it accepts connections from this app, and if it was started with a key, that the API key in the profile is the same one.";
+    }
+    if (status === null) {
+      return " The address did not answer: check that the server is running and that the port in the address is the right one.";
+    }
+    return "";
+  }
+
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     if (!this.baseUrl) {
       return {
@@ -165,14 +180,14 @@ export class ManualProvider implements AIProvider {
 
       const data = await response.json().catch(() => null);
       if (!data) {
-        return { content: "", done: false, error: `${this.label()}: empty response (status ${response.status}) from ${this.endpoint()}` };
+        return { content: "", done: false, error: `${this.label()}: empty response (status ${response.status}) from ${this.endpoint()}` + this.localHint(response.status) };
       }
       if (data.error) {
         const errMsg = typeof data.error === "string" ? data.error : (data.error.message || JSON.stringify(data.error));
-        return { content: "", done: false, error: `${this.label()}: ${errMsg}` };
+        return { content: "", done: false, error: `${this.label()}: ${errMsg}` + this.localHint(response.status) };
       }
       if (!response.ok) {
-        return { content: "", done: false, error: `${this.label()}: HTTP ${response.status} ${response.statusText || ""} from ${this.endpoint()}` };
+        return { content: "", done: false, error: `${this.label()}: HTTP ${response.status} ${response.statusText || ""} from ${this.endpoint()}` + this.localHint(response.status) };
       }
 
       const content = anthropic
@@ -189,7 +204,7 @@ export class ManualProvider implements AIProvider {
       return {
         content: "",
         done: false,
-        error: `${this.label()}: ${error instanceof Error ? error.message : String(error)}`,
+        error: `${this.label()}: ${error instanceof Error ? error.message : String(error)}` + this.localHint(null),
       };
     }
   }

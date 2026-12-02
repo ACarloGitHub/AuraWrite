@@ -1,4 +1,5 @@
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import { invoke } from "@tauri-apps/api/core";
 
 export { tauriFetch };
 
@@ -91,6 +92,96 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions =
   throw lastError;
 }
 
+/** Addresses that live next to the user: loopback, the private ranges, mDNS
+ *  names and bare machine names. Requests to these travel through our own Rust
+ *  command; everything else keeps the `tauri-plugin-http` path. */
+function isLocalAddress(url: string): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  const bare = host.replace(/^\[|\]$/g, "");
+  if (bare === "localhost" || bare === "::1" || bare === "::" || bare === "0.0.0.0") return true;
+  if (bare.endsWith(".localhost") || bare.endsWith(".local")) return true;
+  if (/^127\./.test(bare)) return true;
+  if (/^10\./.test(bare)) return true;
+  if (/^192\.168\./.test(bare)) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(bare)) return true;
+  if (/^169\.254\./.test(bare)) return true;
+  if (/^f[cd][0-9a-f]{2}:/.test(bare)) return true;
+  // A name with no dot is a machine on this network, not a public service.
+  return !bare.includes(".");
+}
+
+/**
+ * One request to a local server, sent by the Rust side as a desktop client sends
+ * it: only the headers the caller asked for, no Origin.
+ *
+ * `tauri-plugin-http` stamps `Origin: http://tauri.localhost` on every request;
+ * local AI servers (llama.cpp and the others) refuse an origin they do not know,
+ * so the chat never reached the model. The Stop button reaches the running
+ * request by the id we choose here.
+ */
+async function localRequest(url: string, options: Record<string, unknown>): Promise<Response> {
+  // `crypto.randomUUID` is not available in every WebView: a counter and a
+  // random tail name the request just as well.
+  const requestId = `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const signal = options.signal as AbortSignal | undefined;
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+
+  const method = typeof options.method === "string" ? options.method : "GET";
+  const headers: Array<[string, string]> = [];
+  const rawHeaders = options.headers;
+  if (rawHeaders instanceof Headers) {
+    rawHeaders.forEach((value, name) => headers.push([name, value]));
+  } else if (Array.isArray(rawHeaders)) {
+    for (const [name, value] of rawHeaders as Array<[string, string]>) {
+      headers.push([name, String(value)]);
+    }
+  } else if (rawHeaders && typeof rawHeaders === "object") {
+    for (const [name, value] of Object.entries(rawHeaders as Record<string, string>)) {
+      headers.push([name, String(value)]);
+    }
+  }
+
+  const body = typeof options.body === "string" ? options.body : null;
+  if (options.body !== undefined && body === null) {
+    // A body that is not text (a stream): the plugin carries it as before.
+    return tauriFetch(url, options);
+  }
+  const timeoutMs = typeof options.requestTimeout === "number" ? options.requestTimeout : 180_000;
+
+  const onAbort = () => {
+    void invoke("ai_http_cancel", { requestId });
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
+  try {
+    const answer = await invoke<{ status: number; status_text: string; body: string }>(
+      "ai_http_request",
+      { requestId, url, method, headers, body, timeoutMs },
+    );
+    // A 204 and a 304 cannot carry a body: the Response constructor refuses one.
+    const bodyInit = answer.status === 204 || answer.status === 304 ? null : answer.body;
+    return new Response(bodyInit, {
+      status: answer.status,
+      statusText: answer.status_text,
+    });
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+function send(
+  url: string,
+  options: Record<string, unknown>,
+  requestTimeout: number,
+): Promise<Response> {
+  if (isLocalAddress(url)) return localRequest(url, { ...options, requestTimeout });
+  return tauriFetch(url, options);
+}
+
 export async function fetchWithTimeout(
   url: string,
   options: FetchWithTimeoutOptions = {},
@@ -141,7 +232,7 @@ export async function fetchWithTimeout(
 
   try {
     const response = await Promise.race([
-      tauriFetch(url, tauriOptions),
+      send(url, tauriOptions, requestTimeout),
       new Promise<never>((_, reject) => {
         const onAbort = () => {
           reject(
