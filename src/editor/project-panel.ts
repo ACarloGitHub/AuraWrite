@@ -485,7 +485,11 @@ async function loadProjects(): Promise<void> {
   }
 }
 
-async function loadSections(projectId: string): Promise<void> {
+/** Reloads a project's tree from the database: its sections and the documents
+ *  of every one of them, then redraws the panel. The whole-panel state is
+ *  built here and nowhere else — callers that write rows behind the panel's
+ *  back (Extend to children) come back through this door. */
+export async function loadSections(projectId: string): Promise<void> {
   try {
     setSections(await getSections(projectId));
     setDocuments([]);

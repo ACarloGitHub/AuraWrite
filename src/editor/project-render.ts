@@ -34,8 +34,6 @@ import {
   documents,
   sections,
   expandedSections,
-  setSections,
-  setDocuments,
   childSectionsOf,
 } from "./project-state";
 import { getSections, getDocuments } from "../database/db";
@@ -49,6 +47,7 @@ import {
   selectDocument,
   selectProject,
   toggleAndSelectSection,
+  loadSections,
   handleCloseDocument,
   handleSaveDocument,
   handleNewSection,
@@ -267,11 +266,12 @@ async function extendLookToChildren(
     }
   }
 
-  if (currentProject?.id === projectId) {
-    setSections(await getSections(projectId));
-    if (currentSection) setDocuments(await getDocuments(currentSection.id));
-  }
-  renderProjectsList();
+  // The whole panel state is rebuilt from the database: `loadSections` is the
+  // only owner of it (sections plus the documents of every section). Refreshing
+  // just the open section's documents left the other rows on the old values —
+  // and wiped them from the state when a document happened to be open.
+  if (currentProject?.id === projectId) await loadSections(projectId);
+  else renderProjectsList();
 }
 
 /**
