@@ -37,13 +37,25 @@ const FORMAT_NAMES: Record<string, string> = {
   docx: "Word Document",
 };
 
-/** The one writer of `#document-format`. */
+/**
+ * The one writer of `#document-format`.
+ *
+ * The badge says what the saved copy is. A file has a format, and the word comes
+ * from its extension. A document living in the project has no extension: the
+ * badge says where it lives. Nothing saved yet: no badge, because there is
+ * nothing to describe.
+ */
 export function writeDocumentFormat(): void {
   const formatEl = document.getElementById("document-format");
   if (!formatEl) return;
-  formatEl.textContent = documentState.format
-    ? FORMAT_NAMES[documentState.format] || documentState.format
-    : "";
+  if (documentState.savedIn === "project") {
+    formatEl.textContent = "Project";
+    return;
+  }
+  formatEl.textContent =
+    documentState.savedIn === "file" && documentState.format
+      ? FORMAT_NAMES[documentState.format] || documentState.format
+      : "";
 }
 
 /**
