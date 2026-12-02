@@ -38,6 +38,7 @@ import {
   persistPreferences,
 } from "./preferences/store";
 import { setupPreferencesModal, savePreferencesFromModal } from "./preferences/modal";
+import { colorSchemeOf, CUSTOM_THEME_VARS, derivedThemeVars, themeInputOf } from "./preferences/custom-theme";
 import { updateSecretsStatus, setupAgentAndDataTabs } from "./preferences/agent-tab";
 import { setLoading } from "./loading-state";
 import { setupResizablePanels } from "./editor/resizable-panels";
@@ -70,33 +71,40 @@ async function savePreferences(prefs: Preferences): Promise<void> {
 function applyPreferences(prefs: Preferences): void {
   const root = document.documentElement;
   root.removeAttribute("data-theme");
+  for (const name of CUSTOM_THEME_VARS) root.style.removeProperty(name);
+  root.style.removeProperty("color-scheme");
 
   if (prefs.theme === "light") {
     root.style.removeProperty("--custom-bg");
     root.style.removeProperty("--custom-toolbar");
     root.style.removeProperty("--custom-paper");
+    root.style.removeProperty("--custom-panel");
+    root.style.removeProperty("--custom-rail");
     root.style.removeProperty("--custom-text-editor");
-    root.style.removeProperty("--custom-text-buttons");
-    root.style.removeProperty("--color-primary");
-    root.style.removeProperty("--color-primary");
   } else if (prefs.theme === "dark") {
     root.setAttribute("data-theme", "dark");
     root.style.removeProperty("--custom-bg");
     root.style.removeProperty("--custom-toolbar");
     root.style.removeProperty("--custom-paper");
+    root.style.removeProperty("--custom-panel");
+    root.style.removeProperty("--custom-rail");
     root.style.removeProperty("--custom-text-editor");
-    root.style.removeProperty("--custom-text-buttons");
-    root.style.removeProperty("--color-primary");
   } else if (prefs.theme === "custom") {
     root.setAttribute("data-theme", "custom");
+    // The six choices travel as `--custom-*`, which the stylesheet maps onto the
+    // zones; the rest of the palette is implied by `derivedThemeVars`.
     root.style.setProperty("--custom-bg", prefs.customBg);
     root.style.setProperty("--custom-toolbar", prefs.customToolbar);
     root.style.setProperty("--custom-paper", prefs.customPaper);
+    root.style.setProperty("--custom-panel", prefs.customPanel);
+    if (prefs.customRail.trim()) root.style.setProperty("--custom-rail", prefs.customRail);
+    else root.style.removeProperty("--custom-rail");
     root.style.setProperty("--custom-text-editor", prefs.customTextEditor);
-    root.style.setProperty("--custom-text-buttons", prefs.customTextButtons);
-    // L'accento è una scelta del tema custom: la linea dei comandi accesi, la linguetta
-    // scelta e il pannello aperto nei rail usano tutti questa variabile.
-    root.style.setProperty("--color-primary", prefs.customAccent || "#2f6fb3");
+    const input = themeInputOf(prefs);
+    for (const [name, value] of Object.entries(derivedThemeVars(input))) {
+      root.style.setProperty(name, value);
+    }
+    root.style.colorScheme = colorSchemeOf(input);
   }
 
   localStorage.setItem(THEME_KEY, prefs.theme);

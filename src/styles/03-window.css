@@ -228,7 +228,7 @@
 .rail {
   width: 44px;
   flex: 0 0 44px;
-  background: var(--color-surface);
+  background-color: var(--zone-color, var(--color-rail, var(--color-surface)));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -348,7 +348,7 @@ html[data-toolbar-mode="text"] .rail__icona {
   gap: 0;
   height: 32px;
   padding: 0 8px;
-  background: var(--color-surface);
+  background: var(--color-status-bar, var(--color-surface));
   border-top: 1px solid var(--color-border);
   font-size: 12px;
   color: var(--color-text-muted);

@@ -11,15 +11,47 @@ export type ThemeMode = "light" | "dark" | "custom";
  * sign with its word, or the word alone. */
 export type ToolbarDisplayMode = "icons" | "iconsText" | "text";
 
+/** A zone of the custom theme that can depart from the group it belongs to
+ *  (one panel, one side rail): its own colour, its own image, or nothing —
+ *  which means «the group's». */
+export interface CustomZoneLook {
+  color?: string | null;
+  image?: string | null;
+  imageOpacity?: number;
+}
+
+/** The zones that can be given a look of their own. */
+export type CustomZoneKey =
+  | "projects"
+  | "suggestions"
+  | "ebooks"
+  | "mcp"
+  | "ai"
+  | "rail-left"
+  | "rail-right";
+
 export interface Preferences {
   theme: ThemeMode;
   /** How the toolbar's buttons are shown: sign, sign and word, word alone. */
   toolbarDisplayMode: ToolbarDisplayMode;
   customBg: string;
+  /** The bars: the top toolbar and the bottom status bar. */
   customToolbar: string;
+  /** The sheet. A screen-only colour: printing stays white. */
   customPaper: string;
+  /** The five side panels, as a group. */
+  customPanel: string;
+  /** The two 44px rails. Empty = they follow the panels. */
+  customRail: string;
+  /** Background image of the canvas around the sheet, as an app asset path. */
+  customBgImage: string;
+  customBgImageOpacity: number;
+  /** Default background image of the five panels. */
+  customPanelImage: string;
+  customPanelImageOpacity: number;
+  /** Per-zone departures from the group look. */
+  customZoneLooks: Partial<Record<CustomZoneKey, CustomZoneLook>>;
   customTextEditor: string;
-  customTextButtons: string;
   /** L'accento (la linea dei comandi accesi): nel tema custom lo sceglie chi scrive. */
   customAccent: string;
   incrementalEnabled: boolean;
@@ -145,8 +177,14 @@ export const defaultPreferences: Preferences = {
   customBg: "#f0f0f0",
   customToolbar: "#ffffff",
   customPaper: "#ffffff",
+  customPanel: "#ffffff",
+  customRail: "",
+  customBgImage: "",
+  customBgImageOpacity: 35,
+  customPanelImage: "",
+  customPanelImageOpacity: 35,
+  customZoneLooks: {},
   customTextEditor: "#222222",
-  customTextButtons: "#222222",
   customAccent: "#2f6fb3",
   incrementalEnabled: false,
   incrementalMax: 10,

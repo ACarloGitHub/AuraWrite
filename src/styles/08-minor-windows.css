@@ -190,7 +190,7 @@ kbd {
 /* Ebooks panel */
 .ebook-panel {
   width: var(--ebooks-panel-width, 320px);
-  background: var(--color-surface, #ffffff);
+  background-color: var(--zone-color, var(--color-panel, var(--color-surface, #ffffff)));
   border-right: 1px solid var(--color-border, #cccccc);
   display: flex;
   flex-direction: column;

@@ -2,7 +2,7 @@
 
 .ai-panel {
   width: var(--ai-panel-width);
-  background: var(--color-surface);
+  background-color: var(--zone-color, var(--color-panel, var(--color-surface)));
   border-left: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
@@ -487,7 +487,7 @@
 /* ===== MCP Panel ===== */
 .mcp-panel {
   width: var(--mcp-panel-width, 320px);
-  background: var(--color-surface);
+  background-color: var(--zone-color, var(--color-panel, var(--color-surface)));
   border-left: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;

@@ -310,7 +310,7 @@
 .suggestions-panel {
   width: var(--suggestions-panel-width, 320px);
   min-height: 400px;
-  background: var(--color-surface);
+  background-color: var(--zone-color, var(--color-panel, var(--color-surface)));
   border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;

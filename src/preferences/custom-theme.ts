@@ -1,0 +1,171 @@
+// ============================================================================
+// Custom theme — the colours the user picks, and the ones they imply
+// ============================================================================
+// The Custom theme gives six choices: the canvas, the sheet, the panels, the
+// bars, the text and the accent. Everything else the interface needs — borders,
+// the muted text, the accent's hover, the surface of windows and controls, and
+// whether the browser draws its own controls light or dark — is DERIVED from
+// those six, so no part of the interface is left on the light palette.
+//
+// Pure arithmetic only: no DOM. `applyPreferences` (main.ts) writes the result
+// as custom properties; the preferences window reads `contrastWarning` to say,
+// without ever correcting anything, when the chosen colours cannot be read.
+
+export interface CustomThemeInput {
+  /** The canvas around the sheet. */
+  background: string;
+  /** The sheet. */
+  paper: string;
+  /** The five side panels. */
+  panel: string;
+  /** The two side rails. Empty = follow the panels. */
+  rail: string;
+  /** The top toolbar and the bottom status bar. */
+  bars: string;
+  text: string;
+  accent: string;
+}
+
+interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+/** The variables `applyPreferences` writes on the root for a custom theme. */
+export type DerivedThemeVars = Record<string, string>;
+
+/** Everything the custom theme writes on the root: leaving the theme must
+ *  remove exactly these, or a colour of the custom palette stays behind. */
+export const CUSTOM_THEME_VARS = [
+  "--color-surface",
+  "--color-border",
+  "--color-text-muted",
+  "--color-primary",
+  "--color-primary-hover",
+] as const;
+
+/** How much of the text colour goes into a border, and into the muted text. */
+const BORDER_TEXT_WEIGHT = 0.18;
+const MUTED_TEXT_WEIGHT = 0.62;
+/** How much of the text colour the surface of windows and controls carries: a
+ *  whisper, so a field on a panel is still a field and not the panel itself. */
+const SURFACE_TEXT_WEIGHT = 0.05;
+/** How far the accent moves for its hover, away from the background. */
+const HOVER_SHIFT = 0.14;
+/** Below this ratio a pair of colours is reported. 3:1 is the large-text floor
+ *  of the WCAG rules: less than that and the text is not comfortably read. */
+const CONTRAST_FLOOR = 3;
+
+export function parseHex(value: string, fallback: string): Rgb {
+  const text = (value || "").trim().replace("#", "");
+  const six = text.length === 3 ? text.split("").map((c) => c + c).join("") : text;
+  if (!/^[0-9a-fA-F]{6}$/.test(six)) return parseHex(fallback, "#000000");
+  return {
+    r: parseInt(six.slice(0, 2), 16),
+    g: parseInt(six.slice(2, 4), 16),
+    b: parseInt(six.slice(4, 6), 16),
+  };
+}
+
+export function toHex({ r, g, b }: Rgb): string {
+  const part = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+/** `weight` is how much of `a` survives: 1 = a, 0 = b. */
+export function mix(a: string, b: string, weight: number): string {
+  const first = parseHex(a, "#000000");
+  const second = parseHex(b, "#ffffff");
+  const w = Math.max(0, Math.min(1, weight));
+  return toHex({
+    r: first.r * w + second.r * (1 - w),
+    g: first.g * w + second.g * (1 - w),
+    b: first.b * w + second.b * (1 - w),
+  });
+}
+
+/** Relative luminance of a colour, 0 (black) to 1 (white), as WCAG defines it. */
+export function relativeLuminance(hex: string): number {
+  const { r, g, b } = parseHex(hex, "#000000");
+  const channel = (value: number) => {
+    const v = value / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+/** Contrast ratio between two colours, 1 (identical) to 21 (black on white). */
+export function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  const lighter = Math.max(la, lb);
+  const darker = Math.min(la, lb);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export function isDark(hex: string): boolean {
+  return relativeLuminance(hex) < 0.4;
+}
+
+/** The colour of the side rails: their own, or the panels'. */
+export function railColor(input: CustomThemeInput): string {
+  return input.rail.trim() || input.panel;
+}
+
+/**
+ * The variables that are not chosen but implied: the surface of windows and
+ * form controls, the borders, the muted text and the accent's hover.
+ */
+export function derivedThemeVars(input: CustomThemeInput): DerivedThemeVars {
+  const dark = isDark(input.background);
+  return {
+    "--color-surface": mix(input.text, input.panel, SURFACE_TEXT_WEIGHT),
+    "--color-border": mix(input.text, input.background, BORDER_TEXT_WEIGHT),
+    "--color-text-muted": mix(input.text, input.background, MUTED_TEXT_WEIGHT),
+    "--color-primary": input.accent,
+    "--color-primary-hover": dark
+      ? mix(input.accent, "#ffffff", 1 - HOVER_SHIFT)
+      : mix(input.accent, "#000000", 1 - HOVER_SHIFT),
+  };
+}
+
+/** The six choices of a preference object, as the theme reads them. */
+export function themeInputOf(prefs: {
+  customBg: string;
+  customPaper: string;
+  customPanel: string;
+  customRail: string;
+  customToolbar: string;
+  customTextEditor: string;
+  customAccent: string;
+}): CustomThemeInput {
+  return {
+    background: prefs.customBg,
+    paper: prefs.customPaper,
+    panel: prefs.customPanel,
+    rail: prefs.customRail,
+    bars: prefs.customToolbar,
+    text: prefs.customTextEditor,
+    accent: prefs.customAccent,
+  };
+}
+
+/** `light` or `dark`: what the browser uses for scrollbars, dropdowns and
+ *  spinners. It follows the canvas, because that is the biggest area. */
+export function colorSchemeOf(input: CustomThemeInput): "light" | "dark" {
+  return isDark(input.background) ? "dark" : "light";
+}
+
+/**
+ * One sentence when the chosen colours cannot be read comfortably, or null.
+ * It never changes the colours: the choice stays the user's.
+ */
+export function contrastWarning(input: CustomThemeInput): string | null {
+  const weak: string[] = [];
+  if (contrastRatio(input.text, input.paper) < CONTRAST_FLOOR) weak.push("the paper");
+  if (contrastRatio(input.text, input.background) < CONTRAST_FLOOR) weak.push("the background");
+  if (weak.length === 0) return null;
+  const against = weak.length === 2 ? "the paper and the background" : weak[0];
+  return `The text is too close to the colour of ${against}: the writing will be hard to read.`;
+}

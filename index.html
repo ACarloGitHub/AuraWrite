@@ -1372,31 +1372,32 @@
               </div>
               <div class="preference-group" id="custom-colors-group">
                 <label>Custom Colors</label>
-                <span class="preference-hint">Only visible when Theme is set to Custom</span>
+                <span class="preference-hint">Only visible when Theme is set to Custom. Each choice paints a zone; borders, secondary text and the accent's hover follow them, so nothing stays on the light palette.</span>
                 <div class="color-picker-row">
-                  <label for="pref-custom-bg">Background:</label>
+                  <label for="pref-custom-bg">Background (around the sheet):</label>
                   <input type="color" id="pref-custom-bg" value="#f0f0f0" />
                 </div>
                 <div class="color-picker-row">
-                  <label for="pref-custom-toolbar">Toolbar:</label>
-                  <input type="color" id="pref-custom-toolbar" value="#ffffff" />
-                </div>
-                <div class="color-picker-row">
-                  <label for="pref-custom-paper">Paper:</label>
+                  <label for="pref-custom-paper">Paper (the sheet):</label>
                   <input type="color" id="pref-custom-paper" value="#ffffff" />
                 </div>
                 <div class="color-picker-row">
-                  <label for="pref-custom-text-editor">Editor Text:</label>
-                  <input type="color" id="pref-custom-text-editor" value="#222222" />
+                  <label for="pref-custom-panel">Panels:</label>
+                  <input type="color" id="pref-custom-panel" value="#ffffff" />
                 </div>
                 <div class="color-picker-row">
-                  <label for="pref-custom-text-buttons">Button Text:</label>
-                  <input type="color" id="pref-custom-text-buttons" value="#222222" />
+                  <label for="pref-custom-toolbar">Bars (toolbar and footer):</label>
+                  <input type="color" id="pref-custom-toolbar" value="#ffffff" />
+                </div>
+                <div class="color-picker-row">
+                  <label for="pref-custom-text-editor">Text:</label>
+                  <input type="color" id="pref-custom-text-editor" value="#222222" />
                 </div>
                 <div class="color-picker-row">
                   <label for="pref-custom-accent">Accent:</label>
                   <input type="color" id="pref-custom-accent" value="#2f6fb3" />
                 </div>
+                <p class="preference-hint hidden" id="custom-contrast-note"></p>
               </div>
               <div class="preference-group">
                 <label>AI Selection Highlight</label>

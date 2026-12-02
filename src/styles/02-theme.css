@@ -48,12 +48,41 @@
 }
 
 [data-theme="custom"] {
+  /* The six choices, mapped onto the zones. `--color-panel` and `--color-rail`
+     exist only here: Light and Dark keep their own palettes untouched. */
   --color-background: var(--custom-bg, #f0f0f0);
   --color-toolbar: var(--custom-toolbar, #ffffff);
-  --color-surface: var(--custom-paper, #ffffff);
+  /* The sheet: a screen-only cosmetic. Printing stays white. */
+  --color-paper: var(--custom-paper, #ffffff);
+  --color-panel: var(--custom-panel, #ffffff);
+  --color-rail: var(--custom-rail, var(--color-panel));
+  /* The bottom bar belongs to the bars in this theme. */
+  --color-status-bar: var(--custom-toolbar, #ffffff);
   --color-text: var(--custom-text-editor, #222222);
-  --color-text-buttons: var(--custom-text-buttons, #222222);
+  /* One text colour: the words on the commands follow it. */
+  --color-text-buttons: var(--custom-text-editor, #222222);
   --shadow-editor: 0 2px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* The background image of a zone: the colour shows through the image, so the
+   opacity is a mix and not a second layer. Set by theme-images.ts. */
+[data-theme="custom"] #editor {
+  background-image: var(--theme-canvas-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+[data-theme="custom"] .rail,
+[data-theme="custom"] .project-panel,
+[data-theme="custom"] .suggestions-panel,
+[data-theme="custom"] .ebook-panel,
+[data-theme="custom"] .mcp-panel,
+[data-theme="custom"] .ai-panel {
+  background-image: var(--zone-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 [data-theme="dark"] .ocr-lang-status--installed {
   background: #0d47a1;
