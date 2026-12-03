@@ -750,14 +750,14 @@
                  inside a table, so a command lives in one place only. -->
             <span id="table-controls" hidden>
             <span class="image-toolbar__label">Row</span>
-            <button id="tbl-row-before" class="image-toolbar__btn" title="Add a row above"></button>
-            <button id="tbl-row-after" class="image-toolbar__btn" title="Add a row below"></button>
-            <button id="tbl-row-delete" class="image-toolbar__btn" title="Delete this row"></button>
+            <button id="tbl-row-before" class="image-toolbar__btn" title="Add a row above"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="11"/><path d="M3 15.5h18"/><path d="M12 3v4.5"/><path d="M9.5 5.5L12 3l2.5 2.5"/></svg></button>
+            <button id="tbl-row-after" class="image-toolbar__btn" title="Add a row below"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="11"/><path d="M3 8.5h18"/><path d="M12 21v-4.5"/><path d="M9.5 18.5L12 21l2.5-2.5"/></svg></button>
+            <button id="tbl-row-delete" class="image-toolbar__btn" title="Delete this row"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="13" height="13"/><path d="M3 14h13"/><path d="M18 16l4 4"/><path d="M22 16l-4 4"/></svg></button>
             <div class="image-toolbar__separator"></div>
             <span class="image-toolbar__label">Column</span>
-            <button id="tbl-col-before" class="image-toolbar__btn" title="Add a column on the left"></button>
-            <button id="tbl-col-after" class="image-toolbar__btn" title="Add a column on the right"></button>
-            <button id="tbl-col-delete" class="image-toolbar__btn" title="Delete this column"></button>
+            <button id="tbl-col-before" class="image-toolbar__btn" title="Add a column on the left"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="3" width="11" height="18"/><path d="M15.5 3v18"/><path d="M3 12h4.5"/><path d="M5.5 9.5L3 12l2.5 2.5"/></svg></button>
+            <button id="tbl-col-after" class="image-toolbar__btn" title="Add a column on the right"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="11" height="18"/><path d="M8.5 3v18"/><path d="M21 12h-4.5"/><path d="M18.5 9.5L21 12l-2.5 2.5"/></svg></button>
+            <button id="tbl-col-delete" class="image-toolbar__btn" title="Delete this column"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="18"/><path d="M9.5 3v18"/><path d="M18 9l4 4"/><path d="M22 9l-4 4"/></svg></button>
             <div class="image-toolbar__separator"></div>
             <button id="tbl-merge" class="image-toolbar__btn" title="Merge the selected cells into one"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-6" /><path d="M12 9V3" /><path d="M3 15h18" /><path d="M3 9h18" /><rect width="18" height="18" x="3" y="3" rx="2" /></svg>
                 <span class="toolbar__btn-text">Merge the selected cells into one</span>
@@ -782,13 +782,13 @@
             <button id="tbl-sort" class="image-toolbar__btn" title="Sort the body rows by a column"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></svg>
                 <span class="toolbar__btn-text">Sort the body rows by a column</span>
                 </button>
-            <button id="tbl-padding" class="image-toolbar__btn" title="Space between the text and the cell border"></button>
-            <button id="tbl-title" class="image-toolbar__btn" title="A title above this table"></button>
-            <button id="tbl-note" class="image-toolbar__btn" title="A note below this table"></button>
+            <button id="tbl-padding" class="image-toolbar__btn" title="Space between the text and the cell border"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><rect x="7.5" y="8.5" width="9" height="7"/><path d="M12 6v1.5"/><path d="M12 18v-1.5"/></svg></button>
+            <button id="tbl-title" class="image-toolbar__btn" title="A title above this table"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13"/><path d="M3 13h18"/><path d="M4 4h16"/></svg></button>
+            <button id="tbl-note" class="image-toolbar__btn" title="A note below this table"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="13"/><path d="M3 8h18"/><path d="M4 20h16"/></svg></button>
             <div class="image-toolbar__separator"></div>
             <label class="image-toolbar__field" title="Fill of the selected cells">BG <input id="tbl-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
             <button id="tbl-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No fill" hidden><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 20L21 4"/></svg></button>
-            <button id="tbl-borders" class="image-toolbar__btn" title="Borders of the selected cells"></button>
+            <button id="tbl-borders" class="image-toolbar__btn" title="Borders of the selected cells"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 12h18" opacity=".3"/><path d="M12 4v16" opacity=".3"/></svg></button>
             <div class="image-toolbar__separator"></div>
             <button id="tbl-sum" class="image-toolbar__btn image-toolbar__btn--small" title="Sum of what is above (or on the left)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" /></svg>
                 <span class="toolbar__btn-text">Sum of what is above</span>
@@ -823,9 +823,9 @@
             <select id="tbl-language" class="image-toolbar__select" title="Language of this cell's number">
               <option value="">Same as document</option>
             </select>
-            <button id="tbl-formula-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No formula"></button>
+            <button id="tbl-formula-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No formula"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12"/><path d="M6 15h12"/><path d="M4 20L20 4"/></svg></button>
             <div class="image-toolbar__separator"></div>
-            <button id="tbl-delete" class="image-toolbar__btn" title="Delete the whole table"></button>
+            <button id="tbl-delete" class="image-toolbar__btn" title="Delete the whole table"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="11" height="16"/><path d="M3 12h11"/><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></svg></button>
             </span>
             <div class="image-toolbar__separator"></div>
             <button id="context-close" class="image-toolbar__btn" title="Close (Escape)"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
