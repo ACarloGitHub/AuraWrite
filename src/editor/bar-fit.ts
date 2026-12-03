@@ -1,0 +1,118 @@
+// ============================================================================
+// Quanto ci sta in una barra: due righe, poi i puntini.
+//
+// Regola di Carlo: ogni barra — la prima e quelle che si aprono sotto — usa al
+// massimo DUE righe. Se i comandi non ci stanno nemmeno in due righe, quelli che
+// avanzano finiscono nei puntini, con il numero, e le voci della lista fanno lo
+// stesso lavoro del comando che hanno preso il posto.
+//
+// L'unità è il singolo comando: le schede della prima barra hanno sostituito i
+// gruppi, quindi non si ritira più «un gruppo», si ritira un comando alla volta.
+//
+// L'ordine è quello visivo, da sinistra a destra; il recesso parte da destra,
+// così la barra non si riordina sotto il puntatore. Quello che resta è sempre un
+// prefisso dei comandi: si ritira la coda, mai qualcosa in mezzo.
+//
+// Qui non c'è DOM: la regola si prova da sola (Tests/barre/regola.test.ts). Chi
+// misura il documento e riempie la lista è `bar-overflow.ts`, e solo lui.
+// ============================================================================
+
+/** Quante righe può occupare una barra. */
+export const MAX_BAR_ROWS = 2;
+
+export interface BarItem {
+  id: string;
+  /** Larghezza naturale dell'elemento, in pixel, come la misura il documento. */
+  width: number;
+}
+
+export interface BarFitOptions {
+  /** Larghezza utile della barra: il contenuto, senza i margini interni. */
+  available: number;
+  /** Lo spazio fra due comandi, uguale in tutte le righe. */
+  gap: number;
+  /** Lo spazio che occupa il pulsante dei puntini, quando compare. */
+  dotsWidth: number;
+  maxRows?: number;
+}
+
+export interface BarFitResult {
+  /** Le righe occupate dai comandi rimasti: una, due, o una se restano solo i puntini. */
+  rows: number;
+  /** Gli id che restano in barra, nell'ordine visivo. */
+  kept: string[];
+  /** Gli id che scendono nei puntini, nell'ordine in cui escono: prima l'ultimo. */
+  retreat: string[];
+}
+
+/**
+ * Quante righe servono per questi comandi, con un eventuale pulsante dei puntini
+ * in coda. `null` quando non ci stanno: o servono più righe del massimo, o un
+ * comando da solo è più largo della barra.
+ */
+function rowsNeeded(
+  widths: readonly number[],
+  available: number,
+  gap: number,
+  tailWidth: number,
+  maxRows: number,
+): number | null {
+  let rows = 1;
+  let used = 0;
+  let inRow = 0;
+
+  for (const width of widths) {
+    if (width > available) return null;
+    const step = inRow === 0 ? width : gap + width;
+    if (inRow === 0 || used + step <= available) {
+      used = inRow === 0 ? width : used + step;
+      inRow += 1;
+      continue;
+    }
+    rows += 1;
+    if (rows > maxRows) return null;
+    used = width;
+    inRow = 1;
+  }
+
+  if (tailWidth > 0) {
+    const step = inRow === 0 ? tailWidth : gap + tailWidth;
+    if (tailWidth > available) return null;
+    if (inRow === 0 || used + step <= available) return rows;
+    rows += 1;
+    if (rows > maxRows) return null;
+  }
+
+  return rows;
+}
+
+/**
+ * Decide che cosa resta in barra e che cosa scende nei puntini.
+ *
+ * Ordine delle prove: prima si chiede se tutto ci sta senza puntini, una riga o
+ * due; i puntini compaiono solo quando nemmeno due righe bastano. A quel punto si
+ * tiene il maggior numero di comandi che ci sta insieme ai puntini, perché la
+ * barra deve mostrare il più possibile.
+ */
+export function fitBar(items: readonly BarItem[], options: BarFitOptions): BarFitResult {
+  const { available, gap, dotsWidth, maxRows = MAX_BAR_ROWS } = options;
+  const widths = items.map((item) => item.width);
+  const ids = items.map((item) => item.id);
+
+  const withoutDots = rowsNeeded(widths, available, gap, 0, maxRows);
+  if (withoutDots !== null) {
+    return { rows: withoutDots, kept: [...ids], retreat: [] };
+  }
+
+  // Servono i puntini: si tiene il prefisso più lungo che ci sta con loro.
+  for (let kept = ids.length - 1; kept >= 0; kept -= 1) {
+    const rows = rowsNeeded(widths.slice(0, kept), available, gap, dotsWidth, maxRows);
+    if (rows === null) continue;
+    const retreat = ids.slice(kept).reverse();
+    return { rows, kept: ids.slice(0, kept), retreat };
+  }
+
+  // Nemmeno i puntini da soli ci stanno: restano loro, e si ritira tutto. Il
+  // pulsante non sparisce mai, perché è l'unico modo di raggiungere il resto.
+  return { rows: 1, kept: [], retreat: [...ids].reverse() };
+}
