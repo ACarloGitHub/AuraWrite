@@ -233,9 +233,11 @@
 /* La riga contestuale usa due righe come le altre: quando i comandi non ci stanno
    nemmeno in due, quelli che avanzano scendono nei puntini (bar-overflow.ts).
    Nessuna riga scorre di lato: un comando nascosto dietro lo scorrimento non si trova. */
+/* Margine verticale: senza, la prima riga tocca il filo di sopra della barra. */
 .editor-column > .image-toolbar {
   align-content: flex-start;
   row-gap: 4px;
+  padding: 6px 8px;
 }
 
 .editor-column > #editor {

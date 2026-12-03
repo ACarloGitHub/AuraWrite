@@ -1933,9 +1933,11 @@ body.codemirror-mode .editor-zoom-mount.aw-paged-start {
   border-color: var(--color-primary);
 }
 
+/* Il separatore è alto quanto la riga: prima era 20 px in una riga di 26 e
+   sembrava appeso, staccato dal filo di sopra e da quello di sotto. */
 .image-toolbar__separator {
   width: 1px;
-  height: 20px;
+  align-self: stretch;
   background: var(--color-border);
   margin: 0 4px;
 }

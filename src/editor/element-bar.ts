@@ -131,8 +131,6 @@ export function syncElementBar(view: EditorView): void {
   for (const btn of Object.values(alignButtons)) {
     if (btn) btn.hidden = isFree;
   }
-  const alignSeparator = el("elem-align-separator");
-  if (alignSeparator) alignSeparator.hidden = isFree;
 
   const condition = textConditionOf(target.node);
   const conditionBtn = el<HTMLButtonElement>("elem-condition");

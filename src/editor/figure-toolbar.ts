@@ -4,10 +4,15 @@
 // is no legacy caption field anymore. Loaded dynamically from toolbar.ts.
 //
 // Visibility rules (syncFigureControls, called on every transaction):
-//   - figure selected (node or caret in caption) → caption controls visible:
-//     position (above/below), background, Above/Below whitespace, Remove Caption;
-//   - plain image selected → "Add Caption" button visible;
+//   - figure selected (node or caret in caption) → the caption controls are
+//     visible (position, background, Above/Below whitespace) and the caption
+//     button is pressed;
+//   - plain image selected → the caption button is visible and unpressed;
 //   - otherwise both hidden.
+//
+// The caption button is a toggle (Carlo, 02-12), like the shadow: pressed adds
+// and removes the caption. There used to be an add button and a separate remove
+// button, which read as two different things instead of one state.
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
@@ -18,6 +23,7 @@ import {
   addCaptionToImage,
   removeFigureCaption,
 } from "./figure-commands";
+import { setPressed } from "../ui/pressed";
 
 function el<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -32,7 +38,6 @@ export function setupFigureToolbar(view: EditorView): void {
   const layout = el<HTMLSelectElement>("fig-caption-layout");
   const gap = el<HTMLInputElement>("fig-caption-gap");
   const addCaption = el("img-add-caption");
-  const removeCaption = el("img-remove-caption");
   const captionBg = el<HTMLInputElement>("img-caption-bg");
   const captionBgClear = el("img-caption-bg-clear");
   const padTop = el<HTMLInputElement>("img-caption-pad-top");
@@ -48,11 +53,9 @@ export function setupFigureToolbar(view: EditorView): void {
   });
 
   addCaption?.addEventListener("click", () => {
-    addCaptionToImage(view);
-  });
-
-  removeCaption?.addEventListener("click", () => {
-    removeFigureCaption(view);
+    // One control, one state: pressed means the caption is there.
+    if (getSelectedFigure(view)) removeFigureCaption(view);
+    else addCaptionToImage(view);
   });
 
   captionBg?.addEventListener("input", () => {
@@ -79,9 +82,15 @@ export function syncFigureControls(view: EditorView): void {
   if (!section || !addCaption) return;
 
   const figure = getSelectedFigure(view);
+  const selection = view.state.selection;
+  const isImage =
+    selection instanceof NodeSelection && selection.node.type.name === "image";
+  addCaption.hidden = !(figure || isImage);
+  setPressed(addCaption, Boolean(figure));
+  addCaption.title = figure ? "Remove the caption" : "Add a caption";
+
   if (figure) {
     section.hidden = false;
-    addCaption.hidden = true;
 
     const layout = el<HTMLSelectElement>("fig-caption-layout");
     if (layout) layout.value = String(figure.node.attrs.captionLayout ?? "below");
@@ -101,9 +110,4 @@ export function syncFigureControls(view: EditorView): void {
   }
 
   section.hidden = true;
-
-  // "Add Caption" offer: a plain image is selected.
-  const sel = view.state.selection;
-  const isImage = sel instanceof NodeSelection && sel.node.type.name === "image";
-  addCaption.hidden = !isImage;
 }
