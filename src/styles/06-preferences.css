@@ -230,12 +230,12 @@
   overflow: hidden;
 }
 
-/* La riga contestuale ha molti comandi: se non ci stanno, scorre in orizzontale invece di
-   uscire dalla colonna. */
+/* La riga contestuale usa due righe come le altre: quando i comandi non ci stanno
+   nemmeno in due, quelli che avanzano scendono nei puntini (bar-overflow.ts).
+   Nessuna riga scorre di lato: un comando nascosto dietro lo scorrimento non si trova. */
 .editor-column > .image-toolbar {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  align-content: flex-start;
+  row-gap: 4px;
 }
 
 .editor-column > #editor {

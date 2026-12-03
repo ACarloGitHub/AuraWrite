@@ -827,8 +827,12 @@
             <div class="image-toolbar__separator"></div>
             <button id="tbl-delete" class="image-toolbar__btn" title="Delete the whole table"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="11" height="16"/><path d="M3 12h11"/><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></svg></button>
             </span>
+            <div id="bar-dots-context" class="bar-dots" hidden>
+              <button id="btn-bar-dots-context" class="image-toolbar__btn" title="More commands" aria-haspopup="true" aria-expanded="false"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+              <div id="bar-dots-context-menu" class="dropdown-menu hidden"></div>
+            </div>
             <div class="image-toolbar__separator"></div>
-            <button id="context-close" class="image-toolbar__btn" title="Close (Escape)"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
+            <button id="context-close" class="image-toolbar__btn" title="Close (Escape)" data-bar-pin><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
           </div>
           <div id="spacing-panel" class="margins-dropdown__panel">
             <span class="riga__titolo">Paragraph</span>

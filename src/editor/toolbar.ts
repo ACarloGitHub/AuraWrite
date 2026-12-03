@@ -30,6 +30,8 @@ import { setupFieldPanel } from "./field-panel";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 import { setupRibbon, isCommandRow } from "./ribbon";
 import { writeDocumentCrumbs } from "./doc-crumbs";
+import { positionDropdown } from "./dropdown-position";
+import { setupBarOverflow } from "./bar-overflow";
 import {
   documentState,
   writeDocumentFormat,
@@ -119,6 +121,20 @@ export function setupToolbar(view: EditorView): void {
   loadPreferences();
   updateDocumentTitleBar();
   setupOverflowMenu();
+  setupContextBarOverflow();
+}
+
+/**
+ * La riga dell'oggetto si sistema da sé: al massimo due righe, e quello che avanza
+ * scende nei puntini, in coda alla barra. La regola è in `bar-fit.ts`, il documento
+ * in `bar-overflow.ts`; qui si dice soltanto quale barra e quali puntini.
+ */
+function setupContextBarOverflow(): void {
+  const bar = document.getElementById("image-toolbar");
+  const dots = document.getElementById("bar-dots-context");
+  const menu = document.getElementById("bar-dots-context-menu");
+  if (!bar || !dots || !menu) return;
+  setupBarOverflow({ bar, dots, menu });
 }
 
 /**
@@ -2125,22 +2141,6 @@ function setupWidthControl(): void {
 // ============================================================================
 // DROPDOWN POSITIONING — position:fixed support for overflow:hidden toolbar
 // ============================================================================
-
-function positionDropdown(trigger: HTMLElement, menu: HTMLElement | null): void {
-  if (!menu || !trigger) return;
-  const rect = trigger.getBoundingClientRect();
-  const menuWidth = menu.offsetWidth || 240;
-  const vw = window.innerWidth;
-
-  let left = rect.left;
-  if (left + menuWidth > vw) {
-    left = rect.right - menuWidth;
-  }
-  if (left < 0) left = 4;
-
-  menu.style.top = `${rect.bottom}px`;
-  menu.style.left = `${left}px`;
-}
 
 // ============================================================================
 // OVERFLOW MENU — responsive toolbar items

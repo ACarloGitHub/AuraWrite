@@ -933,6 +933,32 @@ body.reader-mode .toolbar {
   color: var(--color-text-muted);
 }
 
+/* I puntini di una barra: il pulsante sta in coda alla barra, l'elenco si apre sotto.
+   Dentro l'elenco ci sono i comandi veri, spostati lì da bar-overflow.ts. */
+.bar-dots {
+  display: flex;
+  align-items: center;
+}
+
+.bar-dots[hidden] {
+  display: none;
+}
+
+.bar-dots button[data-count]::after {
+  content: attr(data-count);
+  margin-left: 2px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.bar-dots__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
 /* ============================================================================
    IL TITOLO DELLA RIGA CONTESTUALE
 
