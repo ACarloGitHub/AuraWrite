@@ -20,6 +20,38 @@
 /** Quante righe può occupare una barra. */
 export const MAX_BAR_ROWS = 2;
 
+/** Un rettangolo misurato: serve per contare le righe vere, non le altezze. */
+export interface Box {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Quante righe occupano questi comandi, nell'ordine in cui stanno in barra.
+ *
+ * Non si contano le altezze diverse: in una barra i comandi sono centrati in
+ * verticale e hanno altezze diverse (un separatore è più basso di un pulsante),
+ * quindi la stessa riga ha tanti `top` quanti sono i tipi di comando. Si conta
+ * una riga nuova quando un comando comincia sotto il fondo della riga in corso.
+ * Contare le altezze faceva credere al meccanismo che una riga sola fossero tre,
+ * e mandava tutto nei puntini anche con la finestra al massimo (02-12).
+ */
+export function countRows(boxes: readonly Box[]): number {
+  let rows = 0;
+  let lineBottom = Number.NEGATIVE_INFINITY;
+
+  for (const box of boxes) {
+    if (rows === 0 || box.top >= lineBottom - 1) {
+      rows += 1;
+      lineBottom = box.bottom;
+      continue;
+    }
+    lineBottom = Math.max(lineBottom, box.bottom);
+  }
+
+  return rows;
+}
+
 export interface BarItem {
   id: string;
   /** Larghezza naturale dell'elemento, in pixel, come la misura il documento. */

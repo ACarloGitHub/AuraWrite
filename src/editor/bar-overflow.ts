@@ -22,7 +22,7 @@
 // occupano spazio, quindi si scende nei loro figli per trovare i comandi veri.
 // ============================================================================
 
-import { fitBar, MAX_BAR_ROWS } from "./bar-fit";
+import { countRows, fitBar, MAX_BAR_ROWS } from "./bar-fit";
 import { positionDropdown } from "./dropdown-position";
 
 /** I separatori non entrano nella lista e non si lasciano mai in piedi da soli. */
@@ -113,10 +113,23 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
     menu.replaceChildren();
   };
 
-  const rows = (nodes: readonly HTMLElement[]): number => {
-    const tops = new Set<number>();
-    for (const node of nodes) tops.add(Math.round(node.getBoundingClientRect().top));
-    return tops.size;
+  const rows = (nodes: readonly HTMLElement[]): number =>
+    countRows(
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom };
+      }),
+    );
+
+  /** Larghezza occupata davvero: il rettangolo più i margini laterali. */
+  const outerWidth = (node: HTMLElement): number => {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    return Math.ceil(
+      rect.width +
+        (parseFloat(style.marginLeft) || 0) +
+        (parseFloat(style.marginRight) || 0),
+    );
   };
 
   const close = (): void => {
@@ -163,12 +176,9 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
       const movable = items.filter((node) => node.dataset.barPin === undefined);
       const widths = movable.map((node, index) => ({
         id: String(index),
-        width: Math.ceil(node.getBoundingClientRect().width),
+        width: outerWidth(node),
       }));
-      const pinnedWidth = pinned.reduce(
-        (sum, node) => sum + Math.ceil(node.getBoundingClientRect().width) + gap,
-        0,
-      );
+      const pinnedWidth = pinned.reduce((sum, node) => sum + outerWidth(node) + gap, 0);
       const available =
         bar.clientWidth -
         parseFloat(style.paddingLeft) -
