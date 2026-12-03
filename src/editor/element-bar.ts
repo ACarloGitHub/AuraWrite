@@ -109,8 +109,10 @@ export function syncElementBar(view: EditorView): void {
 
   const freeBtn = el<HTMLButtonElement>("elem-free");
   if (freeBtn) {
-    // The button shows the element's CURRENT state, not the action.
-    freeBtn.textContent = isFree ? "Free" : "In flow";
+    // One fixed word, pressed when the element is out of the flow (Carlo, 02-12): a
+    // toggle shows what it activates, and a label that changes width moves its
+    // neighbours on every click.
+    freeBtn.textContent = "Free";
     freeBtn.title = isFree
       ? "Put this element back between the paragraphs"
       : "Take this element out of the text flow";
@@ -135,7 +137,12 @@ export function syncElementBar(view: EditorView): void {
   const condition = textConditionOf(target.node);
   const conditionBtn = el<HTMLButtonElement>("elem-condition");
   if (conditionBtn) {
-    conditionBtn.textContent = CONDITION_LABEL[condition];
+    // Three states, three signs: the button shows the state it is in (Carlo,
+    // 02-12). The state is also in the title, because a 16px drawing of the text
+    // around a block is read before it is understood.
+    for (const span of conditionBtn.querySelectorAll<HTMLElement>("[data-wrap-state]")) {
+      span.hidden = span.dataset.wrapState !== condition;
+    }
     conditionBtn.title = `Text around this element: ${CONDITION_LABEL[condition]}`;
     setPressed(conditionBtn, isWrapping(condition));
   }
