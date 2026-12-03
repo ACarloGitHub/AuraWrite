@@ -58,8 +58,10 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
   let busy = false;
   let pending = false;
   let retries = 0;
-  let frame = 0;
-  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** La misura dell'ultima sistemazione: l'osservatore parla solo se cambia. */
+  let settledWidth = -1;
+  let settledHeight = -1;
+  let scheduled: ReturnType<typeof setTimeout> | null = null;
 
   const visible = (): boolean => bar.clientWidth > 0;
 
@@ -121,15 +123,30 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
       }),
     );
 
-  /** Larghezza occupata davvero: il rettangolo più i margini laterali. */
-  const outerWidth = (node: HTMLElement): number => {
-    const rect = node.getBoundingClientRect();
-    const style = getComputedStyle(node);
-    return Math.ceil(
-      rect.width +
-        (parseFloat(style.marginLeft) || 0) +
-        (parseFloat(style.marginRight) || 0),
-    );
+  /**
+   * La larghezza che un comando occupa. Si prende il rettangolo, senza i margini:
+   * la × della riga ha un margine automatico che spinge a destra, e il browser lo
+   * riporta come *tutto lo spazio libero* — contarlo faceva sembrare la barra
+   * piena e mandava ogni comando nei puntini. I margini dei separatori restano
+   * fuori dal conto: se la stima è un po' larga, la verifica sulle righe rimanda
+   * giù quello che avanza.
+   */
+  const outerWidth = (node: HTMLElement): number =>
+    Math.ceil(node.getBoundingClientRect().width);
+
+  /**
+   * Le larghezze naturali, senza il restringimento che il browser applica quando
+   * la riga è piena. Misurando la larghezza già stretta la barra non manderebbe
+   * mai niente nei puntini: si limiterebbe a schiacciare i campi.
+   */
+  const naturalWidths = (nodes: readonly HTMLElement[]): number[] => {
+    const previous = nodes.map((node) => node.style.flexShrink);
+    for (const node of nodes) node.style.flexShrink = "0";
+    const widths = nodes.map(outerWidth);
+    nodes.forEach((node, index) => {
+      node.style.flexShrink = previous[index];
+    });
+    return widths;
   };
 
   const close = (): void => {
@@ -137,10 +154,15 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
     button.setAttribute("aria-expanded", "false");
   };
 
-  const retryLater = (): void => {
-    if (retryTimer !== null) return;
-    retryTimer = setTimeout(() => {
-      retryTimer = null;
+  /**
+   * Il ricalcolo passa da un timer, non dalla richiesta di disegno: quella può
+   * non arrivare (finestra nascosta, ridimensionamento in corso) o arrivare a
+   * raffica, e in entrambi i casi la barra restava ferma com'era.
+   */
+  const schedule = (): void => {
+    if (scheduled !== null) return;
+    scheduled = setTimeout(() => {
+      scheduled = null;
       measure();
     }, 16);
   };
@@ -157,12 +179,13 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
       restoreAll();
       dots.hidden = true;
       close();
+      settledWidth = 0;
+      settledHeight = 0;
       return;
     }
 
     busy = true;
     written.clear();
-    observer?.disconnect();
     try {
       restoreAll();
       remember();
@@ -174,11 +197,14 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
       // spazio si toglie prima di decidere.
       const pinned = items.filter((node) => node.dataset.barPin !== undefined);
       const movable = items.filter((node) => node.dataset.barPin === undefined);
-      const widths = movable.map((node, index) => ({
+      const widths = naturalWidths(movable).map((width, index) => ({
         id: String(index),
-        width: outerWidth(node),
+        width,
       }));
-      const pinnedWidth = pinned.reduce((sum, node) => sum + outerWidth(node) + gap, 0);
+      const pinnedWidth = naturalWidths(pinned).reduce(
+        (sum, width) => sum + width + gap,
+        0,
+      );
       const available =
         bar.clientWidth -
         parseFloat(style.paddingLeft) -
@@ -257,10 +283,11 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
       else button.removeAttribute("data-count");
     } finally {
       busy = false;
-      observer?.observe(bar);
+      settledWidth = bar.clientWidth;
+      settledHeight = bar.clientHeight;
       if (pending) {
         pending = false;
-        retryLater();
+        schedule();
       }
     }
   };
@@ -286,21 +313,14 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
   });
 
   observer = new ResizeObserver(() => {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      measure();
-    });
+    // Le sistemazioni cambiano l'altezza della barra: senza questo confronto
+    // ogni sistemazione ne provocherebbe un'altra, per sempre.
+    if (bar.clientWidth === settledWidth && bar.clientHeight === settledHeight) return;
+    schedule();
   });
   observer.observe(bar);
 
-  window.addEventListener("resize", () => {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      measure();
-    });
-  });
+  window.addEventListener("resize", schedule);
 
   // Una sezione che si spegne o si accende non cambia la larghezza: lo dice solo
   // il markup. Si salta quello che scriviamo noi (segnaposto, separatori, puntini).
@@ -316,7 +336,7 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
   });
   mutations.observe(bar, { attributes: true, attributeFilter: ["hidden", "class"], subtree: true });
 
-  requestAnimationFrame(measure);
+  schedule();
 
   return { measure };
 }
