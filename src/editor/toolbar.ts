@@ -32,7 +32,7 @@ import { setupRibbon, isCommandRow } from "./ribbon";
 import { writeDocumentCrumbs } from "./doc-crumbs";
 import { positionDropdown } from "./dropdown-position";
 import { setupBarOverflow, type BarOverflow } from "./bar-overflow";
-import { setupImageCategoryBar, syncImageCategoryBar } from "./image-category-bar";
+import { setupElementCategoryBar, syncElementCategoryBar } from "./element-category-bar";
 import {
   documentState,
   writeDocumentFormat,
@@ -123,7 +123,7 @@ export function setupToolbar(view: EditorView): void {
   updateDocumentTitleBar();
   setupOverflowMenu();
   const contextOverflow = setupContextBarOverflow();
-  setupImageCategoryBar(view, contextOverflow);
+  setupElementCategoryBar(view, contextOverflow);
 }
 
 /**
@@ -2574,7 +2574,7 @@ export function syncSecondaryToolbar(view: EditorView): void {
   void import("./bubble-toolbar").then((m) => m.syncBubbleToolbar(view));
   syncTableMenu(view);
   updateImageToolbar(view);
-  syncImageCategoryBar(view);
+  syncElementCategoryBar(view);
   const tabsOpen = getTabsMode();
   if (tabsOpen) syncParagraphTabsInputs(view);
   // The contextual row is an inspector: it exists while there is something to

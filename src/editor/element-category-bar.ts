@@ -1,43 +1,32 @@
 // ============================================================================
-// Image category bar — the secondary bar shows categories, the panel shows the
-// controls of the chosen category above the selected image.
+// Element category bar — one engine for every element type.
 //
-// The real control nodes are moved into the panel and back; no copies. The bar
-// overflow is paused while the controls are out of the bar, otherwise its
-// "home" placeholders would pull them back.
+// The secondary bar shows only the categories of the selected element type; the
+// real controls move into the floating panel above the object. The categories
+// and their control ids come from `element-category-table.ts`. Adding a bar
+// later is one descriptor, not a copy of this module.
 //
-// This is the first validation of the model for images and figures only: the
-// boxes, shapes, bubbles and tables keep the old bar unchanged.
+// The real control nodes are moved, never copied. The bar overflow is paused
+// while they are out of the bar, otherwise its "home" placeholders would pull
+// them back.
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
 import type { BarOverflow } from "./bar-overflow";
 import { getSelectedElement } from "./element-commands";
+import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import {
-  IMAGE_CATEGORIES,
-  IMAGE_CONTROL_IDS,
-  IMAGE_DELETE_ID,
-  type ImageCategory,
-} from "./image-category-table";
+  ELEMENT_DELETE_ID,
+  controlIdsOfSurface,
+  surfaceForSection,
+  type ElementCategorySurface,
+} from "./element-category-table";
 import { setPressed } from "../ui/pressed";
 
-const CATEGORY_BUTTON: Record<ImageCategory, string> = {
-  wrap: "cat-wrap",
-  size: "cat-size",
-  rotation: "cat-rotation",
-  frame: "cat-frame",
-  shadow: "cat-shadow",
-  caption: "cat-caption",
-  opacity: "cat-opacity",
-};
-
-/** The one control that stays before the details wrapper, and the wrapper it opens. */
-const TOGGLE_BEFORE_DETAILS: Partial<
-  Record<ImageCategory, { toggle: string; details: string }>
-> = {
-  shadow: { toggle: "img-shadow-toggle", details: "image-shadow-details" },
-  caption: { toggle: "img-add-caption", details: "image-caption-details" },
-};
+const STRIP_ID = "element-categories";
+const PANEL_ID = "element-options";
+const BAR_ID = "image-toolbar";
+const BAR_CLASS = "element-bar--categories";
 
 interface Home {
   parent: Node;
@@ -46,8 +35,10 @@ interface Home {
 
 let overflow: BarOverflow | null = null;
 let currentView: EditorView | null = null;
-let mode: "none" | "categories" | "other" = "none";
-let active: ImageCategory | null = null;
+/** The id of the surface currently expanded, or null when the old bar is in use. */
+let mode: string | null = null;
+/** The open category id, or null when the panel is closed. */
+let active: string | null = null;
 let moved = new Map<HTMLElement, Home>();
 let followFrame = 0;
 let listenersBound = false;
@@ -63,26 +54,21 @@ function movableFor(id: string): HTMLElement | null {
   return node.closest<HTMLElement>(".image-toolbar__field") ?? (node as HTMLElement);
 }
 
-function categoryButton(category: ImageCategory): HTMLButtonElement | null {
-  return el<HTMLButtonElement>(CATEGORY_BUTTON[category]);
+/** The surface for the current selection, or null when it has no descriptor yet. */
+function activeSurface(view: EditorView): ElementCategorySurface | null {
+  const info = getSelectedElement(view, ELEMENT_KINDS);
+  if (!info) return null;
+  return surfaceForSection(elementTypeOf(info.node)?.toolbarSection);
 }
 
-function groupFor(category: ImageCategory): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`[data-image-category="${category}"]`);
-}
-
-/** Bind the category buttons and the panel once. */
-export function setupImageCategoryBar(view: EditorView, barOverflow: BarOverflow | null): void {
+/** Bind the panel and the follow loop once. Category buttons are built later. */
+export function setupElementCategoryBar(view: EditorView, barOverflow: BarOverflow | null): void {
   currentView = view;
   overflow = barOverflow;
   if (listenersBound) return;
   listenersBound = true;
 
-  for (const category of IMAGE_CATEGORIES) {
-    categoryButton(category.id)?.addEventListener("click", () => toggleCategory(category.id));
-  }
-
-  const panel = el("image-options");
+  const panel = el(PANEL_ID);
   panel?.addEventListener("mousedown", (event) => {
     const tag = (event.target as HTMLElement).tagName;
     if (tag === "INPUT" || tag === "SELECT") return;
@@ -96,42 +82,34 @@ export function setupImageCategoryBar(view: EditorView, barOverflow: BarOverflow
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && active) closePanel();
   });
-
 }
 
 /** Called from `syncSecondaryToolbar` after the element section is known. */
-export function syncImageCategoryBar(view: EditorView): void {
+export function syncElementCategoryBar(view: EditorView): void {
   currentView = view;
-  const info = getSelectedElement(view, ["image", "figure"]);
-  if (info) {
-    if (mode !== "categories") enterCategories();
-    updateDetailVisibility();
-    if (active) positionPanel();
+  const surface = activeSurface(view);
+  if (!surface) {
+    if (mode) leaveSurface();
+    else closePanel();
     return;
   }
-  if (mode === "categories") leaveCategories();
-  else closePanel();
+  if (mode !== surface.id) {
+    leaveSurface();
+    enterSurface(surface);
+  }
+  if (active) positionPanel();
 }
 
-function updateDetailVisibility(): void {
-  // The options are visible as soon as the category opens: the toggle inside
-  // the panel is the on/off, not a second gate in front of the fields.
-  const shadowDetails = el("image-shadow-details");
-  if (shadowDetails) shadowDetails.hidden = false;
-  const captionDetails = el("image-caption-details");
-  if (captionDetails) captionDetails.hidden = false;
-}
+function enterSurface(surface: ElementCategorySurface): void {
+  if (mode) leaveSurface();
 
-function enterCategories(): void {
-  if (mode === "categories") return;
-
-  // Record the homes BEFORE moving. The anchor is the first following sibling
-  // that is not itself moving, so restoring cannot depend on the order.
+  const controls = [...controlIdsOfSurface(surface), ELEMENT_DELETE_ID];
   const moving = new Set<HTMLElement>();
-  for (const id of [...IMAGE_CONTROL_IDS, IMAGE_DELETE_ID]) {
+  for (const id of controls) {
     const node = movableFor(id);
     if (node) moving.add(node);
   }
+
   moved = new Map();
   for (const node of moving) {
     const parent = node.parentNode;
@@ -142,37 +120,56 @@ function enterCategories(): void {
   }
 
   overflow?.pause();
-  el("image-toolbar")?.classList.add("image-toolbar--categories");
-  const strip = el("image-categories");
-  if (strip) strip.hidden = false;
+  el(BAR_ID)?.classList.add(BAR_CLASS);
 
-  for (const category of IMAGE_CATEGORIES) {
-    const container = groupFor(category.id);
-    if (!container) continue;
-    const special = TOGGLE_BEFORE_DETAILS[category.id];
-    const details = special ? el(special.details) : null;
+  const strip = el(STRIP_ID);
+  const panel = el(PANEL_ID);
+  if (!strip || !panel) return;
+  strip.replaceChildren();
+  panel.replaceChildren();
+  panel.hidden = true;
+
+  for (const category of surface.categories) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "image-toolbar__btn";
+    button.dataset.category = category.id;
+    button.setAttribute("aria-pressed", "false");
+    button.title = category.label;
+    button.innerHTML =
+      `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">${category.sign}</svg>` +
+      `<span class="toolbar__btn-text">${category.label}</span>`;
+    button.addEventListener("click", () => toggleCategory(category.id));
+    strip.appendChild(button);
+
+    const group = document.createElement("div");
+    group.className = "element-options__group";
+    group.dataset.category = category.id;
+    panel.appendChild(group);
+  }
+
+  const deleteSlot = document.createElement("span");
+  deleteSlot.dataset.categoryDelete = "";
+  strip.appendChild(deleteSlot);
+  const deleteNode = el(ELEMENT_DELETE_ID);
+  if (deleteNode) deleteSlot.appendChild(deleteNode);
+
+  for (const category of surface.categories) {
+    const group = panel.querySelector<HTMLElement>(`[data-category="${category.id}"]`);
+    if (!group) continue;
     for (const id of category.controls) {
       const node = movableFor(id);
-      if (!node) continue;
-      if (special && details && id === special.toggle) {
-        container.insertBefore(node, details);
-      } else if (special && details) {
-        details.appendChild(node);
-      } else {
-        container.appendChild(node);
-      }
+      if (node) group.appendChild(node);
     }
   }
 
-  const deleteNode = el(IMAGE_DELETE_ID);
-  const deleteSlot = el("image-category-delete");
-  if (deleteNode && deleteSlot) deleteSlot.appendChild(deleteNode);
-
-  mode = "categories";
+  strip.hidden = false;
+  mode = surface.id;
+  active = null;
 }
 
-function leaveCategories(): void {
-  if (mode !== "categories") return;
+function leaveSurface(): void {
+  if (!mode) return;
   closePanel();
 
   for (const [node, home] of moved) {
@@ -182,25 +179,36 @@ function leaveCategories(): void {
   }
   moved.clear();
 
-  el("image-toolbar")?.classList.remove("image-toolbar--categories");
-  const strip = el("image-categories");
-  if (strip) strip.hidden = true;
-  mode = "other";
+  el(BAR_ID)?.classList.remove(BAR_CLASS);
+  const strip = el(STRIP_ID);
+  if (strip) {
+    strip.hidden = true;
+    strip.replaceChildren();
+  }
+  const panel = el(PANEL_ID);
+  if (panel) {
+    panel.hidden = true;
+    panel.replaceChildren();
+  }
+  mode = null;
   overflow?.resume();
 }
 
-function toggleCategory(category: ImageCategory): void {
-  if (mode !== "categories") return;
+function toggleCategory(category: string): void {
+  if (!mode) return;
   if (active === category) {
     closePanel();
     return;
   }
   active = category;
-  for (const spec of IMAGE_CATEGORIES) {
-    groupFor(spec.id)?.classList.toggle("is-active", spec.id === category);
-    setPressed(categoryButton(spec.id), spec.id === category);
+  const strip = el(STRIP_ID);
+  for (const button of strip?.querySelectorAll<HTMLButtonElement>("[data-category]") ?? []) {
+    setPressed(button, button.dataset.category === category);
   }
-  const panel = el("image-options");
+  const panel = el(PANEL_ID);
+  for (const group of panel?.querySelectorAll<HTMLElement>("[data-category]") ?? []) {
+    group.classList.toggle("is-active", group.dataset.category === category);
+  }
   if (panel) panel.hidden = false;
   positionPanel();
   startFollowing();
@@ -212,11 +220,14 @@ function closePanel(): void {
     cancelAnimationFrame(followFrame);
     followFrame = 0;
   }
-  for (const spec of IMAGE_CATEGORIES) {
-    groupFor(spec.id)?.classList.remove("is-active");
-    setPressed(categoryButton(spec.id), false);
+  const strip = el(STRIP_ID);
+  for (const button of strip?.querySelectorAll<HTMLButtonElement>("[data-category]") ?? []) {
+    setPressed(button, false);
   }
-  const panel = el("image-options");
+  const panel = el(PANEL_ID);
+  for (const group of panel?.querySelectorAll<HTMLElement>("[data-category]") ?? []) {
+    group.classList.remove("is-active");
+  }
   if (panel) panel.hidden = true;
 }
 
@@ -238,16 +249,16 @@ function startFollowing(): void {
 }
 
 function positionPanel(): void {
-  const panel = el("image-options");
+  const panel = el(PANEL_ID);
   if (!panel || !active || !currentView) return;
   // The category strip is a secondary row: when the row stack hides it, the
   // floating panel has no anchor the writer can see. Close it with the row.
-  if (!el("image-toolbar")?.classList.contains("image-toolbar--visible")) {
+  if (!el(BAR_ID)?.classList.contains("image-toolbar--visible")) {
     closePanel();
     return;
   }
 
-  const info = getSelectedElement(currentView, ["image", "figure"]);
+  const info = getSelectedElement(currentView, ELEMENT_KINDS);
   if (!info) {
     closePanel();
     return;

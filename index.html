@@ -578,16 +578,7 @@
             <span id="context-title" class="bar-title">Object <small>selected</small></span>
             <!-- Le categorie dell'immagine: la barra mostra solo queste; i comandi veri
                  si spostano nel pannello che compare sopra l'immagine. -->
-            <span id="image-categories" hidden>
-              <button id="cat-wrap" class="image-toolbar__btn" aria-pressed="false" title="Text wrap"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16"/><path d="M4 9h6"/><rect x="13" y="8" width="7" height="8"/><path d="M4 13h6"/><path d="M4 20h16"/></svg><span class="toolbar__btn-text">Text wrap</span></button>
-              <button id="cat-size" class="image-toolbar__btn" aria-pressed="false" title="Size"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v10"/><path d="M21 7v10"/><path d="M6 12h12"/><path d="M8 10l-2 2 2 2"/><path d="M16 10l2 2-2 2"/></svg><span class="toolbar__btn-text">Size</span></button>
-              <button id="cat-rotation" class="image-toolbar__btn" aria-pressed="false" title="Rotation"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span class="toolbar__btn-text">Rotation</span></button>
-              <button id="cat-frame" class="image-toolbar__btn" aria-pressed="false" title="Frame"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10a6 6 0 0 1 6-6h10"/></svg><span class="toolbar__btn-text">Frame</span></button>
-              <button id="cat-shadow" class="image-toolbar__btn" aria-pressed="false" title="Shadow"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="11" height="11"/><rect x="9" y="9" width="11" height="11" stroke-dasharray="2 2"/></svg><span class="toolbar__btn-text">Shadow</span></button>
-              <button id="cat-caption" class="image-toolbar__btn" aria-pressed="false" title="Caption"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="9"/><path d="M7 17h10"/><path d="M9 20h6"/></svg><span class="toolbar__btn-text">Caption</span></button>
-              <button id="cat-opacity" class="image-toolbar__btn" aria-pressed="false" title="Opacity"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><rect x="4" y="4" width="8" height="16" fill="currentColor" stroke="none" opacity=".45"/></svg><span class="toolbar__btn-text">Opacity</span></button>
-              <span id="image-category-delete"></span>
-            </span>
+            <span id="element-categories" hidden></span>
             <!-- THE COMMON COMMANDS: one copy for every element (element-bar.ts).
                  Each section below keeps only the commands that are its own. -->
             <span id="element-common-controls" hidden>
@@ -2372,15 +2363,7 @@
         </div>
       </div>
     </div>
-    <div id="image-options" class="image-options" hidden>
-      <div class="image-options__group" data-image-category="wrap"></div>
-      <div class="image-options__group" data-image-category="size"></div>
-      <div class="image-options__group" data-image-category="rotation"></div>
-      <div class="image-options__group" data-image-category="frame"></div>
-      <div class="image-options__group" data-image-category="shadow"><span id="image-shadow-details" hidden></span></div>
-      <div class="image-options__group" data-image-category="caption"><span id="image-caption-details" hidden></span></div>
-      <div class="image-options__group" data-image-category="opacity"></div>
-    </div>
+    <div id="element-options" class="element-options" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -18,7 +18,7 @@ import type { EditorView } from "prosemirror-view";
 import { getSelectedElement, removeSelectedElement, setNodeAttrs } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import { CONDITION_LABEL, isWrapping, nextCondition, textConditionOf } from "./element-condition";
-import { nextWrapState, toggleOverlap } from "./image-category-table";
+import { nextWrapState, toggleOverlap } from "./element-category-table";
 import { isBehindText, layerLevelOf } from "./free-layout";
 import { setPressed } from "../ui/pressed";
 

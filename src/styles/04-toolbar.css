@@ -841,44 +841,40 @@ body.reader-mode .toolbar {
 }
 
 /* ============================================================================
-   LA BARRA DELL'IMMAGINE A CATEGORIE
+   LA BARRA A CATEGORIE DEGLI ELEMENTI
 
    La riga mostra solo i segni delle categorie; i comandi veri si spostano nel
-   pannello `#image-options`, che compare sopra l'immagine selezionata. Le sezioni
+   pannello `#element-options`, che compare sopra l'oggetto selezionato. Le sezioni
    vecchie restano nel DOM (servono agli altri oggetti) ma spente in questa modalità.
    Il ricovero nei puntini è fermo: i comandi non sono in barra.
    ============================================================================ */
 
-#image-categories,
-#image-category-delete,
-#image-shadow-details,
-#image-caption-details {
+#element-categories,
+[data-category-delete] {
   display: contents;
 }
 
-#image-categories[hidden],
-#image-shadow-details[hidden],
-#image-caption-details[hidden] {
+#element-categories[hidden] {
   display: none;
 }
 
-.image-toolbar--categories #element-common-controls,
-.image-toolbar--categories #element-shadow-controls,
-.image-toolbar--categories #image-controls,
-.image-toolbar--categories #figure-section,
-.image-toolbar--categories #box-controls,
-.image-toolbar--categories #shape-controls,
-.image-toolbar--categories #bubble-controls,
-.image-toolbar--categories #table-controls {
+.element-bar--categories #element-common-controls,
+.element-bar--categories #element-shadow-controls,
+.element-bar--categories #image-controls,
+.element-bar--categories #figure-section,
+.element-bar--categories #box-controls,
+.element-bar--categories #shape-controls,
+.element-bar--categories #bubble-controls,
+.element-bar--categories #table-controls {
   display: none !important;
 }
 
 /* Carlo ha respinto i separatori: in modalità categorie non ce ne sono. */
-.image-toolbar--categories .image-toolbar__separator {
+.element-bar--categories .image-toolbar__separator {
   display: none;
 }
 
-.image-options {
+.element-options {
   position: fixed;
   z-index: 150;
   display: flex;
@@ -893,11 +889,11 @@ body.reader-mode .toolbar {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 
-.image-options[hidden] {
+.element-options[hidden] {
   display: none;
 }
 
-.image-options__group {
+.element-options__group {
   display: none;
   align-items: center;
   flex-wrap: wrap;
@@ -905,12 +901,12 @@ body.reader-mode .toolbar {
   min-width: 0;
 }
 
-.image-options__group.is-active {
+.element-options__group.is-active {
   display: flex;
 }
 
 /* Il pannello è la categoria: l'etichetta di gruppo dentro sarebbe un doppione. */
-.image-options .image-toolbar__label {
+.element-options .image-toolbar__label {
   display: none;
 }
 
