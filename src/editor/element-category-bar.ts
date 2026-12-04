@@ -79,7 +79,6 @@ function tableAnchor(view: EditorView): HTMLElement | null {
 /** The element that anchors the panel: the selected object or the table. */
 function anchorFor(view: EditorView, surface: ElementCategorySurface): HTMLElement | null {
   if (surface.id === "table") return tableAnchor(view);
-  if (surface.id === "paragraph") return textBlockAt(view);
   const info = getSelectedElement(view, ELEMENT_KINDS);
   if (!info) return null;
   const node = view.nodeDOM(info.pos);
@@ -291,13 +290,6 @@ function positionPanel(): void {
     closePanel();
     return;
   }
-  const node = anchorFor(currentView, surface);
-  if (!node) {
-    closePanel();
-    return;
-  }
-
-  const anchor = node.getBoundingClientRect();
   const editor = document.getElementById("editor");
   const host = editor?.getBoundingClientRect();
   const margin = 8;
@@ -308,6 +300,43 @@ function positionPanel(): void {
   const topLimit = (host?.top ?? 0) + margin;
   const bottomLimit = (host?.bottom ?? window.innerHeight) - margin;
 
+  if (surface.panel === "under-bar") {
+    const bar = el(BAR_ID)?.getBoundingClientRect();
+    if (!bar) {
+      closePanel();
+      return;
+    }
+    const wasHidden = panel.hidden;
+    if (wasHidden) {
+      panel.style.visibility = "hidden";
+      panel.hidden = false;
+    }
+    if (host) {
+      const nextMax = `${Math.max(80, Math.round(host.height - margin * 2))}px`;
+      if (panel.style.maxHeight !== nextMax) panel.style.maxHeight = nextMax;
+    }
+    const box = panel.getBoundingClientRect();
+    const center = (host?.left ?? 0) + (host?.width ?? window.innerWidth) / 2;
+    let left = center - box.width / 2;
+    left = Math.max(leftLimit, Math.min(left, rightLimit - box.width));
+    let top = bar.bottom + 12;
+    top = Math.max(topLimit, Math.min(top, bottomLimit - box.height));
+
+    const nextLeft = `${Math.round(left)}px`;
+    const nextTop = `${Math.round(top)}px`;
+    if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
+    if (panel.style.top !== nextTop) panel.style.top = nextTop;
+    if (wasHidden) panel.style.visibility = "";
+    return;
+  }
+
+  const node = anchorFor(currentView, surface);
+  if (!node) {
+    closePanel();
+    return;
+  }
+
+  const anchor = node.getBoundingClientRect();
   if (anchor.bottom < topLimit || anchor.top > bottomLimit) {
     panel.hidden = true;
     return;

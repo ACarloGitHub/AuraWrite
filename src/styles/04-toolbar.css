@@ -885,7 +885,7 @@ body.reader-mode .toolbar {
   padding: 6px 8px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 
 .element-options[hidden] {

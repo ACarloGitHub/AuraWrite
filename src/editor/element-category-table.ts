@@ -30,6 +30,8 @@ export interface ElementCategorySurface {
   categories: readonly CategorySpec[];
   /** The direct delete control; `elem-delete` by default, `null` for no delete. */
   deleteId?: string | null;
+  /** Where the panel hangs; `anchor` is the selected object, `under-bar` is Paragraph. */
+  panel?: "anchor" | "under-bar";
 }
 
 // Placeholder signs, shared by the surfaces that use the same command. The
@@ -337,6 +339,7 @@ export const ELEMENT_CATEGORY_SURFACES: readonly ElementCategorySurface[] = [
     section: "paragraph",
     categories: PARAGRAPH_CATEGORIES,
     deleteId: null,
+    panel: "under-bar",
   },
 ];
 
