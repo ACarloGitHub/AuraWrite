@@ -2559,8 +2559,9 @@ export function syncSecondaryToolbar(view: EditorView): void {
   // reason the bar can be visible with nothing selected.
   const inTable = isInTable(view.state);
   // Set before any early return, so the block is not left shown behind a bar
-  // that has just been hidden.
-  if (tableControls) tableControls.hidden = !inTable;
+  // that has just been hidden. A selected element inside a cell keeps its own
+  // surface: the table block belongs to the caret in a cell, not to that object.
+  if (tableControls) tableControls.hidden = !inTable || !!info;
   // These run on every transaction, also when the selection LEAVES an element.
   void import("./layers-panel").then((m) => m.syncLayersPanel(view));
   void import("./element-bar").then((m) => m.syncElementBar(view));
@@ -2606,7 +2607,10 @@ export function syncSecondaryToolbar(view: EditorView): void {
               : inTable
                 ? "Table"
                 : "";
-    contextTitle.innerHTML = nome ? `${nome} <small>selected</small>` : "";
+    // A table is not an element: the caret simply sits inside it, so it is not
+    // "selected". The other rows keep the same title as before.
+    const isTable = !info && inTable;
+    contextTitle.innerHTML = nome ? (isTable ? "Table" : `${nome} <small>selected</small>`) : "";
     contextTitle.hidden = !nome;
   }
   if (imageControls) imageControls.hidden = section !== "image";

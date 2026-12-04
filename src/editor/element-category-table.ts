@@ -8,8 +8,7 @@
 // `element-category-bar.ts`.
 //
 // Adding a bar later is one `ElementCategorySurface` entry: no copy of the
-// engine. The image and the box are registered; shape, bubble and table keep
-// the old bar until their own descriptor is added.
+// engine. Image, box, shape, bubble and table are registered.
 // ============================================================================
 
 import type { TextCondition } from "./element-condition";
@@ -29,6 +28,8 @@ export interface ElementCategorySurface {
   /** The `toolbarSection` this surface answers to. */
   section: string;
   categories: readonly CategorySpec[];
+  /** The direct delete control; `elem-delete` when the surface does not say. */
+  deleteId?: string;
 }
 
 // Placeholder signs, shared by the surfaces that use the same command. The
@@ -56,6 +57,16 @@ const SHAPE_SIGN =
   '<rect x="3" y="14" width="7" height="7" rx="1"/>' +
   '<circle cx="17.5" cy="17.5" r="3.5"/>';
 const BUBBLE_SIGN = '<path d="M4 5h16v11H10l-5 4v-4H4z"/>';
+const ROWS_SIGN = '<rect x="3" y="4" width="18" height="6"/><rect x="3" y="14" width="18" height="6"/>';
+const COLUMNS_SIGN =
+  '<rect x="3" y="3" width="7" height="18"/><rect x="14" y="3" width="7" height="18"/>';
+const CELLS_SIGN =
+  '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/>' +
+  '<rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>';
+const TABLE_SIGN =
+  '<rect x="3" y="4" width="18" height="16"/><path d="M3 9h18"/><path d="M9 9v11"/>';
+const FORMULA_SIGN =
+  '<path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/>';
 
 const WRAP_CONTROLS = [
   "elem-align-left",
@@ -225,15 +236,70 @@ export const BUBBLE_CATEGORIES: readonly CategorySpec[] = [
   { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
 ];
 
+export const TABLE_CATEGORIES: readonly CategorySpec[] = [
+  {
+    id: "rows",
+    label: "Rows",
+    sign: ROWS_SIGN,
+    controls: ["tbl-row-before", "tbl-row-after", "tbl-row-delete"],
+  },
+  {
+    id: "columns",
+    label: "Columns",
+    sign: COLUMNS_SIGN,
+    controls: ["tbl-col-before", "tbl-col-after", "tbl-col-delete"],
+  },
+  {
+    id: "cells",
+    label: "Cells",
+    sign: CELLS_SIGN,
+    controls: [
+      "tbl-merge",
+      "tbl-split",
+      "tbl-valign",
+      "tbl-padding",
+      "tbl-bg",
+      "tbl-bg-clear",
+      "tbl-borders",
+    ],
+  },
+  {
+    id: "table",
+    label: "Table",
+    sign: TABLE_SIGN,
+    controls: ["tbl-style", "tbl-sort", "tbl-title", "tbl-note"],
+  },
+  {
+    id: "formula",
+    label: "Formula",
+    sign: FORMULA_SIGN,
+    controls: [
+      "tbl-sum",
+      "tbl-fn",
+      "tbl-dir",
+      "tbl-formula",
+      "tbl-format",
+      "tbl-language",
+      "tbl-formula-clear",
+    ],
+  },
+];
+
 /** Delete is not a category: it is a direct action at the end of the strip. */
 export const ELEMENT_DELETE_ID = "elem-delete";
 
-/** The surfaces with a category bar. The image is the reference; the box follows. */
+/** The surfaces with a category bar. */
 export const ELEMENT_CATEGORY_SURFACES: readonly ElementCategorySurface[] = [
   { id: "image", section: "image", categories: IMAGE_CATEGORIES },
   { id: "box", section: "box", categories: BOX_CATEGORIES },
   { id: "shape", section: "shape", categories: SHAPE_CATEGORIES },
   { id: "bubble", section: "bubble", categories: BUBBLE_CATEGORIES },
+  {
+    id: "table",
+    section: "table",
+    categories: TABLE_CATEGORIES,
+    deleteId: "tbl-delete",
+  },
 ];
 
 /** The surface that answers to a `toolbarSection` (null when it has no descriptor yet). */

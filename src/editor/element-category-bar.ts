@@ -1,7 +1,7 @@
 // ============================================================================
 // Element category bar — one engine for every element type.
 //
-// The secondary bar shows only the categories of the selected element type; the
+// The secondary bar shows only the categories of the current selection; the
 // real controls move into the floating panel above the object. The categories
 // and their control ids come from `element-category-table.ts`. Adding a bar
 // later is one descriptor, not a copy of this module.
@@ -12,6 +12,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
+import { isInTable } from "prosemirror-tables";
 import type { BarOverflow } from "./bar-overflow";
 import { getSelectedElement } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
@@ -57,8 +58,29 @@ function movableFor(id: string): HTMLElement | null {
 /** The surface for the current selection, or null when it has no descriptor yet. */
 function activeSurface(view: EditorView): ElementCategorySurface | null {
   const info = getSelectedElement(view, ELEMENT_KINDS);
+  if (info) return surfaceForSection(elementTypeOf(info.node)?.toolbarSection);
+  if (isInTable(view.state)) return surfaceForSection("table");
+  return null;
+}
+
+/** The table element that contains the caret, for the panel anchor. */
+function tableAnchor(view: EditorView): HTMLElement | null {
+  const { $from } = view.state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if ($from.node(depth).type.name !== "table") continue;
+    const node = view.nodeDOM($from.before(depth));
+    return node instanceof HTMLElement ? node : null;
+  }
+  return null;
+}
+
+/** The element that anchors the panel: the selected object or the table. */
+function anchorFor(view: EditorView, surface: ElementCategorySurface): HTMLElement | null {
+  if (surface.id === "table") return tableAnchor(view);
+  const info = getSelectedElement(view, ELEMENT_KINDS);
   if (!info) return null;
-  return surfaceForSection(elementTypeOf(info.node)?.toolbarSection);
+  const node = view.nodeDOM(info.pos);
+  return node instanceof HTMLElement ? node : null;
 }
 
 /** Bind the panel and the follow loop once. Category buttons are built later. */
@@ -103,7 +125,8 @@ export function syncElementCategoryBar(view: EditorView): void {
 function enterSurface(surface: ElementCategorySurface): void {
   if (mode) leaveSurface();
 
-  const controls = [...controlIdsOfSurface(surface), ELEMENT_DELETE_ID];
+  const deleteId = surface.deleteId ?? ELEMENT_DELETE_ID;
+  const controls = [...controlIdsOfSurface(surface), deleteId];
   const moving = new Set<HTMLElement>();
   for (const id of controls) {
     const node = movableFor(id);
@@ -151,7 +174,7 @@ function enterSurface(surface: ElementCategorySurface): void {
   const deleteSlot = document.createElement("span");
   deleteSlot.dataset.categoryDelete = "";
   strip.appendChild(deleteSlot);
-  const deleteNode = el(ELEMENT_DELETE_ID);
+  const deleteNode = el(deleteId);
   if (deleteNode) deleteSlot.appendChild(deleteNode);
 
   for (const category of surface.categories) {
@@ -258,26 +281,29 @@ function positionPanel(): void {
     return;
   }
 
-  const info = getSelectedElement(currentView, ELEMENT_KINDS);
-  if (!info) {
+  const surface = activeSurface(currentView);
+  if (!surface || surface.id !== mode) {
     closePanel();
     return;
   }
-  const node = currentView.nodeDOM(info.pos);
-  if (!(node instanceof HTMLElement)) return;
+  const node = anchorFor(currentView, surface);
+  if (!node) {
+    closePanel();
+    return;
+  }
 
-  const image = node.getBoundingClientRect();
+  const anchor = node.getBoundingClientRect();
   const editor = document.getElementById("editor");
   const host = editor?.getBoundingClientRect();
   const margin = 8;
   // Stay inside the writing area, not the whole window: the panel above the
-  // image must never cover the title bar, the menu or the toolbars.
+  // object must never cover the title bar, the menu or the toolbars.
   const leftLimit = (host?.left ?? 0) + margin;
   const rightLimit = (host?.right ?? window.innerWidth) - margin;
   const topLimit = (host?.top ?? 0) + margin;
   const bottomLimit = (host?.bottom ?? window.innerHeight) - margin;
 
-  if (image.bottom < topLimit || image.top > bottomLimit) {
+  if (anchor.bottom < topLimit || anchor.top > bottomLimit) {
     panel.hidden = true;
     return;
   }
@@ -293,10 +319,10 @@ function positionPanel(): void {
   }
   const box = panel.getBoundingClientRect();
 
-  let left = image.left + image.width / 2 - box.width / 2;
+  let left = anchor.left + anchor.width / 2 - box.width / 2;
   left = Math.max(leftLimit, Math.min(left, rightLimit - box.width));
-  let top = image.top - box.height - margin;
-  if (top < topLimit) top = image.bottom + margin;
+  let top = anchor.top - box.height - margin;
+  if (top < topLimit) top = anchor.bottom + margin;
   top = Math.max(topLimit, Math.min(top, bottomLimit - box.height));
 
   const nextLeft = `${Math.round(left)}px`;
