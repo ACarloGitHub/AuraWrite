@@ -221,7 +221,6 @@ button:has(> .segno-chiudi) {
 #context-close,
 #ocr-close,
 #btn-tab-close,
-#spacing-close,
 #margins-close {
   width: 24px;
   height: 24px;
@@ -245,7 +244,6 @@ button:has(> .segno-chiudi) {
 #context-close:hover,
 #ocr-close:hover,
 #btn-tab-close:hover,
-#spacing-close:hover,
 #margins-close:hover {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
@@ -254,7 +252,6 @@ button:has(> .segno-chiudi) {
 #context-close:focus-visible,
 #ocr-close:focus-visible,
 #btn-tab-close:focus-visible,
-#spacing-close:focus-visible,
 #margins-close:focus-visible,
 #suggestions-toggle:focus-visible,
 #mcp-close:focus-visible,

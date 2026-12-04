@@ -28,8 +28,8 @@ export interface ElementCategorySurface {
   /** The `toolbarSection` this surface answers to. */
   section: string;
   categories: readonly CategorySpec[];
-  /** The direct delete control; `elem-delete` when the surface does not say. */
-  deleteId?: string;
+  /** The direct delete control; `elem-delete` by default, `null` for no delete. */
+  deleteId?: string | null;
 }
 
 // Placeholder signs, shared by the surfaces that use the same command. The
@@ -67,6 +67,17 @@ const TABLE_SIGN =
   '<rect x="3" y="4" width="18" height="16"/><path d="M3 9h18"/><path d="M9 9v11"/>';
 const FORMULA_SIGN =
   '<path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/>';
+
+// Paragraph category signs chosen by Carlo on 2026-12-04: Spacing and Indents
+// keep the current drawings, Drop cap is proposal 1 of the living sheet.
+const PARAGRAPH_SPACING_SIGN =
+  '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>' +
+  '<path d="M12 2v3"/><path d="M10.5 3.5 12 2l1.5 1.5"/>' +
+  '<path d="M12 22v-3"/><path d="M10.5 20.5 12 22l1.5-1.5"/>';
+const PARAGRAPH_INDENTS_SIGN =
+  '<path d="M4 6h16"/><path d="M4 12h11"/><path d="M4 18h16"/><path d="M15 10l-3 2 3 2"/>';
+const PARAGRAPH_DROP_CAP_SIGN =
+  '<path d="M3 20 7 4h2l4 16"/><path d="M4.5 15h7"/><path d="M14 9h7"/><path d="M14 14h7"/>';
 
 const WRAP_CONTROLS = [
   "elem-align-left",
@@ -285,6 +296,27 @@ export const TABLE_CATEGORIES: readonly CategorySpec[] = [
   },
 ];
 
+export const PARAGRAPH_CATEGORIES: readonly CategorySpec[] = [
+  {
+    id: "spacing",
+    label: "Spacing",
+    sign: PARAGRAPH_SPACING_SIGN,
+    controls: ["sel-line-height", "inp-space-before", "inp-space-after"],
+  },
+  {
+    id: "indents",
+    label: "Indents",
+    sign: PARAGRAPH_INDENTS_SIGN,
+    controls: ["inp-indent-left", "inp-indent-right", "inp-indent-first"],
+  },
+  {
+    id: "drop-cap",
+    label: "Drop cap",
+    sign: PARAGRAPH_DROP_CAP_SIGN,
+    controls: ["sel-drop-cap", "inp-drop-cap-gap"],
+  },
+];
+
 /** Delete is not a category: it is a direct action at the end of the strip. */
 export const ELEMENT_DELETE_ID = "elem-delete";
 
@@ -299,6 +331,12 @@ export const ELEMENT_CATEGORY_SURFACES: readonly ElementCategorySurface[] = [
     section: "table",
     categories: TABLE_CATEGORIES,
     deleteId: "tbl-delete",
+  },
+  {
+    id: "paragraph",
+    section: "paragraph",
+    categories: PARAGRAPH_CATEGORIES,
+    deleteId: null,
   },
 ];
 

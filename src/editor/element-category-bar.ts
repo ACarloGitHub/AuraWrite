@@ -16,6 +16,7 @@ import { isInTable } from "prosemirror-tables";
 import type { BarOverflow } from "./bar-overflow";
 import { getSelectedElement } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
+import { isParagraphMode, textBlockAt } from "./paragraph-mode";
 import {
   ELEMENT_DELETE_ID,
   controlIdsOfSurface,
@@ -60,6 +61,7 @@ function activeSurface(view: EditorView): ElementCategorySurface | null {
   const info = getSelectedElement(view, ELEMENT_KINDS);
   if (info) return surfaceForSection(elementTypeOf(info.node)?.toolbarSection);
   if (isInTable(view.state)) return surfaceForSection("table");
+  if (isParagraphMode() && textBlockAt(view)) return surfaceForSection("paragraph");
   return null;
 }
 
@@ -77,6 +79,7 @@ function tableAnchor(view: EditorView): HTMLElement | null {
 /** The element that anchors the panel: the selected object or the table. */
 function anchorFor(view: EditorView, surface: ElementCategorySurface): HTMLElement | null {
   if (surface.id === "table") return tableAnchor(view);
+  if (surface.id === "paragraph") return textBlockAt(view);
   const info = getSelectedElement(view, ELEMENT_KINDS);
   if (!info) return null;
   const node = view.nodeDOM(info.pos);
@@ -125,8 +128,8 @@ export function syncElementCategoryBar(view: EditorView): void {
 function enterSurface(surface: ElementCategorySurface): void {
   if (mode) leaveSurface();
 
-  const deleteId = surface.deleteId ?? ELEMENT_DELETE_ID;
-  const controls = [...controlIdsOfSurface(surface), deleteId];
+  const deleteId = surface.deleteId === null ? null : surface.deleteId ?? ELEMENT_DELETE_ID;
+  const controls = [...controlIdsOfSurface(surface), ...(deleteId ? [deleteId] : [])];
   const moving = new Set<HTMLElement>();
   for (const id of controls) {
     const node = movableFor(id);
@@ -171,11 +174,13 @@ function enterSurface(surface: ElementCategorySurface): void {
     panel.appendChild(group);
   }
 
-  const deleteSlot = document.createElement("span");
-  deleteSlot.dataset.categoryDelete = "";
-  strip.appendChild(deleteSlot);
-  const deleteNode = el(deleteId);
-  if (deleteNode) deleteSlot.appendChild(deleteNode);
+  if (deleteId) {
+    const deleteSlot = document.createElement("span");
+    deleteSlot.dataset.categoryDelete = "";
+    strip.appendChild(deleteSlot);
+    const deleteNode = el(deleteId);
+    if (deleteNode) deleteSlot.appendChild(deleteNode);
+  }
 
   for (const category of surface.categories) {
     const group = panel.querySelector<HTMLElement>(`[data-category="${category.id}"]`);

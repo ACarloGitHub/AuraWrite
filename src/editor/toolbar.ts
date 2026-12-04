@@ -21,7 +21,7 @@ import { getSelectedElement } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import { applyDocumentJson, installDocument, installEmptyDocument } from "./document-loader";
 import { effectiveDocumentLanguage, withDocumentLanguage } from "./document-language";
-import { setupParagraphCategoryBar } from "./paragraph-category-bar";
+import { hasParagraphTarget, isParagraphMode, setParagraphMode, setupParagraphMode } from "./paragraph-mode";
 import { setupParagraphSpacing, syncParagraphSpacingInputs } from "./paragraph-spacing";
 import { setupParagraphIndent, syncParagraphIndentInputs } from "./paragraph-indent";
 import { getTabsMode, setTabsMode, setupParagraphTabs, syncParagraphTabsInputs } from "./paragraph-tabs";
@@ -110,7 +110,10 @@ export function setupToolbar(view: EditorView): void {
   void setupStyleControls();
   setupTopLevelButtons();
   setupWidthControl();
-  setupParagraphCategoryBar();
+  setupParagraphMode(() => {
+    syncSecondaryToolbar(editorView);
+    editorView.focus();
+  });
   setupParagraphSpacing(() => editorView);
   setupParagraphIndent(() => editorView);
   setupParagraphTabs(() => editorView);
@@ -153,6 +156,13 @@ function setupContextBarOverflow(): BarOverflow | null {
  */
 function setupContextClose(): void {
   document.getElementById("context-close")?.addEventListener("click", () => {
+    // Paragraph mode has no selection to clear: its × leaves the mode.
+    if (isParagraphMode() && !getSelectedElement(editorView, ELEMENT_KINDS) && !isInTable(editorView.state)) {
+      setParagraphMode(false);
+      syncSecondaryToolbar(editorView);
+      editorView.focus();
+      return;
+    }
     const { state, view } = { state: editorView.state, view: editorView };
     const tr = state.tr.setSelection(TextSelection.near(state.doc.resolve(state.selection.from > 0 ? state.selection.from : 0)));
     view.dispatch(tr);
@@ -2560,6 +2570,9 @@ export function syncSecondaryToolbar(view: EditorView): void {
   // A table is not an element: it gets its own block of controls, and it is the
   // reason the bar can be visible with nothing selected.
   const inTable = isInTable(view.state);
+  // Paragraph mode is the third non-element surface: it needs the shared bar
+  // only when the caret is in a text block and no element or table has priority.
+  const paragraphOpen = !info && !inTable && isParagraphMode() && hasParagraphTarget(view);
   // Set before any early return, so the block is not left shown behind a bar
   // that has just been hidden. A selected element inside a cell keeps its own
   // surface: the table block belongs to the caret in a cell, not to that object.
@@ -2581,7 +2594,7 @@ export function syncSecondaryToolbar(view: EditorView): void {
   // owner — `secondary-bar.ts` — so it never competes with find or OCR. It goes
   // away silently when there is nothing to inspect: that is not a gesture of the
   // writer, so it must not bring back a row that had been pushed out.
-  const shown = !!info || inTable;
+  const shown = !!info || inTable || paragraphOpen;
   setSecondaryRowOpen("context", shown, { silent: true });
   if (!shown) return;
   // Which block of controls the bar shows comes from the element table: the
@@ -2606,13 +2619,15 @@ export function syncSecondaryToolbar(view: EditorView): void {
             ? "Shape"
             : section === "bubble"
               ? "Speech balloon"
-              : inTable
-                ? "Table"
-                : "";
-    // A table is not an element: the caret simply sits inside it, so it is not
-    // "selected". The other rows keep the same title as before.
-    const isTable = !info && inTable;
-    contextTitle.innerHTML = nome ? (isTable ? "Table" : `${nome} <small>selected</small>`) : "";
+              : paragraphOpen
+                ? "Paragraph"
+                : inTable
+                  ? "Table"
+                  : "";
+    // A table and a paragraph are not selected elements: the title says what
+    // they are without "selected". The other rows keep the same title as before.
+    const isPlain = !info && (inTable || paragraphOpen);
+    contextTitle.innerHTML = nome ? (isPlain ? nome : `${nome} <small>selected</small>`) : "";
     contextTitle.hidden = !nome;
   }
   if (imageControls) imageControls.hidden = section !== "image";

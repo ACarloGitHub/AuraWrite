@@ -18,8 +18,6 @@
  */
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
-import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
-import { closeParagraphCategory, resetParagraphCategory } from "./paragraph-category-bar";
 import type { BlockSpacing } from "./text-metrics";
 
 /** Word counts spacing in pt; the screen lives in px (96 dpi). */
@@ -128,42 +126,10 @@ export function syncParagraphSpacingInputs(view: EditorView): void {
 }
 
 /**
- * Wire the dropdown once. The panel reuses the margins-dropdown markup and
- * CSS, so the overflow menu replicates its rows with no new code. Empty
- * input = Default; a typed number is pt, clamped like Word's dialog.
+ * Wire the spacing fields once. Opening and closing the row is the category
+ * engine's business; here only the values they show and write.
  */
 export function setupParagraphSpacing(getView: () => EditorView | null): void {
-  const btn = document.getElementById("btn-spacing");
-  const panel = document.getElementById("spacing-panel");
-  if (!btn || !panel) return;
-
-  // La riga ha un proprietario solo: `secondary-bar.ts` la accende e la spegne come le
-  // altre, quindi non si scrive più la classe qui.
-  const closeRow = (): void => {
-    resetParagraphCategory();
-    setSecondaryRowOpen("spacing", false);
-  };
-  // Esc chiude prima la categoria aperta; la riga resta. Senza categoria aperta,
-  // chiude la riga, come faceva prima.
-  const closeEsc = (): void => {
-    if (closeParagraphCategory()) return;
-    closeRow();
-  };
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (panel.classList.contains("visible")) {
-      closeRow();
-      return;
-    }
-    const view = getView();
-    if (view) syncParagraphSpacingInputs(view);
-    resetParagraphCategory();
-    setSecondaryRowOpen("spacing", true);
-  });
-  document.getElementById("spacing-close")?.addEventListener("click", closeRow);
-  closeOnEscape("spacing-panel", "btn-spacing", closeEsc);
-  panel.addEventListener("click", (e) => e.stopPropagation());
-
   const fields: Array<{ id: string; field: "spaceBefore" | "spaceAfter" }> = [
     { id: "inp-space-before", field: "spaceBefore" },
     { id: "inp-space-after", field: "spaceAfter" },
@@ -184,7 +150,6 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
       if (e.key === "Escape") {
         const view = getView();
         if (view) syncParagraphSpacingInputs(view);
-        close();
         view?.focus();
       }
     });
