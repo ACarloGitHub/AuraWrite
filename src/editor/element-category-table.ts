@@ -51,6 +51,10 @@ const OPACITY_SIGN =
   '<rect x="4" y="4" width="8" height="16" fill="currentColor" stroke="none" opacity=".45"/>';
 const BACKGROUND_SIGN =
   '<rect x="4" y="4" width="16" height="16" fill="currentColor" stroke="none"/>';
+const SHAPE_SIGN =
+  '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/>' +
+  '<rect x="3" y="14" width="7" height="7" rx="1"/>' +
+  '<circle cx="17.5" cy="17.5" r="3.5"/>';
 
 const WRAP_CONTROLS = [
   "elem-align-left",
@@ -148,6 +152,42 @@ export const BOX_CATEGORIES: readonly CategorySpec[] = [
   { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
 ];
 
+export const SHAPE_CATEGORIES: readonly CategorySpec[] = [
+  { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
+  {
+    id: "size",
+    label: "Size",
+    sign: SIZE_SIGN,
+    controls: ["shape-width", "shape-height"],
+  },
+  { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS },
+  {
+    id: "shape",
+    label: "Shape",
+    sign: SHAPE_SIGN,
+    controls: [
+      "shape-kind",
+      "shape-dash",
+      "shape-stroke-color",
+      "shape-stroke-width",
+      "shape-fill",
+      "shape-fill-clear",
+      "shape-head-size",
+      "shape-body-height",
+      "shape-curve",
+      "shape-points",
+      "shape-depth",
+    ],
+  },
+  {
+    id: "shadow",
+    label: "Shadow",
+    sign: SHADOW_SIGN,
+    controls: ["sh-toggle", "sh-distance", "sh-blur", "sh-opacity", "sh-color", "sh-angle"],
+  },
+  { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
+];
+
 /** Delete is not a category: it is a direct action at the end of the strip. */
 export const ELEMENT_DELETE_ID = "elem-delete";
 
@@ -155,6 +195,7 @@ export const ELEMENT_DELETE_ID = "elem-delete";
 export const ELEMENT_CATEGORY_SURFACES: readonly ElementCategorySurface[] = [
   { id: "image", section: "image", categories: IMAGE_CATEGORIES },
   { id: "box", section: "box", categories: BOX_CATEGORIES },
+  { id: "shape", section: "shape", categories: SHAPE_CATEGORIES },
 ];
 
 /** The surface that answers to a `toolbarSection` (null when it has no descriptor yet). */
