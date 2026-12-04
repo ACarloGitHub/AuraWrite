@@ -452,12 +452,11 @@
             <div class="toolbar-group margins-dropdown toolbar-group--code-disabled" id="spacing-group">
               <!-- E4: il ¶ è il segno dei SEGNI (Marks); il pannello del paragrafo
                    porta l'interlinea verticale, così i due non si confondono. -->
-              <button id="btn-spacing" class="toolbar__btn" title="Paragraph: spacing and indents">
+              <button id="btn-spacing" class="toolbar__btn" title="Paragraph: spacing, indents and drop cap">
                 <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="13" height="7" x="8" y="3" rx="1" />
   <path d="m2 9 3 3-3 3" />
   <rect width="13" height="7" x="8" y="14" rx="1" /></svg>
                 <span class="toolbar__btn-text">Paragraph</span>
-                <span class="toolbar__btn-caret">▾</span>
               </button>
             </div>
 
@@ -817,63 +816,72 @@
           <div id="spacing-panel" class="margins-dropdown__panel">
             <span class="riga__titolo">Paragraph</span>
             <div class="riga__filo"></div>
+            <span id="paragraph-categories" class="paragraph-categories" role="group" aria-label="Paragraph categories"></span>
             <span class="riga__spazio"></span>
             <button id="spacing-close" title="Close paragraph (Escape)" aria-label="Close paragraph">
               <svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>
             </button>
-            <div class="margins-dropdown__row">
-              <label for="sel-line-height">Line height</label>
-              <select id="sel-line-height" class="toolbar__select" title="Line height" aria-label="Line height">
-                <option value="" selected>Default</option>
-                <option value="1.0">1.0</option>
-                <option value="1.15">1.15</option>
-                <option value="1.5">1.5</option>
-                <option value="2.0">2.0</option>
-                <option value="2.5">2.5</option>
-                <option value="3.0">3.0</option>
-              </select>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-space-before">Before</label>
-              <input type="number" id="inp-space-before" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing before" />
-              <span>pt</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-space-after">After</label>
-              <input type="number" id="inp-space-after" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing after" />
-              <span>pt</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-indent-left">Left</label>
-              <input type="number" id="inp-indent-left" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent left" />
-              <span>cm</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-indent-right">Right</label>
-              <input type="number" id="inp-indent-right" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent right" />
-              <span>cm</span>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-indent-first">First line</label>
-              <input type="number" id="inp-indent-first" class="toolbar__number-input" min="-12" max="12" step="0.1" placeholder="0" aria-label="Indent first line" />
-              <span>cm</span>
-            </div>
-            <!-- E7: il capolettera è una proprietà del paragrafo, come in Word:
-                 quante righe e a che distanza dal testo. -->
-            <div class="margins-dropdown__row">
-              <label for="sel-drop-cap">Drop cap</label>
-              <select id="sel-drop-cap" class="toolbar__select" aria-label="Drop cap">
-                <option value="">None</option>
-                <option value="2">2 lines</option>
-                <option value="3">3 lines</option>
-                <option value="4">4 lines</option>
-                <option value="5">5 lines</option>
-              </select>
-            </div>
-            <div class="margins-dropdown__row">
-              <label for="inp-drop-cap-gap">Distance</label>
-              <input type="number" id="inp-drop-cap-gap" class="toolbar__number-input" min="0" max="2" step="0.1" placeholder="0.2" aria-label="Drop cap distance" />
-              <span>cm</span>
+            <div id="paragraph-options" class="paragraph-options">
+              <div class="paragraph-options__group" data-paragraph-category="spacing" hidden>
+                <div class="margins-dropdown__row">
+                  <label for="sel-line-height">Line height</label>
+                  <select id="sel-line-height" class="toolbar__select" title="Line height" aria-label="Line height">
+                    <option value="" selected>Default</option>
+                    <option value="1.0">1.0</option>
+                    <option value="1.15">1.15</option>
+                    <option value="1.5">1.5</option>
+                    <option value="2.0">2.0</option>
+                    <option value="2.5">2.5</option>
+                    <option value="3.0">3.0</option>
+                  </select>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-space-before">Before</label>
+                  <input type="number" id="inp-space-before" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing before" />
+                  <span>pt</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-space-after">After</label>
+                  <input type="number" id="inp-space-after" class="toolbar__number-input" min="0" max="600" step="1" placeholder="Default" aria-label="Spacing after" />
+                  <span>pt</span>
+                </div>
+              </div>
+              <div class="paragraph-options__group" data-paragraph-category="indents" hidden>
+                <div class="margins-dropdown__row">
+                  <label for="inp-indent-left">Left</label>
+                  <input type="number" id="inp-indent-left" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent left" />
+                  <span>cm</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-indent-right">Right</label>
+                  <input type="number" id="inp-indent-right" class="toolbar__number-input" min="0" max="12" step="0.1" placeholder="0" aria-label="Indent right" />
+                  <span>cm</span>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-indent-first">First line</label>
+                  <input type="number" id="inp-indent-first" class="toolbar__number-input" min="-12" max="12" step="0.1" placeholder="0" aria-label="Indent first line" />
+                  <span>cm</span>
+                </div>
+              </div>
+              <div class="paragraph-options__group" data-paragraph-category="drop-cap" hidden>
+                <!-- E7: il capolettera è una proprietà del paragrafo, come in Word:
+                     quante righe e a che distanza dal testo. -->
+                <div class="margins-dropdown__row">
+                  <label for="sel-drop-cap">Drop cap</label>
+                  <select id="sel-drop-cap" class="toolbar__select" aria-label="Drop cap">
+                    <option value="">None</option>
+                    <option value="2">2 lines</option>
+                    <option value="3">3 lines</option>
+                    <option value="4">4 lines</option>
+                    <option value="5">5 lines</option>
+                  </select>
+                </div>
+                <div class="margins-dropdown__row">
+                  <label for="inp-drop-cap-gap">Distance</label>
+                  <input type="number" id="inp-drop-cap-gap" class="toolbar__number-input" min="0" max="2" step="0.1" placeholder="0.2" aria-label="Drop cap distance" />
+                  <span>cm</span>
+                </div>
+              </div>
             </div>
           </div>
           <div id="margins-panel" class="margins-dropdown__panel">

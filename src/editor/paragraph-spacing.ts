@@ -19,6 +19,7 @@
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
+import { closeParagraphCategory, resetParagraphCategory } from "./paragraph-category-bar";
 import type { BlockSpacing } from "./text-metrics";
 
 /** Word counts spacing in pt; the screen lives in px (96 dpi). */
@@ -138,19 +139,29 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
 
   // La riga ha un proprietario solo: `secondary-bar.ts` la accende e la spegne come le
   // altre, quindi non si scrive più la classe qui.
-  const close = (): void => setSecondaryRowOpen("spacing", false);
+  const closeRow = (): void => {
+    resetParagraphCategory();
+    setSecondaryRowOpen("spacing", false);
+  };
+  // Esc chiude prima la categoria aperta; la riga resta. Senza categoria aperta,
+  // chiude la riga, come faceva prima.
+  const closeEsc = (): void => {
+    if (closeParagraphCategory()) return;
+    closeRow();
+  };
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     if (panel.classList.contains("visible")) {
-      close();
+      closeRow();
       return;
     }
     const view = getView();
     if (view) syncParagraphSpacingInputs(view);
+    resetParagraphCategory();
     setSecondaryRowOpen("spacing", true);
   });
-  document.getElementById("spacing-close")?.addEventListener("click", close);
-  closeOnEscape("spacing-panel", "btn-spacing", close);
+  document.getElementById("spacing-close")?.addEventListener("click", closeRow);
+  closeOnEscape("spacing-panel", "btn-spacing", closeEsc);
   panel.addEventListener("click", (e) => e.stopPropagation());
 
   const fields: Array<{ id: string; field: "spaceBefore" | "spaceAfter" }> = [

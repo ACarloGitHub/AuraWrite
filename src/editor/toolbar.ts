@@ -21,6 +21,7 @@ import { getSelectedElement } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import { applyDocumentJson, installDocument, installEmptyDocument } from "./document-loader";
 import { effectiveDocumentLanguage, withDocumentLanguage } from "./document-language";
+import { setupParagraphCategoryBar } from "./paragraph-category-bar";
 import { setupParagraphSpacing, syncParagraphSpacingInputs } from "./paragraph-spacing";
 import { setupParagraphIndent, syncParagraphIndentInputs } from "./paragraph-indent";
 import { getTabsMode, setTabsMode, setupParagraphTabs, syncParagraphTabsInputs } from "./paragraph-tabs";
@@ -109,6 +110,7 @@ export function setupToolbar(view: EditorView): void {
   void setupStyleControls();
   setupTopLevelButtons();
   setupWidthControl();
+  setupParagraphCategoryBar();
   setupParagraphSpacing(() => editorView);
   setupParagraphIndent(() => editorView);
   setupParagraphTabs(() => editorView);

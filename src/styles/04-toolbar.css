@@ -1223,6 +1223,39 @@ body.reader-mode .toolbar {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
+/* Paragrafo: la striscia delle categorie e i campi della sola categoria aperta.
+   La riga resta quella di sempre; le categorie non aprono un pannello volante e i
+   campi non si spostano: i gruppi sono gia' nel markup. */
+.paragraph-categories {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.paragraph-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.paragraph-options__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.paragraph-options__group[hidden] {
+  display: none;
+}
+
 /* Le righe che si aprono (ricerca, contestuale, OCR) seguono la stessa grammatica: nessun
    contorno attorno ai comandi, velatura al passaggio, accento quando sono accesi. */
 .find-bar__btn,
