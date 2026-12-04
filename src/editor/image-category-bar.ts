@@ -49,7 +49,7 @@ let currentView: EditorView | null = null;
 let mode: "none" | "categories" | "other" = "none";
 let active: ImageCategory | null = null;
 let moved = new Map<HTMLElement, Home>();
-let positionFrame = 0;
+let followFrame = 0;
 let listenersBound = false;
 
 function el<T extends HTMLElement>(id: string): T | null {
@@ -97,9 +97,6 @@ export function setupImageCategoryBar(view: EditorView, barOverflow: BarOverflow
     if (event.key === "Escape" && active) closePanel();
   });
 
-  document.addEventListener("scroll", schedulePosition, true);
-  window.addEventListener("resize", schedulePosition);
-  el("zoom-slider")?.addEventListener("input", schedulePosition);
 }
 
 /** Called from `syncSecondaryToolbar` after the element section is known. */
@@ -206,10 +203,15 @@ function toggleCategory(category: ImageCategory): void {
   const panel = el("image-options");
   if (panel) panel.hidden = false;
   positionPanel();
+  startFollowing();
 }
 
 function closePanel(): void {
   active = null;
+  if (followFrame) {
+    cancelAnimationFrame(followFrame);
+    followFrame = 0;
+  }
   for (const spec of IMAGE_CATEGORIES) {
     groupFor(spec.id)?.classList.remove("is-active");
     setPressed(categoryButton(spec.id), false);
@@ -218,12 +220,21 @@ function closePanel(): void {
   if (panel) panel.hidden = true;
 }
 
-function schedulePosition(): void {
-  if (!active || positionFrame) return;
-  positionFrame = requestAnimationFrame(() => {
-    positionFrame = 0;
+/**
+ * Follow the image while the panel is open. A `scroll` listener was not enough:
+ * the editor scrolls inside its own box and the panel could stay at its old
+ * place for a while, drifting away from the image and sliding over the bars.
+ * One rectangle read per frame is cheap and makes the flip immediate.
+ */
+function startFollowing(): void {
+  if (followFrame) return;
+  const tick = (): void => {
+    followFrame = 0;
+    if (!active) return;
     positionPanel();
-  });
+    followFrame = requestAnimationFrame(tick);
+  };
+  followFrame = requestAnimationFrame(tick);
 }
 
 function positionPanel(): void {
@@ -245,23 +256,41 @@ function positionPanel(): void {
   if (!(node instanceof HTMLElement)) return;
 
   const image = node.getBoundingClientRect();
-  if (image.bottom < 0 || image.top > window.innerHeight) {
+  const editor = document.getElementById("editor");
+  const host = editor?.getBoundingClientRect();
+  const margin = 8;
+  // Stay inside the writing area, not the whole window: the panel above the
+  // image must never cover the title bar, the menu or the toolbars.
+  const leftLimit = (host?.left ?? 0) + margin;
+  const rightLimit = (host?.right ?? window.innerWidth) - margin;
+  const topLimit = (host?.top ?? 0) + margin;
+  const bottomLimit = (host?.bottom ?? window.innerHeight) - margin;
+
+  if (image.bottom < topLimit || image.top > bottomLimit) {
     panel.hidden = true;
     return;
   }
 
-  panel.style.visibility = "hidden";
-  panel.hidden = false;
+  const wasHidden = panel.hidden;
+  if (wasHidden) {
+    panel.style.visibility = "hidden";
+    panel.hidden = false;
+  }
+  if (host) {
+    const nextMax = `${Math.max(80, Math.round(host.height - margin * 2))}px`;
+    if (panel.style.maxHeight !== nextMax) panel.style.maxHeight = nextMax;
+  }
   const box = panel.getBoundingClientRect();
-  const margin = 8;
 
   let left = image.left + image.width / 2 - box.width / 2;
-  left = Math.max(margin, Math.min(left, window.innerWidth - box.width - margin));
+  left = Math.max(leftLimit, Math.min(left, rightLimit - box.width));
   let top = image.top - box.height - margin;
-  if (top < margin) top = image.bottom + margin;
-  top = Math.max(margin, Math.min(top, window.innerHeight - box.height - margin));
+  if (top < topLimit) top = image.bottom + margin;
+  top = Math.max(topLimit, Math.min(top, bottomLimit - box.height));
 
-  panel.style.left = `${Math.round(left)}px`;
-  panel.style.top = `${Math.round(top)}px`;
-  panel.style.visibility = "";
+  const nextLeft = `${Math.round(left)}px`;
+  const nextTop = `${Math.round(top)}px`;
+  if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
+  if (panel.style.top !== nextTop) panel.style.top = nextTop;
+  if (wasHidden) panel.style.visibility = "";
 }
