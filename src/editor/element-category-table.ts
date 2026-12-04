@@ -131,7 +131,7 @@ export const BOX_CATEGORIES: readonly CategorySpec[] = [
     id: "background",
     label: "Background",
     sign: BACKGROUND_SIGN,
-    controls: ["box-variant", "box-bg", "box-bg-clear"],
+    controls: ["box-bg", "box-bg-clear"],
   },
   {
     id: "frame",

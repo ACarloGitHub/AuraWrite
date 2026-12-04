@@ -8,13 +8,7 @@
 import type { EditorView } from "prosemirror-view";
 import { Node as PMNode } from "prosemirror-model";
 import { TextSelection } from "prosemirror-state";
-import {
-  DEFAULT_BOX_STYLE,
-  NOTE_PRESET,
-  TEXT_BOX_PRESET,
-  normalizeBoxStyle,
-  type BoxVariant,
-} from "./box-style";
+import { DEFAULT_BOX_STYLE, TEXT_BOX_PRESET, normalizeBoxStyle } from "./box-style";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 
 const BOX_NODE = "styled_box";
@@ -34,14 +28,13 @@ export function getSelectedBox(view: EditorView): SelectedBoxInfo | null {
  * place the caret inside it. Splitting behaviour mirrors image insertion:
  * mid-paragraph splits, boundaries insert before/after the current block.
  */
-export function insertStyledBox(view: EditorView, variant: BoxVariant): boolean {
+export function insertStyledBox(view: EditorView): boolean {
   const { state } = view;
   const boxType = state.schema.nodes[BOX_NODE];
   const paragraph = state.schema.nodes.paragraph;
   if (!boxType || !paragraph) return false;
 
-  const preset = variant === "note" ? NOTE_PRESET : TEXT_BOX_PRESET;
-  const attrs = normalizeBoxStyle({ ...DEFAULT_BOX_STYLE, ...preset });
+  const attrs = normalizeBoxStyle({ ...DEFAULT_BOX_STYLE, ...TEXT_BOX_PRESET });
   const boxNode = boxType.create(attrs, paragraph.create());
 
   const { $from } = state.selection;

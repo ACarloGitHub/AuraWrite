@@ -99,7 +99,6 @@
               <button class="dropdown-item" data-proxy="#btn-link">Link</button>
               <button class="dropdown-item" data-proxy="#btn-table">Table</button>
               <button class="dropdown-item" data-proxy="#btn-image">Image</button>
-              <button class="dropdown-item" data-proxy="#btn-note">Note</button>
               <button class="dropdown-item" data-proxy="#btn-textbox">Text box</button>
               <button class="dropdown-item" data-proxy="#btn-shapes">Shape</button>
               <button class="dropdown-item" data-proxy="#btn-bubble">Speech balloon</button>
@@ -306,10 +305,6 @@
               <button id="btn-table" class="toolbar__btn" title="Insert Table">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 10h16"/><path d="M4 15h16"/><path d="M10 4v16"/></svg>
                 <span class="toolbar__btn-text">Table</span>
-              </button>
-              <button id="btn-note" class="toolbar__btn" title="Insert Note (sticky card)">
-              <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8z"/><path d="M16 3v5h5"/></svg>
-                <span class="toolbar__btn-text">Note</span>
               </button>
               <button id="btn-textbox" class="toolbar__btn" title="Insert Text Box">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h-1a2 2 0 0 1-2-2 2 2 0 0 1-2 2H6" />
@@ -671,11 +666,7 @@
             </span>
             <!-- BOX CONTROLS (U4): same bar as the image, shown only for a styled box -->
             <span id="box-controls" hidden>
-            <select id="box-variant" class="image-toolbar__select" title="Box kind">
-              <option value="text">Text Box</option>
-              <option value="note">Note</option>
-            </select>
-            <label class="image-toolbar__field" title="Background fill">BG <input id="box-bg" type="color" class="image-toolbar__color" value="#fef6d8" /></label>
+            <label class="image-toolbar__field" title="Background fill">BG <input id="box-bg" type="color" class="image-toolbar__color" value="#ffffff" /></label>
             <button id="box-bg-clear" class="image-toolbar__btn image-toolbar__btn--small" title="No background (transparent)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 20L21 4"/></svg><span class="toolbar__btn-text">No fill</span></button>
             <select id="box-border-style" class="image-toolbar__select" title="Border stroke">
               <option value="none">none</option>

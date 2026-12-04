@@ -51,17 +51,6 @@ export const DEFAULT_BOX_STYLE: BoxStyleAttrs = {
   widthPx: null,
 };
 
-/** Sticky-note preset: soft yellow card ≈300px wide (contract G2). */
-export const NOTE_PRESET: Partial<BoxStyleAttrs> = {
-  variant: "note",
-  bgColor: "#FEF6D8",
-  borderColor: "#E3CE8F",
-  borderWidth: 1,
-  borderStyle: "solid",
-  cornerRadius: 8,
-  widthPx: 300,
-};
-
 /** Text box preset: full-width framed container. */
 export const TEXT_BOX_PRESET: Partial<BoxStyleAttrs> = {
   variant: "text",

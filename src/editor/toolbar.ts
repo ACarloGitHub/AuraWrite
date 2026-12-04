@@ -1237,7 +1237,6 @@ function setupFormattingButtons(): void {
   const btnLink = document.getElementById("btn-link");
   const btnTable = document.getElementById("btn-table");
   const btnImage = document.getElementById("btn-image");
-  const btnNote = document.getElementById("btn-note");
   const btnTextBox = document.getElementById("btn-textbox");
   const btnShapes = document.getElementById("btn-shapes");
   const btnBubble = document.getElementById("btn-bubble");
@@ -1248,12 +1247,9 @@ function setupFormattingButtons(): void {
   btnLink?.addEventListener("click", () => openLinkPopover(editorView));
   btnTable?.addEventListener("click", () => toggleTableDropdown());
   btnImage?.addEventListener("click", () => openImagePicker(editorView));
-  // Phase 1 (G2): box insertions — dynamic import, anti-bloat hook
-  btnNote?.addEventListener("click", () => {
-    void import("./box-commands").then((m) => m.insertStyledBox(editorView, "note"));
-  });
+  // Phase 1 (G2): the one box insertion — dynamic import, anti-bloat hook
   btnTextBox?.addEventListener("click", () => {
-    void import("./box-commands").then((m) => m.insertStyledBox(editorView, "text"));
+    void import("./box-commands").then((m) => m.insertStyledBox(editorView));
   });
 
   // Chapter A: the drawn shapes are inserted from the bar and then moved with

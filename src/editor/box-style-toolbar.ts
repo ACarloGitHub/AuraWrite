@@ -8,20 +8,15 @@
 //
 // Free, alignment, the text condition, rotation, mirroring, opacity and delete
 // are NOT here: they are the shared block of `element-bar.ts`, shown for every
-// element. This module owns what only a box has — variant, colours, border,
-// radius, width, shadow. Selection/drag/resize belong to the node view
+// element. This module owns what only a box has — colours, border, radius,
+// width, shadow. Selection/drag/resize belong to the node view
 // (box-node-view.ts); reuses the `.image-toolbar*` classes so the look stays
 // identical without new CSS families.
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
 import { getSelectedBox, setBoxAttrs } from "./box-commands";
-import {
-  DEFAULT_BOX_STYLE,
-  NOTE_PRESET,
-  TEXT_BOX_PRESET,
-  normalizeBoxStyle,
-} from "./box-style";
+import { normalizeBoxStyle } from "./box-style";
 
 function el<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -36,7 +31,6 @@ export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
   if (!bar) return;
 
-  const variant = el<HTMLSelectElement>("box-variant");
   const bg = el<HTMLInputElement>("box-bg");
   const bgClear = el("box-bg-clear");
   const borderStyle = el<HTMLSelectElement>("box-border-style");
@@ -44,20 +38,6 @@ export function setupBoxToolbar(view: EditorView): void {
   const borderColor = el<HTMLInputElement>("box-border-color");
   const radius = el<HTMLInputElement>("box-radius");
   const width = el<HTMLInputElement>("box-width");
-
-  // Variant switch applies the FULL preset (background, border, radius,
-  // width) merged over the defaults and normalized — not just the variant
-  // label. Horizontal alignment is preserved across the switch.
-  variant?.addEventListener("change", () => {
-    const preset = variant.value === "note" ? NOTE_PRESET : TEXT_BOX_PRESET;
-    const style = normalizeBoxStyle({ ...DEFAULT_BOX_STYLE, ...preset });
-    const info = getSelectedBox(view);
-    const current = info
-      ? normalizeBoxStyle(info.node.attrs as Record<string, unknown>)
-      : null;
-    void setBoxAttrs(view, { ...style, align: current ? current.align : style.align });
-  });
-
 
   bg?.addEventListener("input", () => {
     if (!bg.value) return;
@@ -124,9 +104,6 @@ export function syncBoxToolbar(view: EditorView): void {
   if (boxDom instanceof HTMLElement) boxDom.classList.add("aw-box--active");
 
   const a = normalizeBoxStyle(info.node.attrs as Record<string, unknown>);
-
-  const variant = el<HTMLSelectElement>("box-variant");
-  if (variant) variant.value = a.variant;
 
   const bg = el<HTMLInputElement>("box-bg");
   if (bg) bg.value = a.bgColor || "#ffffff";
