@@ -30,7 +30,6 @@ import { goToNextCell } from "prosemirror-tables";
 import { Transform } from "prosemirror-transform";
 import { setPressed } from "../ui/pressed";
 import { CM_TO_PX } from "./paragraph-indent";
-import { setSecondaryRowOpen } from "./secondary-bar";
 
 export { CM_TO_PX };
 
@@ -302,12 +301,15 @@ export function removeTabStop(view: EditorView, cm: number): void {
 // schematic of the text column, not a scale glued to the sheet.
 // ============================================================================
 
-/** The editor's text column, in px (the sheet's width minus its two margins). */
-function columnWidthPx(view: EditorView): number {
-  const dom = view.dom as HTMLElement;
-  const cs = getComputedStyle(dom);
-  const inner = dom.clientWidth - parseFloat(cs.paddingLeft || "0") - parseFloat(cs.paddingRight || "0");
-  return inner > 40 ? inner : 600;
+/** The page text column in cm, written by the tab ruler before every render. */
+let tabContentWidthCm = 0;
+
+export function setTabContentWidthCm(cm: number): void {
+  tabContentWidthCm = cm > 0 ? cm : 16;
+}
+
+function columnWidthCm(): number {
+  return tabContentWidthCm > 0 ? tabContentWidthCm : 16;
 }
 
 /** The strip: one, in the second bar. */
@@ -329,16 +331,15 @@ export function getTabsMode(): boolean {
  */
 export function setTabsMode(on: boolean): void {
   tabsMode = on;
-  // La riga delle tabulazioni è una riga come le altre: chi la mostra è il proprietario
-  // unico delle righe, che sa anche quante se ne vedono. Qui resta solo lo stato.
-  setSecondaryRowOpen("tabs", on);
+  // Who shows the ruler is the tab-ruler module; here only the state and the
+  // button's lit face remain.
   setPressed(document.getElementById("btn-tabs"), on);
 }
 
 /** Draw the caret block's stops on the strip (percent of the text column). */
 function renderTabStrip(view: EditorView): void {
   const block = shownTabBlock(view);
-  const widthCm = columnWidthPx(view) / CM_TO_PX;
+  const widthCm = columnWidthCm();
   const stops = tabStopsOf(block);
   const strip = stripEl();
   if (strip) {
@@ -404,7 +405,7 @@ function updateSelected(field: "pos" | "align" | "leader", raw: string): void {
   if (!view || !block || selectedStop == null) return;
   const hit = stopAt(tabStopsOf(block), selectedStop);
   if (!hit) return;
-  const widthCm = columnWidthPx(view) / CM_TO_PX;
+  const widthCm = columnWidthCm();
   const stops = tabStopsOf(block).filter((s) => Math.abs(s.pos - hit.pos) > 0.01);
   const next = { ...hit };
   if (field === "pos") {
@@ -527,7 +528,7 @@ export function setupParagraphTabs(getView: () => EditorView | null): void {
     // Trascinato via dalla striscia (sopra o sotto): si sta togliendo.
     drag.outside = e.clientY < box.top - 6 || e.clientY > box.bottom + 10;
     const rect = drag.strip.getBoundingClientRect();
-    const widthCm = columnWidthPx(getView() as EditorView) / CM_TO_PX;
+    const widthCm = columnWidthCm();
     const cm = ((e.clientX - rect.left) / rect.width) * widthCm;
     drag.pos = Math.round(Math.max(0, Math.min(widthCm, cm)) * 10) / 10;
     drag.marker.style.left = `${(drag.pos / widthCm) * 100}%`;
@@ -582,7 +583,7 @@ export function setupParagraphTabs(getView: () => EditorView | null): void {
     }
     const rect = strip.getBoundingClientRect();
     if (!rect.width) return;
-    const cm = ((e.clientX - rect.left) / rect.width) * (columnWidthPx(view) / CM_TO_PX);
+    const cm = ((e.clientX - rect.left) / rect.width) * columnWidthCm();
     addTabStop(view, Math.round(cm * 10) / 10, alignSelect()?.value as TabAlign ?? "left", leaderSelect()?.value ?? null);
     syncParagraphTabsInputs(view);
     view.focus();
@@ -597,7 +598,7 @@ export function setupParagraphTabs(getView: () => EditorView | null): void {
     if (raw === "") return;
     const n = Number(raw.replace(",", "."));
     if (!Number.isFinite(n)) return;
-    const widthCm = columnWidthPx(view) / CM_TO_PX;
+    const widthCm = columnWidthCm();
     addTabStop(view, Math.round(Math.max(0, Math.min(widthCm, n)) * 100) / 100,
       alignSelect()?.value as TabAlign ?? "left", leaderSelect()?.value ?? null);
     inp.value = "";

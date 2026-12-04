@@ -485,29 +485,64 @@ body.reader-mode .toolbar {
   border-color: transparent;
 }
 
-/* E3: the strip of tab stops inside the Paragraph panel — a schematic of the
-   text column (no ruler on the sheet): the markers sit at their cm, a click on
-   the strip adds a stop there, a click on a marker removes it. */
+/* Tabs: the floating ruler. Its width and page/zoom position are written by
+   tab-ruler.ts; the controls sit at the two ends. */
+.tab-ruler {
+  position: fixed;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 16px);
+  padding: 6px 8px;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.tab-ruler[hidden] {
+  display: none;
+}
+
+.tab-ruler__left,
+.tab-ruler__right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.tab-ruler__middle {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.tab-ruler #tab-strip {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* E3: the strip of tab stops — a real ruler above the page. */
 .margins-dropdown__row--strip {
   align-items: flex-start;
 }
 
 .tab-strip {
   position: relative;
-  /* La striscia prende lo spazio che resta nella riga della barra: lunga quanto
-     la finestra permette, e i campi accanto non si schiacciano (min-width). */
-  flex: 1 1 320px;
-  min-width: 220px;
+  flex: 0 0 auto;
+  min-width: 0;
   align-self: center;
   /* Tall enough for the triangle AND its number: the tacca si legge. */
   height: 30px;
-  margin-top: 2px;
+  margin-top: 0;
   border-bottom: 1px solid var(--color-border);
-  background-image: repeating-linear-gradient(
-    90deg,
-    var(--color-border) 0 1px,
-    transparent 1px 10px
-  );
+  /* One tick per centimetre; tab-ruler.ts writes --tab-cm in visual pixels. */
+  background-image: linear-gradient(90deg, var(--color-border) 0 1px, transparent 1px);
+  background-size: var(--tab-cm, 37.795px) 100%;
+  background-repeat: repeat-x;
   cursor: crosshair;
 }
 
@@ -521,7 +556,7 @@ body.reader-mode .toolbar {
 /* `.toolbar button` (class + element) paints every button transparent with a
    pointer cursor: the marker is a drawn shape and a handle, so it wins on
    specificity, not with `!important`. */
-.image-toolbar .tab-strip .tab-strip__stop {
+.tab-ruler .tab-strip .tab-strip__stop {
   position: absolute;
   bottom: 0;
   transform: translateX(-50%);
@@ -559,7 +594,7 @@ body.reader-mode .toolbar {
   height: 26px;
 }
 
-.image-toolbar .tab-strip .tab-strip__stop::after {
+.tab-ruler .tab-strip .tab-strip__stop::after {
   content: '';
   width: 15px;
   height: 13px;
@@ -567,34 +602,34 @@ body.reader-mode .toolbar {
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-.image-toolbar .tab-strip .tab-strip__stop:hover::after,
-.image-toolbar .tab-strip .tab-strip__stop.is-selected::after {
+.tab-ruler .tab-strip .tab-strip__stop:hover::after,
+.tab-ruler .tab-strip .tab-strip__stop.is-selected::after {
   background-color: var(--color-primary-hover, #3a7bc8);
 }
 
-.image-toolbar .tab-strip .tab-strip__stop.is-selected .tab-strip__label {
+.tab-ruler .tab-strip .tab-strip__stop.is-selected .tab-strip__label {
   color: var(--color-primary, #4a90d9);
   font-weight: 700;
 }
 
-.image-toolbar .tab-strip .tab-strip__stop.is-dragging {
+.tab-ruler .tab-strip .tab-strip__stop.is-dragging {
   cursor: grabbing;
 }
 
-.image-toolbar .tab-strip .tab-strip__stop:focus-visible {
+.tab-ruler .tab-strip .tab-strip__stop:focus-visible {
   outline: 1px solid var(--color-text);
   outline-offset: 1px;
 }
 
-.image-toolbar .tab-strip .tab-strip__stop[data-align='center']::after {
+.tab-ruler .tab-strip .tab-strip__stop[data-align='center']::after {
   clip-path: polygon(50% 0, 100% 55%, 50% 100%, 0 55%);
 }
 
-.image-toolbar .tab-strip .tab-strip__stop[data-align='right']::after {
+.tab-ruler .tab-strip .tab-strip__stop[data-align='right']::after {
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
-.image-toolbar .tab-strip .tab-strip__stop[data-align='decimal']::after {
+.tab-ruler .tab-strip .tab-strip__stop[data-align='decimal']::after {
   clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%);
 }
 
@@ -781,8 +816,7 @@ body.reader-mode .toolbar {
 .find-bar,
 .ocr-bar,
 .image-toolbar,
-#margins-panel.visible,
-#tab-controls {
+#margins-panel.visible {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
@@ -800,8 +834,7 @@ body.reader-mode .toolbar {
    `.hidden`, la barra dell'oggetto si accende con `--visible`, paragrafo e pagina con
    `.visible`. */
 .find-bar,
-.ocr-bar,
-#tab-controls {
+.ocr-bar {
   display: flex;
 }
 

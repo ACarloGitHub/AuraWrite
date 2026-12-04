@@ -18,7 +18,7 @@
 
 import { createRowStack, type RowCategory } from "./row-stack";
 
-export type SecondaryRow = "find" | "context" | "margins" | "tabs" | "ocr";
+export type SecondaryRow = "find" | "context" | "margins" | "ocr";
 
 interface RowSpec {
   /** The element that is the row. */
@@ -33,12 +33,11 @@ interface RowSpec {
 
 const ROWS: Record<SecondaryRow, RowSpec> = {
   find: { id: "find-bar", show: null, hide: "hidden", category: "ricerca" },
-  // La riga della pagina e le tabulazioni: stanno sotto la barra come la ricerca e
-  // l'OCR, con il loro titolo e la loro ×. Il paragrafo usa invece la riga
-  // contestuale (la stessa di immagini e tabella).
+  // La riga della pagina: sta sotto la barra come la ricerca e l'OCR, con il suo
+  // titolo e la sua ×. Il paragrafo usa la riga contestuale (la stessa di immagini
+  // e tabella); le tabulazioni usano il righello flottante.
   context: { id: "image-toolbar", show: "image-toolbar--visible", hide: null, category: "insert" },
   margins: { id: "margins-panel", show: "visible", hide: null, category: "format" },
-  tabs: { id: "tab-controls", show: null, hide: "hidden", category: "format" },
   ocr: { id: "ocr-bar", show: null, hide: "hidden", category: "ricerca" },
 };
 

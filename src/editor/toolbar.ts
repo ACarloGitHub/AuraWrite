@@ -25,6 +25,7 @@ import { hasParagraphTarget, isParagraphMode, setParagraphMode, setupParagraphMo
 import { setupParagraphSpacing, syncParagraphSpacingInputs } from "./paragraph-spacing";
 import { setupParagraphIndent, syncParagraphIndentInputs } from "./paragraph-indent";
 import { getTabsMode, setTabsMode, setupParagraphTabs, syncParagraphTabsInputs } from "./paragraph-tabs";
+import { setupTabRuler, syncTabRuler } from "./tab-ruler";
 import { setupFormattingMarks } from "./formatting-marks";
 import { setupDropCapPanel, syncDropCapInputs } from "./drop-cap";
 import { setupFieldPanel } from "./field-panel";
@@ -118,6 +119,7 @@ export function setupToolbar(view: EditorView): void {
   setupParagraphIndent(() => editorView);
   setupParagraphTabs(() => editorView);
   setupTabsButton();
+  setupTabRuler(editorView);
   setupRibbon();
   setupContextClose();
   setupFormattingMarks(editorView);
@@ -182,8 +184,8 @@ function setupTabsButton(): void {
     syncSecondaryToolbar(editorView);
   });
   document.getElementById("btn-tab-close")?.addEventListener("click", closeTabs);
-  // The same Esc as every other row and section of the secondary bar.
-  closeOnEscape("tab-controls", "btn-tabs", () => {
+  // The ruler is an artifact, not a row: it owns its own Escape.
+  closeOnEscape("tab-ruler", "btn-tabs", () => {
     if (getTabsMode()) closeTabs();
   });
 }
@@ -2587,8 +2589,7 @@ export function syncSecondaryToolbar(view: EditorView): void {
   syncTableMenu(view);
   updateImageToolbar(view);
   syncElementCategoryBar(view);
-  const tabsOpen = getTabsMode();
-  if (tabsOpen) syncParagraphTabsInputs(view);
+  syncTabRuler(view);
   // The contextual row is an inspector: it exists while there is something to
   // inspect. It is one of the secondary bar's rows, and its visibility has ONE
   // owner — `secondary-bar.ts` — so it never competes with find or OCR. It goes
