@@ -319,8 +319,12 @@ function positionPanel(): void {
     const center = (host?.left ?? 0) + (host?.width ?? window.innerWidth) / 2;
     let left = center - box.width / 2;
     left = Math.max(leftLimit, Math.min(left, rightLimit - box.width));
-    let top = bar.bottom + 3;
-    top = Math.max(topLimit, Math.min(top, bottomLimit - box.height));
+    // topLimit is the editor's own top edge: it used to clamp the panel every
+    // time, so changing the additive gap never moved it. For the under-bar panel
+    // use half of the current bar-to-editor space and never go above the bar.
+    const gap = Math.max(0, topLimit - bar.bottom) / 2;
+    let top = bar.bottom + gap;
+    top = Math.max(bar.bottom, Math.min(top, bottomLimit - box.height));
 
     const nextLeft = `${Math.round(left)}px`;
     const nextTop = `${Math.round(top)}px`;
