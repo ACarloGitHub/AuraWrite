@@ -8,8 +8,8 @@
 // `element-category-bar.ts`.
 //
 // Adding a bar later is one `ElementCategorySurface` entry: no copy of the
-// engine. The image surface is the first and only one for now; box, shape,
-// bubble and table keep the old bar until their own descriptor is added.
+// engine. The image and the box are registered; shape, bubble and table keep
+// the old bar until their own descriptor is added.
 // ============================================================================
 
 import type { TextCondition } from "./element-condition";
@@ -31,44 +31,61 @@ export interface ElementCategorySurface {
   categories: readonly CategorySpec[];
 }
 
+// Placeholder signs, shared by the surfaces that use the same command. The
+// real drawings come after every bar has its categories (Carlo's order).
+const WRAP_SIGN =
+  '<path d="M4 4h16"/><path d="M4 9h6"/><rect x="13" y="8" width="7" height="8"/>' +
+  '<path d="M4 13h6"/><path d="M4 20h16"/>';
+const SIZE_SIGN =
+  '<path d="M3 7v10"/><path d="M21 7v10"/><path d="M6 12h12"/>' +
+  '<path d="M8 10l-2 2 2 2"/><path d="M16 10l2 2-2 2"/>';
+const ROTATION_SIGN =
+  '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>' +
+  '<path d="M21 3v5h-5"/>';
+const FRAME_SIGN = '<path d="M4 20V10a6 6 0 0 1 6-6h10"/>';
+const SHADOW_SIGN =
+  '<rect x="4" y="4" width="11" height="11"/>' +
+  '<rect x="9" y="9" width="11" height="11" stroke-dasharray="2 2"/>';
+const OPACITY_SIGN =
+  '<rect x="4" y="4" width="16" height="16"/>' +
+  '<rect x="4" y="4" width="8" height="16" fill="currentColor" stroke="none" opacity=".45"/>';
+const BACKGROUND_SIGN =
+  '<rect x="4" y="4" width="16" height="16" fill="currentColor" stroke="none"/>';
+
+const WRAP_CONTROLS = [
+  "elem-align-left",
+  "elem-align-center",
+  "elem-align-right",
+  "elem-free",
+  "elem-condition",
+  "elem-overlap",
+  "elem-depth-front",
+  "elem-depth-behind",
+] as const;
+
+const ROTATION_CONTROLS = [
+  "elem-rotation",
+  "elem-rotate-left",
+  "elem-rotate-right",
+  "elem-flip-h",
+  "elem-flip-v",
+] as const;
+
+const OPACITY_CONTROLS = ["elem-opacity"] as const;
+
 export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
-  {
-    id: "wrap",
-    label: "Text wrap",
-    sign:
-      '<path d="M4 4h16"/><path d="M4 9h6"/><rect x="13" y="8" width="7" height="8"/>' +
-      '<path d="M4 13h6"/><path d="M4 20h16"/>',
-    controls: [
-      "elem-align-left",
-      "elem-align-center",
-      "elem-align-right",
-      "elem-free",
-      "elem-condition",
-      "elem-overlap",
-      "elem-depth-front",
-      "elem-depth-behind",
-    ],
-  },
+  { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
   {
     id: "size",
     label: "Size",
-    sign:
-      '<path d="M3 7v10"/><path d="M21 7v10"/><path d="M6 12h12"/>' +
-      '<path d="M8 10l-2 2 2 2"/><path d="M16 10l2 2-2 2"/>',
+    sign: SIZE_SIGN,
     controls: ["img-width", "img-height", "img-x-field", "img-y-field", "img-aspect-lock"],
   },
-  {
-    id: "rotation",
-    label: "Rotation",
-    sign:
-      '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>' +
-      '<path d="M21 3v5h-5"/>',
-    controls: ["elem-rotation", "elem-rotate-left", "elem-rotate-right", "elem-flip-h", "elem-flip-v"],
-  },
+  { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS },
   {
     id: "frame",
     label: "Frame",
-    sign: '<path d="M4 20V10a6 6 0 0 1 6-6h10"/>',
+    sign: FRAME_SIGN,
     controls: [
       "img-radius",
       "img-border-style",
@@ -80,9 +97,7 @@ export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
   {
     id: "shadow",
     label: "Shadow",
-    sign:
-      '<rect x="4" y="4" width="11" height="11"/>' +
-      '<rect x="9" y="9" width="11" height="11" stroke-dasharray="2 2"/>',
+    sign: SHADOW_SIGN,
     controls: [
       "img-shadow-toggle",
       "img-shadow-distance",
@@ -95,8 +110,7 @@ export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
   {
     id: "caption",
     label: "Caption",
-    sign:
-      '<rect x="4" y="4" width="16" height="9"/><path d="M7 17h10"/><path d="M9 20h6"/>',
+    sign: '<rect x="4" y="4" width="16" height="9"/><path d="M7 17h10"/><path d="M9 20h6"/>',
     controls: [
       "img-add-caption",
       "fig-caption-layout",
@@ -106,22 +120,41 @@ export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
       "img-caption-pad-bottom",
     ],
   },
+  { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
+];
+
+export const BOX_CATEGORIES: readonly CategorySpec[] = [
+  { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
+  { id: "size", label: "Size", sign: SIZE_SIGN, controls: ["box-width"] },
+  { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS },
   {
-    id: "opacity",
-    label: "Opacity",
-    sign:
-      '<rect x="4" y="4" width="16" height="16"/>' +
-      '<rect x="4" y="4" width="8" height="16" fill="currentColor" stroke="none" opacity=".45"/>',
-    controls: ["elem-opacity"],
+    id: "background",
+    label: "Background",
+    sign: BACKGROUND_SIGN,
+    controls: ["box-variant", "box-bg", "box-bg-clear"],
   },
-] as const;
+  {
+    id: "frame",
+    label: "Frame",
+    sign: FRAME_SIGN,
+    controls: ["box-border-style", "box-border-width", "box-border-color", "box-radius"],
+  },
+  {
+    id: "shadow",
+    label: "Shadow",
+    sign: SHADOW_SIGN,
+    controls: ["sh-toggle", "sh-distance", "sh-blur", "sh-opacity", "sh-color", "sh-angle"],
+  },
+  { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
+];
 
 /** Delete is not a category: it is a direct action at the end of the strip. */
 export const ELEMENT_DELETE_ID = "elem-delete";
 
-/** The image/figure bar is the first surface; the only one for now. */
+/** The surfaces with a category bar. The image is the reference; the box follows. */
 export const ELEMENT_CATEGORY_SURFACES: readonly ElementCategorySurface[] = [
   { id: "image", section: "image", categories: IMAGE_CATEGORIES },
+  { id: "box", section: "box", categories: BOX_CATEGORIES },
 ];
 
 /** The surface that answers to a `toolbarSection` (null when it has no descriptor yet). */

@@ -45,7 +45,7 @@ export function setupElementShadow(view: EditorView): void {
     input?.addEventListener("change", () => {
       const value = parseInt(input.value, 10);
       if (isNaN(value)) return;
-      patch(view, { [key]: Math.max(min, Math.min(max, value)) });
+      patch(view, { [key]: Math.max(min, Math.min(max, value)), shadowEnabled: true });
     });
   };
   bindNumber("sh-distance", "shadowDistance", 0, 60);
@@ -56,7 +56,7 @@ export function setupElementShadow(view: EditorView): void {
   const color = el<HTMLInputElement>("sh-color");
   color?.addEventListener("input", () => {
     if (!color.value) return;
-    patch(view, { shadowColor: color.value });
+    patch(view, { shadowColor: color.value, shadowEnabled: true });
   });
 }
 

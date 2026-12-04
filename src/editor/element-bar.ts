@@ -18,7 +18,7 @@ import type { EditorView } from "prosemirror-view";
 import { getSelectedElement, removeSelectedElement, setNodeAttrs } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import { CONDITION_LABEL, isWrapping, nextCondition, textConditionOf } from "./element-condition";
-import { nextWrapState, toggleOverlap } from "./element-category-table";
+import { nextWrapState, surfaceForSection, toggleOverlap } from "./element-category-table";
 import { isBehindText, layerLevelOf } from "./free-layout";
 import { setPressed } from "../ui/pressed";
 
@@ -49,10 +49,11 @@ export function setupElementBar(view: EditorView): void {
   const align = (value: "left" | "center" | "right"): void => {
     const target = selected(view);
     if (!target) return;
-    const imageFamily = elementTypeOf(target.node)?.toolbarSection === "image";
-    // For images the alignment buttons are the non-free choice: pressing one
-    // brings the element back into the text flow and aligns it.
-    patch(view, imageFamily ? { align: value, free: null } : { align: value });
+    const categoryManaged = !!surfaceForSection(elementTypeOf(target.node)?.toolbarSection);
+    // For the bars with categories the alignment buttons are the non-free
+    // choice: pressing one brings the element back into the text flow and
+    // aligns it. Shape and bubble still have no surface and keep the old rule.
+    patch(view, categoryManaged ? { align: value, free: null } : { align: value });
   };
   el("elem-align-left")?.addEventListener("click", () => align("left"));
   el("elem-align-center")?.addEventListener("click", () => align("center"));
@@ -62,8 +63,8 @@ export function setupElementBar(view: EditorView): void {
     const target = selected(view);
     if (!target) return;
     const condition = textConditionOf(target.node);
-    const imageFamily = elementTypeOf(target.node)?.toolbarSection === "image";
-    patch(view, { wrap: imageFamily ? nextWrapState(condition) : nextCondition(condition) });
+    const categoryManaged = !!surfaceForSection(elementTypeOf(target.node)?.toolbarSection);
+    patch(view, { wrap: categoryManaged ? nextWrapState(condition) : nextCondition(condition) });
   });
 
   // The overlap choice is separate for images: one button for the condition and
@@ -141,7 +142,7 @@ export function syncElementBar(view: EditorView): void {
   const attrs = target.node.attrs as Record<string, unknown>;
   const isFree = !!attrs.free;
   const type = elementTypeOf(target.node);
-  const imageFamily = type?.toolbarSection === "image";
+  const categoryManaged = !!surfaceForSection(type?.toolbarSection);
 
   const freeBtn = el<HTMLButtonElement>("elem-free");
   if (freeBtn) {
@@ -166,7 +167,7 @@ export function syncElementBar(view: EditorView): void {
   // Images keep the three alignment buttons as the non-free choice; the other
   // elements keep the old behaviour (in Free the mouse decides the horizontal).
   for (const btn of Object.values(alignButtons)) {
-    if (btn) btn.hidden = !imageFamily && isFree;
+    if (btn) btn.hidden = !categoryManaged && isFree;
   }
 
   const condition = textConditionOf(target.node);
@@ -174,32 +175,32 @@ export function syncElementBar(view: EditorView): void {
   if (conditionBtn) {
     // Images split the old three-state cycle into Wrapped and Overlap. The
     // other elements keep the cycle unchanged.
-    const shownCondition = imageFamily && condition === "overlap" ? "wrapped" : condition;
+    const shownCondition = categoryManaged && condition === "overlap" ? "wrapped" : condition;
     for (const span of conditionBtn.querySelectorAll<HTMLElement>("[data-wrap-state]")) {
       span.hidden = span.dataset.wrapState !== shownCondition;
     }
     const conditionLabel = conditionBtn.querySelector<HTMLElement>(".toolbar__btn-text");
     if (conditionLabel) {
-      conditionLabel.textContent = imageFamily
+      conditionLabel.textContent = categoryManaged
         ? condition === "unwrapped"
           ? "Unwrapped"
           : "Wrapped"
         : "Wrapped";
     }
     conditionBtn.title = `Text around this element: ${CONDITION_LABEL[condition]}`;
-    setPressed(conditionBtn, imageFamily ? condition === "wrapped" : isWrapping(condition));
-    conditionBtn.hidden = imageFamily && isFree;
+    setPressed(conditionBtn, categoryManaged ? condition === "wrapped" : isWrapping(condition));
+    conditionBtn.hidden = categoryManaged && isFree;
   }
 
   const overlapBtn = el<HTMLButtonElement>("elem-overlap");
   if (overlapBtn) {
-    overlapBtn.hidden = !imageFamily || isFree;
-    setPressed(overlapBtn, imageFamily && condition === "overlap");
+    overlapBtn.hidden = !categoryManaged || isFree;
+    setPressed(overlapBtn, categoryManaged && condition === "overlap");
   }
 
   const depthFront = el<HTMLButtonElement>("elem-depth-front");
   const depthBehind = el<HTMLButtonElement>("elem-depth-behind");
-  const showDepth = imageFamily && !isFree && condition === "overlap";
+  const showDepth = categoryManaged && !isFree && condition === "overlap";
   if (depthFront) depthFront.hidden = !showDepth;
   if (depthBehind) depthBehind.hidden = !showDepth;
   if (showDepth) {
