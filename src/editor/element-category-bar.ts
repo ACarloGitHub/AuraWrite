@@ -319,7 +319,7 @@ function positionPanel(): void {
     const center = (host?.left ?? 0) + (host?.width ?? window.innerWidth) / 2;
     let left = center - box.width / 2;
     left = Math.max(leftLimit, Math.min(left, rightLimit - box.width));
-    let top = bar.bottom + 12;
+    let top = bar.bottom + 6;
     top = Math.max(topLimit, Math.min(top, bottomLimit - box.height));
 
     const nextLeft = `${Math.round(left)}px`;
