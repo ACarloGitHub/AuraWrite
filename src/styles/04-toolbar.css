@@ -839,6 +839,81 @@ body.reader-mode .toolbar {
 #table-controls[hidden] {
   display: none;
 }
+
+/* ============================================================================
+   LA BARRA DELL'IMMAGINE A CATEGORIE
+
+   La riga mostra solo i segni delle categorie; i comandi veri si spostano nel
+   pannello `#image-options`, che compare sopra l'immagine selezionata. Le sezioni
+   vecchie restano nel DOM (servono agli altri oggetti) ma spente in questa modalità.
+   Il ricovero nei puntini è fermo: i comandi non sono in barra.
+   ============================================================================ */
+
+#image-categories,
+#image-category-delete,
+#image-shadow-details,
+#image-caption-details {
+  display: contents;
+}
+
+#image-categories[hidden],
+#image-shadow-details[hidden],
+#image-caption-details[hidden] {
+  display: none;
+}
+
+.image-toolbar--categories #element-common-controls,
+.image-toolbar--categories #element-shadow-controls,
+.image-toolbar--categories #image-controls,
+.image-toolbar--categories #figure-section,
+.image-toolbar--categories #box-controls,
+.image-toolbar--categories #shape-controls,
+.image-toolbar--categories #bubble-controls,
+.image-toolbar--categories #table-controls {
+  display: none !important;
+}
+
+/* Carlo ha respinto i separatori: in modalità categorie non ce ne sono. */
+.image-toolbar--categories .image-toolbar__separator {
+  display: none;
+}
+
+.image-options {
+  position: fixed;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 6px 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.image-options[hidden] {
+  display: none;
+}
+
+.image-options__group {
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.image-options__group.is-active {
+  display: flex;
+}
+
+/* Il pannello è la categoria: l'etichetta di gruppo dentro sarebbe un doppione. */
+.image-options .image-toolbar__label {
+  display: none;
+}
+
 /* E5 — the field panel. Anchored to its group, not to the viewport: it is a
    temporary home (chapter B re-places the bar), so it stays simple. */
 .field-menu {

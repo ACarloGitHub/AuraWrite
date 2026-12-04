@@ -40,6 +40,10 @@ export interface BarOverflowOptions {
 export interface BarOverflow {
   /** Rimisura subito, senza aspettare il prossimo giro. */
   measure(): void;
+  /** Ferma il ricovero: la barra mostra un altro contenuto e i comandi sono fuori. */
+  pause(): void;
+  /** Riprende il ricovero dopo che i comandi sono tornati al loro posto. */
+  resume(): void;
 }
 
 function isSeparator(node: HTMLElement): boolean {
@@ -57,6 +61,7 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
   let observer: ResizeObserver | null = null;
   let busy = false;
   let pending = false;
+  let paused = false;
   let retries = 0;
   /** La misura dell'ultima sistemazione: l'osservatore parla solo se cambia. */
   let settledWidth = -1;
@@ -168,6 +173,11 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
   };
 
   const measure = (): void => {
+    if (paused) {
+      dots.hidden = true;
+      close();
+      return;
+    }
     if (busy) {
       pending = true;
       return;
@@ -313,6 +323,7 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
   });
 
   observer = new ResizeObserver(() => {
+    if (paused) return;
     // Le sistemazioni cambiano l'altezza della barra: senza questo confronto
     // ogni sistemazione ne provocherebbe un'altra, per sempre.
     if (bar.clientWidth === settledWidth && bar.clientHeight === settledHeight) return;
@@ -325,6 +336,7 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
   // Una sezione che si spegne o si accende non cambia la larghezza: lo dice solo
   // il markup. Si salta quello che scriviamo noi (segnaposto, separatori, puntini).
   const mutations = new MutationObserver((records) => {
+    if (paused) return;
     for (const record of records) {
       const target = record.target as HTMLElement;
       if (written.has(target)) continue;
@@ -338,5 +350,22 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
 
   schedule();
 
-  return { measure };
+  return {
+    measure,
+    pause(): void {
+      paused = true;
+      dots.hidden = true;
+      close();
+      if (scheduled !== null) {
+        clearTimeout(scheduled);
+        scheduled = null;
+      }
+    },
+    resume(): void {
+      paused = false;
+      settledWidth = -1;
+      settledHeight = -1;
+      schedule();
+    },
+  };
 }

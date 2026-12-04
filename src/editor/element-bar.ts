@@ -18,6 +18,8 @@ import type { EditorView } from "prosemirror-view";
 import { getSelectedElement, removeSelectedElement, setNodeAttrs } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import { CONDITION_LABEL, isWrapping, nextCondition, textConditionOf } from "./element-condition";
+import { nextWrapState, toggleOverlap } from "./image-category-table";
+import { isBehindText, layerLevelOf } from "./free-layout";
 import { setPressed } from "../ui/pressed";
 
 function el<T extends HTMLElement>(id: string): T | null {
@@ -44,14 +46,46 @@ export function setupElementBar(view: EditorView): void {
     });
   });
 
-  el("elem-align-left")?.addEventListener("click", () => patch(view, { align: "left" }));
-  el("elem-align-center")?.addEventListener("click", () => patch(view, { align: "center" }));
-  el("elem-align-right")?.addEventListener("click", () => patch(view, { align: "right" }));
+  const align = (value: "left" | "center" | "right"): void => {
+    const target = selected(view);
+    if (!target) return;
+    const imageFamily = elementTypeOf(target.node)?.toolbarSection === "image";
+    // For images the alignment buttons are the non-free choice: pressing one
+    // brings the element back into the text flow and aligns it.
+    patch(view, imageFamily ? { align: value, free: null } : { align: value });
+  };
+  el("elem-align-left")?.addEventListener("click", () => align("left"));
+  el("elem-align-center")?.addEventListener("click", () => align("center"));
+  el("elem-align-right")?.addEventListener("click", () => align("right"));
 
   el("elem-condition")?.addEventListener("click", () => {
     const target = selected(view);
     if (!target) return;
-    patch(view, { wrap: nextCondition(textConditionOf(target.node)) });
+    const condition = textConditionOf(target.node);
+    const imageFamily = elementTypeOf(target.node)?.toolbarSection === "image";
+    patch(view, { wrap: imageFamily ? nextWrapState(condition) : nextCondition(condition) });
+  });
+
+  // The overlap choice is separate for images: one button for the condition and
+  // two small buttons for the depth. `free-commands.ts` is the only writer of
+  // `zLevel`, so the two commands go through it.
+  el("elem-overlap")?.addEventListener("click", () => {
+    const target = selected(view);
+    if (!target) return;
+    const condition = textConditionOf(target.node);
+    void import("./free-commands").then((m) => {
+      m.setElementOverlap(view, toggleOverlap(condition));
+    });
+  });
+  el("elem-depth-front")?.addEventListener("click", () => {
+    void import("./free-commands").then((m) => {
+      m.setElementDepth(view, false);
+    });
+  });
+  el("elem-depth-behind")?.addEventListener("click", () => {
+    void import("./free-commands").then((m) => {
+      m.setElementDepth(view, true);
+    });
   });
 
   const rotation = el<HTMLInputElement>("elem-rotation");
@@ -106,6 +140,8 @@ export function syncElementBar(view: EditorView): void {
 
   const attrs = target.node.attrs as Record<string, unknown>;
   const isFree = !!attrs.free;
+  const type = elementTypeOf(target.node);
+  const imageFamily = type?.toolbarSection === "image";
 
   const freeBtn = el<HTMLButtonElement>("elem-free");
   if (freeBtn) {
@@ -125,24 +161,51 @@ export function syncElementBar(view: EditorView): void {
     right: el("elem-align-right"),
   };
   for (const [value, btn] of Object.entries(alignButtons)) {
-    setPressed(btn, String(attrs.align ?? "center") === value);
+    setPressed(btn, !isFree && String(attrs.align ?? "center") === value);
   }
-  // In Free the horizontal is decided by the mouse: hide Left/Center/Right.
+  // Images keep the three alignment buttons as the non-free choice; the other
+  // elements keep the old behaviour (in Free the mouse decides the horizontal).
   for (const btn of Object.values(alignButtons)) {
-    if (btn) btn.hidden = isFree;
+    if (btn) btn.hidden = !imageFamily && isFree;
   }
 
   const condition = textConditionOf(target.node);
   const conditionBtn = el<HTMLButtonElement>("elem-condition");
   if (conditionBtn) {
-    // Three states, three signs: the button shows the state it is in (Carlo,
-    // 02-12). The state is also in the title, because a 16px drawing of the text
-    // around a block is read before it is understood.
+    // Images split the old three-state cycle into Wrapped and Overlap. The
+    // other elements keep the cycle unchanged.
+    const shownCondition = imageFamily && condition === "overlap" ? "wrapped" : condition;
     for (const span of conditionBtn.querySelectorAll<HTMLElement>("[data-wrap-state]")) {
-      span.hidden = span.dataset.wrapState !== condition;
+      span.hidden = span.dataset.wrapState !== shownCondition;
+    }
+    const conditionLabel = conditionBtn.querySelector<HTMLElement>(".toolbar__btn-text");
+    if (conditionLabel) {
+      conditionLabel.textContent = imageFamily
+        ? condition === "unwrapped"
+          ? "Unwrapped"
+          : "Wrapped"
+        : "Wrapped";
     }
     conditionBtn.title = `Text around this element: ${CONDITION_LABEL[condition]}`;
-    setPressed(conditionBtn, isWrapping(condition));
+    setPressed(conditionBtn, imageFamily ? condition === "wrapped" : isWrapping(condition));
+    conditionBtn.hidden = imageFamily && isFree;
+  }
+
+  const overlapBtn = el<HTMLButtonElement>("elem-overlap");
+  if (overlapBtn) {
+    overlapBtn.hidden = !imageFamily || isFree;
+    setPressed(overlapBtn, imageFamily && condition === "overlap");
+  }
+
+  const depthFront = el<HTMLButtonElement>("elem-depth-front");
+  const depthBehind = el<HTMLButtonElement>("elem-depth-behind");
+  const showDepth = imageFamily && !isFree && condition === "overlap";
+  if (depthFront) depthFront.hidden = !showDepth;
+  if (depthBehind) depthBehind.hidden = !showDepth;
+  if (showDepth) {
+    const behind = isBehindText(layerLevelOf(target.node));
+    setPressed(depthFront, !behind);
+    setPressed(depthBehind, behind);
   }
 
   const rotation = el<HTMLInputElement>("elem-rotation");

@@ -30,6 +30,9 @@ import type { Node as PMNode } from "prosemirror-model";
 import { bandOfRect } from "./text-obstacles";
 import { isOverlap, textConditionOf } from "./element-condition";
 import { ELEMENT_KINDS, ELEMENT_TYPES, elementTypeOf } from "./element-types";
+import { TEXT_Z } from "./element-depth";
+
+export { TEXT_Z } from "./element-depth";
 
 /** Which edge of the text column the horizontal offset is measured from. */
 export type FreeXFrom = "left" | "center" | "right";
@@ -65,12 +68,6 @@ export const ANCHOR_BLOCK_TYPES: readonly string[] = ["paragraph", "heading"];
 export const LEVEL_MIN = 1;
 /** In-flow elements carry the default; it has no effect until they are free. */
 export const LEVEL_DEFAULT = 1;
-/**
- * The text's fixed depth, contract §3.1 (rev. 2026-09-07). High and isolated
- * on purpose: the stack has room both below (behind the words) and above
- * (in front of them), and no element may ever sit exactly on it.
- */
-export const TEXT_Z = 1000;
 
 /** Upper bound for stored offsets: beyond this a value is certainly a mistake. */
 export const FREE_OFFSET_MAX = 20000;

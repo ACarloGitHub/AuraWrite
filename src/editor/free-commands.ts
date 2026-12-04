@@ -36,6 +36,8 @@ import {
 } from "./free-layout";
 import { freeElementWidth } from "./free-style";
 import { ELEMENT_TYPES, elementTypeOf } from "./element-types";
+import type { TextCondition } from "./element-condition";
+import { overlapDepth } from "./element-depth";
 import { calculatePageBreaks, type FreeGeometry, type PageMargins } from "./pagination-cassie";
 import { getMargins } from "./pagination-state";
 
@@ -389,6 +391,27 @@ export function setFreePosition(
     yOff: part.yOff !== undefined ? clampFreeOffset(part.yOff) : current.yOff,
   };
   return setAttrs(view, target, { ...target.node.attrs, free: next });
+}
+
+/**
+ * The text condition that lets the words pass over the element. The depth is
+ * written here because `zLevel` has one owner (this module); turning Overlap on
+ * puts the element in front of the words, and the depth buttons can move it
+ * behind afterwards.
+ */
+export function setElementOverlap(view: EditorView, condition: TextCondition): boolean {
+  const target = selectedElement(view);
+  if (!target) return false;
+  const attrs: Record<string, unknown> = { ...target.node.attrs, wrap: condition };
+  if (condition === "overlap") attrs.zLevel = overlapDepth(false);
+  return setAttrs(view, target, attrs);
+}
+
+/** Put an overlapping element in front of, or behind, the words. */
+export function setElementDepth(view: EditorView, behind: boolean): boolean {
+  const target = selectedElement(view);
+  if (!target) return false;
+  return setAttrs(view, target, { ...target.node.attrs, zLevel: overlapDepth(behind) });
 }
 
 /**

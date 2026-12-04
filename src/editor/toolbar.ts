@@ -31,7 +31,8 @@ import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 import { setupRibbon, isCommandRow } from "./ribbon";
 import { writeDocumentCrumbs } from "./doc-crumbs";
 import { positionDropdown } from "./dropdown-position";
-import { setupBarOverflow } from "./bar-overflow";
+import { setupBarOverflow, type BarOverflow } from "./bar-overflow";
+import { setupImageCategoryBar, syncImageCategoryBar } from "./image-category-bar";
 import {
   documentState,
   writeDocumentFormat,
@@ -121,7 +122,8 @@ export function setupToolbar(view: EditorView): void {
   loadPreferences();
   updateDocumentTitleBar();
   setupOverflowMenu();
-  setupContextBarOverflow();
+  const contextOverflow = setupContextBarOverflow();
+  setupImageCategoryBar(view, contextOverflow);
 }
 
 /**
@@ -129,12 +131,12 @@ export function setupToolbar(view: EditorView): void {
  * scende nei puntini, in coda alla barra. La regola è in `bar-fit.ts`, il documento
  * in `bar-overflow.ts`; qui si dice soltanto quale barra e quali puntini.
  */
-function setupContextBarOverflow(): void {
+function setupContextBarOverflow(): BarOverflow | null {
   const bar = document.getElementById("image-toolbar");
   const dots = document.getElementById("bar-dots-context");
   const menu = document.getElementById("bar-dots-context-menu");
-  if (!bar || !dots || !menu) return;
-  setupBarOverflow({ bar, dots, menu });
+  if (!bar || !dots || !menu) return null;
+  return setupBarOverflow({ bar, dots, menu });
 }
 
 /**
@@ -2572,6 +2574,7 @@ export function syncSecondaryToolbar(view: EditorView): void {
   void import("./bubble-toolbar").then((m) => m.syncBubbleToolbar(view));
   syncTableMenu(view);
   updateImageToolbar(view);
+  syncImageCategoryBar(view);
   const tabsOpen = getTabsMode();
   if (tabsOpen) syncParagraphTabsInputs(view);
   // The contextual row is an inspector: it exists while there is something to
@@ -2595,7 +2598,9 @@ export function syncSecondaryToolbar(view: EditorView): void {
   if (contextTitle) {
     const nome =
       section === "image"
-        ? "Image"
+        ? elementTypeOf(info?.node)?.kind === "figure"
+          ? "Figure"
+          : "Image"
         : section === "box"
           ? "Text box"
           : section === "shape"
