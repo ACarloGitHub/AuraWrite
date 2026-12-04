@@ -350,6 +350,18 @@ export type CaptionLayout = (typeof CAPTION_LAYOUTS)[number];
 const DEFAULT_CAPTION_LAYOUT: CaptionLayout = "below";
 const DEFAULT_CAPTION_GAP_PX = 0;
 
+/**
+ * Caption settings carried by a figure, and remembered by a bare image while
+ * the caption is hidden. One list, so the two node specs cannot drift.
+ */
+export const CAPTION_STYLE_ATTRS: Record<string, { default: unknown }> = {
+  captionLayout: { default: DEFAULT_CAPTION_LAYOUT },
+  captionGap: { default: DEFAULT_CAPTION_GAP_PX },
+  captionBg: { default: "" },
+  captionPadTop: { default: 4 },
+  captionPadBottom: { default: 0 },
+};
+
 /** Read the photo attrs off an <img> element (shared by image + figure). */
 export function readImageAttrsFromDOM(dom: HTMLElement): Record<string, unknown> {
   const w = dom.getAttribute("width");
@@ -368,6 +380,50 @@ export function readImageAttrsFromDOM(dom: HTMLElement): Record<string, unknown>
     aspectLocked: !dom.hasAttribute("data-aspect-unlocked"),
     ...imageStyleGetDOM(dom),
   };
+}
+
+/**
+ * Re-import the caption settings and hidden caption text from a bare image.
+ * The visible figure keeps its caption in the <figcaption>; the bare image keeps
+ * it here, so showing the caption again restores text and settings unchanged.
+ */
+export function captionMemoryGetDOM(dom: HTMLElement): Record<string, unknown> {
+  return {
+    captionLayout: oneOf<string>(
+      dom.getAttribute("data-caption-layout") || "",
+      CAPTION_LAYOUTS as unknown as string[],
+      DEFAULT_CAPTION_LAYOUT,
+    ),
+    captionGap: Math.max(0, Math.min(120, numAttr(dom, "data-caption-gap", DEFAULT_CAPTION_GAP_PX))),
+    captionBg: dom.getAttribute("data-caption-bg") || "",
+    captionPadTop: numAttr(dom, "data-caption-pad-top", 4),
+    captionPadBottom: numAttr(dom, "data-caption-pad-bottom", 0),
+    captionMemory: dom.getAttribute("data-caption-memory") || "",
+  };
+}
+
+/** Export side: only the caption settings and memory that differ from the defaults. */
+export function captionMemoryToDOM(attrs: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  const layout = oneOf<string>(
+    String(attrs.captionLayout ?? ""),
+    CAPTION_LAYOUTS as unknown as string[],
+    DEFAULT_CAPTION_LAYOUT,
+  );
+  if (layout !== DEFAULT_CAPTION_LAYOUT) out["data-caption-layout"] = layout;
+  const gap = Number(attrs.captionGap);
+  if (isFinite(gap) && gap !== DEFAULT_CAPTION_GAP_PX) {
+    out["data-caption-gap"] = String(Math.max(0, Math.min(120, gap)));
+  }
+  const bg = String(attrs.captionBg ?? "");
+  if (bg) out["data-caption-bg"] = bg;
+  const padTop = Number(attrs.captionPadTop);
+  if (isFinite(padTop) && padTop > 0) out["data-caption-pad-top"] = String(Math.round(padTop));
+  const padBottom = Number(attrs.captionPadBottom);
+  if (isFinite(padBottom) && padBottom > 0) out["data-caption-pad-bottom"] = String(Math.round(padBottom));
+  const memory = String(attrs.captionMemory ?? "");
+  if (memory) out["data-caption-memory"] = memory;
+  return out;
 }
 
 /** Re-import side of the box free-layout markers (wrap + depth + position). */
@@ -400,12 +456,8 @@ export const FIGURE_NODE_SPEC: NodeSpec = {
     flipH: { default: false },
     flipV: { default: false },
     aspectLocked: { default: true },
-    // Caption styling.
-    captionLayout: { default: DEFAULT_CAPTION_LAYOUT },
-    captionGap: { default: DEFAULT_CAPTION_GAP_PX },
-    captionBg: { default: "" },
-    captionPadTop: { default: 4 },
-    captionPadBottom: { default: 0 },
+    // Caption styling (shared with the bare image's memory).
+    ...CAPTION_STYLE_ATTRS,
     // Phase 1 (enrichment) style attrs — same dialect/logic as the image node.
     ...IMAGE_STYLE_ATTRS,
     // U1: opacity is shared by every element.

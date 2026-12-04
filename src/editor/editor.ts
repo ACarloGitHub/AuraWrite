@@ -41,7 +41,7 @@ import { linkPopoverPlugin, openLinkPopover } from "./link-plugin";
 import { createImageDropPlugin, createImagePastePlugin } from "./image-drop-plugin";
 import { ImageNodeView } from "./image-node-view";
 import { FigureNodeView } from "./figure-node-view";
-import { IMAGE_STYLE_ATTRS, OPACITY_ATTR, STYLED_BOX_NODE_SPEC, FIGURE_NODE_SPEC, imageStyleGetDOM, imageStyleToDOM, FREE_LAYOUT_ATTRS } from "./enriched-schema";
+import { IMAGE_STYLE_ATTRS, OPACITY_ATTR, STYLED_BOX_NODE_SPEC, FIGURE_NODE_SPEC, imageStyleGetDOM, imageStyleToDOM, FREE_LAYOUT_ATTRS, CAPTION_STYLE_ATTRS, captionMemoryGetDOM, captionMemoryToDOM } from "./enriched-schema";
 import { FIELD_NODE_SPEC } from "./field-node";
 import { DROP_CAP_MAX_LINES, DROP_CAP_MIN_LINES } from "./drop-cap";
 import { freeLayoutGetDOM, freeLayoutToDOM } from "./free-layout";
@@ -438,6 +438,10 @@ const imageSpec: NodeSpec = {
     aspectLocked: { default: true },
     // Phase 1 (enrichment) style attrs — dialect + logic in enriched-schema.ts
     ...IMAGE_STYLE_ATTRS,
+    // Caption settings and hidden caption text: the image is a bare image, but
+    // remembers what the caption looked like while it is hidden.
+    ...CAPTION_STYLE_ATTRS,
+    captionMemory: { default: "" },
     // U1: opacity is shared by every element.
     ...OPACITY_ATTR,
     // F3.a: depth + free position (dialect + rules in free-layout.ts).
@@ -463,6 +467,7 @@ const imageSpec: NodeSpec = {
           flipV: dom.hasAttribute("data-flip-v"),
           aspectLocked: !dom.hasAttribute("data-aspect-unlocked"),
           ...imageStyleGetDOM(dom),
+          ...captionMemoryGetDOM(dom),
           ...freeLayoutGetDOM(dom),
         };
       },
@@ -486,6 +491,7 @@ const imageSpec: NodeSpec = {
     if (node.attrs.flipV) attrs["data-flip-v"] = "";
     if (!node.attrs.aspectLocked) attrs["data-aspect-unlocked"] = "";
     Object.assign(attrs, imageStyleToDOM(node));
+    Object.assign(attrs, captionMemoryToDOM(node.attrs as Record<string, unknown>));
     // T1.4, D10 rule 1: the frame and the shadow must travel with the image,
     // or print and the exported HTML would lose them. The editor draws the
     // frame as an `outline` (it takes no room), so the export does too.

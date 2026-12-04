@@ -9,7 +9,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Node as PMNode } from "prosemirror-model";
+import { Fragment, Node as PMNode } from "prosemirror-model";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 
@@ -36,12 +36,12 @@ export function setFigureAttrs(view: EditorView, patch: Record<string, unknown>)
 }
 
 /**
- * Convert the selected bare image into a figure with an EMPTY editable caption.
- * The photo moves into the figure attrs unchanged; the caption is a real
- * paragraph and the caret lands inside it so typing starts immediately.
- * This is the "Add Caption" gesture (no legacy caption field anymore).
+ * Convert the selected bare image into a figure with its remembered caption
+ * text, or an empty editable one. The photo moves into the figure attrs
+ * unchanged; the caption is a real paragraph and the caret lands inside it so
+ * typing starts immediately. This is the "Show caption" gesture.
  */
-export function addCaptionToImage(view: EditorView): boolean {
+export function addCaptionToImage(view: EditorView, focus = true): boolean {
   const { selection } = view.state;
   if (!(selection instanceof NodeSelection) || selection.node.type.name !== "image") {
     return false;
@@ -55,8 +55,27 @@ export function addCaptionToImage(view: EditorView): boolean {
   // The figure carries every photo attr except the legacy `caption` attribute.
   const figAttrs: Record<string, unknown> = { ...image.attrs };
   delete figAttrs.caption;
+  delete figAttrs.captionMemory;
 
-  const figure = figureType.create(figAttrs, [paragraph.create()]);
+  // The hidden caption left its text on the image: restore it, so show/hide
+  // never loses a word.
+  let content: Fragment | undefined;
+  const memory = String(image.attrs.captionMemory ?? "");
+  if (memory) {
+    try {
+      content = Fragment.fromJSON(schema, JSON.parse(memory));
+    } catch {
+      content = undefined;
+    }
+  }
+  if (!content || content.size === 0) content = Fragment.from([paragraph.create()]);
+
+  let figure: PMNode;
+  try {
+    figure = figureType.create(figAttrs, content);
+  } catch {
+    figure = figureType.create(figAttrs, Fragment.from([paragraph.create()]));
+  }
 
   const pos = selection.from;
   let tr = view.state.tr.replaceWith(pos, pos + image.nodeSize, figure);
@@ -65,13 +84,14 @@ export function addCaptionToImage(view: EditorView): boolean {
   const $caret = tr.doc.resolve(pos + 1);
   tr = tr.setSelection(TextSelection.near($caret, 1));
   view.dispatch(tr);
-  view.focus();
+  if (focus) view.focus();
   return true;
 }
 
 /**
- * Convert a figure back into a bare image (drops the caption). Photo attrs
- * unchanged. This is the "Remove Caption" gesture.
+ * Convert a figure back into a bare image: the caption is hidden, not deleted.
+ * The settings stay on the image and the text goes into `captionMemory`, so
+ * showing it again restores both. Photo attrs unchanged.
  */
 export function removeFigureCaption(view: EditorView): boolean {
   const info = getSelectedFigure(view);
@@ -83,12 +103,10 @@ export function removeFigureCaption(view: EditorView): boolean {
   const paragraph = schema.nodes.paragraph;
   if (!imageType || !paragraph) return false;
 
+  // Keep the caption settings and the text on the bare image: hiding a caption
+  // is not deleting it, and showing it again must restore both unchanged.
   const imageAttrs: Record<string, unknown> = { ...figure.attrs };
-  delete imageAttrs.captionLayout;
-  delete imageAttrs.captionGap;
-  delete imageAttrs.captionBg;
-  delete imageAttrs.captionPadTop;
-  delete imageAttrs.captionPadBottom;
+  imageAttrs.captionMemory = JSON.stringify(figure.content.toJSON());
   delete imageAttrs.caption;
   const bareImage = imageType.create(imageAttrs);
 

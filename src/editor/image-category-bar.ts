@@ -13,7 +13,6 @@
 import type { EditorView } from "prosemirror-view";
 import type { BarOverflow } from "./bar-overflow";
 import { getSelectedElement } from "./element-commands";
-import { elementTypeOf } from "./element-types";
 import {
   IMAGE_CATEGORIES,
   IMAGE_CONTROL_IDS,
@@ -109,7 +108,7 @@ export function syncImageCategoryBar(view: EditorView): void {
   const info = getSelectedElement(view, ["image", "figure"]);
   if (info) {
     if (mode !== "categories") enterCategories();
-    updateDetailVisibility(info.node);
+    updateDetailVisibility();
     if (active) positionPanel();
     return;
   }
@@ -117,12 +116,13 @@ export function syncImageCategoryBar(view: EditorView): void {
   else closePanel();
 }
 
-function updateDetailVisibility(node: Parameters<typeof elementTypeOf>[0]): void {
-  const type = elementTypeOf(node);
+function updateDetailVisibility(): void {
+  // The options are visible as soon as the category opens: the toggle inside
+  // the panel is the on/off, not a second gate in front of the fields.
   const shadowDetails = el("image-shadow-details");
-  if (shadowDetails) shadowDetails.hidden = !node?.attrs.shadowEnabled;
+  if (shadowDetails) shadowDetails.hidden = false;
   const captionDetails = el("image-caption-details");
-  if (captionDetails) captionDetails.hidden = !type?.capabilities.caption;
+  if (captionDetails) captionDetails.hidden = false;
 }
 
 function enterCategories(): void {

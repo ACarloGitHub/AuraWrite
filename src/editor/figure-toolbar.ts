@@ -7,12 +7,13 @@
 //   - figure selected (node or caret in caption) → the caption controls are
 //     visible (position, background, Above/Below whitespace) and the caption
 //     button is pressed;
-//   - plain image selected → the caption button is visible and unpressed;
+//   - plain image selected → the controls are visible with the image's
+//     remembered settings, and the caption button is unpressed;
 //   - otherwise both hidden.
 //
-// The caption button is a toggle (Carlo, 02-12), like the shadow: pressed adds
-// and removes the caption. There used to be an add button and a separate remove
-// button, which read as two different things instead of one state.
+// The caption button is a show/hide switch (Carlo, 04-12), like the shadow:
+// pressed means the caption is shown. Hiding keeps the text and the settings on
+// the image, so showing it again restores them.
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
@@ -33,6 +34,16 @@ function parseIntOrNaN(v: string): number {
   return parseInt(v, 10);
 }
 
+/**
+ * Apply a caption setting. When the caption is hidden (a bare image with its
+ * settings in memory), the first change shows the caption and then applies the
+ * setting: the panel never asks for a second click.
+ */
+function patchFigure(view: EditorView, patch: Record<string, unknown>): void {
+  if (!getSelectedFigure(view) && !addCaptionToImage(view, false)) return;
+  void setFigureAttrs(view, patch);
+}
+
 /** Bind the caption section controls once. */
 export function setupFigureToolbar(view: EditorView): void {
   const layout = el<HTMLSelectElement>("fig-caption-layout");
@@ -44,12 +55,12 @@ export function setupFigureToolbar(view: EditorView): void {
   const padBottom = el<HTMLInputElement>("img-caption-pad-bottom");
 
   layout?.addEventListener("change", () => {
-    void setFigureAttrs(view, { captionLayout: layout.value });
+    patchFigure(view, { captionLayout: layout.value });
   });
 
   gap?.addEventListener("change", () => {
     const v = parseIntOrNaN(gap.value);
-    void setFigureAttrs(view, { captionGap: isNaN(v) || v < 0 ? 0 : Math.min(120, v) });
+    patchFigure(view, { captionGap: isNaN(v) || v < 0 ? 0 : Math.min(120, v) });
   });
 
   addCaption?.addEventListener("click", () => {
@@ -59,19 +70,19 @@ export function setupFigureToolbar(view: EditorView): void {
   });
 
   captionBg?.addEventListener("input", () => {
-    if (captionBg.value) void setFigureAttrs(view, { captionBg: captionBg.value });
+    if (captionBg.value) patchFigure(view, { captionBg: captionBg.value });
   });
   captionBgClear?.addEventListener("click", () => {
-    void setFigureAttrs(view, { captionBg: "" });
+    patchFigure(view, { captionBg: "" });
   });
 
   padTop?.addEventListener("change", () => {
     const v = parseIntOrNaN(padTop.value);
-    void setFigureAttrs(view, { captionPadTop: isNaN(v) || v < 0 ? 0 : v });
+    patchFigure(view, { captionPadTop: isNaN(v) || v < 0 ? 0 : v });
   });
   padBottom?.addEventListener("change", () => {
     const v = parseIntOrNaN(padBottom.value);
-    void setFigureAttrs(view, { captionPadBottom: isNaN(v) || v < 0 ? 0 : v });
+    patchFigure(view, { captionPadBottom: isNaN(v) || v < 0 ? 0 : v });
   });
 }
 
@@ -87,27 +98,35 @@ export function syncFigureControls(view: EditorView): void {
     selection instanceof NodeSelection && selection.node.type.name === "image";
   addCaption.hidden = !(figure || isImage);
   setPressed(addCaption, Boolean(figure));
-  addCaption.title = figure ? "Remove the caption" : "Add a caption";
+  addCaption.title = figure ? "Hide the caption" : "Show the caption";
 
-  if (figure) {
-    section.hidden = false;
+  const attrs = figure
+    ? figure.node.attrs
+    : isImage
+      ? (selection as NodeSelection).node.attrs
+      : null;
 
-    const layout = el<HTMLSelectElement>("fig-caption-layout");
-    if (layout) layout.value = String(figure.node.attrs.captionLayout ?? "below");
-
-    const gap = el<HTMLInputElement>("fig-caption-gap");
-    if (gap) gap.value = String(Number(figure.node.attrs.captionGap ?? 0));
-
-    const bg = el<HTMLInputElement>("img-caption-bg");
-    if (bg) bg.value = String(figure.node.attrs.captionBg ?? "") || "#ffffff";
-
-    const padTop = el<HTMLInputElement>("img-caption-pad-top");
-    if (padTop) padTop.value = String(figure.node.attrs.captionPadTop ?? "");
-
-    const padBottom = el<HTMLInputElement>("img-caption-pad-bottom");
-    if (padBottom) padBottom.value = String(figure.node.attrs.captionPadBottom ?? "");
+  if (!attrs) {
+    section.hidden = true;
     return;
   }
 
-  section.hidden = true;
+  // The fields live in the category panel; they follow the figure when it is
+  // visible, and the image's remembered settings when it is hidden.
+  section.hidden = !figure;
+
+  const layout = el<HTMLSelectElement>("fig-caption-layout");
+  if (layout) layout.value = String(attrs.captionLayout ?? "below");
+
+  const gap = el<HTMLInputElement>("fig-caption-gap");
+  if (gap) gap.value = String(Number(attrs.captionGap ?? 0));
+
+  const bg = el<HTMLInputElement>("img-caption-bg");
+  if (bg) bg.value = String(attrs.captionBg ?? "") || "#ffffff";
+
+  const padTop = el<HTMLInputElement>("img-caption-pad-top");
+  if (padTop) padTop.value = String(attrs.captionPadTop ?? "");
+
+  const padBottom = el<HTMLInputElement>("img-caption-pad-bottom");
+  if (padBottom) padBottom.value = String(attrs.captionPadBottom ?? "");
 }

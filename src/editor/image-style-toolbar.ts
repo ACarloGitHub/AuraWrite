@@ -85,7 +85,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
     input?.addEventListener("change", () => {
       const v = parseIntOrNaN(input.value);
       if (isNaN(v)) return;
-      void setImageStyleAttrs(view, { [key]: Math.max(min, Math.min(max, v)) });
+      void setImageStyleAttrs(view, { [key]: Math.max(min, Math.min(max, v)), shadowEnabled: true });
     });
   };
   bindShadow(shadowDistance, "shadowDistance", 0, 60);
@@ -95,7 +95,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
 
   shadowColor?.addEventListener("input", () => {
     if (!shadowColor.value) return;
-    void setImageStyleAttrs(view, { shadowColor: shadowColor.value });
+    void setImageStyleAttrs(view, { shadowColor: shadowColor.value, shadowEnabled: true });
   });
 }
 
