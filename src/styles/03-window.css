@@ -293,13 +293,14 @@ html[data-toolbar-mode="text"] .rail__parola {
   white-space: nowrap;
 }
 
-html[data-toolbar-mode="text"] .rail__icona {
+html[data-toolbar-mode="text"] .rail__icona,
+html[data-toolbar-mode="text"] .rail .toolbar__icon {
   display: none;
 }
 
 .rail__icona {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;

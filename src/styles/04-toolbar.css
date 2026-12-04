@@ -230,15 +230,11 @@
 }
 
 .toolbar__btn-icon {
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .toolbar__btn-text {
   display: none;
-}
-
-.toolbar-dropdown .toolbar__btn-text {
-  display: inline;
 }
 
 .toolbar__btn--with-text .toolbar__btn-text {
@@ -260,6 +256,30 @@ html[data-toolbar-mode="text"] .toolbar__btn-text {
 
 html[data-toolbar-mode="text"] button:has(> .toolbar__btn-text) > .toolbar__icon,
 html[data-toolbar-mode="text"] button:has(> .toolbar__btn-text) > .rail__icona {
+  display: none;
+}
+
+/* Anche i segni che non sono SVG (la ≡ degli elenchi) spariscono in modalità
+   parola: la parola dice già che cosa fa il comando. */
+html[data-toolbar-mode="text"] .toolbar__btn-icon {
+  display: none;
+}
+
+/* Un pulsante largo quanto il suo solo segno non può mostrare la parola: in
+   modalità parola e segno+parola si allarga. */
+html[data-toolbar-mode="iconsText"] .toolbar .toolbar__btn-icon-only,
+html[data-toolbar-mode="text"] .toolbar .toolbar__btn-icon-only {
+  width: auto;
+  padding: 0 8px;
+}
+
+/* Il piè di pagina segue le stesse tre modalità: la parola dell'OCR sta in
+   `.footer-btn__text`, il segno è `.toolbar__icon`. */
+html[data-toolbar-mode="icons"] .footer-btn__text {
+  display: none;
+}
+
+html[data-toolbar-mode="text"] button:has(> .footer-btn__text) > .toolbar__icon {
   display: none;
 }
 
@@ -297,13 +317,6 @@ body.reader-mode .toolbar {
   align-items: center;
   gap: var(--spacing-xs);
   flex-shrink: 0;
-}
-
-/* Un pulsante acceso: l'unico fatto è `aria-pressed`, scritto da `ui/pressed.ts`. */
-.toolbar__btn[aria-pressed="true"] {
-  background: var(--color-primary) !important;
-  color: var(--color-on-primary, #fff) !important;
-  border-color: var(--color-primary) !important;
 }
 
 /* Toolbar label (small text next to controls) */
@@ -460,15 +473,16 @@ body.reader-mode .toolbar {
   height: 20px;
   padding: 0;
   line-height: 1;
-  border: 1px solid var(--color-border);
-  border-radius: 3px;
+  border: 1px solid transparent;
+  border-radius: 0;
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
 }
 .margins-dropdown__remove:hover {
   color: var(--color-text);
-  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  border-color: transparent;
 }
 
 /* E3: the strip of tab stops inside the Paragraph panel — a schematic of the
@@ -653,7 +667,7 @@ body.reader-mode .toolbar {
 }
 
 .overflow-item .toolbar__btn-icon {
-  font-size: 16px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -913,13 +927,13 @@ body.reader-mode .toolbar {
   margin-left: auto;
 }
 
-/* L'icona del catalogo chiuso dentro un comando: 16 px, tratto 1,5, colore del testo.
+/* L'icona del catalogo chiuso dentro un comando: 20 px, tratto 1,5, colore del testo.
    Sostituisce l'emoji o il glifo tipografico, non il pulsante: l'id e il suo cablaggio
    restano quelli di sempre. */
 .toolbar__icon {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -1164,13 +1178,29 @@ body.reader-mode .toolbar {
   border-color: transparent;
 }
 
-/* Nella fila appiattita il comando è il segno: la parola la dice il tooltip. La casella
-   dell'etichetta resta nel DOM per la ricerca e per lo screen reader, ma non si vede. */
-.ribbon-flat .dropdown-menu__label,
-.ribbon-flat .dropdown-menu__icon {
+/* Nella fila appiattita il comando è il suo segno; la parola compare nelle due
+   modalità che la vogliono. La casella dell'etichetta resta nel DOM anche quando
+   non si vede, per la ricerca e per lo screen reader. */
+.ribbon-flat .dropdown-menu__label {
   display: none;
 }
 
 .ribbon-flat .dropdown-menu__item {
-  gap: 0;
+  gap: 6px;
+}
+
+/* Un segno di testo (`"`, `</>`) fa da segno solo quando il comando non ha l'SVG:
+   altrimenti i due si sovrappongono. */
+.ribbon-flat .dropdown-menu__item:has(> .toolbar__icon) > .dropdown-menu__icon {
+  display: none;
+}
+
+html[data-toolbar-mode="iconsText"] .ribbon-flat .dropdown-menu__label,
+html[data-toolbar-mode="text"] .ribbon-flat .dropdown-menu__label {
+  display: inline;
+}
+
+html[data-toolbar-mode="text"] .ribbon-flat .toolbar__icon,
+html[data-toolbar-mode="text"] .ribbon-flat .dropdown-menu__icon {
+  display: none;
 }

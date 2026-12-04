@@ -435,16 +435,20 @@
               <div id="align-menu" class="dropdown-menu hidden">
                 <button title="Align left" class="dropdown-menu__item" data-align="left">
                   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 10h10"/><path d="M4 14h16"/><path d="M4 18h10"/></svg>
+                  <span class="dropdown-menu__label">Align left</span>
                 </button>
                 <button title="Align center" class="dropdown-menu__item" data-align="center">
                   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M7 10h10"/><path d="M4 14h16"/><path d="M7 18h10"/></svg>
+                  <span class="dropdown-menu__label">Align center</span>
                 </button>
                 <button title="Align right" class="dropdown-menu__item" data-align="right">
                   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M10 10h10"/><path d="M4 14h16"/><path d="M10 18h10"/></svg>
+                  <span class="dropdown-menu__label">Align right</span>
                 </button>
                 <div class="dropdown-divider"></div>
                 <button title="Justify" class="dropdown-menu__item" data-align="justify">
                   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18"/><path d="M3 12h18"/><path d="M3 19h18"/></svg>
+                  <span class="dropdown-menu__label">Justify</span>
                 </button>
               </div>
             </div>
@@ -807,7 +811,7 @@
             <button id="tbl-delete" class="image-toolbar__btn" title="Delete the whole table"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="11" height="16"/><path d="M3 12h11"/><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></svg><span class="toolbar__btn-text">Delete table</span></button>
             </span>
             <div id="bar-dots-context" class="bar-dots" hidden>
-              <button id="btn-bar-dots-context" class="image-toolbar__btn" title="More commands" aria-haspopup="true" aria-expanded="false"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+              <button id="btn-bar-dots-context" class="image-toolbar__btn" title="More commands" aria-haspopup="true" aria-expanded="false"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span class="toolbar__btn-text">More</span></button>
               <div id="bar-dots-context-menu" class="dropdown-menu hidden"></div>
             </div>
             <div class="image-toolbar__separator" data-bar-pin></div>
@@ -956,7 +960,7 @@
             <button type="button" id="btn-tab-close" title="Close (Escape)"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
           </div>
           <div id="ocr-bar" class="ocr-bar hidden">
-            <button id="ocr-load" class="ocr-bar__btn" title="Load file for OCR"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M12 12v6" /><path d="m15 15-3-3-3 3" /></svg>📂 Load
+            <button id="ocr-load" class="ocr-bar__btn" title="Load file for OCR"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M12 12v6" /><path d="m15 15-3-3-3 3" /></svg><span class="toolbar__btn-text">Load</span>
                 </button>
             <span id="ocr-filename" class="ocr-bar__label">No file selected</span>
             <div class="ocr-bar__separator"></div>
@@ -984,8 +988,8 @@
             <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-insert" value="insert" checked /> Insert in editor</label>
             <label class="ocr-bar__field"><input type="radio" name="ocr-output" id="ocr-output-save" value="save" /> Save to disk</label>
             <div class="ocr-bar__separator"></div>
-            <button id="ocr-start" class="ocr-bar__btn ocr-bar__btn--primary" title="Start OCR" disabled>▶ Start</button>
-            <button id="ocr-stop" class="ocr-bar__btn ocr-bar__btn--danger" title="Stop OCR" disabled style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><rect x="9" y="9" width="6" height="6" rx="1" /></svg>■ Stop
+            <button id="ocr-start" class="ocr-bar__btn ocr-bar__btn--primary" title="Start OCR" disabled>Start</button>
+            <button id="ocr-stop" class="ocr-bar__btn ocr-bar__btn--danger" title="Stop OCR" disabled style="display:none;"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><rect x="9" y="9" width="6" height="6" rx="1" /></svg><span class="toolbar__btn-text">Stop</span>
                 </button>
             <div id="ocr-progress-wrap" class="ocr-bar__progress-wrap hidden">
               <div id="ocr-progress-bar" class="ocr-bar__progress-bar"><div id="ocr-progress-fill" class="ocr-bar__progress-fill"></div></div>
@@ -1301,7 +1305,7 @@
   <path d="M12 5v14" /></svg>
                 <span class="toolbar__btn-text">Zoom in</span>
                 </button>
-        <button id="btn-ocr" class="toolbar__btn toolbar__btn--with-text" title="OCR (Optical Character Recognition)">
+        <button id="btn-ocr" class="toolbar__btn" title="OCR (Optical Character Recognition)">
               <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
   <path d="M14 2v5a1 1 0 0 0 1 1h5" />
   <path d="M12 12v6" />
@@ -1345,7 +1349,7 @@
               </div>
               <div class="preference-group">
                 <label for="pref-toolbar-display">Toolbar buttons</label>
-                <span class="preference-hint">How the commands of the main toolbar are shown. Commands without a word yet keep their sign in every mode.</span>
+                <span class="preference-hint">How the commands of the bars are shown: the sign, the sign with its word, or the word alone. Fields and the close sign keep their shape.</span>
                 <select id="pref-toolbar-display">
                   <option value="icons">Icon only</option>
                   <option value="iconsText">Icon and text</option>

@@ -9,8 +9,8 @@
 .ocr-bar__btn {
   padding: 2px 8px;
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 3px;
+  border: 1px solid transparent;
+  border-radius: 0;
   cursor: pointer;
   font-size: 12px;
   color: var(--color-text);
@@ -19,7 +19,8 @@
 }
 
 .ocr-bar__btn:hover {
-  background: var(--color-background);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  border-color: transparent;
 }
 
 .ocr-bar__btn:disabled {
@@ -28,35 +29,21 @@
 }
 
 .ocr-bar__btn--primary {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
+  color: var(--color-primary);
   font-weight: 600;
-}
-
-.ocr-bar__btn--primary:hover {
-  filter: brightness(1.1);
 }
 
 .ocr-bar__btn--primary:disabled {
   opacity: 0.4;
-  filter: none;
 }
 
 .ocr-bar__btn--danger {
-  background: #e53935;
-  color: #fff;
-  border-color: #c62828;
+  color: #c62828;
   font-weight: 600;
-}
-
-.ocr-bar__btn--danger:hover {
-  filter: brightness(1.1);
 }
 
 .ocr-bar__btn--danger:disabled {
   opacity: 0.4;
-  filter: none;
 }
 
 .ocr-bar__separator {

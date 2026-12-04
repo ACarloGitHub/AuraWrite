@@ -960,8 +960,8 @@
   height: 24px;
   padding: 0;
   background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border: 1px solid transparent;
+  border-radius: 0;
   cursor: pointer;
   font-size: 14px;
   color: var(--color-text);
@@ -971,7 +971,8 @@
 }
 
 .zoom-controls button:hover {
-  background: var(--color-background);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  border-color: transparent;
 }
 
 #zoom-level {
