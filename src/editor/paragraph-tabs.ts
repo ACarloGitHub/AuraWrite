@@ -301,15 +301,31 @@ export function removeTabStop(view: EditorView, cm: number): void {
 // schematic of the text column, not a scale glued to the sheet.
 // ============================================================================
 
-/** The page text column in cm, written by the tab ruler before every render. */
+/** The page geometry in cm, written by the tab ruler before every render. */
 let tabContentWidthCm = 0;
+let tabPageWidthCm = 0;
+let tabOriginCm = 0;
 
-export function setTabContentWidthCm(cm: number): void {
-  tabContentWidthCm = cm > 0 ? cm : 16;
+export function setTabRulerGeometry(contentCm: number, originCm: number, pageCm: number): void {
+  tabContentWidthCm = contentCm > 0 ? contentCm : 16;
+  tabOriginCm = Number.isFinite(originCm) ? originCm : 0;
+  tabPageWidthCm = pageCm > 0 ? pageCm : tabContentWidthCm + tabOriginCm;
 }
 
 function columnWidthCm(): number {
   return tabContentWidthCm > 0 ? tabContentWidthCm : 16;
+}
+
+/** A tab stop's visual position on the full-sheet ruler. */
+function markerLeftPercent(cm: number): number {
+  const page = tabPageWidthCm > 0 ? tabPageWidthCm : tabContentWidthCm + tabOriginCm;
+  return ((tabOriginCm + cm) / page) * 100;
+}
+
+/** Visual x on the full-sheet ruler → cm from the left text margin. */
+function cmAtVisualX(clientX: number, rect: DOMRect): number {
+  const page = tabPageWidthCm > 0 ? tabPageWidthCm : tabContentWidthCm + tabOriginCm;
+  return ((clientX - rect.left) / rect.width) * page - tabOriginCm;
 }
 
 /** The strip: one, in the second bar. */
@@ -352,7 +368,7 @@ function renderTabStrip(view: EditorView): void {
       marker.type = "button";
       marker.className = "tab-strip__stop";
       marker.dataset.pos = String(s.pos);
-      marker.style.left = `${(s.pos / widthCm) * 100}%`;
+      marker.style.left = `${markerLeftPercent(s.pos)}%`;
       marker.title = `${s.pos} cm — ${s.align}${s.leader ? ` (${s.leader})` : ""} — `
         + "trascina per spostare, trascina fuori dalla striscia per togliere";
       marker.setAttribute("aria-label", `Tab stop ${s.pos} cm`);
@@ -529,9 +545,9 @@ export function setupParagraphTabs(getView: () => EditorView | null): void {
     drag.outside = e.clientY < box.top - 6 || e.clientY > box.bottom + 10;
     const rect = drag.strip.getBoundingClientRect();
     const widthCm = columnWidthCm();
-    const cm = ((e.clientX - rect.left) / rect.width) * widthCm;
+    const cm = cmAtVisualX(e.clientX, rect);
     drag.pos = Math.round(Math.max(0, Math.min(widthCm, cm)) * 10) / 10;
-    drag.marker.style.left = `${(drag.pos / widthCm) * 100}%`;
+    drag.marker.style.left = `${markerLeftPercent(drag.pos)}%`;
     drag.marker.dataset.pos = String(drag.pos);
     drag.marker.title = `${drag.pos} cm — ${drag.align}${drag.leader ? ` (${drag.leader})` : ""}`;
   });
@@ -583,7 +599,7 @@ export function setupParagraphTabs(getView: () => EditorView | null): void {
     }
     const rect = strip.getBoundingClientRect();
     if (!rect.width) return;
-    const cm = ((e.clientX - rect.left) / rect.width) * columnWidthCm();
+    const cm = Math.max(0, Math.min(columnWidthCm(), cmAtVisualX(e.clientX, rect)));
     addTabStop(view, Math.round(cm * 10) / 10, alignSelect()?.value as TabAlign ?? "left", leaderSelect()?.value ?? null);
     syncParagraphTabsInputs(view);
     view.focus();

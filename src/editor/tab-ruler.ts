@@ -11,12 +11,12 @@
 
 import type { EditorView } from "prosemirror-view";
 import { appliedScale } from "./editor-zoom";
-import { getContentWidth } from "./pagination-cassie";
+import { getContentWidth, getPageFormat } from "./pagination-cassie";
 import { getMargins } from "./pagination-state";
 import {
   CM_TO_PX,
   getTabsMode,
-  setTabContentWidthCm,
+  setTabRulerGeometry,
   syncParagraphTabsInputs,
 } from "./paragraph-tabs";
 
@@ -27,6 +27,7 @@ let currentView: EditorView | null = null;
 let frame = 0;
 let following = false;
 let lastContentCm = -1;
+let lastOriginCm = -1;
 let lastVisualWidth = -1;
 
 function el<T extends HTMLElement>(id: string): T | null {
@@ -74,39 +75,38 @@ export function syncTabRuler(view: EditorView): void {
   if (!host || !hostRect) return;
 
   const margins = getMargins();
-  const contentWidth = getContentWidth(margins);
-  const contentCm = contentWidth / CM_TO_PX;
+  const pageFormat = getPageFormat();
+  const contentCm = getContentWidth(margins) / CM_TO_PX;
+  const originCm = margins.left / CM_TO_PX;
+  const pageCm = pageFormat.widthPx / CM_TO_PX;
   const scale = appliedScale(view.dom as HTMLElement);
-  setTabContentWidthCm(contentCm);
+  const visualWidth = pageFormat.widthPx * scale;
+  setTabRulerGeometry(contentCm, originCm, pageCm);
 
   const page = host.querySelector<HTMLElement>(".is-cassie-paged");
-  const textLeft = page
-    ? page.getBoundingClientRect().left + margins.left * scale
-    : hostRect.left + (hostRect.width - contentWidth * scale) / 2;
+  const sheetLeft = page
+    ? page.getBoundingClientRect().left
+    : hostRect.left + (hostRect.width - visualWidth) / 2;
 
   // It must be visible before the end widths are measured; a hidden element
   // reports zero width and the ruler would start under its own left buttons.
   ruler.hidden = false;
   const leftEnd = ruler.querySelector<HTMLElement>(".tab-ruler__left");
-  const rightEnd = ruler.querySelector<HTMLElement>(".tab-ruler__right");
   const leftWidth = leftEnd?.offsetWidth ?? 0;
-  const rightWidth = rightEnd?.offsetWidth ?? 0;
-  const available = hostRect.width - leftWidth - rightWidth - 16;
-  const visualWidth = Math.max(120, Math.min(contentWidth * scale, available));
   const geometryChanged =
-    Math.abs(contentCm - lastContentCm) > 0.01 || Math.abs(visualWidth - lastVisualWidth) > 0.5;
+    Math.abs(contentCm - lastContentCm) > 0.01 ||
+    Math.abs(originCm - lastOriginCm) > 0.01 ||
+    Math.abs(visualWidth - lastVisualWidth) > 0.5;
   lastContentCm = contentCm;
+  lastOriginCm = originCm;
   lastVisualWidth = visualWidth;
   strip.style.width = `${Math.round(visualWidth)}px`;
   strip.style.setProperty("--tab-cm", `${CM_TO_PX * scale}px`);
 
-  const left = Math.max(hostRect.left + 8, textLeft - leftWidth);
-  ruler.style.left = `${Math.round(left)}px`;
+  // The ruler is the whole sheet, margins included; the left controls sit
+  // outside it, so the sheet's left edge is the strip's left edge.
+  ruler.style.left = `${Math.round(sheetLeft - leftWidth)}px`;
   ruler.style.top = `${Math.round(lowestToolbarBottom() + 3)}px`;
-
-  // Keep the whole artifact on screen when the left/right ends are asymmetric.
-  const maxLeft = window.innerWidth - ruler.offsetWidth - 8;
-  if (left > maxLeft) ruler.style.left = `${Math.max(hostRect.left + 8, Math.round(maxLeft))}px`;
 
   if (geometryChanged) syncParagraphTabsInputs(view);
   startFollowing();
