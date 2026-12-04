@@ -23,7 +23,7 @@ import {
 const RULER_ID = "tab-ruler";
 const STRIP_ID = "tab-strip";
 /** A small visual nudge requested by Carlo: the whole ruler a few px left. */
-const LEFT_NUDGE = 8;
+const LEFT_NUDGE = 16;
 
 let currentView: EditorView | null = null;
 let frame = 0;
