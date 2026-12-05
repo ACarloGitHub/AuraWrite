@@ -47,21 +47,27 @@ const ROTATION_SIGN =
   '<path d="M21 3v5h-5"/>';
 const FRAME_SIGN = '<path d="M4 20V10a6 6 0 0 1 6-6h10"/>';
 const SHADOW_SIGN =
-  '<rect x="4" y="4" width="11" height="11"/>' +
-  '<rect x="9" y="9" width="11" height="11" stroke-dasharray="2 2"/>';
+  '<rect x="4" y="4" width="12" height="12" fill="currentColor" stroke="none" opacity=".22"/>' +
+  '<rect x="8" y="8" width="12" height="12"/>';
 const OPACITY_SIGN =
-  '<rect x="4" y="4" width="16" height="16"/>' +
-  '<rect x="4" y="4" width="8" height="16" fill="currentColor" stroke="none" opacity=".45"/>';
+  '<circle cx="9" cy="12" r="6"/>' +
+  '<circle cx="15" cy="12" r="6" fill="currentColor" stroke="none" opacity=".25"/>';
 const BACKGROUND_SIGN =
-  '<rect x="4" y="4" width="16" height="16" fill="currentColor" stroke="none"/>';
+  '<path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0L19 11Z"/>' +
+  '<path d="m5 2 5 5"/><path d="M2 13h15"/>' +
+  '<path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>';
 const SHAPE_SIGN =
   '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/>' +
   '<rect x="3" y="14" width="7" height="7" rx="1"/>' +
   '<circle cx="17.5" cy="17.5" r="3.5"/>';
-const BUBBLE_SIGN = '<path d="M4 5h16v11H10l-5 4v-4H4z"/>';
-const ROWS_SIGN = '<rect x="3" y="4" width="18" height="6"/><rect x="3" y="14" width="18" height="6"/>';
+const BUBBLE_SIGN =
+  '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>';
+const ROWS_SIGN =
+  '<rect x="3" y="4" width="18" height="16"/><path d="M3 10h18"/><path d="M3 15h18"/>' +
+  '<rect x="3" y="10" width="18" height="5" fill="currentColor" stroke="none" opacity=".2"/>';
 const COLUMNS_SIGN =
-  '<rect x="3" y="3" width="7" height="18"/><rect x="14" y="3" width="7" height="18"/>';
+  '<rect x="3" y="4" width="18" height="16"/><path d="M9 4v16"/><path d="M15 4v16"/>' +
+  '<rect x="9" y="4" width="6" height="16" fill="currentColor" stroke="none" opacity=".2"/>';
 const CELLS_SIGN =
   '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/>' +
   '<rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>';
@@ -70,8 +76,8 @@ const TABLE_SIGN =
 const FORMULA_SIGN =
   '<path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/>';
 
-// Paragraph category signs chosen by Carlo on 2026-12-04: Spacing and Indents
-// keep the current drawings, Drop cap is proposal 1 of the living sheet.
+// Paragraph category signs chosen by Carlo: Spacing and Indents keep the current
+// drawings, Drop cap is proposal 2 of the living sheet.
 const PARAGRAPH_SPACING_SIGN =
   '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>' +
   '<path d="M12 2v3"/><path d="M10.5 3.5 12 2l1.5 1.5"/>' +
@@ -79,7 +85,9 @@ const PARAGRAPH_SPACING_SIGN =
 const PARAGRAPH_INDENTS_SIGN =
   '<path d="M4 6h16"/><path d="M4 12h11"/><path d="M4 18h16"/><path d="M15 10l-3 2 3 2"/>';
 const PARAGRAPH_DROP_CAP_SIGN =
-  '<path d="M3 20 7 4h2l4 16"/><path d="M4.5 15h7"/><path d="M14 9h7"/><path d="M14 14h7"/>';
+  '<rect x="3" y="3" width="9" height="18" fill="currentColor" stroke="none" opacity=".18"/>' +
+  '<path d="M4 20 7 4h2l3 16"/><path d="M5.5 15h5"/>' +
+  '<path d="M14 9h7"/><path d="M14 14h7"/><path d="M14 19h5"/>';
 
 const WRAP_CONTROLS = [
   "elem-align-left",
