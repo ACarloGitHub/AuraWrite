@@ -634,16 +634,16 @@ body.reader-mode .toolbar {
 
 /* Overflow dropdown menu for toolbar */
 #overflow-dropdown {
-  display: none;
-  flex-shrink: 0;
-}
-
-#overflow-dropdown.visible {
   display: flex;
+  flex-shrink: 0;
   /* Il ricovero è il margine della barra, non un gruppo come gli altri: si
      stacca da ciò che lo precede (Carlo, 28-11: «lascia un po' di spazio vuoto
      fra More e gli elementi che lo precedono»), così si vede che è un altrove. */
   margin-left: auto;
+}
+
+#overflow-dropdown[hidden] {
+  display: none;
 }
 
 #overflow-menu {
@@ -1007,6 +1007,11 @@ body.reader-mode .toolbar {
 .toolbar {
   justify-content: center;
   gap: 0;
+  row-gap: var(--spacing-xs);
+  align-content: center;
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--toolbar-height);
 }
 
 .ribbon-cat {

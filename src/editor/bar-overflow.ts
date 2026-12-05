@@ -26,7 +26,7 @@ import { countRows, fitBar, MAX_BAR_ROWS } from "./bar-fit";
 import { positionDropdown } from "./dropdown-position";
 
 /** I separatori non entrano nella lista e non si lasciano mai in piedi da soli. */
-const SEPARATOR_CLASSES = ["image-toolbar__separator", "toolbar__separator"];
+const SEPARATOR_CLASSES = ["image-toolbar__separator", "toolbar__separator", "ribbon__sep"];
 
 export interface BarOverflowOptions {
   /** La barra da sistemare. */
@@ -35,6 +35,11 @@ export interface BarOverflowOptions {
   dots: HTMLElement;
   /** La lista dentro i puntini. */
   menu: HTMLElement;
+  /**
+   * La prima barra tiene i comandi dentro i gruppi. Per ritirare i singoli
+   * comandi, e non i gruppi, si scende dentro `.toolbar-group`.
+   */
+  flatGroups?: boolean;
 }
 
 export interface BarOverflow {
@@ -50,7 +55,7 @@ function isSeparator(node: HTMLElement): boolean {
   return SEPARATOR_CLASSES.some((name) => node.classList.contains(name));
 }
 
-export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOverflow {
+export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
   const homes = new Map<HTMLElement, HTMLElement>();
@@ -74,8 +79,12 @@ export function setupBarOverflow({ bar, dots, menu }: BarOverflowOptions): BarOv
     const found: HTMLElement[] = [];
     const walk = (root: HTMLElement): void => {
       for (const child of Array.from(root.children) as HTMLElement[]) {
-        if (child === dots || child.hidden) continue;
-        if (getComputedStyle(child).display === "contents") {
+        if (child === dots || dots.contains(child) || child.hidden) continue;
+        if (child.classList.contains("dropdown-menu")) continue;
+        if (child.classList.contains("margins-dropdown__panel")) continue;
+        const display = getComputedStyle(child).display;
+        if (display === "none") continue;
+        if (display === "contents" || (flatGroups && child.classList.contains("toolbar-group"))) {
           walk(child);
           continue;
         }
