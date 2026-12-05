@@ -168,7 +168,26 @@ function setupContextBarOverflow(): BarOverflow | null {
 function setupContextClose(): void {
   document.getElementById("context-close")?.addEventListener("click", () => {
     const { state, view } = { state: editorView.state, view: editorView };
-    const tr = state.tr.setSelection(TextSelection.near(state.doc.resolve(state.selection.from > 0 ? state.selection.from : 0)));
+
+    // Closing the contextual bar means leaving the thing it inspects. `near`
+    // at the element's START walks INTO the content of a bubble, figure or box,
+    // so the element stays selected and the bar never closes. Move out: after
+    // the selected element, or after the table that holds the caret.
+    const info = getSelectedElement(view, ELEMENT_KINDS);
+    let boundary = state.selection.from;
+    if (info) {
+      boundary = info.pos + info.node.nodeSize;
+    } else {
+      const { $from } = state.selection;
+      for (let depth = $from.depth; depth > 0; depth--) {
+        if ($from.node(depth).type.name !== "table") continue;
+        boundary = $from.after(depth);
+        break;
+      }
+    }
+
+    const outside = Math.min(boundary, state.doc.content.size);
+    const tr = state.tr.setSelection(TextSelection.near(state.doc.resolve(outside), 1));
     view.dispatch(tr);
     syncSecondaryToolbar(view);
     view.focus();

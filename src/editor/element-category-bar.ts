@@ -391,8 +391,23 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
 
     let left = anchor.left + anchor.width / 2 - box.width / 2;
     left = Math.max(leftLimit, Math.min(left, rightLimit - box.width));
-    let top = anchor.top - box.height - margin;
-    if (top < topLimit) top = anchor.bottom + margin;
+
+    // Choose the side that really has room. The old fallback always went below
+    // the object and then clamped to the bottom of the editor: with a tall
+    // object that moved the panel far away from it.
+    const needed = box.height + margin;
+    const spaceAbove = anchor.top - topLimit;
+    const spaceBelow = bottomLimit - anchor.bottom;
+    let top: number;
+    if (needed <= spaceAbove) {
+      top = anchor.top - box.height - margin;
+    } else if (needed <= spaceBelow) {
+      top = anchor.bottom + margin;
+    } else if (spaceAbove >= spaceBelow) {
+      top = topLimit;
+    } else {
+      top = bottomLimit - box.height;
+    }
     top = Math.max(topLimit, Math.min(top, bottomLimit - box.height));
 
     const nextLeft = `${Math.round(left)}px`;

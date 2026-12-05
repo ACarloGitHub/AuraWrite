@@ -360,7 +360,10 @@ function renderTabStrip(view: EditorView): void {
   const strip = stripEl();
   if (strip) {
     strip.replaceChildren();
-    strip.hidden = !block;
+    // The strip stays as wide as the sheet even when the caret has no text
+    // block: an empty ruler keeps the Tabs toolbar in place instead of
+    // collapsing it to its side controls.
+    strip.hidden = false;
     if (!block) return;
     for (const s of stops) {
       if (s.pos > widthCm) continue;
