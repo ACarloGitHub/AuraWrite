@@ -18,7 +18,13 @@
 
 import { createRowStack, type RowCategory } from "./row-stack";
 
-export type SecondaryRow = "find" | "context" | "margins" | "ocr";
+export type SecondaryRow =
+  | "find"
+  | "context"
+  | "paragraph"
+  | "margins"
+  | "tabs"
+  | "ocr";
 
 interface RowSpec {
   /** The element that is the row. */
@@ -29,15 +35,24 @@ interface RowSpec {
   hide: string | null;
   /** Per l'uscita quando le righe visibili sono troppe (vedi `row-stack.ts`). */
   category: RowCategory;
+  /**
+   * Una riga che non sta nel flusso della colonna: la sua posizione la scrive il
+   * suo modulo (il righello delle tabulazioni), e qui si governa solo se si vede.
+   */
+  floating?: boolean;
 }
 
 const ROWS: Record<SecondaryRow, RowSpec> = {
   find: { id: "find-bar", show: null, hide: "hidden", category: "ricerca" },
-  // La riga della pagina: sta sotto la barra come la ricerca e l'OCR, con il suo
-  // titolo e la sua ×. Il paragrafo usa la riga contestuale (la stessa di immagini
-  // e tabella); le tabulazioni usano il righello flottante.
+  // La barra dell'oggetto selezionato: immagini, tabelle, riquadri, forme, fumetti.
   context: { id: "image-toolbar", show: "image-toolbar--visible", hide: null, category: "insert" },
+  // Il paragrafo e le tabulazioni sono toolbar distinte, nella stessa categoria:
+  // quando le righe visibili sono troppe, esce la più vecchia del gruppo.
+  paragraph: { id: "paragraph-toolbar", show: null, hide: "hidden", category: "format" },
   margins: { id: "margins-panel", show: "visible", hide: null, category: "format" },
+  // Il righello è l'elemento flottante della toolbar Tabs, non una toolbar a sé:
+  // resta fuori dal flusso, ma entra nel conteggio e nelle categorie come le altre.
+  tabs: { id: "tab-ruler", show: null, hide: null, category: "format", floating: true },
   ocr: { id: "ocr-bar", show: null, hide: "hidden", category: "ricerca" },
 };
 
@@ -67,13 +82,18 @@ function applyRowVisibility(): void {
     const isShown = shown.has(row);
     if (spec.show) element.classList.toggle(spec.show, isShown);
     if (spec.hide) element.classList.toggle(spec.hide, !isShown);
+    // Una riga flottante non sta nel flusso: la sua visibilità è l'attributo, non
+    // un trasloco nel documento (il righello ha già la sua posizione).
+    if (spec.floating) element.hidden = !isShown;
   }
   // L'ordine di vista non è quello del markup: le righe visibili si rimettono in fila
-  // nell'ordine della pila, subito prima della zona del foglio.
+  // nell'ordine della pila, subito prima della zona del foglio. Le righe flottanti
+  // restano dove sono: non sono figlie della colonna.
   const column = document.querySelector<HTMLElement>(".editor-column");
   const anchor = column?.querySelector<HTMLElement>(":scope > .zona-foglio") ?? null;
   if (!column || !anchor) return;
   for (const row of visible) {
+    if (ROWS[row].floating) continue;
     const element = document.getElementById(ROWS[row].id);
     if (element) column.insertBefore(element, anchor);
   }
@@ -103,6 +123,11 @@ export function toggleSecondaryRow(row: SecondaryRow): boolean {
 /** Whether a row is open, whether or not it is one of the visible ones. */
 export function isSecondaryRowOpen(row: SecondaryRow): boolean {
   return stack.isOpen(row);
+}
+
+/** Whether a row is one of the visible ones right now. */
+export function isSecondaryRowVisible(row: SecondaryRow): boolean {
+  return stack.visible().includes(row);
 }
 
 /**

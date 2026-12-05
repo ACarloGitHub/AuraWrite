@@ -19,6 +19,7 @@ import {
   setTabRulerGeometry,
   syncParagraphTabsInputs,
 } from "./paragraph-tabs";
+import { isSecondaryRowVisible } from "./secondary-bar";
 
 const RULER_ID = "tab-ruler";
 const STRIP_ID = "tab-strip";
@@ -62,8 +63,10 @@ export function syncTabRuler(view: EditorView): void {
   const strip = el(STRIP_ID);
   if (!ruler || !strip) return;
 
-  if (!getTabsMode()) {
-    ruler.hidden = true;
+  // The row owner (`secondary-bar.ts`) decides whether the Tabs toolbar is
+  // visible: this module only places the ruler when it is. Remembering the
+  // visibility here as well would give the ruler a second owner.
+  if (!getTabsMode() || !isSecondaryRowVisible("tabs")) {
     following = false;
     if (frame) {
       cancelAnimationFrame(frame);
@@ -90,9 +93,9 @@ export function syncTabRuler(view: EditorView): void {
     ? page.getBoundingClientRect().left
     : hostRect.left + (hostRect.width - visualWidth) / 2;
 
-  // It must be visible before the end widths are measured; a hidden element
-  // reports zero width and the ruler would start under its own left buttons.
-  ruler.hidden = false;
+  // It is visible before the end widths are measured: the row owner has just
+  // removed the hidden attribute. A hidden element would report zero width and
+  // the ruler would start under its own left buttons.
   const leftEnd = ruler.querySelector<HTMLElement>(".tab-ruler__left");
   const leftWidth = leftEnd?.offsetWidth ?? 0;
   const geometryChanged =

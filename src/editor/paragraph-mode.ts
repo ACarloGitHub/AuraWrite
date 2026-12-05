@@ -1,9 +1,9 @@
 // ============================================================================
-// Paragraph mode — the Paragraph button opens the one secondary bar.
+// Paragraph mode — the Paragraph button opens the Paragraph toolbar.
 //
-// A paragraph is not a selected object, but it has a DOM block the panel can
-// hang above: this module holds the mode, finds the caret's paragraph/heading
-// and keeps the Home button's pressed state. The category engine does the rest.
+// Paragraph is a toolbar of its own, not a section of the object bar. This
+// module holds the mode and keeps the Home button's pressed state; the shared
+// category engine builds and positions its categories.
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";

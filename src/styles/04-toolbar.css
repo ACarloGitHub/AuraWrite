@@ -845,6 +845,16 @@ body.reader-mode .toolbar {
   display: flex;
 }
 
+/* La barra Paragraph è una riga distinta, con la stessa grammatica della barra
+   dell'oggetto: si nasconde con `.hidden`, non con `--visible`. */
+#paragraph-toolbar {
+  display: none;
+}
+
+#paragraph-toolbar:not(.hidden) {
+  display: flex;
+}
+
 /* U4: the common block and the per-type sections are transparent wrappers, so
    their controls stay direct flex items of the ONE bar; [hidden] still removes
    the block. A wrapper left as a plain inline span would box its controls inside
@@ -856,7 +866,8 @@ body.reader-mode .toolbar {
 #box-controls,
 #shape-controls,
 #bubble-controls,
-#table-controls {
+#table-controls,
+#paragraph-controls {
   display: contents;
 }
 
@@ -867,7 +878,8 @@ body.reader-mode .toolbar {
 #box-controls[hidden],
 #shape-controls[hidden],
 #bubble-controls[hidden],
-#table-controls[hidden] {
+#table-controls[hidden],
+#paragraph-controls[hidden] {
   display: none;
 }
 
@@ -881,11 +893,13 @@ body.reader-mode .toolbar {
    ============================================================================ */
 
 #element-categories,
+#paragraph-categories,
 [data-category-delete] {
   display: contents;
 }
 
-#element-categories[hidden] {
+#element-categories[hidden],
+#paragraph-categories[hidden] {
   display: none;
 }
 
@@ -896,7 +910,8 @@ body.reader-mode .toolbar {
 .element-bar--categories #box-controls,
 .element-bar--categories #shape-controls,
 .element-bar--categories #bubble-controls,
-.element-bar--categories #table-controls {
+.element-bar--categories #table-controls,
+.element-bar--categories #paragraph-controls {
   display: none !important;
 }
 

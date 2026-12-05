@@ -21,7 +21,7 @@ import { getSelectedElement } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import { applyDocumentJson, installDocument, installEmptyDocument } from "./document-loader";
 import { effectiveDocumentLanguage, withDocumentLanguage } from "./document-language";
-import { hasParagraphTarget, isParagraphMode, setParagraphMode, setupParagraphMode } from "./paragraph-mode";
+import { isParagraphMode, setParagraphMode, setupParagraphMode } from "./paragraph-mode";
 import { setupParagraphSpacing, syncParagraphSpacingInputs } from "./paragraph-spacing";
 import { setupParagraphIndent, syncParagraphIndentInputs } from "./paragraph-indent";
 import { getTabsMode, setTabsMode, setupParagraphTabs, syncParagraphTabsInputs } from "./paragraph-tabs";
@@ -34,7 +34,12 @@ import { setupRibbon, isCommandRow } from "./ribbon";
 import { writeDocumentCrumbs } from "./doc-crumbs";
 import { positionDropdown } from "./dropdown-position";
 import { setupBarOverflow, type BarOverflow } from "./bar-overflow";
-import { setupElementCategoryBar, syncElementCategoryBar } from "./element-category-bar";
+import {
+  setupElementCategoryBar,
+  setupParagraphCategoryBar,
+  syncElementCategoryBar,
+  syncParagraphCategoryBar,
+} from "./element-category-bar";
 import {
   documentState,
   writeDocumentFormat,
@@ -67,6 +72,13 @@ import {
 let editorView: EditorView;
 
 let incrementalTimer: ReturnType<typeof globalThis.setInterval> | null = null;
+
+// The desired open state of the rows that the writer controls. Tracking it here
+// keeps `syncSecondaryToolbar` from re-opening a row the stack has just evicted:
+// `stack.open` on an evicted row would pull it back at every transaction.
+let contextRowOpen = false;
+let paragraphRowOpen = false;
+let tabsRowOpen = false;
 
 async function openImagePicker(view: EditorView): Promise<void> {
   try {
@@ -122,6 +134,7 @@ export function setupToolbar(view: EditorView): void {
   setupTabRuler(editorView);
   setupRibbon();
   setupContextClose();
+  setupParagraphClose();
   setupFormattingMarks(editorView);
   setupFieldPanel(editorView);
   setupDropCapPanel(editorView);
@@ -131,6 +144,7 @@ export function setupToolbar(view: EditorView): void {
   setupOverflowMenu();
   const contextOverflow = setupContextBarOverflow();
   setupElementCategoryBar(view, contextOverflow);
+  setupParagraphCategoryBar(view);
 }
 
 /**
@@ -147,24 +161,12 @@ function setupContextBarOverflow(): BarOverflow | null {
 }
 
 /**
- * E3: the Tabs button of the first bar. It is not a dropdown — it lights the
- * second bar's Tabs section (the strip, the exact fields, the × to close it),
- * and asking the secondary bar to sync again decides whether the bar stays.
- */
-/**
  * La × della riga contestuale: chiudere l'ispezione vuol dire togliere la selezione
  * dell'oggetto. La riga non si spegne a forza, perché il prossimo movimento del cursore la
  * riaccenderebbe: si toglie la ragione per cui è accesa.
  */
 function setupContextClose(): void {
   document.getElementById("context-close")?.addEventListener("click", () => {
-    // Paragraph mode has no selection to clear: its × leaves the mode.
-    if (isParagraphMode() && !getSelectedElement(editorView, ELEMENT_KINDS) && !isInTable(editorView.state)) {
-      setParagraphMode(false);
-      syncSecondaryToolbar(editorView);
-      editorView.focus();
-      return;
-    }
     const { state, view } = { state: editorView.state, view: editorView };
     const tr = state.tr.setSelection(TextSelection.near(state.doc.resolve(state.selection.from > 0 ? state.selection.from : 0)));
     view.dispatch(tr);
@@ -173,6 +175,23 @@ function setupContextClose(): void {
   });
 }
 
+/** La × e il tasto Esc della barra Paragraph: chiudono la modalità, non l'oggetto. */
+function setupParagraphClose(): void {
+  const closeParagraph = (): void => {
+    if (!isParagraphMode()) return;
+    setParagraphMode(false);
+    syncSecondaryToolbar(editorView);
+    editorView.focus();
+  };
+  document.getElementById("paragraph-close")?.addEventListener("click", closeParagraph);
+  closeOnEscape("paragraph-toolbar", "btn-spacing", closeParagraph);
+}
+
+/**
+ * E3: the Tabs button of the first bar. It is not a dropdown — it opens the
+ * Tabs toolbar, whose floating ruler carries the strip, the exact fields and
+ * the ×. The row owner decides whether the toolbar stays on screen.
+ */
 function setupTabsButton(): void {
   const closeTabs = (): void => {
     setTabsMode(false);
@@ -184,7 +203,8 @@ function setupTabsButton(): void {
     syncSecondaryToolbar(editorView);
   });
   document.getElementById("btn-tab-close")?.addEventListener("click", closeTabs);
-  // The ruler is an artifact, not a row: it owns its own Escape.
+  // The ruler is the floating element of the Tabs toolbar; Esc closes the
+  // toolbar when the focus is inside the ruler or on its button.
   closeOnEscape("tab-ruler", "btn-tabs", () => {
     if (getTabsMode()) closeTabs();
   });
@@ -2256,13 +2276,31 @@ export function syncSecondaryToolbar(view: EditorView): void {
   // A table is not an element: it gets its own block of controls, and it is the
   // reason the bar can be visible with nothing selected.
   const inTable = isInTable(view.state);
-  // Paragraph mode is the third non-element surface: it needs the shared bar
-  // only when the caret is in a text block and no element or table has priority.
-  const paragraphOpen = !info && !inTable && isParagraphMode() && hasParagraphTarget(view);
+  const objectOpen = !!info || inTable;
+  // Paragraph and Tabs are toolbars of their own. Their mode is the reason the
+  // row exists; the bar does not depend on the selection for its identity.
+  const paragraphOpen = isParagraphMode();
+  const tabsOpen = getTabsMode();
   // Set before any early return, so the block is not left shown behind a bar
   // that has just been hidden. A selected element inside a cell keeps its own
   // surface: the table block belongs to the caret in a cell, not to that object.
   if (tableControls) tableControls.hidden = !inTable || !!info;
+
+  // One owner for the rows: `secondary-bar.ts`. The state is written only when
+  // it changes, so an evicted row is not pulled back on every transaction.
+  if (objectOpen !== contextRowOpen) {
+    contextRowOpen = objectOpen;
+    setSecondaryRowOpen("context", objectOpen, { silent: true });
+  }
+  if (paragraphOpen !== paragraphRowOpen) {
+    paragraphRowOpen = paragraphOpen;
+    setSecondaryRowOpen("paragraph", paragraphOpen);
+  }
+  if (tabsOpen !== tabsRowOpen) {
+    tabsRowOpen = tabsOpen;
+    setSecondaryRowOpen("tabs", tabsOpen);
+  }
+
   // These run on every transaction, also when the selection LEAVES an element.
   void import("./layers-panel").then((m) => m.syncLayersPanel(view));
   void import("./element-bar").then((m) => m.syncElementBar(view));
@@ -2273,15 +2311,9 @@ export function syncSecondaryToolbar(view: EditorView): void {
   syncTableMenu(view);
   updateImageToolbar(view);
   syncElementCategoryBar(view);
+  syncParagraphCategoryBar(view);
   syncTabRuler(view);
-  // The contextual row is an inspector: it exists while there is something to
-  // inspect. It is one of the secondary bar's rows, and its visibility has ONE
-  // owner — `secondary-bar.ts` — so it never competes with find or OCR. It goes
-  // away silently when there is nothing to inspect: that is not a gesture of the
-  // writer, so it must not bring back a row that had been pushed out.
-  const shown = !!info || inTable || paragraphOpen;
-  setSecondaryRowOpen("context", shown, { silent: true });
-  if (!shown) return;
+  if (!objectOpen) return;
   // Which block of controls the bar shows comes from the element table: the
   // image/figure section, the box section or the shape section. Inside a table
   // there is no element, so no element section is shown.
@@ -2304,14 +2336,12 @@ export function syncSecondaryToolbar(view: EditorView): void {
             ? "Shape"
             : section === "bubble"
               ? "Speech balloon"
-              : paragraphOpen
-                ? "Paragraph"
-                : inTable
-                  ? "Table"
-                  : "";
-    // A table and a paragraph are not selected elements: the title says what
-    // they are without "selected". The other rows keep the same title as before.
-    const isPlain = !info && (inTable || paragraphOpen);
+              : inTable
+                ? "Table"
+                : "";
+    // A table is not a selected element: the title says what it is without
+    // "selected". The other rows keep the same title as before.
+    const isPlain = !info && inTable;
     contextTitle.innerHTML = nome ? (isPlain ? nome : `${nome} <small>selected</small>`) : "";
     contextTitle.hidden = !nome;
   }

@@ -219,6 +219,7 @@ button:has(> .segno-chiudi) {
    ============================================================================ */
 #find-close,
 #context-close,
+#paragraph-close,
 #ocr-close,
 #btn-tab-close,
 #margins-close {
@@ -242,6 +243,7 @@ button:has(> .segno-chiudi) {
 
 #find-close:hover,
 #context-close:hover,
+#paragraph-close:hover,
 #ocr-close:hover,
 #btn-tab-close:hover,
 #margins-close:hover {
@@ -250,6 +252,7 @@ button:has(> .segno-chiudi) {
 
 #find-close:focus-visible,
 #context-close:focus-visible,
+#paragraph-close:focus-visible,
 #ocr-close:focus-visible,
 #btn-tab-close:focus-visible,
 #margins-close:focus-visible,
