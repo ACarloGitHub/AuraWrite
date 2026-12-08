@@ -605,6 +605,25 @@
   display: flex;
 }
 
+/* The row header is a stacking context of its own (`isolation: isolate`, at the
+   bottom of this file: it keeps the box background image behind the name). The
+   menu's z-index is spent inside it, so the rows below — later in the document,
+   same z-index — painted over the open menu. While its menu is open the row is
+   lifted, and the menu goes up with it. The class is written by
+   project-render.ts rather than with `:has`, so it holds on every webview. */
+.section-item.menu-open > .item-header {
+  position: relative;
+  z-index: 5;
+}
+
+/* No room below inside `.project-panel__content` (it scrolls): the menu opens
+   upward over the rows above, instead of being cut by the scroll box. The class
+   is decided on open by project-render.ts. */
+.section-add-menu.up {
+  top: auto;
+  bottom: calc(100% + 2px);
+}
+
 .section-add-menu__item {
   background: transparent;
   border: none;

@@ -608,7 +608,16 @@ export function createSectionElement(section: Section): HTMLElement {
     e.stopPropagation();
     const willOpen = !addMenu.classList.contains("open");
     closeAddMenus();
-    if (willOpen) addMenu.classList.add("open");
+    if (willOpen) {
+      addMenu.classList.add("open");
+      // The row header is a stacking context of its own (`isolation: isolate`,
+      // for the box background image): without this the menu's z-index is spent
+      // inside it and the later rows, later in the document, paint over it.
+      div.classList.add("menu-open");
+      // Near the bottom of the list the menu would be cut by the panel's scroll
+      // box: when it does not fit below, it opens upward instead.
+      addMenu.classList.toggle("up", !hasRoomBelow(addMenu));
+    }
   });
 
   actionsEl.appendChild(addDropdown);
@@ -888,11 +897,22 @@ export function startInlineRename(
   });
 }
 
+/** Whether an open menu fits below itself inside the panel's scroll box. */
+function hasRoomBelow(menu: HTMLElement): boolean {
+  const box = menu.closest(".project-panel__content");
+  const bottom = box ? box.getBoundingClientRect().bottom : window.innerHeight;
+  return menu.getBoundingClientRect().bottom <= bottom - 4;
+}
+
 // --- Menu a tendina "+" delle sezioni: chiusura globale ---
 export function closeAddMenus(): void {
+  document.querySelectorAll<HTMLElement>(".section-add-menu.open").forEach((m) => {
+    m.classList.remove("open");
+    m.classList.remove("up");
+  });
   document
-    .querySelectorAll<HTMLElement>(".section-add-menu.open")
-    .forEach((m) => m.classList.remove("open"));
+    .querySelectorAll<HTMLElement>(".section-item.menu-open")
+    .forEach((row) => row.classList.remove("menu-open"));
 }
 document.addEventListener("click", (e) => {
   const target = e.target as HTMLElement;
