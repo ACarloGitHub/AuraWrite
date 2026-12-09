@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { escapeHtml } from "../html-escape";
+import { showConfirmDialog } from "../editor/project-dialogs";
 import { setPanelOpen, togglePanel } from "../ui/panels";
 
 let currentPlanName: string | null = null;
@@ -40,7 +42,12 @@ export function setupMCPPanel(): void {
 
   btnDelete?.addEventListener("click", async () => {
     if (!currentPlanName) return;
-    if (!confirm(`Delete plan "${currentPlanName}"?`)) return;
+    const planName = escapeHtml(currentPlanName);
+    const ok = await showConfirmDialog(
+      "Delete plan",
+      `Delete the plan "${planName}"? This cannot be undone.`,
+    );
+    if (!ok) return;
     try {
       await invoke("plan_delete", { name: currentPlanName });
       currentPlanName = null;
@@ -109,7 +116,7 @@ export function setupMCPPanel(): void {
 
   btnWikiNew?.addEventListener("click", () => {
     if (wikiNewForm) {
-      wikiNewForm.style.display = wikiNewForm.style.display === "none" ? "flex" : "none";
+      wikiNewForm.classList.toggle("active");
       const nameInput = wikiNewForm.querySelector("input");
       if (nameInput) nameInput.focus();
     }
@@ -122,7 +129,7 @@ export function setupMCPPanel(): void {
     const name = wikiNewNameInput?.value.trim();
     if (!name) return;
     await createWikiPage(name);
-    if (wikiNewForm) wikiNewForm.style.display = "none";
+    wikiNewForm?.classList.remove("active");
     if (wikiNewNameInput) wikiNewNameInput.value = "";
   });
 
@@ -147,7 +154,7 @@ export function setupMCPPanel(): void {
   loadDataPrivacyStats();
 
   document.getElementById("mcp-data-chat-delete")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL chat history? This cannot be undone.")) return;
+    if (!(await showConfirmDialog("Delete chat history", "This cannot be undone."))) return;
     try {
       const result = await invoke<string>("chat_reset_all");
       alert(result);
@@ -159,7 +166,7 @@ export function setupMCPPanel(): void {
   });
 
   document.getElementById("mcp-data-rag-delete")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL RAG data? This cannot be undone.")) return;
+    if (!(await showConfirmDialog("Delete RAG data", "This cannot be undone."))) return;
     try {
       const result = await invoke<string>("rag_reset_all");
       alert(result);
@@ -171,7 +178,7 @@ export function setupMCPPanel(): void {
   });
 
   document.getElementById("mcp-data-wiki-delete")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL wiki pages? This cannot be undone.")) return;
+    if (!(await showConfirmDialog("Delete wiki pages", "This cannot be undone."))) return;
     try {
       const result = await invoke<string>("wiki_reset_all");
       alert(result);
@@ -184,7 +191,7 @@ export function setupMCPPanel(): void {
   });
 
   document.getElementById("mcp-data-plans-delete")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL plans? This cannot be undone.")) return;
+    if (!(await showConfirmDialog("Delete plans", "This cannot be undone."))) return;
     try {
       const result = await invoke<string>("plan_reset_all");
       alert(result);
@@ -197,7 +204,9 @@ export function setupMCPPanel(): void {
   });
 
   document.getElementById("mcp-data-delete-all")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL AI data? This includes chat history, RAG index, wiki pages, and plans. This CANNOT be undone.")) return;
+    const everything =
+      "This includes chat history, RAG index, wiki pages and plans. This CANNOT be undone.";
+    if (!(await showConfirmDialog("Delete ALL AI data", everything))) return;
     try {
       const result = await invoke<string>("data_reset_all");
       alert(result);
@@ -241,7 +250,7 @@ function clearPlanContent(): void {
   const progressText = document.getElementById("mcp-plan-progress-text");
   const progressFill = document.getElementById("mcp-plan-progress-fill");
   if (list) list.innerHTML = '<div class="mcp-plan-empty">No plan selected</div>';
-  if (progress) progress.style.display = "none";
+  progress?.classList.add("hidden");
   if (progressText) progressText.textContent = "";
   if (progressFill) progressFill.style.width = "0%";
 }
@@ -326,7 +335,7 @@ async function loadPlanContent(name: string): Promise<void> {
     }
 
     if (progress && progressText && progressFill) {
-      progress.style.display = total > 0 ? "block" : "none";
+      progress.classList.toggle("hidden", total === 0);
       progressText.textContent = `${completed}/${total}`;
       progressFill.style.width = total > 0 ? `${(completed / total) * 100}%` : "0%";
     }
@@ -400,7 +409,7 @@ async function loadWikiList(): Promise<void> {
 
       const div = document.createElement("div");
       div.className = "mcp-plan-task";
-      div.innerHTML = `<span class="mcp-plan-task-text" style="cursor:pointer" title="Click to read"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${pageName} <small>(${lineCount} lines)</small></span>`;
+      div.innerHTML = `<span class="mcp-plan-task-text mcp-plan-task--clickable" title="Click to read"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${pageName} <small>(${lineCount} lines)</small></span>`;
       div.addEventListener("click", () => readWikiPage(pageName));
       wikiList.appendChild(div);
     }
@@ -419,7 +428,7 @@ async function readWikiPage(name: string): Promise<void> {
     // Strip [INSTRUCTION: ...] prefix
     const cleanResult = result.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
     // Show page content inline in the panel
-    wikiList.innerHTML = `<div class="mcp-plan-empty" style="margin-bottom:8px; display:flex; align-items:center; gap:8px">
+    wikiList.innerHTML = `<div class="mcp-plan-empty mcp-wiki-header">
       <button class="toolbar__btn" id="mcp-wiki-back"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg><span class="toolbar__btn-text">Back</span></button>
       <strong><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${name}</strong>
     </div>`;
@@ -429,7 +438,6 @@ async function readWikiPage(name: string): Promise<void> {
 
     const contentDiv = document.createElement("div");
     contentDiv.className = "mcp-wiki-content";
-    contentDiv.style.cssText = "font-size: 12px; line-height: 1.5; white-space: pre-wrap; max-height: 300px; overflow-y: auto; padding: 4px;";
     // Show first 2000 chars of the page content
     const displayContent = cleanResult.length > 2000 ? cleanResult.slice(0, 2000) + "..." : cleanResult;
     contentDiv.textContent = displayContent;

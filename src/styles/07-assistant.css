@@ -610,6 +610,8 @@
   font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
+  max-height: 300px;
+  overflow-y: auto;
   padding: 4px;
   color: var(--color-text);
 }
@@ -617,6 +619,19 @@
 .mcp-wiki-content a {
   color: var(--color-primary);
   text-decoration: none;
+}
+
+/* La testata della pagina aperta: il comando Back e il nome della pagina. */
+.mcp-wiki-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* La riga di una pagina si apre con un clic: la manina e' del foglio, non del markup. */
+.mcp-plan-task--clickable {
+  cursor: pointer;
 }
 
 .mcp-data-privacy {
