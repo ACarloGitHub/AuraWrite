@@ -84,7 +84,6 @@ export interface Preferences {
   valuesLanguage: string;
   aiAssistantName: string;
   aiUserName: string;
-  suggestionsDebug: boolean;
   suggestionsPrompt: string;
   aiAssistantPrompt: string;
   entityExtractionRole: string;
@@ -213,7 +212,6 @@ export const defaultPreferences: Preferences = {
   valuesLanguage: "system",
   aiAssistantName: "Aura",
   aiUserName: "",
-  suggestionsDebug: false,
   suggestionsPrompt: defaultSuggestionsPrompt,
   aiAssistantPrompt: defaultAIAssistantPrompt,
   entityExtractionRole: defaultEntityExtractionRole,

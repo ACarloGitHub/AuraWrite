@@ -497,20 +497,6 @@
   font-style: italic;
 }
 
-.suggestion-item__debug {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: 12px;
-  padding: 0 2px;
-  opacity: 0.5;
-  transition: opacity 0.15s;
-}
-
-.suggestion-item__debug:hover {
-  opacity: 1;
-}
-
 .suggestions-debug-log {
   font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
   font-size: 10px;

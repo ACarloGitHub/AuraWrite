@@ -68,32 +68,18 @@ let isCurrentlyProcessing: boolean = false;
 
 const DEBUG_LOG_MAX = 100;
 const DEBUG_LOG: string[] = [];
-const PREFERENCES_KEY_DEBUG = "aurawrite-preferences";
+// The suggestions debug log has no switch in the interface: it is a diagnostic
+// tool for agents, not a feature for the reader. To diagnose a malformed answer,
+// set this key to "1" in the webview's localStorage (or make the function return
+// true) and the entries show up in the panel footer.
+const DEBUG_KEY = "aurawrite-suggestions-debug";
 
 function isDebugEnabled(): boolean {
   try {
-    const saved = localStorage.getItem(PREFERENCES_KEY_DEBUG);
-    if (!saved) return false;
-    const prefs = JSON.parse(saved);
-    return Boolean(prefs.suggestionsDebug);
+    return localStorage.getItem(DEBUG_KEY) === "1";
   } catch {
     return false;
   }
-}
-
-function setDebugEnabled(enabled: boolean): void {
-  try {
-    const saved = localStorage.getItem(PREFERENCES_KEY_DEBUG);
-    const prefs = saved ? JSON.parse(saved) : {};
-    prefs.suggestionsDebug = enabled;
-    localStorage.setItem(PREFERENCES_KEY_DEBUG, JSON.stringify(prefs));
-  } catch {
-    // Ignore: localStorage may be disabled
-  }
-  if (!enabled) {
-    DEBUG_LOG.length = 0;
-  }
-  updateDebugLog();
 }
 
 function log(message: string): void {
@@ -937,7 +923,6 @@ function renderSuggestions(): void {
           <button class="suggestion-item__collapse" data-action="collapse">${s.isCollapsed ? "»" : "«"}</button>
           <span class="suggestion-item__title">${escapeHtml(s.sentenceTitle)}</span>
           ${s.isAccepted ? "<span class='suggestion-item__accepted-badge'>✓</span>" : ""}
-          <button class="suggestion-item__debug" data-action="debug" title="Toggle debug log">🐛</button>
           <button class="suggestion-item__close" data-action="close">✕</button>
         </div>
         ${
@@ -1072,9 +1057,6 @@ function renderSuggestions(): void {
         case "reanalyze":
           retrySuggestion(itemId);
           break;
-        case "debug":
-          toggleDebugFromPanel();
-          break;
       }
     });
   });
@@ -1082,13 +1064,6 @@ function renderSuggestions(): void {
 
 function generateId(): string {
   return crypto.randomUUID().slice(0, 9);
-}
-
-function toggleDebugFromPanel(): void {
-  const next = !isDebugEnabled();
-  setDebugEnabled(next);
-  console.log(`[Suggestions] Debug log ${next ? "enabled" : "disabled"}`);
-  renderSuggestions();
 }
 
 function truncateText(text: string, maxLength: number): string {
