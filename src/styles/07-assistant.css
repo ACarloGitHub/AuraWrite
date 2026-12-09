@@ -38,46 +38,11 @@
   gap: 6px;
 }
 
-.ai-panel__toggle {
-  background: none;
-  border: none;
-  font-size: 20px;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  padding: 0;
-  width: auto;
-}
-
-.ai-panel__toggle--boxed {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 16px;
-  color: var(--color-text-buttons);
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Noto Emoji", sans-serif;
-  line-height: 1;
-  flex-shrink: 0;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.3s;
-}
-
-.ai-panel__toggle--boxed:hover {
-  background: var(--color-background);
-  border-color: var(--color-primary);
-}
-
-.ai-panel__toggle--boxed:disabled {
+/* I pulsanti del pannello sono quelli standard della shell (`.toolbar__btn`,
+   `.toolbar__btn-icon-only`): resta solo lo stato spento, che quelli non hanno. */
+.ai-panel button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-  pointer-events: none;
 }
 
 #ai-close {
@@ -434,28 +399,6 @@
   flex-wrap: wrap;
 }
 
-.ai-panel__action-btn {
-  padding: 4px var(--spacing-sm);
-  font-size: 12px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  color: var(--color-text);
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.ai-panel__action-btn:hover:not(:disabled) {
-  background: var(--color-background);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.ai-panel__action-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .ai-panel__input textarea {
   flex: 1;
   padding: var(--spacing-sm);
@@ -468,20 +411,6 @@
   font-size: 14px;
   background: var(--color-surface);
   color: var(--color-text);
-}
-
-.ai-panel__input button {
-  padding: var(--spacing-sm) var(--spacing-md);
-  background: var(--color-primary);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.ai-panel__input button:hover {
-  background: var(--color-primary-hover);
 }
 
 /* ===== MCP Panel ===== */
@@ -821,27 +750,6 @@
   left: -3px;
 }
 
-.ai-panel__attach-btn {
-  padding: var(--spacing-sm) var(--spacing-sm) !important;
-  background: transparent !important;
-  color: var(--color-text-muted) !important;
-  border: 1px solid var(--color-border) !important;
-  border-radius: 4px !important;
-  font-size: 18px !important;
-  font-weight: 300 !important;
-  line-height: 1 !important;
-  cursor: pointer;
-  flex-shrink: 0;
-  align-self: flex-end;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.ai-panel__attach-btn:hover {
-  background: var(--color-background) !important;
-  color: var(--color-primary) !important;
-  border-color: var(--color-primary) !important;
-}
-
 .ai-panel__attachments {
   display: none;
 }
@@ -1041,8 +949,8 @@
 }
 
 /* === UI chat stile opencode (2026-06-20) ===
-   Riposiziona + (allega) e freccia Send dentro la textarea, in basso-sinistra/destra.
-   Regole nuove: nessuna regola esistente modificata. */
+   Allega e invio stanno dentro la casella di scrittura, in basso a sinistra e a
+   destra: qui c'e' solo la posizione, la misura e' quella dei comandi standard. */
 .ai-panel__input-row { position: relative; }
 
 .ai-panel__input-row #ai-input {
@@ -1053,27 +961,16 @@
   position: absolute;
   left: 10px;
   bottom: 10px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 2;
 }
 
+/* Invio e arresto stanno sopra la casella di scrittura, nella stessa misura dei
+   comandi standard. L'arresto tiene il cerchio rosso: e' lo stato che si sovrappone
+   all'invio e va visto subito, ed e' l'unica eccezione di colore del pannello. */
 .ai-panel__input-row #ai-send {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  line-height: 1;
   z-index: 2;
 }
 
@@ -1081,20 +978,10 @@
   position: absolute;
   right: 10px;
   bottom: 10px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  line-height: 1;
   z-index: 3;
   background: var(--color-error, #e74c3c);
   color: white;
   border-radius: 50%;
-  cursor: pointer;
-  border: none;
 }
 
 .ai-panel__input-row #ai-stop:hover {
