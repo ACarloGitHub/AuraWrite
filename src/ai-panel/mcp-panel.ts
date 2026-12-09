@@ -419,8 +419,8 @@ async function readWikiPage(name: string): Promise<void> {
     // Strip [INSTRUCTION: ...] prefix
     const cleanResult = result.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
     // Show page content inline in the panel
-    wikiList.innerHTML = `<div class="mcp-plan-empty" style="margin-bottom:8px">
-      <button class="mcp-panel__btn" id="mcp-wiki-back" style="margin-right:8px">← Back</button>
+    wikiList.innerHTML = `<div class="mcp-plan-empty" style="margin-bottom:8px; display:flex; align-items:center; gap:8px">
+      <button class="toolbar__btn" id="mcp-wiki-back"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg><span class="toolbar__btn-text">Back</span></button>
       <strong>📝 ${name}</strong>
     </div>`;
 
