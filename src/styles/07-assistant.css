@@ -452,11 +452,10 @@
   padding: var(--spacing-sm);
 }
 
+/* Le quattro sezioni non sono scatole: si separano con lo spazio e con il nome
+   in maiuscoletto, come i gruppi del resto della shell. */
 .mcp-panel__section {
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
   margin-bottom: 12px;
-  overflow: hidden;
 }
 
 .mcp-panel__section-header {
@@ -464,8 +463,6 @@
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  background: var(--color-background);
-  border-bottom: 1px solid var(--color-border);
   cursor: default;
 }
 
