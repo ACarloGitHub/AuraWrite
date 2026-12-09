@@ -636,18 +636,9 @@
   flex: 1;
 }
 
-/* I pulsanti del pannello sono quelli standard della shell: il rosso dei comandi
-   che cancellano e' colore del testo, non perimetro. La cancellazione totale
-   occupa la riga intera perche' la sua portata e' diversa da quella delle righe. */
-.mcp-panel .toolbar__btn--danger {
-  color: var(--color-danger, #e53e3e);
-}
-
-.mcp-panel .toolbar__btn--danger:hover {
-  color: var(--color-danger, #e53e3e);
-  background: color-mix(in srgb, var(--color-danger, #e53e3e) 12%, transparent);
-}
-
+/* I pulsanti del pannello sono quelli standard della shell. La cancellazione
+   totale occupa la riga intera perche' la sua portata e' diversa da quella delle
+   righe; il colore resta quello di tutti gli altri comandi. */
 .mcp-data-delete-all {
   display: flex;
   width: 100%;
