@@ -446,28 +446,6 @@
   margin: 0;
 }
 
-.mcp-panel__toggle {
-  background: none;
-  border: none;
-  font-size: 20px;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  padding: 0;
-  width: auto;
-  min-width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  transition: background 0.15s, color 0.15s;
-}
-
-.mcp-panel__toggle:hover {
-  background: var(--color-background);
-  color: var(--color-text);
-}
-
 .mcp-panel__content {
   flex: 1;
   overflow-y: auto;
@@ -532,33 +510,6 @@
   padding: 4px 8px;
   background: var(--color-background);
   border-radius: 4px;
-}
-
-.mcp-panel__btn {
-  padding: var(--spacing-xs) var(--spacing-sm);
-  font-size: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-background);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.mcp-panel__btn:hover {
-  background: var(--color-primary);
-  color: white;
-  border-color: var(--color-primary);
-}
-
-.mcp-panel__btn--danger {
-  color: var(--color-danger, #e53e3e);
-  border-color: var(--color-danger, #e53e3e);
-}
-
-.mcp-panel__btn--danger:hover {
-  background: var(--color-danger, #e53e3e);
-  color: white;
 }
 
 .mcp-panel__progress {
@@ -685,40 +636,23 @@
   flex: 1;
 }
 
-.mcp-data-delete {
-  background: none;
-  border: none;
-  font-size: 14px;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  padding: 2px 4px;
-  border-radius: 3px;
-  transition: background 0.2s, color 0.2s;
+/* I pulsanti del pannello sono quelli standard della shell: il rosso dei comandi
+   che cancellano e' colore del testo, non perimetro. La cancellazione totale
+   occupa la riga intera perche' la sua portata e' diversa da quella delle righe. */
+.mcp-panel .toolbar__btn--danger {
+  color: var(--color-danger, #e53e3e);
 }
 
-.mcp-data-delete:hover {
-  background: var(--color-danger, #e53e3e);
-  color: white;
+.mcp-panel .toolbar__btn--danger:hover {
+  color: var(--color-danger, #e53e3e);
+  background: color-mix(in srgb, var(--color-danger, #e53e3e) 12%, transparent);
 }
 
 .mcp-data-delete-all {
-  display: block;
+  display: flex;
   width: 100%;
   margin-top: 8px;
-  padding: 6px 8px;
-  font-size: 11px;
   font-weight: 600;
-  border: 1px solid var(--color-danger, #e53e3e);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--color-danger, #e53e3e);
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-
-.mcp-data-delete-all:hover {
-  background: var(--color-danger, #e53e3e);
-  color: white;
 }
 
 .mcp-panel__new-plan-form {
