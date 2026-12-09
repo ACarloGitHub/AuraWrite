@@ -197,7 +197,7 @@ export function setupMCPPanel(): void {
   });
 
   document.getElementById("mcp-data-delete-all")?.addEventListener("click", async () => {
-    if (!confirm("⚠️ Delete ALL AI data? This includes chat history, RAG index, wiki pages, and plans. This CANNOT be undone.")) return;
+    if (!confirm("Delete ALL AI data? This includes chat history, RAG index, wiki pages, and plans. This CANNOT be undone.")) return;
     try {
       const result = await invoke<string>("data_reset_all");
       alert(result);
@@ -400,7 +400,7 @@ async function loadWikiList(): Promise<void> {
 
       const div = document.createElement("div");
       div.className = "mcp-plan-task";
-      div.innerHTML = `<span class="mcp-plan-task-text" style="cursor:pointer" title="Click to read">📝 ${pageName} <small>(${lineCount} lines)</small></span>`;
+      div.innerHTML = `<span class="mcp-plan-task-text" style="cursor:pointer" title="Click to read"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${pageName} <small>(${lineCount} lines)</small></span>`;
       div.addEventListener("click", () => readWikiPage(pageName));
       wikiList.appendChild(div);
     }
@@ -421,7 +421,7 @@ async function readWikiPage(name: string): Promise<void> {
     // Show page content inline in the panel
     wikiList.innerHTML = `<div class="mcp-plan-empty" style="margin-bottom:8px; display:flex; align-items:center; gap:8px">
       <button class="toolbar__btn" id="mcp-wiki-back"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg><span class="toolbar__btn-text">Back</span></button>
-      <strong>📝 ${name}</strong>
+      <strong><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${name}</strong>
     </div>`;
 
     const backBtn = document.getElementById("mcp-wiki-back");
@@ -481,10 +481,16 @@ function renderWebActivity(): void {
     return;
   }
 
+  // Il segno di una voce di cui non si conosce il tipo: due riquadri legati.
+  const WEB_UNKNOWN_ICON =
+    '<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1" /><rect x="15" y="9" width="6" height="6" rx="1" /><path d="M9 12h6" /></svg>';
   const typeIcons: Record<string, string> = {
-    search: "🔍",
-    fetch: "🌐",
-    images: "🖼️",
+    search:
+      '<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4.5 4.5" /><path d="M8 9h5" /><path d="M8 12h3" /></svg>',
+    fetch:
+      '<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg>',
+    images:
+      '<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" /><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" /><circle cx="13" cy="7" r="1" fill="currentColor" /><rect x="8" y="2" width="14" height="14" rx="2" /></svg>',
   };
 
   container.innerHTML = "";
@@ -492,7 +498,7 @@ function renderWebActivity(): void {
     const div = document.createElement("div");
     div.className = "mcp-plan-task";
     const timeStr = new Date(entry.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    div.innerHTML = `<span class="mcp-plan-task-text">${typeIcons[entry.type] || "🔗"} <small>${timeStr}</small> ${entry.query.length > 60 ? entry.query.slice(0, 57) + "..." : entry.query}</span>`;
+    div.innerHTML = `<span class="mcp-plan-task-text">${typeIcons[entry.type] || WEB_UNKNOWN_ICON} <small>${timeStr}</small> ${entry.query.length > 60 ? entry.query.slice(0, 57) + "..." : entry.query}</span>`;
     container.appendChild(div);
   }
 }

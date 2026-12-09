@@ -578,6 +578,14 @@
   border-radius: 2px;
 }
 
+/* Il segno della riga sta nel testo, non in un contenitore flex: va riportato sulla
+   linea del testo, altrimenti i venti pixel del disegno appoggiano sulla base. */
+.mcp-plan-task-text .toolbar__icon,
+.mcp-plan-empty .toolbar__icon {
+  vertical-align: -4px;
+  margin-right: 4px;
+}
+
 .mcp-plan-task--done .mcp-plan-task-text {
   text-decoration: line-through;
   color: var(--color-text-muted);
