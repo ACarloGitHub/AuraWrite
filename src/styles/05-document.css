@@ -364,11 +364,10 @@
   margin-bottom: 2px;
 }
 
-/* La scheda e' una banda, non una carta: il fondo la distingue, gli angoli tondi
-   no. Lo spazio fra le righe lo da' il gap del contenitore. */
 .suggestion-item {
   padding: var(--spacing-sm) var(--spacing-md);
   background: var(--color-background);
+  border-radius: 8px;
   font-size: 14px;
   line-height: 1.4;
 }
