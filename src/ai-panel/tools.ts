@@ -62,7 +62,8 @@ export const AVAILABLE_TOOLS = [
         position: { type: "string", enum: ["before", "after"], description: "insert_at_anchor: place the new content 'before' or 'after' the anchor. Default 'after'." },
         mark: { type: "string", description: "format: mark to add. Accepted: strong (or bold/b), em (or italic/i), strikethrough (or strike/s/del), underline, code, link (needs `href`)." },
         remove_mark: { type: "string", description: "format: mark to remove (same names as `mark`)." },
-        href: { type: "string", description: "format with mark=link: the link URL." }
+        href: { type: "string", description: "format with mark=link: the link URL." },
+        path: { type: "string", description: "insert_image: the image file to put in the document, as a full path (e.g. W:\\foto\\x.png). The file is copied into the project's assets; no dialog opens." }
       },
       required: ["action"]
     }
@@ -1510,6 +1511,7 @@ To call a tool, emit this tag with one-line JSON. Multiple tools per response ar
   <tool name="editor_edit">{"action": "replace_document", "content": "# Full new document\\n\\nRewritten end to end, with **changed phrases in bold**."}</tool>
   <tool name="editor_edit">{"action": "format", "find": "exact text already in the doc", "mark": "strong"}</tool>
   <tool name="editor_edit">{"action": "delete", "find": "exact text to remove"}</tool>
+- Put an image file into the document (the path is enough, no dialog): <tool name="editor_edit">{"action": "insert_image", "path": "W:\\foto\\x.png"}</tool>
 - Entity by TYPE: <tool name="entity_query">{"action": "list_by_type", "project_id": "${pid}", "entity_type": "Character"}</tool>
 - Find a SPECIFIC name: <tool name="entity_query">{"action": "search", "project_id": "${pid}", "query": "Pippo"}</tool> then get with entity_id
 - Read project/section text: <tool name="read_scope">{"action": "project", "project_id": "${pid}"}</tool> or <tool name="read_scope">{"action": "section", "section_id": "SECTION_ID"}</tool>
