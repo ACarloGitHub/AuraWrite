@@ -83,6 +83,12 @@ export interface TestHooks {
    * door that can see it.
    */
   uiTool(action: string, name?: string, value?: string): Promise<HookResult>;
+  /**
+   * Run the assistant's `editor_edit` tool with the given arguments: the same
+   * `executeTool` the chat calls. Needed because inserting an image depends on the
+   * asset command and on the importer, which no hook can see from the DOM alone.
+   */
+  editorTool(args: Record<string, unknown>): Promise<HookResult>;
 }
 
 declare global {
@@ -260,6 +266,15 @@ export function installTestHooks(view: EditorView): void {
       return pointed.ok
         ? { ok: true, name, rect: pointed.rect }
         : { ok: false, name, error: pointed.error };
+    },
+
+    async editorTool(args: Record<string, unknown>): Promise<HookResult> {
+      try {
+        const outcome = await executeTool({ name: "editor_edit", arguments: args });
+        return { ok: !outcome.error, error: outcome.error, result: outcome.result, isText: typeof outcome.result === "string" };
+      } catch (e) {
+        return { ok: false, error: `${e}` };
+      }
     },
 
     async uiTool(action: string, name?: string, value?: string): Promise<HookResult> {
