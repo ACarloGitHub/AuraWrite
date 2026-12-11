@@ -28,6 +28,7 @@ import { freeWrapDiagnosis, freeWrapState, pageGeometry } from "./pagination-cas
 import { calculatePageBreaks, getPageFormat, setPageFormat, PAGE_FORMATS } from "./pagination-cassie";
 import { getMargins } from "./pagination-state";
 import { getPageDecor, setPageDecor, type PageDecor } from "./page-decor";
+import { describeUiCommands, describeUiExclusions, indicateControl, runUiCommand } from "../ui/commands";
 
 /** What a hook answers: the tool never has to guess whether it worked. */
 export interface HookResult {
@@ -64,6 +65,15 @@ export interface TestHooks {
   exportDocx(path: string): Promise<HookResult>;
   /** Export the CURRENT document to HTML at `path` — the export button's own chain. */
   exportHtml(path: string): Promise<HookResult>;
+  /**
+   * The interface commands, the same table the assistant's `ui_command` tool
+   * runs: name, area, what, and whether it takes a value. Read-only.
+   */
+  uiCommands(): HookResult;
+  /** Run one interface command, or write a value into it. */
+  uiCommand(name: string, action?: "click" | "set", value?: string): HookResult;
+  /** Point at a control for a moment without running it. */
+  uiIndicate(name: string): HookResult;
 }
 
 declare global {
@@ -221,6 +231,26 @@ export function installTestHooks(view: EditorView): void {
       } catch (e) {
         return { ok: false, error: `${e}` };
       }
+    },
+
+    uiCommands(): HookResult {
+      try {
+        return { ok: true, commands: describeUiCommands(), exclusions: describeUiExclusions() };
+      } catch (e) {
+        return { ok: false, error: `${e}` };
+      }
+    },
+
+    uiCommand(name: string, action: "click" | "set" = "click", value?: string): HookResult {
+      const outcome = runUiCommand(name, action, value);
+      return outcome.ok ? { ok: true, name, action } : { ok: false, name, action, error: outcome.error };
+    },
+
+    uiIndicate(name: string): HookResult {
+      const pointed = indicateControl(name);
+      return pointed.ok
+        ? { ok: true, name, rect: pointed.rect }
+        : { ok: false, name, error: pointed.error };
     },
   };
 }

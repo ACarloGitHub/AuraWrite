@@ -14,6 +14,7 @@ import { requestPermission } from "./permissions";
 import { fromMarkdown } from "../formats/markdown";
 import { findTextInDoc } from "../editor/text-utils";
 import { notifyDocumentChange } from "./modification-hub";
+import { describeUiCommands, indicateControl, runUiCommand } from "../ui/commands";
 
 function isAbsolutePath(path: string): boolean {
   return /^(?:[A-Za-z]:[/\\]|\/)/.test(path);
@@ -55,6 +56,24 @@ export const AVAILABLE_TOOLS = [
         mark: { type: "string", description: "format: mark to add. Accepted: strong (or bold/b), em (or italic/i), strikethrough (or strike/s/del), underline, code, link (needs `href`)." },
         remove_mark: { type: "string", description: "format: mark to remove (same names as `mark`)." },
         href: { type: "string", description: "format with mark=link: the link URL." }
+      },
+      required: ["action"]
+    }
+  },
+  // ---- Interface (commands given to the program itself) ----
+  {
+    name: "ui_command",
+    description: "Give the interface a command by name: open or close a panel, open a window, change the theme or the zoom, press a toolbar button, write a value in a field. The names are the ids of the controls — ask for `list` first and never guess one. Use `indicate` to point at a control while explaining it instead of doing it; the user's own mouse pointer is never moved. The Agent tab of the Preferences (permissions, authorized folders, agent tools, the agent's own data) is deliberately not commandable.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["list", "click", "set", "indicate"],
+          description: "list: every command with its area and what it does. click: run one. set: write a value into a control that takes one. indicate: point at a control for a moment without running it."
+        },
+        name: { type: "string", description: "click / set / indicate: the command's name, as `list` returns it." },
+        value: { type: "string", description: "set: the value to write, exactly as a person would type or choose it." }
       },
       required: ["action"]
     }
@@ -987,6 +1006,38 @@ export async function executeTool(
     let tool = name;
 
     switch (name) {
+      // ====== Interface ======
+      case "ui_command": {
+        const action = String(args.action ?? "");
+        if (action === "list") {
+          return {
+            tool: "ui_command",
+            result: { commands: describeUiCommands() },
+          };
+        }
+        const name = String(args.name ?? "").trim();
+        if (!name) {
+          return { tool: "ui_command", result: null, error: "ui_command needs a name, from the list." };
+        }
+        if (action === "indicate") {
+          const pointed = indicateControl(name);
+          return pointed.ok
+            ? { tool: "ui_command", result: `Pointing at "${name}". It was not pressed.` }
+            : { tool: "ui_command", result: null, error: pointed.error };
+        }
+        if (action === "click" || action === "set") {
+          const value = args.value === undefined ? undefined : String(args.value);
+          const outcome = runUiCommand(name, action, value);
+          return outcome.ok
+            ? { tool: "ui_command", result: action === "set" ? `"${name}" set to "${value}".` : `"${name}" pressed.` }
+            : { tool: "ui_command", result: null, error: outcome.error };
+        }
+        return {
+          tool: "ui_command",
+          result: null,
+          error: "ui_command takes action list, click, set or indicate.",
+        };
+      }
       // ====== Editor ======
       case "editor_edit":
         return executeEditorEdit(args, prefs.editorView, prefs.selection);

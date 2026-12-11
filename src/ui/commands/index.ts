@@ -1,0 +1,91 @@
+/**
+ * Running the commands: the side of `registry.ts` that has a window.
+ *
+ * A command runs the same thing the control runs. Where the control's only door
+ * is its own listener, the command gives the click the person would give
+ * (`element.click()` — what `src/editor/app-shortcuts.ts` already does for the
+ * keyboard). No listener is rewritten, nothing gains a second path.
+ *
+ * The names are registered an area at a time (wiki: todo/_priorita-1, T1.20);
+ * this module only holds the door and the answer shape.
+ */
+import {
+  getUiCommand,
+  listUiCommands,
+  listUiExclusions,
+  exclusionOf,
+  registerUiExclusions,
+  type UiCommandValue,
+} from "./registry";
+import { UI_EXCLUSIONS } from "./exclusions";
+import { indicateUiControl, type IndicateOutcome } from "../indicator";
+
+registerUiExclusions(UI_EXCLUSIONS);
+
+export type UiCommandAction = "click" | "set";
+
+export interface UiCommandOutcome {
+  ok: boolean;
+  name: string;
+  action: string;
+  error?: string;
+}
+
+export interface UiCommandDescription {
+  name: string;
+  area: string;
+  what: string;
+  takesValue: boolean;
+}
+
+export function describeUiCommands(): UiCommandDescription[] {
+  return listUiCommands().map((command) => ({
+    name: command.name,
+    area: command.area,
+    what: command.what,
+    takesValue: typeof command.set === "function",
+  }));
+}
+
+export function describeUiExclusions(): { name: string; why: string }[] {
+  return listUiExclusions().map(({ name, why }) => ({ name, why }));
+}
+
+function unknownCommand(name: string): string {
+  const exclusion = exclusionOf(name);
+  if (exclusion) return `"${name}" is deliberately not a command: ${exclusion.why}.`;
+  return `"${name}" is not a command. Ask for the list to see the names that exist.`;
+}
+
+/**
+ * Run a command, or write a value into it. An unknown or excluded name answers
+ * with a reason instead of doing nothing quietly.
+ */
+export function runUiCommand(
+  name: string,
+  action: UiCommandAction = "click",
+  value?: UiCommandValue,
+): UiCommandOutcome {
+  const command = getUiCommand(name);
+  if (!command) return { ok: false, name, action, error: unknownCommand(name) };
+
+  try {
+    if (action === "set") {
+      if (!command.set) {
+        return { ok: false, name, action, error: `"${name}" takes no value: use click.` };
+      }
+      command.set(value as UiCommandValue);
+      return { ok: true, name, action };
+    }
+    command.run();
+    return { ok: true, name, action };
+  } catch (e) {
+    return { ok: false, name, action, error: `"${name}" failed: ${e}` };
+  }
+}
+
+export function indicateControl(name: string, ms?: number): IndicateOutcome {
+  const exclusion = exclusionOf(name);
+  if (exclusion) return { ok: false, error: `"${name}" is deliberately not a command: ${exclusion.why}.` };
+  return indicateUiControl(name, ms);
+}
