@@ -14,7 +14,7 @@ import { requestPermission } from "./permissions";
 import { fromMarkdown } from "../formats/markdown";
 import { findTextInDoc } from "../editor/text-utils";
 import { notifyDocumentChange } from "./modification-hub";
-import { describeUiCommands, indicateControl, runUiCommand } from "../ui/commands";
+import { describeUiCommands, indicateControl, runUiCommand, uiCommandNamesByArea } from "../ui/commands";
 
 function isAbsolutePath(path: string): boolean {
   return /^(?:[A-Za-z]:[/\\]|\/)/.test(path);
@@ -63,7 +63,7 @@ export const AVAILABLE_TOOLS = [
   // ---- Interface (commands given to the program itself) ----
   {
     name: "ui_command",
-    description: "Give the interface a command by name: open or close a panel, open a window, choose a page of the Preferences, change the theme or the zoom, press a control of the bars, write a value in a field. The names are the ids of the controls: call `list` first, never guess one. `click` runs the command (for a panel it opens or closes it); `set` writes a value and only for the commands whose listing says they take one — a panel takes \"open\" or \"closed\", never true/false; `indicate` points at a control while explaining it and runs nothing. The answer says what the interface looks like afterwards. The user's mouse pointer is never moved, and the Agent tab of the Preferences (permissions, authorized folders, agent tools, the agent's own data) is deliberately not commandable.",
+    description: "Give the interface a command by name: open or close a panel, open a window, choose a page of the Preferences, change the theme or the zoom, press a control of the bars, write a value in a field. The names are the ids of the controls and the most used are listed in your system prompt: `click` runs the command (for a panel it opens or closes it); `set` writes a value and only for the commands whose listing says they take one — a panel takes \"open\" or \"closed\", never true/false; `indicate` points at a control while explaining it and runs nothing; use action `list` only when the user asks for the list or a name is missing. The answer says what the interface looks like afterwards. The user's mouse pointer is never moved, and the Agent tab of the Preferences (permissions, authorized folders, agent tools, the agent's own data) is deliberately not commandable.",
     parameters: {
       type: "object",
       properties: {
@@ -1387,6 +1387,12 @@ export function buildToolSystemPrompt(projectId?: string, prefs: ToolPreferences
 ${projectInfo}
 ${hasProject ? `When the user asks about characters, locations, events, or anything project-related, you MUST call the database tools before answering. Never say "no entities found" without calling a tool first. Always pass the open project's ID as project_id; never use other projects' entities.` : "No project is open. Project-specific tools (entities, documents, semantic search) need a project_id. Wiki, web, file, planner, and editor tools are always available."}
 
+INTERFACE COMMANDS (the program itself — panels, windows, theme, zoom, bars):
+When the user asks HOW something in the program is done, you MUST call ui_command with action "indicate" and the control's name. Do NOT answer with prose, do NOT print the command in chat, do NOT list commands.
+When the user asks you to DO it, call ui_command with action "click" (a panel opens or closes), or with "set" when the command takes a value.
+Never call action "list" unless the user asks for the list of commands: the names you need are in the NAMES line below.
+The tool's answer names the state the interface is left in. Repeat that state; never invent one.
+
 WRITING INTO THE DOCUMENT (most important rule):
 When the user asks you to add, insert, append, rewrite, replace, rephrase, delete, or format text in the document — or anything that means "put this in the editor" — you MUST call the editor_edit tool. Do NOT answer with prose, do NOT show the text in chat with markdown asterisks, do NOT wrap it in a quote block. The text goes ONLY inside the editor_edit call's content (as Markdown). After the call, reply in chat with ONE short sentence saying what you did. If the user did not select text and you need a target, use insert_at_cursor, insert_at_end, or insert_at_anchor.
 
@@ -1425,6 +1431,10 @@ ${webSearchEnabled ? `- Web: <tool name="web_query">{"action": "search", "query"
 ${fileSystemEnabled ? `- Files: <tool name="file">{"action": "read", "path": "notes/x.md"}</tool>, <tool name="file">{"action": "write", "path": "drafts/x.md", "content": "..."}</tool>` : ""}
 ${ragEnabled ? `- RAG: <tool name="rag">{"action": "add", "project_id": "${pid}", "entity_type": "wiki", "entity_id": "x", "content_text": "..."}</tool>, <tool name="rag">{"action": "search", "project_id": "${pid}", "query": "..."}</tool>` : ""}
 - Wiki: <tool name="wiki_query">{"action": "search", "query": "..."}</tool>, <tool name="wiki_write">{"action": "page", "name": "page", "content": "..."}</tool>
+- Show where a control is, without pressing it: <tool name="ui_command">{"action": "indicate", "name": "btn-ebooks"}</tool>
+- Press a control: <tool name="ui_command">{"action": "click", "name": "theme-dark"}</tool>
+- Write a value into a control: <tool name="ui_command">{"action": "set", "name": "zoom-slider", "value": "130"}</tool>
+- NAMES (control id — area): ${uiCommandNamesByArea().map((g) => `${g.area}: ${g.names.join(", ")}`).join(" | ")}
 
 === RULES ===
 - After tool results, summarize them naturally for the user in ONE short sentence.

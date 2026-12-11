@@ -63,6 +63,20 @@ export function describeUiCommands(): UiCommandDescription[] {
   }));
 }
 
+/** The registered names, one line per area: what the tool prompt needs so the model does not
+ * have to ask for the list before every command. */
+export function uiCommandNamesByArea(): { area: string; names: string[] }[] {
+  const byArea = new Map<string, string[]>();
+  for (const command of listUiCommands()) {
+    const names = byArea.get(command.area) ?? [];
+    names.push(command.name);
+    byArea.set(command.area, names);
+  }
+  return [...byArea.entries()]
+    .map(([area, names]) => ({ area, names }))
+    .sort((a, b) => a.area.localeCompare(b.area));
+}
+
 export function describeUiExclusions(): { name: string; why: string }[] {
   return listUiExclusions().map(({ name, why }) => ({ name, why }));
 }
