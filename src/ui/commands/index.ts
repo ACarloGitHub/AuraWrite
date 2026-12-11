@@ -22,6 +22,10 @@ import { UI_EXCLUSIONS } from "./exclusions";
 import { PANEL_COMMANDS } from "./panels";
 import { THEME_COMMANDS } from "./theme";
 import { MENU_COMMANDS } from "./menus";
+import { TOOLBAR_COMMANDS } from "./toolbar";
+import { OBJECT_BAR_COMMANDS } from "./object-bar";
+import { ROWS_COMMANDS } from "./rows";
+import { PREFERENCES_COMMANDS } from "./preferences";
 import { indicateUiControl, type IndicateOutcome } from "../indicator";
 
 registerUiExclusions(UI_EXCLUSIONS);
@@ -91,6 +95,10 @@ export function registerUiAreas(): void {
   registerUiCommands(PANEL_COMMANDS);
   registerUiCommands(THEME_COMMANDS);
   registerUiCommands(MENU_COMMANDS);
+  registerUiCommands(TOOLBAR_COMMANDS);
+  registerUiCommands(OBJECT_BAR_COMMANDS);
+  registerUiCommands(ROWS_COMMANDS);
+  registerUiCommands(PREFERENCES_COMMANDS);
 }
 
 registerUiAreas();
