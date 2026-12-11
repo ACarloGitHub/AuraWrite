@@ -13,6 +13,7 @@ import type { EditorView } from "prosemirror-view";
 import { requestPermission } from "./permissions";
 import { fromMarkdown } from "../formats/markdown";
 import { findTextInDoc } from "../editor/text-utils";
+import { IMAGE_EXTENSIONS } from "../editor/image-uploader";
 import { notifyDocumentChange } from "./modification-hub";
 import { describeUiCommands, indicateControl, runUiCommand, uiCommandNamesByArea } from "../ui/commands";
 
@@ -52,8 +53,8 @@ export const AVAILABLE_TOOLS = [
       properties: {
         action: {
           type: "string",
-          enum: ["replace_document", "replace_selection", "insert_at_cursor", "insert_at_end", "insert_at_anchor", "format", "delete"],
-          description: "replace_document: rewrite the whole document. replace_selection: replace the text the user has currently selected. insert_at_cursor: insert at the live caret. insert_at_end: append at the end of the document. insert_at_anchor: insert right before/after an existing snippet (needs `anchor`). format: apply/remove a mark on existing text (needs `find` + `mark`/`remove_mark`). delete: remove an existing snippet (needs `find`)."
+          enum: ["replace_document", "replace_selection", "insert_at_cursor", "insert_at_end", "insert_at_anchor", "format", "delete", "insert_image"],
+          description: "replace_document: rewrite the whole document. replace_selection: replace the text the user has currently selected. insert_at_cursor: insert at the live caret. insert_at_end: append at the end of the document. insert_at_anchor: insert right before/after an existing snippet (needs `anchor`). format: apply/remove a mark on existing text (needs `find` + `mark`/`remove_mark`). delete: remove an existing snippet (needs `find`). insert_image: put an image file into the document at the end (needs `path`) — no file dialog opens, the path is enough; the width is set afterwards with the image bar (ui_command 'img-width')."
         },
         content: { type: "string", description: "Markdown content to write/insert/replace. Used by replace_document, replace_selection, insert_at_cursor, insert_at_end, insert_at_anchor." },
         anchor: { type: "string", description: "For insert_at_anchor / format: a snippet of text ALREADY in the document, quoted exactly. The new content is placed before/after it (insert_at_anchor), or it is the text to format (format)." },
@@ -845,11 +846,11 @@ function markdownToFragment(
 // editor_edit executor: writes into the live document via ProseMirror
 // transactions. Each action dispatches exactly one transaction, so the whole
 // edit is undoable with a single Ctrl+Z.
-function executeEditorEdit(
+async function executeEditorEdit(
   args: Record<string, unknown>,
   editorView: EditorView | undefined,
   selection: { from: number; to: number; text: string } | null | undefined,
-): ToolResult {
+): Promise<ToolResult> {
   if (!editorView) {
     return { tool: "editor_edit", result: null, error: "No document is open in the editor." };
   }
@@ -954,6 +955,25 @@ function executeEditorEdit(
         const tags = [addName, removeName].filter(Boolean).join(", ");
         return { tool: "editor_edit", result: `Formatted the text (${tags || "mark"}).` };
       }
+      case "insert_image": {
+        const path = requireText("path");
+        if (!path) {
+          return {
+            tool: "editor_edit",
+            result: null,
+            error: "insert_image requires 'path': the image file to put in the document.",
+          };
+        }
+        const name = path.split(/[\\/]/).pop() || path;
+        if (!IMAGE_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(`.${ext}`))) {
+          return {
+            tool: "editor_edit",
+            result: null,
+            error: `Not an image file: "${name}". Accepted: ${IMAGE_EXTENSIONS.join(", ")}.`,
+          };
+        }
+        return await insertImageIntoDocument(view, schema, path);
+      }
       case "delete": {
         const find = requireText("find");
         if (!find) {
@@ -973,6 +993,42 @@ function executeEditorEdit(
     }
   } catch (e) {
     return { tool: "editor_edit", result: null, error: `Editor edit failed: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
+/**
+ * Put an image file into the document by its path.
+ *
+ * The image button opens the system file dialog, and the agent cannot choose a
+ * file there — and must not: a dialog is not a command. `copy_image_to_assets`
+ * already does the work from a path (the Customize window uses it), so the only
+ * thing missing is the last step, and it is the same step the importer takes: an
+ * image node through `markdownToFragment`, in one transaction, so the picture is a
+ * real node that the image bar can change and one Ctrl+Z can remove.
+ */
+async function insertImageIntoDocument(
+  view: EditorView,
+  schema: EditorView["state"]["schema"],
+  path: string,
+): Promise<ToolResult> {
+  try {
+    const relative = await invoke<string>("copy_image_to_assets", { path });
+    const markdown = `\n\n![](${relative})\n\n`;
+    const frag = markdownToFragment(schema, markdown);
+    const pos = view.state.doc.content.size;
+    const tr = view.state.tr.insert(pos, frag);
+    view.dispatch(tr);
+    notifyDocumentChange({ from: pos, oldLen: 0, newLen: 0 }, "ai_assistant");
+    return {
+      tool: "editor_edit",
+      result: `Inserted the image "${relative}" at the end of the document. Set its width with ui_command 'img-width'.`,
+    };
+  } catch (e) {
+    return {
+      tool: "editor_edit",
+      result: null,
+      error: `The image was not inserted: ${e instanceof Error ? e.message : String(e)}`,
+    };
   }
 }
 
@@ -1085,7 +1141,7 @@ export async function executeTool(
       }
       // ====== Editor ======
       case "editor_edit":
-        return executeEditorEdit(args, prefs.editorView, prefs.selection);
+        return await executeEditorEdit(args, prefs.editorView, prefs.selection);
 
       // ====== Entities ======
       case "entity_query": {
