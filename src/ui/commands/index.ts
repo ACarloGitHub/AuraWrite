@@ -21,6 +21,7 @@ import {
 import { UI_EXCLUSIONS } from "./exclusions";
 import { PANEL_COMMANDS } from "./panels";
 import { THEME_COMMANDS } from "./theme";
+import { MENU_COMMANDS } from "./menus";
 import { indicateUiControl, type IndicateOutcome } from "../indicator";
 
 registerUiExclusions(UI_EXCLUSIONS);
@@ -89,6 +90,7 @@ export function describeUiExclusions(): { name: string; why: string }[] {
 export function registerUiAreas(): void {
   registerUiCommands(PANEL_COMMANDS);
   registerUiCommands(THEME_COMMANDS);
+  registerUiCommands(MENU_COMMANDS);
 }
 
 registerUiAreas();
