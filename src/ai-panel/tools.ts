@@ -22,6 +22,12 @@ function isAbsolutePath(path: string): boolean {
 
 const WEB_TOOL_TIMEOUT_MS = 60_000;
 
+/** How long the agent may pause between two commands, and how long a mark stays. */
+const WAIT_MIN_MS = 100;
+const WAIT_MAX_MS = 10_000;
+const INDICATE_MIN_MS = 300;
+const INDICATE_MAX_MS = 10_000;
+
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((_resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s`)), ms);
@@ -69,11 +75,11 @@ export const AVAILABLE_TOOLS = [
       properties: {
         action: {
           type: "string",
-          enum: ["list", "click", "set", "indicate"],
-          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control for a moment without running it."
+          enum: ["list", "click", "set", "indicate", "wait"],
+          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control without running it (value = how many milliseconds to keep it, 300-10000, default 1800). wait: do nothing for value milliseconds (100-10000), for a sequence that a person can follow."
         },
         name: { type: "string", description: "click / set / indicate: the command's name, exactly as `list` returns it, for example btn-ebooks, theme-dark, zoom-slider, pref-tab-fonts." },
-        value: { type: "string", description: "set: the value, as a word a person would type. Examples: a panel takes \"open\" or \"closed\"; zoom-slider takes a number from 50 to 200. Never a boolean." }
+        value: { type: "string", description: "set / indicate / wait: the value. A panel takes \"open\" or \"closed\"; zoom-slider a number from 50 to 200; indicate and wait a number of milliseconds. Never a boolean." }
       },
       required: ["action"]
     }
@@ -1028,10 +1034,36 @@ export async function executeTool(
         if (!name) {
           return { tool: "ui_command", result: null, error: "ui_command needs a name, from the list." };
         }
+        if (action === "wait") {
+          const asked = Number(args.value ?? 0);
+          if (!Number.isFinite(asked) || asked < WAIT_MIN_MS || asked > WAIT_MAX_MS) {
+            return {
+              tool: "ui_command",
+              result: null,
+              error: `wait takes a number of milliseconds from ${WAIT_MIN_MS} to ${WAIT_MAX_MS}, not "${args.value}".`,
+            };
+          }
+          const waited = Math.round(asked);
+          await new Promise((resolve) => setTimeout(resolve, waited));
+          return { tool: "ui_command", result: `Waited ${waited} ms.` };
+        }
         if (action === "indicate") {
-          const pointed = indicateControl(name);
+          const asked = args.value === undefined ? undefined : Number(args.value);
+          if (asked !== undefined && (!Number.isFinite(asked) || asked < INDICATE_MIN_MS || asked > INDICATE_MAX_MS)) {
+            return {
+              tool: "ui_command",
+              result: null,
+              error: `indicate keeps the mark for ${INDICATE_MIN_MS} to ${INDICATE_MAX_MS} ms, not "${args.value}".`,
+            };
+          }
+          const pointed = indicateControl(name, asked === undefined ? undefined : Math.round(asked));
           return pointed.ok
-            ? { tool: "ui_command", result: `Pointing at "${name}". Nothing was pressed.` }
+            ? {
+                tool: "ui_command",
+                result: asked === undefined
+                  ? `Pointing at "${name}". Nothing was pressed.`
+                  : `Pointing at "${name}" for ${Math.round(asked)} ms. Nothing was pressed.`,
+              }
             : { tool: "ui_command", result: null, error: pointed.error };
         }
         if (action === "click" || action === "set") {
@@ -1391,6 +1423,7 @@ INTERFACE COMMANDS (the program itself — panels, windows, theme, zoom, bars):
 When the user asks HOW something in the program is done, you MUST call ui_command with action "indicate" and the control's name. Do NOT answer with prose, do NOT print the command in chat, do NOT list commands.
 When the user asks you to DO it, call ui_command with action "click" (a panel opens or closes), or with "set" when the command takes a value.
 Never call action "list" unless the user asks for the list of commands: the names you need are in the NAMES line below.
+If the request contains several steps ("open this and then …"), emit ONE <tool> tag per step, in order, in the same response; put a "wait" between them when a person has to see the first step before the second.
 The tool's answer names the state the interface is left in. Repeat that state; never invent one.
 
 WRITING INTO THE DOCUMENT (most important rule):
@@ -1434,6 +1467,8 @@ ${ragEnabled ? `- RAG: <tool name="rag">{"action": "add", "project_id": "${pid}"
 - Show where a control is, without pressing it: <tool name="ui_command">{"action": "indicate", "name": "btn-ebooks"}</tool>
 - Press a control: <tool name="ui_command">{"action": "click", "name": "theme-dark"}</tool>
 - Write a value into a control: <tool name="ui_command">{"action": "set", "name": "zoom-slider", "value": "130"}</tool>
+- Pause between two steps: <tool name="ui_command">{"action": "wait", "value": "800"}</tool>
+- Keep a mark longer, for reading or recording: <tool name="ui_command">{"action": "indicate", "name": "btn-bold", "value": "4000"}</tool>
 - NAMES (control id — area): ${uiCommandNamesByArea().map((g) => `${g.area}: ${g.names.join(", ")}`).join(" | ")}
 
 === RULES ===
