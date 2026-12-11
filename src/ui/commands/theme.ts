@@ -11,34 +11,7 @@
 import type { UiCommand } from "./registry";
 import { clickById, clickCommand } from "./click";
 import { themeState } from "./state";
-
-/** Write a value the way a person writes it: set it, then let the listener hear it. */
-export function setInputValue(id: string, value: string | number): void {
-  const element = document.getElementById(id) as
-    | HTMLInputElement
-    | HTMLSelectElement
-    | HTMLTextAreaElement
-    | null;
-  if (!element) throw new Error(`no field with id "${id}" is in the page`);
-
-  const text = String(value);
-  const isNumberField = element instanceof HTMLInputElement && (element.type === "range" || element.type === "number");
-  if (isNumberField) {
-    const asNumber = Number(text);
-    if (!Number.isFinite(asNumber)) throw new Error(`"${id}" takes a number, not "${text}"`);
-    element.value = String(asNumber);
-    element.dispatchEvent(new Event("input", { bubbles: true }));
-    element.dispatchEvent(new Event("change", { bubbles: true }));
-    return;
-  }
-
-  if (element instanceof HTMLSelectElement && ![...element.options].some((o) => o.value === text)) {
-    throw new Error(`"${id}" has no option "${text}"`);
-  }
-  element.value = text;
-  element.dispatchEvent(new Event("input", { bubbles: true }));
-  element.dispatchEvent(new Event("change", { bubbles: true }));
-}
+import { setInputValue } from "./value";
 
 const SLIDER_MIN = 50;
 const SLIDER_MAX = 200;
