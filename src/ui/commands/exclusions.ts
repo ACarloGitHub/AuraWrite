@@ -11,6 +11,7 @@
 import type { UiExclusion } from "./registry";
 
 export const UI_EXCLUSIONS: readonly UiExclusion[] = [
+  { name: "pref-tab-agent", why: "Agent tab: permissions, authorized folders, the agent's own tools and data" },
   { name: "pref-agent-workspace-path", why: "Agent tab: the workspace path is a permission" },
   { name: "pref-agent-workspace-open", why: "Agent tab: opening the workspace is a permission" },
   { name: "pref-agent-web-search", why: "Agent tab: the agent's own tools" },

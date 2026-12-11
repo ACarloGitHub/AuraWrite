@@ -35,9 +35,9 @@
                 <span class="toolbar__btn-text">Find &amp; Replace</span>
                 </button>
         <div class="theme-row">
-          <button type="button" data-theme-choice="light" title="Light theme" aria-label="Light theme" aria-pressed="true">light</button>
-          <button type="button" data-theme-choice="dark" title="Dark theme" aria-label="Dark theme" aria-pressed="false">dark</button>
-          <button type="button" data-theme-choice="custom" title="Custom theme" aria-label="Custom theme" aria-pressed="false">custom</button>
+          <button type="button" id="theme-light" data-theme-choice="light" title="Light theme" aria-label="Light theme" aria-pressed="true">light</button>
+          <button type="button" id="theme-dark" data-theme-choice="dark" title="Dark theme" aria-label="Dark theme" aria-pressed="false">dark</button>
+          <button type="button" id="theme-custom" data-theme-choice="custom" title="Custom theme" aria-label="Custom theme" aria-pressed="false">custom</button>
         </div>
       </div>
       <div class="menu-row">
@@ -1251,20 +1251,20 @@
             <button id="preferences-close" class="modal-close"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
           </div>
           <div class="pref-tabs">
-            <button class="pref-tab active" data-tab="general">General</button>
-            <button class="pref-tab" data-tab="language">Language</button>
-            <button class="pref-tab" data-tab="ai-provider">AI Provider</button>
-            <button class="pref-tab" data-tab="ai-behavior">AI Behavior</button>
-            <button class="pref-tab" data-tab="embeddings">Embeddings</button>
-            <button class="pref-tab" data-tab="local-models">Local Models</button>
-            <button class="pref-tab" data-tab="llamacpp-params">llama.cpp Params</button>
-            <button class="pref-tab" data-tab="editor-data">Editor & Data</button>
-            <button class="pref-tab" data-tab="indexing-tools">Indexing & Tools</button>
-            <button class="pref-tab" data-tab="fonts">Fonts</button>
-            <button class="pref-tab" data-tab="agent">Agent</button>
-            <button class="pref-tab" data-tab="security">Security & Privacy</button>
-            <button class="pref-tab" data-tab="ocr">OCR</button>
-            <button class="pref-tab" data-tab="maintenance">Maintenance</button>
+            <button class="pref-tab active" data-tab="general" id="pref-tab-general">General</button>
+            <button class="pref-tab" data-tab="language" id="pref-tab-language">Language</button>
+            <button class="pref-tab" data-tab="ai-provider" id="pref-tab-ai-provider">AI Provider</button>
+            <button class="pref-tab" data-tab="ai-behavior" id="pref-tab-ai-behavior">AI Behavior</button>
+            <button class="pref-tab" data-tab="embeddings" id="pref-tab-embeddings">Embeddings</button>
+            <button class="pref-tab" data-tab="local-models" id="pref-tab-local-models">Local Models</button>
+            <button class="pref-tab" data-tab="llamacpp-params" id="pref-tab-llamacpp-params">llama.cpp Params</button>
+            <button class="pref-tab" data-tab="editor-data" id="pref-tab-editor-data">Editor & Data</button>
+            <button class="pref-tab" data-tab="indexing-tools" id="pref-tab-indexing-tools">Indexing & Tools</button>
+            <button class="pref-tab" data-tab="fonts" id="pref-tab-fonts">Fonts</button>
+            <button class="pref-tab" data-tab="agent" id="pref-tab-agent">Agent</button>
+            <button class="pref-tab" data-tab="security" id="pref-tab-security">Security & Privacy</button>
+            <button class="pref-tab" data-tab="ocr" id="pref-tab-ocr">OCR</button>
+            <button class="pref-tab" data-tab="maintenance" id="pref-tab-maintenance">Maintenance</button>
           </div>
           <div class="modal-body">
             <!-- TAB: General -->

@@ -9,11 +9,25 @@
  *
  * It marks the control and leaves by itself. No animation: motion would fight
  * with a person reading the screen, and with a recording.
+ *
+ * The mark is a small arrow drawn here, not an emoji and not a font glyph: the
+ * same shape on every machine and in every theme.
  */
 
 const INDICATOR_ID = "aw-agent-indicator";
 const MARKED_CLASS = "aw-agent-marked";
 const DEFAULT_MS = 1800;
+/** The mark is a square of this side, placed corner to corner with the control. */
+const MARK = 26;
+
+/**
+ * The arrow: the tip sits at the bottom-right of the box, the tail goes up and to
+ * the left. Placed corner to corner, the mark points at the control without ever
+ * covering it.
+ */
+const ARROW_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path d="M21 21 3.5 12.6l7.4-1.2L15.5 3 21 21Z" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>`;
 
 export interface IndicateOutcome {
   ok: boolean;
@@ -54,8 +68,11 @@ export function indicateUiControl(name: string, ms: number = DEFAULT_MS): Indica
   marker.setAttribute("aria-hidden", "true");
   // Read by the verification tool: which control is being pointed at.
   marker.dataset.pointing = name;
-  marker.style.left = `${Math.round(box.left + box.width / 2)}px`;
-  marker.style.top = `${Math.round(box.top + box.height)}px`;
+  marker.innerHTML = ARROW_SVG;
+  // The tip lands on the control's upper-left corner, two pixels out: near enough
+  // to say «this one», far enough never to cover the control's own sign or word.
+  marker.style.left = `${Math.round(box.left - MARK)}px`;
+  marker.style.top = `${Math.round(box.top - MARK)}px`;
   document.body.appendChild(marker);
 
   element.classList.add(MARKED_CLASS);

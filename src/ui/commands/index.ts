@@ -14,10 +14,13 @@ import {
   listUiCommands,
   listUiExclusions,
   exclusionOf,
+  registerUiCommands,
   registerUiExclusions,
   type UiCommandValue,
 } from "./registry";
 import { UI_EXCLUSIONS } from "./exclusions";
+import { PANEL_COMMANDS } from "./panels";
+import { THEME_COMMANDS } from "./theme";
 import { indicateUiControl, type IndicateOutcome } from "../indicator";
 
 registerUiExclusions(UI_EXCLUSIONS);
@@ -50,6 +53,18 @@ export function describeUiCommands(): UiCommandDescription[] {
 export function describeUiExclusions(): { name: string; why: string }[] {
   return listUiExclusions().map(({ name, why }) => ({ name, why }));
 }
+
+/**
+ * Register the commands of an area. Called once per area, in one place, so the
+ * table is the same shape as the plan: an area is a file, and the file is read
+ * here.
+ */
+export function registerUiAreas(): void {
+  registerUiCommands(PANEL_COMMANDS);
+  registerUiCommands(THEME_COMMANDS);
+}
+
+registerUiAreas();
 
 function unknownCommand(name: string): string {
   const exclusion = exclusionOf(name);
