@@ -14,6 +14,7 @@ import { requestPermission } from "./permissions";
 import { fromMarkdown } from "../formats/markdown";
 import { findTextInDoc } from "../editor/text-utils";
 import { IMAGE_EXTENSIONS } from "../editor/image-uploader";
+import { insertImageFromSrc } from "../editor/image-commands";
 import { notifyDocumentChange } from "./modification-hub";
 import { describeUiCommands, indicateControl, runUiCommand, uiCommandNamesByArea } from "../ui/commands";
 
@@ -1009,20 +1010,27 @@ async function executeEditorEdit(
  */
 async function insertImageIntoDocument(
   view: EditorView,
-  schema: EditorView["state"]["schema"],
+  _schema: EditorView["state"]["schema"],
   path: string,
 ): Promise<ToolResult> {
   try {
     const relative = await invoke<string>("copy_image_to_assets", { path });
-    const markdown = `\n\n![](${relative})\n\n`;
-    const frag = markdownToFragment(schema, markdown);
-    const pos = view.state.doc.content.size;
-    const tr = view.state.tr.insert(pos, frag);
-    view.dispatch(tr);
-    notifyDocumentChange({ from: pos, oldLen: 0, newLen: 0 }, "ai_assistant");
+    // The door the image button uses, not a second way in: `insertImageFromSrc`
+    // creates the node with every attr the image bar reads (width, height,
+    // aspectLocked, align, rotation, flip) and leaves it SELECTED. Going through
+    // Markdown instead made a node with only src/alt/title: the bar could not
+    // resize it, and `setImageWidth` computed the height from a width of 1.
+    if (!insertImageFromSrc(view, relative, "")) {
+      return {
+        tool: "editor_edit",
+        result: null,
+        error: "The image was copied but the editor refused the node: is a document open?",
+      };
+    }
+    notifyDocumentChange({ from: view.state.selection.from, oldLen: 0, newLen: 0 }, "ai_assistant");
     return {
       tool: "editor_edit",
-      result: `Inserted the image "${relative}" at the end of the document. Set its width with ui_command 'img-width'.`,
+      result: `Inserted the image "${relative}" at the cursor, already selected. Set its width with ui_command 'img-width' or its height with 'img-height'.`,
     };
   } catch (e) {
     return {
