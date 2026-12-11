@@ -29,6 +29,7 @@ import { calculatePageBreaks, getPageFormat, setPageFormat, PAGE_FORMATS } from 
 import { getMargins } from "./pagination-state";
 import { getPageDecor, setPageDecor, type PageDecor } from "./page-decor";
 import { describeUiCommands, describeUiExclusions, indicateControl, runUiCommand } from "../ui/commands";
+import { executeTool } from "../ai-panel/tools";
 
 /** What a hook answers: the tool never has to guess whether it worked. */
 export interface HookResult {
@@ -74,6 +75,14 @@ export interface TestHooks {
   uiCommand(name: string, action?: "click" | "set", value?: string): HookResult;
   /** Point at a control for a moment without running it. */
   uiIndicate(name: string): HookResult;
+  /**
+   * Run the ASSISTANT'S TOOL, not the table behind it: the same `executeTool`
+   * the chat calls, with the same arguments, answering with what the model would
+   * read. The card and the follow-up prompt both render `String(result.result)`,
+   * so the shape of that string is part of the contract — and this is the only
+   * door that can see it.
+   */
+  uiTool(action: string, name?: string, value?: string): Promise<HookResult>;
 }
 
 declare global {
@@ -251,6 +260,23 @@ export function installTestHooks(view: EditorView): void {
       return pointed.ok
         ? { ok: true, name, rect: pointed.rect }
         : { ok: false, name, error: pointed.error };
+    },
+
+    async uiTool(action: string, name?: string, value?: string): Promise<HookResult> {
+      try {
+        const args: Record<string, unknown> = { action };
+        if (name !== undefined) args.name = name;
+        if (value !== undefined) args.value = value;
+        const outcome = await executeTool({ name: "ui_command", arguments: args });
+        return {
+          ok: !outcome.error,
+          error: outcome.error,
+          result: outcome.result,
+          isText: typeof outcome.result === "string",
+        };
+      } catch (e) {
+        return { ok: false, error: `${e}` };
+      }
     },
   };
 }

@@ -25,6 +25,15 @@ export interface UiCommand {
   run: () => void;
   /** Writes a value the way a person writes it. Absent: the control takes no value. */
   set?: (value: UiCommandValue) => void;
+  /**
+   * Reads back what the command changed — `open`, `dark`, `130%`.
+   *
+   * The answer to the agent states the fact, not the promise: every other tool
+   * says what it did (`Inserted at the cursor (new block at position 42).`), and
+   * an answer that only says «pressed» leaves the model with nothing to check,
+   * so it invents. Absent: the command has no state worth reading.
+   */
+  state?: () => string;
 }
 
 export interface UiExclusion {

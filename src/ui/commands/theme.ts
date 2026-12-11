@@ -10,6 +10,7 @@
  */
 import type { UiCommand } from "./registry";
 import { clickById, clickCommand } from "./click";
+import { themeState } from "./state";
 
 /** Write a value the way a person writes it: set it, then let the listener hear it. */
 export function setInputValue(id: string, value: string | number): void {
@@ -52,6 +53,7 @@ const ZOOM_COMMANDS: UiCommand[] = [
       if (!element) throw new Error('no control with id "zoom-slider" is in the page');
       element.click();
     },
+    state: zoomState,
     set: (value) => {
       const wanted = Number(value);
       if (!Number.isFinite(wanted) || wanted < SLIDER_MIN || wanted > SLIDER_MAX) {
@@ -64,12 +66,18 @@ const ZOOM_COMMANDS: UiCommand[] = [
   },
 ];
 
+/** The zoom, as the footer writes it. */
+function zoomState(): string {
+  const text = document.getElementById("zoom-level")?.textContent?.trim();
+  return text && text.length > 0 ? text : "unknown";
+}
+
 export const THEME_COMMANDS: UiCommand[] = [
-  clickCommand("theme-light", "theme", "Use the light theme"),
-  clickCommand("theme-dark", "theme", "Use the dark theme"),
-  clickCommand("theme-custom", "theme", "Use the custom theme"),
-  clickCommand("btn-zoom-in", "zoom", "Zoom in by one step"),
-  clickCommand("btn-zoom-out", "zoom", "Zoom out by one step"),
+  { ...clickCommand("theme-light", "theme", "Use the light theme"), state: themeState() },
+  { ...clickCommand("theme-dark", "theme", "Use the dark theme"), state: themeState() },
+  { ...clickCommand("theme-custom", "theme", "Use the custom theme"), state: themeState() },
+  { ...clickCommand("btn-zoom-in", "zoom", "Zoom in by one step"), state: zoomState },
+  { ...clickCommand("btn-zoom-out", "zoom", "Zoom out by one step"), state: zoomState },
   ...ZOOM_COMMANDS,
   {
     // The View menu's two zoom entries: the same step as the footer's buttons, and
@@ -78,11 +86,13 @@ export const THEME_COMMANDS: UiCommand[] = [
     area: "zoom",
     what: "Zoom in from the View menu (the same step)",
     run: () => clickById("btn-view-zoom-in"),
+    state: zoomState,
   },
   {
     name: "btn-view-zoom-out",
     area: "zoom",
     what: "Zoom out from the View menu (the same step)",
     run: () => clickById("btn-view-zoom-out"),
+    state: zoomState,
   },
 ];

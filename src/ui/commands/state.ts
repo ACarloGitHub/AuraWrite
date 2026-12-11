@@ -1,0 +1,33 @@
+/**
+ * Reading back what a command did.
+ *
+ * The agent's answer has to state the fact, not the promise: «Pressed» alone
+ * leaves the model with nothing to check, and a model with nothing to check
+ * invents. These readers look at the same place the interface looks at.
+ */
+
+/** A panel or a window: the `hidden` class is the truth of whether it is on screen. */
+export function visibilityState(
+  id: string,
+  shownWord = "open",
+  hiddenWord = "closed",
+): () => string {
+  return () => {
+    const element = document.getElementById(id);
+    if (!element) return "not in the page";
+    return element.classList.contains("hidden") ? hiddenWord : shownWord;
+  };
+}
+
+/** The document's `data-theme`: absent means the light theme. */
+export function themeState(): () => string {
+  return () => document.documentElement.getAttribute("data-theme") || "light";
+}
+
+/** The zoom, as the footer writes it (`130%`). */
+export function zoomState(): () => string {
+  return () => {
+    const text = document.getElementById("zoom-level")?.textContent?.trim();
+    return text && text.length > 0 ? text : "unknown";
+  };
+}

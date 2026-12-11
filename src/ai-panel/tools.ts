@@ -63,17 +63,17 @@ export const AVAILABLE_TOOLS = [
   // ---- Interface (commands given to the program itself) ----
   {
     name: "ui_command",
-    description: "Give the interface a command by name: open or close a panel, open a window, change the theme or the zoom, press a toolbar button, write a value in a field. The names are the ids of the controls — ask for `list` first and never guess one. Use `indicate` to point at a control while explaining it instead of doing it; the user's own mouse pointer is never moved. The Agent tab of the Preferences (permissions, authorized folders, agent tools, the agent's own data) is deliberately not commandable.",
+    description: "Give the interface a command by name: open or close a panel, open a window, choose a page of the Preferences, change the theme or the zoom, press a control of the bars, write a value in a field. The names are the ids of the controls: call `list` first, never guess one. `click` runs the command (for a panel it opens or closes it); `set` writes a value and only for the commands whose listing says they take one — a panel takes \"open\" or \"closed\", never true/false; `indicate` points at a control while explaining it and runs nothing. The answer says what the interface looks like afterwards. The user's mouse pointer is never moved, and the Agent tab of the Preferences (permissions, authorized folders, agent tools, the agent's own data) is deliberately not commandable.",
     parameters: {
       type: "object",
       properties: {
         action: {
           type: "string",
           enum: ["list", "click", "set", "indicate"],
-          description: "list: every command with its area and what it does. click: run one. set: write a value into a control that takes one. indicate: point at a control for a moment without running it."
+          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control for a moment without running it."
         },
-        name: { type: "string", description: "click / set / indicate: the command's name, as `list` returns it." },
-        value: { type: "string", description: "set: the value to write, exactly as a person would type or choose it." }
+        name: { type: "string", description: "click / set / indicate: the command's name, exactly as `list` returns it, for example btn-ebooks, theme-dark, zoom-slider, pref-tab-fonts." },
+        value: { type: "string", description: "set: the value, as a word a person would type. Examples: a panel takes \"open\" or \"closed\"; zoom-slider takes a number from 50 to 200. Never a boolean." }
       },
       required: ["action"]
     }
@@ -1008,11 +1008,20 @@ export async function executeTool(
     switch (name) {
       // ====== Interface ======
       case "ui_command": {
+        // Every branch answers with TEXT, like every other tool: the chat card
+        // renders `String(result.result)` and the model reads the same string. An
+        // object here became `[object Object]` on both sides, so the model had
+        // nothing to check and reported work it had not done.
         const action = String(args.action ?? "");
         if (action === "list") {
+          const commands = describeUiCommands();
+          const areas = [...new Set(commands.map((c) => c.area))];
+          const lines = commands.map(
+            (c) => `${c.name} — ${c.area} — ${c.what}${c.takesValue ? " (takes a value)" : ""}`,
+          );
           return {
             tool: "ui_command",
-            result: { commands: describeUiCommands() },
+            result: `${commands.length} interface commands in ${areas.length} areas (${areas.join(", ")}). One per line:\n${lines.join("\n")}`,
           };
         }
         const name = String(args.name ?? "").trim();
@@ -1022,15 +1031,19 @@ export async function executeTool(
         if (action === "indicate") {
           const pointed = indicateControl(name);
           return pointed.ok
-            ? { tool: "ui_command", result: `Pointing at "${name}". It was not pressed.` }
+            ? { tool: "ui_command", result: `Pointing at "${name}". Nothing was pressed.` }
             : { tool: "ui_command", result: null, error: pointed.error };
         }
         if (action === "click" || action === "set") {
           const value = args.value === undefined ? undefined : String(args.value);
           const outcome = runUiCommand(name, action, value);
-          return outcome.ok
-            ? { tool: "ui_command", result: action === "set" ? `"${name}" set to "${value}".` : `"${name}" pressed.` }
-            : { tool: "ui_command", result: null, error: outcome.error };
+          if (!outcome.ok) {
+            return { tool: "ui_command", result: null, error: outcome.error };
+          }
+          const state = outcome.state ? ` Its state is now "${outcome.state}".` : "";
+          const done =
+            action === "set" ? `Wrote "${value}" into "${name}".` : `Pressed "${name}".`;
+          return { tool: "ui_command", result: `${done}${state}` };
         }
         return {
           tool: "ui_command",

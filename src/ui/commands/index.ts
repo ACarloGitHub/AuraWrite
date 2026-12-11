@@ -32,6 +32,8 @@ export interface UiCommandOutcome {
   name: string;
   action: string;
   error?: string;
+  /** What the control says now, read after running: `open`, `hidden`, `dark`, `130%`. */
+  state?: string;
 }
 
 export interface UiCommandDescription {
@@ -39,6 +41,17 @@ export interface UiCommandDescription {
   area: string;
   what: string;
   takesValue: boolean;
+}
+
+/** Read a command's state without letting a broken reader take the answer down. */
+function stateOf(name: string): string | undefined {
+  const command = getUiCommand(name);
+  if (!command?.state) return undefined;
+  try {
+    return command.state();
+  } catch {
+    return undefined;
+  }
 }
 
 export function describeUiCommands(): UiCommandDescription[] {
@@ -90,10 +103,10 @@ export function runUiCommand(
         return { ok: false, name, action, error: `"${name}" takes no value: use click.` };
       }
       command.set(value as UiCommandValue);
-      return { ok: true, name, action };
+      return { ok: true, name, action, state: stateOf(name) };
     }
     command.run();
-    return { ok: true, name, action };
+    return { ok: true, name, action, state: stateOf(name) };
   } catch (e) {
     return { ok: false, name, action, error: `"${name}" failed: ${e}` };
   }

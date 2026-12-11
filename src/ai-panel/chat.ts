@@ -915,6 +915,7 @@ function showToolResultCard(
     rag_add: "🧠",
     rag_search: "🔎",
     rag_list: "📊",
+    ui_command: "🎛️",
   };
 
   const icon = icons[toolName] || "🧩";
@@ -1194,7 +1195,7 @@ async function runToolCallingLoop(
 
     const enrichedToolCalls = toolCalls.map((call) => {
       // Planner and editor tools are not project-scoped; do not inject project_id.
-      if (call.name.startsWith("plan_") || call.name.startsWith("editor_")) {
+      if (call.name.startsWith("plan_") || call.name.startsWith("editor_") || call.name.startsWith("ui_")) {
         return call;
       }
       return {
