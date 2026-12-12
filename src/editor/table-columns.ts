@@ -161,27 +161,30 @@ export function tradeColumnPercents(
   return next;
 }
 
-/** The table under the caret, with the grid column its cell starts at. */
+/**
+ * The table under the caret, with the grid column its cell starts at.
+ *
+ * The same three expressions the drag uses (`geometryOf`): the cell around the
+ * caret, the node above it — the table — and the offset of the cell inside it. If
+ * one of the two ever disagrees with the other, the field and the border would
+ * write different columns.
+ */
 export function columnIndexOfCaret(
   view: EditorView,
 ): { table: PMNode; start: number; pos: number; col: number; count: number } | null {
-  const { $from } = view.state.selection;
-  for (let depth = $from.depth; depth > 1; depth--) {
-    const node = $from.node(depth);
-    if (node.type.name !== "table_cell" && node.type.name !== "table_header") continue;
-    const table = $from.node(depth - 1);
-    if (!table || table.type.name !== "table") continue;
-    const map = TableMap.get(table);
-    const start = $from.start(depth - 1);
-    return {
-      table,
-      start,
-      pos: $from.before(depth - 1),
-      col: map.colCount($from.before(depth) - start),
-      count: map.width,
-    };
-  }
-  return null;
+  const $cell = cellAround(view.state.selection.$from);
+  if (!$cell) return null;
+  const table = $cell.node(-1);
+  if (!table || table.type.name !== "table") return null;
+  const map = TableMap.get(table);
+  const start = $cell.start(-1);
+  return {
+    table,
+    start,
+    pos: $cell.before(-1),
+    col: map.colCount($cell.pos - start),
+    count: map.width,
+  };
 }
 
 /**
