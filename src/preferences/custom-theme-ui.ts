@@ -107,6 +107,9 @@ function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
 
   const image = document.createElement("button");
   image.type = "button";
+  // Una riga per zona: il ruolo dice che cosa fa, la chiave quale zona.
+  image.dataset.cmd = "zone-image";
+  image.dataset.cmdKey = key;
   image.className = "pref-btn custom-zone-image";
   image.textContent = "Image…";
   image.title = `Background image of ${name} (opacity of the panels image)`;
@@ -118,6 +121,8 @@ function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
 
   const removeImage = document.createElement("button");
   removeImage.type = "button";
+  removeImage.dataset.cmd = "zone-image-remove";
+  removeImage.dataset.cmdKey = key;
   removeImage.className = "pref-btn pref-btn-danger";
   removeImage.textContent = "×";
   removeImage.title = `Remove the image of ${name}`;
@@ -131,6 +136,8 @@ function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
 
   const reset = document.createElement("button");
   reset.type = "button";
+  reset.dataset.cmd = "zone-reset";
+  reset.dataset.cmdKey = key;
   reset.className = "pref-btn";
   reset.textContent = "Reset";
   reset.title = `${name} back to the group colour and image`;

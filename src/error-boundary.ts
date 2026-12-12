@@ -34,6 +34,7 @@ export function showToast(
   toast.textContent = message;
 
   const closeBtn = document.createElement("button");
+  closeBtn.dataset.cmd = "error-toast-close";
   closeBtn.className = "error-toast-close";
   closeBtn.innerHTML = CLOSE_ICON;
   closeBtn.addEventListener("click", () => {

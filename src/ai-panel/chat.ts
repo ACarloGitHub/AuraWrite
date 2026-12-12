@@ -245,6 +245,8 @@ function renderAttachmentPreviews(): void {
 
     if (att.kind === "document") {
       const insertBtn = document.createElement("button");
+      insertBtn.dataset.cmd = "attach-insert";
+      insertBtn.dataset.cmdKey = att.filename;
       insertBtn.className = "ai-attachment-chip__insert";
       insertBtn.textContent = "\u21A7";
       insertBtn.title = "Insert into editor";
@@ -255,6 +257,8 @@ function renderAttachmentPreviews(): void {
     }
 
     const removeBtn = document.createElement("button");
+    removeBtn.dataset.cmd = "attach-remove";
+    removeBtn.dataset.cmdKey = att.filename;
     removeBtn.className = "ai-attachment-chip__remove";
     removeBtn.textContent = "✕";
     removeBtn.title = "Remove attachment";
@@ -270,6 +274,7 @@ function renderAttachmentPreviews(): void {
 
 function openAttachDialog(): void {
   const input = document.createElement("input");
+  input.dataset.cmd = "attach-picker";
   input.type = "file";
   input.multiple = true;
   input.setAttribute("aria-label", "Attach file");

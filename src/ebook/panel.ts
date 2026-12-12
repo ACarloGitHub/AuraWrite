@@ -316,6 +316,10 @@ function renderReaderList(container: HTMLElement): void {
     el.appendChild(colorBtn);
 
     const delBtn = document.createElement("button");
+    // Ruolo + la riga che cancella: senza chiave, sulla seconda riga non si sa
+    // quale si sta premendo.
+    delBtn.dataset.cmd = "ebook-delete";
+    delBtn.dataset.cmdKey = book.name;
     delBtn.className = "delete-btn";
     delBtn.textContent = "×";
     delBtn.title = "Remove from Reader";
@@ -438,6 +442,10 @@ function renderList(container: HTMLElement): void {
     el.appendChild(colorBtn);
 
     const delBtn = document.createElement("button");
+    // Ruolo + la riga che cancella: senza chiave, sulla seconda riga non si sa
+    // quale si sta premendo.
+    delBtn.dataset.cmd = "ebook-delete";
+    delBtn.dataset.cmdKey = item.meta.name;
     delBtn.className = "delete-btn";
     delBtn.textContent = "×";
     delBtn.title = "Delete ebook";
@@ -643,6 +651,8 @@ function startInlineRename(
   onSave: (name: string) => Promise<void>
 ): void {
   const input = document.createElement("input");
+  input.dataset.cmd = "ebook-rename";
+  input.dataset.cmdKey = current;
   input.type = "text";
   input.value = current;
   input.className = "inline-rename-input";

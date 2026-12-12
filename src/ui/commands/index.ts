@@ -11,6 +11,8 @@
  */
 import {
   getUiCommand,
+  isKeyedCommand,
+  splitKeyedCommand,
   listUiCommands,
   listUiExclusions,
   exclusionOf,
@@ -138,11 +140,40 @@ function unknownCommand(name: string): string {
  * Run a command, or write a value into it. An unknown or excluded name answers
  * with a reason instead of doing nothing quietly.
  */
+/** The control the code created, found by role and key. */
+function keyedElement(name: string): { element: HTMLElement; role: string; key: string } | null {
+  const split = splitKeyedCommand(name);
+  if (!split) return null;
+  const candidates = document.querySelectorAll<HTMLElement>(
+    `[data-cmd="${CSS.escape(split.role)}"]`,
+  );
+  for (const element of candidates) {
+    if ((element.dataset.cmdKey ?? "") === split.key) {
+      return { element, role: split.role, key: split.key };
+    }
+  }
+  return null;
+}
+
 export function runUiCommand(
   name: string,
   action: UiCommandAction = "click",
   value?: UiCommandValue,
 ): UiCommandOutcome {
+  // Il nome può essere l'id di un controllo del markup oppure `ruolo@chiave` per
+  // un controllo che il codice crea (uno per riga, uno per colore).
+  if (isKeyedCommand(name) && !getUiCommand(name)) {
+    const found = keyedElement(name);
+    if (!found) {
+      return { ok: false, name, action, error: `"${name}" is not on screen: no ${name.split("@")[0]} with key "${name.split("@").slice(1).join("@")}".` };
+    }
+    try {
+      found.element.click();
+      return { ok: true, name, action };
+    } catch (e) {
+      return { ok: false, name, action, error: `"${name}" failed: ${e}` };
+    }
+  }
   const command = getUiCommand(name);
   if (!command) return { ok: false, name, action, error: unknownCommand(name) };
 
@@ -164,5 +195,10 @@ export function runUiCommand(
 export function indicateControl(name: string, ms?: number): IndicateOutcome {
   const exclusion = exclusionOf(name);
   if (exclusion) return { ok: false, error: `"${name}" is deliberately not a command: ${exclusion.why}.` };
+  if (isKeyedCommand(name) && !getUiCommand(name)) {
+    const found = keyedElement(name);
+    if (!found) return { ok: false, error: `"${name}" is not on screen.` };
+    return indicateUiControl(found.element.id || name, ms);
+  }
   return indicateUiControl(name, ms);
 }

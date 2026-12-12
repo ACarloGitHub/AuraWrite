@@ -295,6 +295,8 @@ async function loadPlanContent(name: string): Promise<void> {
         taskDiv.dataset.lineIndex = String(i);
 
         const checkbox = document.createElement("input");
+        checkbox.dataset.cmd = "mcp-plan-check";
+        checkbox.dataset.cmdKey = `${name}:${i}`;
         checkbox.type = "checkbox";
         checkbox.checked = checked;
         checkbox.setAttribute("aria-label", `Task: ${taskMatch[2]}`);

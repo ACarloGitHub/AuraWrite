@@ -340,6 +340,9 @@ export function openColorPicker(options: ColorPickerOptions): void {
   PRESET_COLORS.forEach((color) => {
     const swatch = document.createElement("button");
     swatch.className = "color-swatch";
+    // Nome per l'agente: ruolo + il colore, che è ciò che li distingue.
+    swatch.dataset.cmd = "color-swatch-bg";
+    swatch.dataset.cmdKey = color;
     if (color === selectedBg) swatch.classList.add("selected");
     swatch.style.background = color;
     swatch.title = color;
@@ -359,6 +362,8 @@ export function openColorPicker(options: ColorPickerOptions): void {
   PRESET_TEXT_COLORS.forEach((color) => {
     const swatch = document.createElement("button");
     swatch.className = "color-swatch";
+    swatch.dataset.cmd = "color-swatch-text";
+    swatch.dataset.cmdKey = color;
     if (color === selectedText) swatch.classList.add("selected");
     swatch.style.background = color;
     swatch.title = color;
@@ -501,6 +506,9 @@ export function applyItemColors(
 
 export function createColorBtn(): HTMLButtonElement {
   const btn = document.createElement("button");
+  // Nasce una volta per elemento a cui si attacca: ruolo fisso, la chiave la mette
+  // chi lo crea (l'elemento).
+  btn.dataset.cmd = "item-color";
   btn.className = "item-color-btn";
   btn.title = "Customize";
   // `palette` (Lucide, ISC), 24x24 al tratto 1,5 come gli altri segni della shell.

@@ -409,6 +409,8 @@ function createProjectRow(project: Project, active: boolean): HTMLElement {
 
   // Pulsante + Section
   const addSectionBtn = document.createElement("button");
+  addSectionBtn.dataset.cmd = "project-add-section";
+  addSectionBtn.dataset.cmdKey = project.name;
   addSectionBtn.className = "item-action-btn";
   addSectionBtn.innerHTML = sign("folderPlus");
   addSectionBtn.title = "Add section";
@@ -421,6 +423,8 @@ function createProjectRow(project: Project, active: boolean): HTMLElement {
   // Index: solo sulla riga del progetto attivo
   if (active) {
     const indexBtn = document.createElement("button");
+    indexBtn.dataset.cmd = "project-index";
+    indexBtn.dataset.cmdKey = project.name;
     indexBtn.className = "item-action-btn index-btn";
     indexBtn.innerHTML = sign("listChecks");
     indexBtn.title = "Index all entities in project";
@@ -435,6 +439,8 @@ function createProjectRow(project: Project, active: boolean): HTMLElement {
 
   // Pulsante elimina
   const deleteBtn = document.createElement("button");
+  deleteBtn.dataset.cmd = "project-delete";
+  deleteBtn.dataset.cmdKey = project.name;
   deleteBtn.className = "delete-btn";
   deleteBtn.innerHTML = sign("trash");
   deleteBtn.title = "Delete project";
@@ -538,6 +544,8 @@ export function createSectionElement(section: Section): HTMLElement {
 
   const isExpanded = expandedSections.has(section.id);
   const toggleBtn = document.createElement("button");
+  toggleBtn.dataset.cmd = "section-toggle";
+  toggleBtn.dataset.cmdKey = section.name;
   toggleBtn.className = "section-toggle-btn";
   toggleBtn.textContent = isExpanded ? "▼" : "▶";
   toggleBtn.title = isExpanded ? "Collapse section" : "Expand section";
@@ -568,6 +576,8 @@ export function createSectionElement(section: Section): HTMLElement {
   addDropdown.className = "section-add-dropdown";
 
   const addToggle = document.createElement("button");
+  addToggle.dataset.cmd = "section-add";
+  addToggle.dataset.cmdKey = section.name;
   addToggle.type = "button";
   addToggle.className = "item-action-btn";
   addToggle.innerHTML = sign("folderPlus");
@@ -579,6 +589,8 @@ export function createSectionElement(section: Section): HTMLElement {
   addMenu.setAttribute("role", "menu");
 
   const addSecItem = document.createElement("button");
+  addSecItem.dataset.cmd = "section-add-section";
+  addSecItem.dataset.cmdKey = section.name;
   addSecItem.type = "button";
   addSecItem.className = "section-add-menu__item";
   addSecItem.textContent = "Section";
@@ -591,6 +603,8 @@ export function createSectionElement(section: Section): HTMLElement {
   addMenu.appendChild(addSecItem);
 
   const addDocItem = document.createElement("button");
+  addDocItem.dataset.cmd = "section-add-document";
+  addDocItem.dataset.cmdKey = section.name;
   addDocItem.type = "button";
   addDocItem.className = "section-add-menu__item";
   addDocItem.textContent = "Document";
@@ -624,6 +638,8 @@ export function createSectionElement(section: Section): HTMLElement {
 
   // Pulsante "AI": invia i documenti di questa sezione alla chat AI
   const readSectionBtn = document.createElement("button");
+  readSectionBtn.dataset.cmd = "section-read-ai";
+  readSectionBtn.dataset.cmdKey = section.name;
   readSectionBtn.type = "button";
   readSectionBtn.className = "item-action-btn item-action-word";
   readSectionBtn.textContent = "AI";
@@ -635,6 +651,8 @@ export function createSectionElement(section: Section): HTMLElement {
   actionsEl.appendChild(readSectionBtn);
 
   const indexBtn = document.createElement("button");
+  indexBtn.dataset.cmd = "section-index";
+  indexBtn.dataset.cmdKey = section.name;
   indexBtn.className = "item-action-btn index-btn";
   indexBtn.innerHTML = sign("listChecks");
   indexBtn.title = "Index entities in this section";
@@ -648,6 +666,8 @@ export function createSectionElement(section: Section): HTMLElement {
 
   // Pulsante elimina
   const deleteBtn = document.createElement("button");
+  deleteBtn.dataset.cmd = "section-delete";
+  deleteBtn.dataset.cmdKey = section.name;
   deleteBtn.className = "delete-btn";
   deleteBtn.innerHTML = sign("eraser");
   deleteBtn.title = "Delete section";
@@ -754,6 +774,8 @@ export function createDocumentElement(doc: Document): HTMLElement {
   actionsEl.className = "item-actions";
 
   const saveBtn = document.createElement("button");
+  saveBtn.dataset.cmd = "document-save";
+  saveBtn.dataset.cmdKey = doc.title;
   saveBtn.className = "item-action-btn";
   saveBtn.innerHTML = sign("save");
   saveBtn.title = "Save document";
@@ -764,6 +786,8 @@ export function createDocumentElement(doc: Document): HTMLElement {
   actionsEl.appendChild(saveBtn);
 
   const aiReadDocBtn = document.createElement("button");
+  aiReadDocBtn.dataset.cmd = "document-read-ai";
+  aiReadDocBtn.dataset.cmdKey = doc.title;
   aiReadDocBtn.type = "button";
   aiReadDocBtn.className = "item-action-btn item-action-word";
   aiReadDocBtn.textContent = "AI";
@@ -775,6 +799,8 @@ export function createDocumentElement(doc: Document): HTMLElement {
   actionsEl.appendChild(aiReadDocBtn);
 
   const indexBtn = document.createElement("button");
+  indexBtn.dataset.cmd = "document-index";
+  indexBtn.dataset.cmdKey = doc.title;
   indexBtn.className = "item-action-btn index-btn";
   indexBtn.innerHTML = sign("listChecks");
   indexBtn.title = "Index entities in this document";
@@ -787,6 +813,8 @@ export function createDocumentElement(doc: Document): HTMLElement {
   actionsEl.appendChild(indexBtn);
 
   const deleteBtn = document.createElement("button");
+  deleteBtn.dataset.cmd = "document-delete";
+  deleteBtn.dataset.cmdKey = doc.title;
   deleteBtn.className = "delete-btn";
   deleteBtn.innerHTML = sign("eraser");
   deleteBtn.title = "Delete document";
@@ -854,6 +882,8 @@ export function startInlineRename(
   onCancel?: () => void,
 ): void {
   const input = document.createElement("input");
+  input.dataset.cmd = "inline-rename";
+  input.dataset.cmdKey = currentName;
   input.type = "text";
   input.value = currentName;
   input.className = "inline-rename-input";

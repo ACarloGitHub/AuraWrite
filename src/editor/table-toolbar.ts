@@ -41,6 +41,8 @@ function createGrid(): HTMLElement {
     for (let cols = 1; cols <= GRID_COLS; cols++) {
       const cell = document.createElement("button");
       cell.type = "button";
+      cell.dataset.cmd = "table-picker-cell";
+      cell.dataset.cmdKey = `${rows}x${cols}`;
       cell.className = "table-picker-grid__cell";
       cell.dataset.rows = String(rows);
       cell.dataset.cols = String(cols);

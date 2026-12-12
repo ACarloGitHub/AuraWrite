@@ -264,6 +264,8 @@ function renderIndexMenu(menu: HTMLElement): void {
     for (const e of entries) {
       const btn = document.createElement("button");
       btn.type = "button";
+      btn.dataset.cmd = "reader-toc";
+      btn.dataset.cmdKey = e.title;
       btn.className = "reader-menu__item";
       btn.style.paddingLeft = `${8 + e.depth * 14}px`;
       const { path, fragment } = splitFragment(e.href);
@@ -298,6 +300,8 @@ function renderBookmarksMenu(menu: HTMLElement): void {
     row.className = "reader-menu__row";
     const label = document.createElement("button");
     label.type = "button";
+    label.dataset.cmd = "reader-bookmark";
+    label.dataset.cmdKey = bm.name || `pos-${bm.chapterIndex + 1}`;
     label.className = "reader-menu__item";
     label.textContent = `${bm.name || `Pos ${bm.chapterIndex + 1}`} · ${Math.round(bm.scrollRatio * 100)}%`;
     label.addEventListener("click", () => {
@@ -306,6 +310,8 @@ function renderBookmarksMenu(menu: HTMLElement): void {
     });
     const del = document.createElement("button");
     del.type = "button";
+    del.dataset.cmd = "reader-bookmark-delete";
+    del.dataset.cmdKey = bm.name || `pos-${bm.chapterIndex + 1}`;
     del.className = "reader-menu__del";
     del.textContent = "×";
     del.title = "Remove bookmark";
@@ -694,6 +700,7 @@ function appendChapterEnd(container: HTMLElement): void {
   if (currentChapterIndex > 0) {
     const prev = document.createElement("button");
     prev.type = "button";
+    prev.dataset.cmd = "reader-prev";
     prev.className = "ebook-panel__btn-sm";
     prev.textContent = "← Previous";
     prev.addEventListener("click", () => void goToChapter(currentChapterIndex - 1));
@@ -702,6 +709,7 @@ function appendChapterEnd(container: HTMLElement): void {
   if (currentChapterIndex < currentReadingList.length - 1) {
     const next = document.createElement("button");
     next.type = "button";
+    next.dataset.cmd = "reader-next";
     next.className = "ebook-panel__btn-sm";
     next.textContent = "Next chapter →";
     next.addEventListener("click", () => void goToChapter(currentChapterIndex + 1));

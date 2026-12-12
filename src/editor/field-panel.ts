@@ -58,6 +58,8 @@ export function setupFieldPanel(view: EditorView): void {
     if (kind === "name") {
       const item = document.createElement("button");
       item.type = "button";
+      item.dataset.cmd = "field-kind";
+      item.dataset.cmdKey = "1";
       item.className = "dropdown-menu__item field-panel__option";
       item.dataset.fieldName = "1";
       const label = document.createElement("span");
@@ -70,6 +72,8 @@ export function setupFieldPanel(view: EditorView): void {
     for (const fmt of formatsFor()) {
       const item = document.createElement("button");
       item.type = "button";
+      item.dataset.cmd = "field-format";
+      item.dataset.cmdKey = fmt.key;
       item.className = "dropdown-menu__item field-panel__option";
       item.dataset.fieldFormat = fmt.key;
       const sample = document.createElement("span");

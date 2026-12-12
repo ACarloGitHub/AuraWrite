@@ -26,6 +26,7 @@ export const pageBreakPlugin = new Plugin({
                 wrapper.appendChild(label);
 
                 const removeBtn = document.createElement("button");
+                removeBtn.dataset.cmd = "page-break-remove";
                 removeBtn.className = "page-break-remove";
                 removeBtn.textContent = "×";
                 removeBtn.title = "Remove page break";

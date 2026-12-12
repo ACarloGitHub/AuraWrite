@@ -369,6 +369,8 @@ function renderTabStrip(view: EditorView): void {
       if (s.pos > widthCm) continue;
       const marker = document.createElement("button");
       marker.type = "button";
+      marker.dataset.cmd = "tab-stop";
+      marker.dataset.cmdKey = String(s.pos);
       marker.className = "tab-strip__stop";
       marker.dataset.pos = String(s.pos);
       marker.style.left = `${markerLeftPercent(s.pos)}%`;

@@ -187,6 +187,8 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
     for (const category of surface.categories) {
       const button = document.createElement("button");
       button.type = "button";
+      button.dataset.cmd = "element-category";
+      button.dataset.cmdKey = category.id;
       button.className = "image-toolbar__btn";
       button.dataset.category = category.id;
       button.setAttribute("aria-pressed", "false");

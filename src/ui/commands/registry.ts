@@ -36,6 +36,29 @@ export interface UiCommand {
   state?: () => string;
 }
 
+/**
+ * A control the code creates, named by ROLE and KEY.
+ *
+ * `data-cmd="color-swatch"` + `data-cmd-key="#ff8800"` -> the command
+ * `color-swatch@#ff8800`. A fixed id is meaningless for a control that exists once
+ * per row, per colour or per zone; the role says what it is, the key says which
+ * one.
+ */
+export const KEYED_SEPARATOR = "@";
+
+export function isKeyedCommand(name: string): boolean {
+  return name.includes(KEYED_SEPARATOR);
+}
+
+export function splitKeyedCommand(name: string): { role: string; key: string } | null {
+  const at = name.indexOf(KEYED_SEPARATOR);
+  if (at <= 0) return null;
+  const role = name.slice(0, at).trim();
+  const key = name.slice(at + KEYED_SEPARATOR.length).trim();
+  if (!role || !key) return null;
+  return { role, key };
+}
+
 export interface UiExclusion {
   /** The id that is deliberately not a command. */
   name: string;
