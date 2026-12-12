@@ -268,7 +268,7 @@ export const TABLE_CATEGORIES: readonly CategorySpec[] = [
     id: "columns",
     label: "Columns",
     sign: COLUMNS_SIGN,
-    controls: ["tbl-col-before", "tbl-col-after", "tbl-col-delete"],
+    controls: ["tbl-col-before", "tbl-col-after", "tbl-col-width", "tbl-col-delete"],
   },
   {
     id: "cells",

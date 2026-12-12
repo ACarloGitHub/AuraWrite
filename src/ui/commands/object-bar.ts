@@ -874,6 +874,28 @@ export const OBJECT_BAR_COMMANDS: UiCommand[] = [
   clickCommand("tbl-col-before", "object-bar", "Add a column on the left"),
   clickCommand("tbl-col-after", "object-bar", "Add a column on the right"),
   clickCommand("tbl-col-delete", "object-bar", "Delete this column"),
+  {
+    name: "tbl-col-width",
+    area: "object-bar",
+    what: "Width of the column under the caret, in percent of the text column — the neighbour gives way",
+    run: () => {
+      const element = document.getElementById("tbl-col-width");
+      if (!element) throw new Error(`no control with id "tbl-col-width" is in the page`);
+      (element as HTMLInputElement).focus();
+    },
+    set: (value) => {
+      const wanted = Number(String(value).replace(",", "."));
+      if (!Number.isFinite(wanted) || wanted < 5 || wanted > 95) {
+        throw new Error(`"tbl-col-width" takes a percentage from 5 to 95, not "${value}"`);
+      }
+      setInputValue("tbl-col-width", wanted);
+    },
+    state: () => {
+      const field = document.getElementById("tbl-col-width") as HTMLInputElement | null;
+      if (!field) return "not in the page";
+      return field.value === "" ? "empty" : field.value;
+    },
+  },
   clickCommand("tbl-merge", "object-bar", "Merge the selected cells into one"),
   {
     name: "tbl-valign",

@@ -25,6 +25,8 @@ import {
   isInTable,
 } from "prosemirror-tables";
 import { splitCellInto } from "./table-split";
+import { columnIndexOfCaret, setColumnPercent } from "./table-columns";
+import { columnPercents, columnWeights, round2 } from "./table-widths";
 import { hideBordersPanel, toggleBordersPanel } from "./table-borders-panel";
 import { sortTableRows, type SortDirection, type SortSpec, type SortType } from "./table-sort";
 import { columnName, numericValueOf } from "./table-formula";
@@ -545,6 +547,15 @@ export function setupTableMenu(view: EditorView): void {
   el("tbl-col-after")?.addEventListener("click", () => run(view, insertColumnAfter));
   el("tbl-col-delete")?.addEventListener("click", () => run(view, deleteColumn));
 
+  // La larghezza della colonna in percentuale: il campo prende e il vicino cede.
+  // Scrive dove scrive il trascinamento (writeColumnWidths), quindi il numero nel
+  // campo è la stessa cosa che si vede muovendo il bordo.
+  const columnWidth = el<HTMLInputElement>("tbl-col-width");
+  columnWidth?.addEventListener("change", () => {
+    const value = Number(columnWidth.value.replace(",", "."));
+    if (!Number.isFinite(value) || !setColumnPercent(view, value)) syncTableMenu(view);
+  });
+
   el("tbl-merge")?.addEventListener("click", () => run(view, mergeCells));
   el("tbl-delete")?.addEventListener("click", () => run(view, deleteTable));
 
@@ -686,6 +697,7 @@ export function syncTableMenu(view: EditorView): void {
   const formula = el<HTMLInputElement>("tbl-formula");
   const format = el<HTMLSelectElement>("tbl-format");
   const tableStyle = el<HTMLSelectElement>("tbl-style");
+  const columnWidth = el<HTMLInputElement>("tbl-col-width");
   // A panel left open over a table that is no longer selected would paint a
   // table the caret has left.
   if (!isInTable(view.state)) hideBordersPanel();
@@ -730,5 +742,15 @@ export function syncTableMenu(view: EditorView): void {
   if (tableStyle) {
     const table = tableAt(view);
     tableStyle.value = typeof table?.attrs.tableStyle === "string" ? table.attrs.tableStyle : "";
+  }
+  // Il campo della colonna mostra la percentuale VERA della colonna del cursore:
+  // quello che si chiede al vicino non è quello che si ottiene (il minimo di 30 px
+  // e la somma della coppia decidono), e il campo non deve raccontare il desiderio.
+  if (columnWidth && document.activeElement !== columnWidth) {
+    const target = columnIndexOfCaret(view);
+    const percents = target ? columnPercents(columnWeights(target.table)) : [];
+    const usable = target && target.count > 1 && percents.length > target.col;
+    columnWidth.disabled = !usable;
+    columnWidth.value = usable ? String(round2(percents[target.col])) : "";
   }
 }
