@@ -1578,7 +1578,7 @@ ${ragEnabled ? `- RAG: <tool name="rag">{"action": "add", "project_id": "${pid}"
 - Write a value into a control: <tool name="ui_command">{"action": "set", "name": "zoom-slider", "value": "130"}</tool>
 - Pause between two steps: <tool name="ui_command">{"action": "wait", "value": "800"}</tool>
 - Keep a mark longer, for reading or recording: <tool name="ui_command">{"action": "indicate", "name": "btn-bold", "value": "4000"}</tool>
-- NAMES are the ids the interface already uses: btn-ebooks, btn-layers, btn-preferences, theme-dark, zoom-slider, pref-tab-fonts, img-width, menu-save. If you are not sure of one, ask ui_command with action list, with an area or a word: never guess a name and never list everything.
+- NAMES are the ids the interface already uses: btn-ebooks, btn-layers, btn-preferences, theme-dark, zoom-slider, pref-tab-fonts, img-width. Two families that are easy to mix up: the menu itself is btn-<name>-menu (btn-file-menu, btn-edit-menu, btn-view-menu, btn-insert-menu, btn-format-menu, btn-tools-menu); an entry of the File menu is menu-<action> (menu-save, menu-open, menu-print). If you are not sure of a name, call ui_command with action list and an area or a word: never guess, never list everything.
 
 === RULES ===
 - After tool results, summarize them naturally for the user in ONE short sentence.
