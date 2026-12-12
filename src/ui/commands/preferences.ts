@@ -479,18 +479,33 @@ export const PREFERENCES_COMMANDS: UiCommand[] = [
   {
     name: "pref-ai-api-key",
     area: "preferences",
-    what: "API Key — the value of the field",
+    what: "API Key — the provider's secret: the person types it, the agent never reads it and never replaces a stored one",
     run: () => {
       const element = document.getElementById("pref-ai-api-key");
       if (!element) throw new Error(`no control with id "pref-ai-api-key" is in the page`);
       (element as HTMLInputElement).focus();
     },
-    set: (value) => setInputValue("pref-ai-api-key", value),
+    set: (value) => {
+      const field = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
+      if (!field) throw new Error(`no control with id "pref-ai-api-key" is in the page`);
+      // A key already in the box is the person's. Replacing it from a command
+      // means a secret travelling through the chat, so the write is refused and
+      // the reason says who can do it instead. An empty box is a new provider
+      // (`clearManualForm`, ai-provider-tab.ts:122) and can be filled.
+      if (field.value !== "") {
+        throw new Error(
+          `"pref-ai-api-key" already holds a key for this provider: only the person replaces it, by clearing the field and typing the new one.`,
+        );
+      }
+      setInputValue("pref-ai-api-key", value);
+    },
     state: () => {
       const field = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
       if (!field) return "not in the page";
-      if (field.type === "checkbox") return field.checked ? "checked" : "unchecked";
-      return field.value === "" ? "empty" : field.value;
+      // The value is never read back: a key that can be read can be repeated, and
+      // this one belongs to the person. `set` is what tells the agent whether a
+      // provider already has a key, which is all it needs to know.
+      return field.value === "" ? "empty" : "set";
     },
   },
   {
