@@ -14,7 +14,7 @@ import { requestPermission } from "./permissions";
 import { fromMarkdown } from "../formats/markdown";
 import { findTextInDoc } from "../editor/text-utils";
 import { IMAGE_EXTENSIONS } from "../editor/image-uploader";
-import { insertImageFromSrc } from "../editor/image-commands";
+import { getSelectedImage, insertImageFromSrc } from "../editor/image-commands";
 import { notifyDocumentChange } from "./modification-hub";
 import { findUiCommands, getUiCommand, indicateControl, runUiCommand, uiCommandCountsByArea } from "../ui/commands";
 
@@ -1179,22 +1179,32 @@ export async function executeTool(
           if (!outcome.ok) {
             return { tool: "ui_command", result: null, error: outcome.error };
           }
-          // Il campo di misura tiene il valore solo se c'è un'immagine selezionata:
-          // se il campo è rimasto al valore di prima il comando non ha fatto niente,
-          // e la risposta non deve dire «fatto». Ripetere lo stesso valore non è un
-          // errore, quindi il confronto è con il valore CHIESTO, non con quello prima.
+          // Il campo dice sempre di sì: mostra il valore appena lo si scrive, e il
+          // lavoro sul documento è asincrono. La verifica guarda quindi il NODO:
+          // se l'attributo non è quello chiesto, la risposta lo dice invece di
+          // annunciare un successo che non c'è stato.
           if (action === "set" && (name === "img-width" || name === "img-height")) {
-            // Il gestore del campo scrive nel documento in modo asincrono: senza
-            // questa attesa si legge il campo prima che il lavoro sia finito, e la
-            // risposta dice «fatto» mentre l'immagine non si è mossa.
-            await new Promise((resolve) => setTimeout(resolve, 150));
-            const after = getUiCommand(name)?.state?.();
-            const wanted = String(Math.round(Number(String(value).trim())));
-            if (after !== undefined && after !== wanted) {
+            const wanted = Math.round(Number(String(value).trim()));
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            const view = prefs.editorView;
+            if (!view) {
+              return { tool: "ui_command", result: null, error: `"${name}": no document is open.` };
+            }
+            const info = await getSelectedImage(view);
+            const chiave = name === "img-width" ? "width" : "height";
+            const actual = info ? Number(info.node.attrs[chiave]) : NaN;
+            if (!info) {
               return {
                 tool: "ui_command",
                 result: null,
-                error: `"${name}" did not take ${wanted}: it is still ${after || "unknown"}. The image must be selected.`,
+                error: `"${name}" did not take ${wanted}: no image is selected. Select the image first, or insert one.`,
+              };
+            }
+            if (!Number.isFinite(actual) || actual !== wanted) {
+              return {
+                tool: "ui_command",
+                result: null,
+                error: `"${name}" did not take ${wanted}: the image is still ${Number.isFinite(actual) ? actual : "without a measure"} px.`,
               };
             }
           }
