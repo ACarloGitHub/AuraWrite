@@ -1184,6 +1184,10 @@ export async function executeTool(
           // e la risposta non deve dire «fatto». Ripetere lo stesso valore non è un
           // errore, quindi il confronto è con il valore CHIESTO, non con quello prima.
           if (action === "set" && (name === "img-width" || name === "img-height")) {
+            // Il gestore del campo scrive nel documento in modo asincrono: senza
+            // questa attesa si legge il campo prima che il lavoro sia finito, e la
+            // risposta dice «fatto» mentre l'immagine non si è mossa.
+            await new Promise((resolve) => setTimeout(resolve, 150));
             const after = getUiCommand(name)?.state?.();
             const wanted = String(Math.round(Number(String(value).trim())));
             if (after !== undefined && after !== wanted) {
