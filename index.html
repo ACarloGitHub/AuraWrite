@@ -29,6 +29,9 @@
           <span id="document-title">Untitled</span>
           <span id="document-format"></span>
           <span class="doc-id__saved" id="doc-saved">saved</span>
+          <!-- The visible notice of the outside channel: who is connected and what it is
+               doing. Not a control: it is the person's warning, never the agent's. -->
+          <span class="doc-id__channel" id="agent-channel-badge" hidden></span>
         </div>
         <button id="btn-find" class="search-box" title="Find &amp; Replace (Ctrl+F / Ctrl+H)"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
           <span class="search-box__text">Search the project</span>
@@ -1965,6 +1968,20 @@
                   <label><input type="checkbox" id="pref-agent-planner" /> Planner</label>
                   <label><input type="checkbox" id="pref-agent-rag" /> RAG (local)</label>
                 </div>
+              </div>
+              <div class="preference-group">
+                <label>Outside Agents</label>
+                <span class="preference-hint">
+                  An agent that lives outside AuraWrite (a script, another program) can command this
+                  window while you keep the channel open: a port on this machine only, a session
+                  token that dies with the app, and the two tools that command the interface and the
+                  document. No terminal, no shell, no file access. Nothing listens until you allow it.
+                </span>
+                <div class="folder-row">
+                  <button id="pref-agent-channel-start" class="btn-small">Allow an outside agent…</button>
+                  <button id="pref-agent-channel-stop" class="btn-small" hidden>Close the channel</button>
+                </div>
+                <div id="pref-agent-channel-info" class="preference-hint" hidden></div>
               </div>
               <div class="preference-group">
                 <label>Authorized Folders</label>

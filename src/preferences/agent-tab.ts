@@ -4,7 +4,80 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { getEffectiveProviderName } from "../ai-panel/ai-manager";
+import { setChannelBadge } from "../ai-panel/channel";
 import { getPreferences } from "./store";
+
+/** What the channel reports about itself: the port, the token, the session file. */
+interface ChannelInfo {
+  port: number;
+  token: string;
+  expires_at: number;
+  file: string;
+}
+
+/** Port, the middle of the token and where an outside agent reads them. */
+function describeChannel(info: ChannelInfo): string {
+  const token = `${info.token.slice(0, 4)}…${info.token.slice(-4)}`;
+  const until = new Date(info.expires_at).toLocaleTimeString();
+  return `Listening on 127.0.0.1:${info.port} until ${until} · token ${token} · ${info.file}`;
+}
+
+/** Show or hide the two buttons and the line that describes the channel. */
+function paintChannel(info: ChannelInfo | null): void {
+  const start = document.getElementById("pref-agent-channel-start");
+  const stop = document.getElementById("pref-agent-channel-stop");
+  const line = document.getElementById("pref-agent-channel-info");
+  if (start) start.hidden = info !== null;
+  if (stop) stop.hidden = info === null;
+  if (line) {
+    line.hidden = info === null;
+    line.textContent = info ? describeChannel(info) : "";
+  }
+  setChannelBadge(info ? "Agent connected" : null);
+}
+
+async function refreshChannel(): Promise<void> {
+  try {
+    const info = await invoke<ChannelInfo | null>("channel_status");
+    paintChannel(info ?? null);
+  } catch {
+    paintChannel(null);
+  }
+}
+
+/**
+ * The person's door: opening the channel and closing it. This lives on the Agent
+ * tab because it is the agent's own door, and the tab is deliberately not
+ * commandable — an agent must not be able to open the way for itself.
+ */
+function setupAgentChannel(): void {
+  void refreshChannel();
+
+  document.getElementById("pref-agent-channel-start")?.addEventListener("click", async () => {
+    const approved = confirm(
+      "An agent outside AuraWrite will be able to command this interface and change the open " +
+        "document until you close the channel.\n\n" +
+        "It will not be able to run commands, read files or use the network.\n\n" +
+        "Open the channel?",
+    );
+    if (!approved) return;
+    try {
+      const info = await invoke<ChannelInfo>("channel_start");
+      paintChannel(info);
+    } catch (e) {
+      alert("Could not open the channel: " + (e instanceof Error ? e.message : String(e)));
+    }
+  });
+
+  document.getElementById("pref-agent-channel-stop")?.addEventListener("click", async () => {
+    try {
+      await invoke("channel_stop");
+    } catch (e) {
+      console.error("[agent] channel stop failed:", e);
+    }
+    paintChannel(null);
+  });
+}
 
 export async function updateSecretsStatus(): Promise<void> {
   const statusEl = document.getElementById("security-keychain-status");
@@ -101,6 +174,7 @@ async function loadPrivacyStats(): Promise<void> {
 export function setupAgentAndDataTabs(): void {
   updateSecretsStatus();
 
+  setupAgentChannel();
   updateAgentWorkspaceInfo();
   document.getElementById("pref-agent-workspace-open")?.addEventListener("click", async () => {
     try {

@@ -55,6 +55,15 @@
   white-space: nowrap;
 }
 
+/* L'avviso del canale esterno: sta accanto allo stato del salvataggio, perché è
+   dello stesso ordine di fatti (chi sta toccando questo documento). Un colore
+   d'allarme perché una connessione aperta non è una cosa da non vedere. */
+.doc-id__channel {
+  color: var(--color-danger, #e53e3e);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 /* Il campo della ricerca: è un pulsante — la lente apre la riga della ricerca, che è il
    suo posto (il campo si scrive lì). Un campo che non cerca sarebbe un controllo morto. */
 .search-box {

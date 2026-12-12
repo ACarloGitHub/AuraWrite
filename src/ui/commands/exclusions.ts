@@ -13,6 +13,14 @@ import type { UiExclusion } from "./registry";
 export const UI_EXCLUSIONS: readonly UiExclusion[] = [
   { name: "pref-tab-agent", why: "Agent tab: permissions, authorized folders, the agent's own tools and data" },
   { name: "pref-agent-workspace-path", why: "Agent tab: the workspace path is a permission" },
+  {
+    name: "pref-agent-channel-start",
+    why: "Agent tab: opening the channel that carries the agent's own commands is the person's approval, never the agent's",
+  },
+  {
+    name: "pref-agent-channel-stop",
+    why: "Agent tab: closing the channel is the person's decision, not the agent's",
+  },
   { name: "pref-agent-workspace-open", why: "Agent tab: opening the workspace is a permission" },
   { name: "pref-agent-web-search", why: "Agent tab: the agent's own tools" },
   { name: "pref-agent-file-system", why: "Agent tab: the agent's own tools" },
