@@ -80,13 +80,15 @@ export const AVAILABLE_TOOLS = [
       properties: {
         action: {
           type: "string",
-          enum: ["list", "click", "set", "indicate", "wait"],
-          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control without running it (value = how many milliseconds to keep it, 300-10000, default 1800). wait: do nothing for value milliseconds (100-10000), for a sequence that a person can follow."
+          enum: ["list", "click", "set", "indicate", "wait", "move"],
+          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control without running it (value = how many milliseconds to keep it, 300-10000, default 1800). wait: do nothing for value milliseconds (100-10000), for a sequence that a person can follow. move: put a section of the open project at another position among its siblings (name = the section, position = 1-based, to = the name of the section that will contain it)."
         },
         name: { type: "string", description: "click / set / indicate: the command's name, exactly as `list` returns it, for example btn-ebooks, theme-dark, zoom-slider, pref-tab-fonts." },
         area: { type: "string", description: "list: the area to show — panels, windows, preferences, theme, zoom, menus, toolbar, object-bar, rows." },
         search: { type: "string", description: "list: a word to look for in the command names and descriptions." },
-        value: { type: "string", description: "set / indicate / wait: the value. A panel takes \"open\" or \"closed\"; zoom-slider a number from 50 to 200; indicate and wait a number of milliseconds. Never a boolean." }
+        value: { type: "string", description: "set / indicate / wait: the value. A panel takes \"open\" or \"closed\"; zoom-slider a number from 50 to 200; indicate and wait a number of milliseconds. Never a boolean." },
+        position: { type: "number", description: "move: where the section goes, counting from 1 among its siblings; past the end it lands last." },
+        to: { type: "string", description: "move: the name of the section that will contain it. Leave it out to keep the section where it is and only change its position." }
       },
       required: ["action"]
     }
@@ -1146,6 +1148,24 @@ export async function executeTool(
           await new Promise((resolve) => setTimeout(resolve, waited));
           return { tool: "ui_command", result: `Waited ${waited} ms.` };
         }
+        if (action === "move") {
+          // A section by name, not a control: the door is `persistMove`, the same
+          // one the drag of a row uses (section-order.ts decides, section-move.ts
+          // writes).
+          const section = String(args.name ?? "").trim();
+          if (!section) {
+            return { tool: "ui_command", result: null, error: "move needs the section's name in `name`." };
+          }
+          const position = Number(args.position ?? 0);
+          if (!Number.isFinite(position) || position < 1) {
+            return { tool: "ui_command", result: null, error: `move needs a position from 1 up, not "${args.position}".` };
+          }
+          const { moveSection } = await import("../editor/section-move");
+          const moved = await moveSection(section, Math.round(position), String(args.to ?? "").trim() || null);
+          return moved.ok
+            ? { tool: "ui_command", result: moved.text }
+            : { tool: "ui_command", result: null, error: moved.text };
+        }
         const name = String(args.name ?? "").trim();
         if (!name) {
           return { tool: "ui_command", result: null, error: "ui_command needs a name, from the list." };
@@ -1577,6 +1597,7 @@ When the user asks HOW something in the program is done, you MUST call ui_comman
 When the user asks you to DO it, call ui_command with action "click" (a panel opens or closes), or with "set" when the command takes a value.
 Never call action "list" unless the user asks for the list of commands: the names you need are in the NAMES line below.
 If the request contains several steps ("open this and then …"), emit ONE <tool> tag per step, in order, in the same response; put a "wait" between them when a person has to see the first step before the second.
+To reorder a section of the open project, use action "move" with the section's name and its position (and "to" when it changes parent): it is a section of the project, not a control, so it has no id.
 img-width and img-height are in PIXELS, and only pixels: convert centimetres, inches and percentages yourself (1 in = 96 px, 1 cm = 37.8 px) and send the number. For "make it a third smaller", read the current value from the answer (the state is in pixels) and multiply. To change one side only, switch img-aspect-lock off first: while it is on, a width changes the height too.
 The tool's answer names the state the interface is left in. Repeat that state; never invent one.
 An API key is the person's: never ask for one in chat (a key written there travels to the language model), and never write over a stored one — the API key field answers "set" or "empty" and refuses the write while a key is in the box.

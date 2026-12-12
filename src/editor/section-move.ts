@@ -1,0 +1,31 @@
+// ============================================================================
+// Moving a section by name — the half that writes.
+//
+// `resolveSection` (section-order.ts) decides WHAT to move and where; this file
+// only calls `persistMove`, the function the drag of a row already calls, so the
+// command and the gesture end in the same place. Kept apart from the resolution
+// because that one is pure and this one touches the database.
+// ============================================================================
+
+import { sections } from "./project-state";
+import { persistMove } from "./project-dnd";
+import { resolveSection } from "./section-order";
+
+/** Resolve the name and move the section, with the same function the drag calls. */
+export async function moveSection(
+  name: string,
+  position: number,
+  parentName?: string | null,
+): Promise<{ ok: boolean; text: string }> {
+  const resolved = resolveSection(sections, name, position, parentName);
+  if (!resolved.ok) return { ok: false, text: resolved.reason };
+  const { move } = resolved;
+  const done = await persistMove(move.id, move.parentId, move.index);
+  if (!done) {
+    return { ok: false, text: `"${name}" was not moved: the database refused the change.` };
+  }
+  return {
+    ok: true,
+    text: `Moved "${name}" to position ${move.index + 1} of ${move.of} ${move.where}.`,
+  };
+}

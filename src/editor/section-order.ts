@@ -1,0 +1,129 @@
+// ============================================================================
+// Moving a section by name.
+//
+// The gesture exists — drag the row onto another one — and the function behind it
+// exists too (`persistMove`, project-dnd.ts: it writes `parent_id` and
+// `order_index`, compacts the orders on both sides and reloads the sections). What
+// was missing is the step before it: the gesture carries an id, and a command
+// carries a name.
+//
+// So this file is that step: `resolveSection` is PURE — name in, id and position
+// out, or the reason it cannot be done — and it imports nothing but the type of a
+// section, so a test can check it without a window. `section-move.ts` is the thin
+// half that calls `persistMove`.
+//
+// Projects and documents are NOT here. A project's order only exists in the
+// Manual sort mode (`project-list-dnd.ts` is alive only there), so a command would
+// be a silent no-op in every other mode; and moving a document lives inside the
+// drag handler (`project-dnd.ts:328-380`), which is a job of its own.
+// ============================================================================
+
+import type { Section } from "../types/database";
+
+export interface SectionMove {
+  id: string;
+  /** The section that will contain it, or null for the root. */
+  parentId: string | null;
+  /** 0-based position among the siblings it will have. */
+  index: number;
+  /** What the result should read like ("under Draft", "at the root"). */
+  where: string;
+  /** How many siblings there will be, it included. */
+  of: number;
+}
+
+export type SectionResolution =
+  | { ok: true; move: SectionMove }
+  | { ok: false; reason: string };
+
+const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Find the section `name` refers to, and where the caller wants it to go.
+ *
+ * `position` is 1-based, as a person counts: 1 is the first sibling. A position
+ * past the end lands at the end instead of failing — a command that puts something
+ * last should not need to know how many siblings there are.
+ */
+export function resolveSection(
+  list: readonly Section[],
+  name: string,
+  position: number,
+  parentName?: string | null,
+): SectionResolution {
+  const wanted = (name ?? "").trim();
+  if (!wanted) return { ok: false, reason: "move needs the section's name (the `name` argument)." };
+
+  let parent: Section | null = null;
+  const wantedParent = (parentName ?? "").trim();
+  if (wantedParent) {
+    const parents = list.filter((section) => sameName(section.name, wantedParent));
+    if (parents.length === 0) {
+      return { ok: false, reason: `No section is named "${wantedParent}".` };
+    }
+    if (parents.length > 1) {
+      return {
+        ok: false,
+        reason: `${parents.length} sections are named "${wantedParent}": the destination is ambiguous.`,
+      };
+    }
+    parent = parents[0];
+  }
+
+  let matches = list.filter((section) => sameName(section.name, wanted));
+  if (parent) {
+    matches = matches.filter((section) => (section.parent_id ?? null) === parent!.id);
+  } else if (matches.length > 1) {
+    return {
+      ok: false,
+      reason: `${matches.length} sections are named "${wanted}": say which parent with "to".`,
+    };
+  }
+  if (matches.length === 0) {
+    return {
+      ok: false,
+      reason: parent
+        ? `"${parent.name}" has no section named "${wanted}".`
+        : `No section is named "${wanted}".`,
+    };
+  }
+
+  const section = matches[0];
+  const parentId = parent ? parent.id : (section.parent_id ?? null);
+  if (parent && (parent.id === section.id || isInside(list, section.id, parent.id))) {
+    return { ok: false, reason: `"${section.name}" cannot be moved inside itself.` };
+  }
+
+  const siblings = list
+    .filter((other) => (other.parent_id ?? null) === parentId && other.id !== section.id)
+    .sort((a, b) => a.order_index - b.order_index);
+  const asked = Math.round(Number(position));
+  const index = Number.isFinite(asked)
+    ? Math.max(0, Math.min(siblings.length, asked - 1))
+    : siblings.length;
+  return {
+    ok: true,
+    move: {
+      id: section.id,
+      parentId,
+      index,
+      where: parent ? `under "${parent.name}"` : "at the root",
+      of: siblings.length + 1,
+    },
+  };
+}
+
+/** Is `candidateId` somewhere inside `ancestorId`? (the same walk as isDescendantOf,
+ *  on the list we were given, so the resolution stays pure.) */
+function isInside(list: readonly Section[], ancestorId: string, candidateId: string): boolean {
+  let current = list.find((section) => section.id === candidateId);
+  const seen = new Set<string>();
+  while (current && (current.parent_id ?? null) !== null) {
+    const next = current.parent_id as string;
+    if (next === ancestorId) return true;
+    if (seen.has(next)) return false; // a cycle would be a broken database, not a move
+    seen.add(next);
+    current = list.find((section) => section.id === next);
+  }
+  return false;
+}
