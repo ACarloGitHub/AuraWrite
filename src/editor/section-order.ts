@@ -70,29 +70,35 @@ export function resolveSection(
     parent = parents[0];
   }
 
-  let matches = list.filter((section) => sameName(section.name, wanted));
+  const named = list.filter((section) => sameName(section.name, wanted));
+  if (named.length === 0) return { ok: false, reason: `No section is named "${wanted}".` };
+
+  // «Dentro sé stessa» si guarda PRIMA di chiedere se il padre ha una figlia con
+  // quel nome: una sezione non è figlia di sé stessa, quindi cercarla lì darebbe
+  // «non esiste» invece della ragione vera.
   if (parent) {
-    matches = matches.filter((section) => (section.parent_id ?? null) === parent!.id);
-  } else if (matches.length > 1) {
+    for (const candidate of named) {
+      if (parent.id === candidate.id || isInside(list, candidate.id, parent.id)) {
+        return { ok: false, reason: `"${candidate.name}" cannot be moved inside itself.` };
+      }
+    }
+  }
+
+  const matches = parent
+    ? named.filter((section) => (section.parent_id ?? null) === parent.id)
+    : named;
+  if (matches.length === 0) {
+    return { ok: false, reason: `"${parent!.name}" has no section named "${wanted}".` };
+  }
+  if (!parent && matches.length > 1) {
     return {
       ok: false,
       reason: `${matches.length} sections are named "${wanted}": say which parent with "to".`,
     };
   }
-  if (matches.length === 0) {
-    return {
-      ok: false,
-      reason: parent
-        ? `"${parent.name}" has no section named "${wanted}".`
-        : `No section is named "${wanted}".`,
-    };
-  }
 
   const section = matches[0];
   const parentId = parent ? parent.id : (section.parent_id ?? null);
-  if (parent && (parent.id === section.id || isInside(list, section.id, parent.id))) {
-    return { ok: false, reason: `"${section.name}" cannot be moved inside itself.` };
-  }
 
   const siblings = list
     .filter((other) => (other.parent_id ?? null) === parentId && other.id !== section.id)
@@ -101,13 +107,16 @@ export function resolveSection(
   const index = Number.isFinite(asked)
     ? Math.max(0, Math.min(siblings.length, asked - 1))
     : siblings.length;
+  const resultingParent =
+    parent ?? (parentId ? (list.find((other) => other.id === parentId) ?? null) : null);
   return {
     ok: true,
     move: {
       id: section.id,
       parentId,
       index,
-      where: parent ? `under "${parent.name}"` : "at the root",
+      // Senza `to` la sezione resta dov'è: il "dove" è il padre che ha già, non la radice.
+      where: resultingParent ? `under "${resultingParent.name}"` : "at the root",
       of: siblings.length + 1,
     },
   };
