@@ -317,7 +317,7 @@ async function refreshLocalModelList(): Promise<void> {
           <strong>${m.id}</strong> &nbsp; ${m.filename} &nbsp; ${formatBytes(m.size_bytes)}
           ${m.mmproj_present ? ' &nbsp; <span style="color:#4caf50;">+ mmproj</span>' : ''}
         </div>
-        <button class="pref-btn pref-btn-danger local-model-remove" data-model-id="${m.id}">Remove</button>
+        <button data-cmd="local-model-remove" data-cmd-key="${m.id}" class="pref-btn pref-btn-danger local-model-remove" data-model-id="${m.id}">Remove</button>
       </div>
     `).join("");
     container.querySelectorAll(".local-model-remove").forEach((btn) => {

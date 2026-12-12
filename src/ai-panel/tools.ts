@@ -1175,9 +1175,24 @@ export async function executeTool(
               };
             }
           }
+          const before = getUiCommand(name)?.state?.();
           const outcome = runUiCommand(name, action, value);
           if (!outcome.ok) {
             return { tool: "ui_command", result: null, error: outcome.error };
+          }
+          // Una misura che non cambia niente non è un successo: il campo accetta il
+          // valore solo se c'è un'immagine selezionata, e senza questa verifica la
+          // risposta diceva «fatto» mentre il documento restava com'era.
+          if (action === "set" && (name === "img-width" || name === "img-height")) {
+            const after = getUiCommand(name)?.state?.();
+            const wanted = Number(String(value).trim());
+            if (before !== undefined && after === before && Number.isFinite(wanted)) {
+              return {
+                tool: "ui_command",
+                result: null,
+                error: `"${name}" did not change: the image must be selected. It is still ${after || "unknown"}.`,
+              };
+            }
           }
           const state = outcome.state ? ` Its state is now "${outcome.state}".` : "";
           const done =
