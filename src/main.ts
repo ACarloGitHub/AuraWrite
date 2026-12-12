@@ -1,6 +1,7 @@
 import { createEditor, syncDocumentPaginationState } from "./editor/editor";
 import { applyDocumentJson, clearEditorDocument } from "./editor/document-loader";
 import { installTestHooks } from "./editor/test-hooks";
+import { startChannelSurface } from "./ai-panel/channel";
 import { setupToolbar, setDocumentHome } from "./editor/toolbar";
 import { initUserFonts } from "./editor/fonts-ui";
 import { setupAIPanel, resetChatChunks } from "./ai-panel/chat";
@@ -387,6 +388,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   // here is visible or reachable without the engine's debug port, which a
   // normal launch never opens.
   installTestHooks(editorView);
+  // The door for an agent outside the app (wiki: concepts/comandi-mancanti.md).
+  // It starts only when the person opens the channel from Preferences; until then
+  // there is nothing listening and the badge stays hidden.
+  startChannelSurface(() => editorView);
 
   new ResizeObserver(() => scheduleEditorZoomSync()).observe(zoomMount);
   // A sheet has a width of its own: a page format or the switch between paged
