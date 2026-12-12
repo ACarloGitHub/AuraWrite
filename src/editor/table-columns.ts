@@ -92,36 +92,122 @@ function columnsOf(table: HTMLElement): HTMLElement[] {
   return colgroup ? (Array.from(colgroup.children) as HTMLElement[]) : [];
 }
 
-/** Write the new proportions into every cell of the table, as weights. */
-function commit(view: EditorView, drag: Drag): void {
-  const { cell } = drag;
-  const percents = columnPercents(columnWeights(cell.table));
-  percents[drag.leftCol] = drag.lastLeft;
-  percents[drag.leftCol + 1] = drag.lastRight;
+/**
+ * Write the proportions into every cell of the table, as weights.
+ *
+ * One writer for the two doors that change a column: the drag of the border and
+ * the column field. `percents` is the whole table, one entry per grid column, and
+ * it is the caller that decides the two numbers that trade.
+ */
+export function writeColumnWidths(
+  view: EditorView,
+  table: PMNode,
+  start: number,
+  percents: number[],
+): boolean {
   const weights = percentWeights(percents);
+  const map = TableMap.get(table);
 
   const tr = view.state.tr;
   const seen = new Set<number>();
   let changed = false;
-  for (let row = 0; row < cell.map.height; row++) {
-    for (let col = 0; col < cell.map.width; col++) {
-      const pos = cell.map.map[row * cell.map.width + col];
+  for (let row = 0; row < map.height; row++) {
+    for (let col = 0; col < map.width; col++) {
+      const pos = map.map[row * map.width + col];
       if (seen.has(pos)) continue;
       seen.add(pos);
-      const node = cell.table.nodeAt(pos);
+      const node = table.nodeAt(pos);
       if (!node) continue;
-      const colStart = cell.map.colCount(pos);
+      const colStart = map.colCount(pos);
       const colspan = Math.max(1, Number(node.attrs.colspan) || 1);
       const colwidth = cellColwidth(weights, colStart, colspan);
       const current = node.attrs.colwidth;
       if (Array.isArray(current) && current.length === colwidth.length && current.every((w, i) => w === colwidth[i])) {
         continue;
       }
-      tr.setNodeMarkup(cell.start + pos, undefined, { ...node.attrs, colwidth });
+      tr.setNodeMarkup(start + pos, undefined, { ...node.attrs, colwidth });
       changed = true;
     }
   }
   if (changed) view.dispatch(tr);
+  return changed;
+}
+
+/**
+ * One column takes width from its neighbour, and the pair keeps its own sum: the
+ * table stays as wide as the text column. The last column trades with the one on
+ * its left, because there is nothing on its right.
+ *
+ * Pure on purpose: the arithmetic is the part that can be wrong, and it is the
+ * part that a test can check without a window.
+ */
+export function tradeColumnPercents(
+  percents: number[],
+  index: number,
+  wanted: number,
+  minPct: number,
+): number[] {
+  const count = percents.length;
+  if (count < 2 || index < 0 || index >= count || !Number.isFinite(wanted)) return percents;
+  const partner = index < count - 1 ? index + 1 : index - 1;
+  const sum = percents[index] + percents[partner];
+  // Neither column may fall under the drag's floor, and a pair too narrow for two
+  // floors splits evenly instead of fighting.
+  const floor = Math.max(1, Math.min(minPct, sum / 2));
+  const value = Math.max(floor, Math.min(sum - floor, wanted));
+  const next = percents.slice();
+  next[index] = Math.round(value * 100) / 100;
+  next[partner] = Math.round((sum - value) * 100) / 100;
+  return next;
+}
+
+/** The table under the caret, with the grid column its cell starts at. */
+export function columnIndexOfCaret(
+  view: EditorView,
+): { table: PMNode; start: number; pos: number; col: number; count: number } | null {
+  const { $from } = view.state.selection;
+  for (let depth = $from.depth; depth > 1; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name !== "table_cell" && node.type.name !== "table_header") continue;
+    const table = $from.node(depth - 1);
+    if (!table || table.type.name !== "table") continue;
+    const map = TableMap.get(table);
+    const start = $from.start(depth - 1);
+    return {
+      table,
+      start,
+      pos: $from.before(depth - 1),
+      col: map.colCount($from.before(depth) - start),
+      count: map.width,
+    };
+  }
+  return null;
+}
+
+/**
+ * Set one column's width, in percent of the text column, trading with the
+ * neighbour. The command and the field call this; the drag keeps its own path to
+ * `writeColumnWidths` because it already knows the two numbers.
+ */
+export function setColumnPercent(view: EditorView, percent: number): boolean {
+  const target = columnIndexOfCaret(view);
+  if (!target || target.count < 2) return false;
+  const percents = columnPercents(columnWeights(target.table));
+  const dom = view.nodeDOM(target.pos);
+  const width = dom instanceof HTMLElement ? dom.offsetWidth : 0;
+  const minPct = width > 0 ? (MIN_COL_PX / width) * 100 : 5;
+  const next = tradeColumnPercents(percents, target.col, percent, minPct);
+  if (next === percents) return false;
+  return writeColumnWidths(view, target.table, target.start, next);
+}
+
+/** Write the new proportions into every cell of the table, as weights. */
+function commit(view: EditorView, drag: Drag): void {
+  const { cell } = drag;
+  const percents = columnPercents(columnWeights(cell.table));
+  percents[drag.leftCol] = drag.lastLeft;
+  percents[drag.leftCol + 1] = drag.lastRight;
+  writeColumnWidths(view, cell.table, cell.start, percents);
 }
 
 export function createTableColumnsPlugin(): Plugin {
