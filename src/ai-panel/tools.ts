@@ -1175,22 +1175,22 @@ export async function executeTool(
               };
             }
           }
-          const before = getUiCommand(name)?.state?.();
           const outcome = runUiCommand(name, action, value);
           if (!outcome.ok) {
             return { tool: "ui_command", result: null, error: outcome.error };
           }
-          // Una misura che non cambia niente non è un successo: il campo accetta il
-          // valore solo se c'è un'immagine selezionata, e senza questa verifica la
-          // risposta diceva «fatto» mentre il documento restava com'era.
+          // Il campo di misura tiene il valore solo se c'è un'immagine selezionata:
+          // se il campo è rimasto al valore di prima il comando non ha fatto niente,
+          // e la risposta non deve dire «fatto». Ripetere lo stesso valore non è un
+          // errore, quindi il confronto è con il valore CHIESTO, non con quello prima.
           if (action === "set" && (name === "img-width" || name === "img-height")) {
             const after = getUiCommand(name)?.state?.();
-            const wanted = Number(String(value).trim());
-            if (before !== undefined && after === before && Number.isFinite(wanted)) {
+            const wanted = String(Math.round(Number(String(value).trim())));
+            if (after !== undefined && after !== wanted) {
               return {
                 tool: "ui_command",
                 result: null,
-                error: `"${name}" did not change: the image must be selected. It is still ${after || "unknown"}.`,
+                error: `"${name}" did not take ${wanted}: it is still ${after || "unknown"}. The image must be selected.`,
               };
             }
           }
