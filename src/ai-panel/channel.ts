@@ -49,6 +49,20 @@ export function setChannelBadge(text: string | null): void {
   badge.hidden = !text;
 }
 
+/**
+ * Back to the truth after a command: connected only if the channel is still open.
+ * The person may have closed it, or the token may have expired while the command
+ * ran, and a badge that says «connected» over a closed door is a false warning.
+ */
+async function restoreBadge(): Promise<void> {
+  try {
+    const info = await invoke<{ port: number } | null>("channel_status");
+    setChannelBadge(info ? "Agent connected" : null);
+  } catch {
+    setChannelBadge(null);
+  }
+}
+
 /** The text the person selected, in the shape `editor_edit` expects. */
 function selectionOf(view: EditorView): { from: number; to: number; text: string } | null {
   const selection = view.state.selection;
@@ -105,7 +119,7 @@ export function startChannelSurface(getView: () => EditorView | null): void {
       } catch (e) {
         await answer(id, false, "", `${e instanceof Error ? e.message : String(e)}`);
       } finally {
-        setChannelBadge("Agent connected");
+        void restoreBadge();
       }
     })();
   }).catch(() => undefined);
