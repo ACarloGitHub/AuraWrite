@@ -16,6 +16,7 @@ import { findTextInDoc } from "../editor/text-utils";
 import { IMAGE_EXTENSIONS } from "../editor/image-uploader";
 import { getSelectedImage, insertImageFromSrc } from "../editor/image-commands";
 import { notifyDocumentChange } from "./modification-hub";
+import { insertDocumentFromPath } from "../editor/document-insert";
 import { findUiCommands, getUiCommand, indicateControl, runUiCommand, uiCommandCountsByArea } from "../ui/commands";
 
 function isAbsolutePath(path: string): boolean {
@@ -55,8 +56,8 @@ export const AVAILABLE_TOOLS = [
       properties: {
         action: {
           type: "string",
-          enum: ["replace_document", "replace_selection", "insert_at_cursor", "insert_at_end", "insert_at_anchor", "format", "delete", "insert_image"],
-          description: "replace_document: rewrite the whole document. replace_selection: replace the text the user has currently selected. insert_at_cursor: insert at the live caret. insert_at_end: append at the end of the document. insert_at_anchor: insert right before/after an existing snippet (needs `anchor`). format: apply/remove a mark on existing text (needs `find` + `mark`/`remove_mark`). delete: remove an existing snippet (needs `find`). insert_image: put an image file into the document at the end (needs `path`) — no file dialog opens, the path is enough; the width is set afterwards with the image bar (ui_command 'img-width')."
+          enum: ["replace_document", "replace_selection", "insert_at_cursor", "insert_at_end", "insert_at_anchor", "format", "delete", "insert_image", "insert_document"],
+          description: "replace_document: rewrite the whole document. replace_selection: replace the text the user has currently selected. insert_at_cursor: insert at the live caret. insert_at_end: append at the end of the document. insert_at_anchor: insert right before/after an existing snippet (needs `anchor`). format: apply/remove a mark on existing text (needs `find` + `mark`/`remove_mark`). delete: remove an existing snippet (needs `find`). insert_image: put an image file into the document at the end (needs `path`) — no file dialog opens, the path is enough; the width is set afterwards with the image bar (ui_command 'img-width'). insert_document: put a whole document (md, txt, json, html, docx) into the open one, after the block the caret is in (needs `path`) — also without a dialog."
         },
         content: { type: "string", description: "Markdown content to write/insert/replace. Used by replace_document, replace_selection, insert_at_cursor, insert_at_end, insert_at_anchor." },
         anchor: { type: "string", description: "For insert_at_anchor / format: a snippet of text ALREADY in the document, quoted exactly. The new content is placed before/after it (insert_at_anchor), or it is the text to format (format)." },
@@ -65,7 +66,7 @@ export const AVAILABLE_TOOLS = [
         mark: { type: "string", description: "format: mark to add. Accepted: strong (or bold/b), em (or italic/i), strikethrough (or strike/s/del), underline, code, link (needs `href`)." },
         remove_mark: { type: "string", description: "format: mark to remove (same names as `mark`)." },
         href: { type: "string", description: "format with mark=link: the link URL." },
-        path: { type: "string", description: "insert_image: the image file to put in the document, as a full path (e.g. W:\\foto\\x.png). The file is copied into the project's assets; no dialog opens." }
+        path: { type: "string", description: "insert_image / insert_document: the file to put in the document, as a full path (e.g. W:\\foto\\x.png). For an image the file is copied into the project's assets. No dialog opens for either." }
       },
       required: ["action"]
     }
@@ -979,6 +980,22 @@ async function executeEditorEdit(
         }
         return await insertImageIntoDocument(view, schema, path);
       }
+      case "insert_document": {
+        const path = requireText("path");
+        if (!path) {
+          return {
+            tool: "editor_edit",
+            result: null,
+            error: "insert_document requires 'path': the document file to put in the open one.",
+          };
+        }
+        const inserted = await insertDocumentFromPath(view, path);
+        notifyDocumentChange({ from: view.state.selection.from, oldLen: 0, newLen: 0 }, "ai_assistant");
+        return {
+          tool: "editor_edit",
+          result: `Inserted ${inserted.blocks} block${inserted.blocks === 1 ? "" : "s"} from the ${inserted.format} document "${path.split(/[\\/]/).pop() || path}" after the cursor's block, in one step.`,
+        };
+      }
       case "delete": {
         const find = requireText("find");
         if (!find) {
@@ -994,7 +1011,7 @@ async function executeEditorEdit(
         return { tool: "editor_edit", result: `Deleted the text (${find.length} chars).` };
       }
       default:
-        return { tool: "editor_edit", result: null, error: `Unknown editor action: "${action}". Valid: replace_document, replace_selection, insert_at_cursor, insert_at_end, insert_at_anchor, format, delete.` };
+        return { tool: "editor_edit", result: null, error: `Unknown editor action: "${action}". Valid: replace_document, replace_selection, insert_at_cursor, insert_at_end, insert_at_anchor, format, delete, insert_image, insert_document.` };
     }
   } catch (e) {
     return { tool: "editor_edit", result: null, error: `Editor edit failed: ${e instanceof Error ? e.message : String(e)}` };
