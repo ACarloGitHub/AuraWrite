@@ -388,7 +388,6 @@ export const PREFERENCES_COMMANDS: UiCommand[] = [
       return field.value === "" ? "empty" : field.value;
     },
   },
-  clickCommand("pref-ai-manual-delete", "preferences", "Delete this manual provider and its API key"),
   {
     name: "pref-ai-manual-name",
     area: "preferences",
@@ -696,10 +695,7 @@ export const PREFERENCES_COMMANDS: UiCommand[] = [
     },
   },
   clickCommand("embed-llamacpp-download", "preferences", "embed-llamacpp-download"),
-  clickCommand("embed-llamacpp-remove", "preferences", "embed-llamacpp-remove"),
   clickCommand("embed-nomic-download", "preferences", "embed-nomic-download"),
-  clickCommand("embed-nomic-remove", "preferences", "embed-nomic-remove"),
-  clickCommand("embed-remove-all", "preferences", "embed-remove-all"),
   clickCommand("embed-reshow-onboarding", "preferences", "embed-reshow-onboarding"),
   {
     name: "local-models-dir",
@@ -1083,7 +1079,6 @@ export const PREFERENCES_COMMANDS: UiCommand[] = [
       return field.value === "" ? "empty" : field.value;
     },
   },
-  clickCommand("pref-reset-all-data", "preferences", "pref-reset-all-data"),
   {
     name: "pref-semantic-search-enabled",
     area: "preferences",

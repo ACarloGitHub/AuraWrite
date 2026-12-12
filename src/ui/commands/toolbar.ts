@@ -466,7 +466,6 @@ export const TOOLBAR_COMMANDS: UiCommand[] = [
   clickCommand("btn-view-layers", "toolbar", "Layers of the page"),
   clickCommand("btn-ocr", "toolbar", "OCR (Optical Character Recognition)"),
   clickCommand("ocr-ai-runtime-download", "toolbar", "ocr-ai-runtime-download"),
-  clickCommand("ocr-ai-runtime-remove", "toolbar", "ocr-ai-runtime-remove"),
   {
     name: "export-project-vault-name",
     area: "toolbar",
