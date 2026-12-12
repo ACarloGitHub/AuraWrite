@@ -54,8 +54,6 @@ function currentDocumentJson(): string {
     withDocumentLanguage(editorView.state.doc.toJSON() as Record<string, unknown>),
   );
 }
-import { freeElementWidth, freeLeftPx, parseFreeSpec } from "./free-layout";
-import { textColumn } from "./free-style";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { showErrorToast, showInfoToast } from "../error-boundary";
@@ -2230,8 +2228,6 @@ function setupImageToolbar(view: EditorView): void {
   const btnAspectLock = document.getElementById("img-aspect-lock");
   const inputWidth = document.getElementById("img-width") as HTMLInputElement | null;
   const inputHeight = document.getElementById("img-height") as HTMLInputElement | null;
-  const inputX = document.getElementById("img-x") as HTMLInputElement | null;
-  const inputY = document.getElementById("img-y") as HTMLInputElement | null;
 
   btnAspectLock?.addEventListener("click", async () => {
     const info = await getSelectedImage(view);
@@ -2268,28 +2264,6 @@ function setupImageToolbar(view: EditorView): void {
   });
   inputHeight?.addEventListener("change", () => {
     void applyMeasure(inputHeight, setImageHeight, (node) => (node.attrs.height as number | null) ?? null);
-  });
-
-  // T1.5: X/Y position a FREE element by hand. X is the left edge measured
-  // from the column's left; Y is the distance below the anchor block.
-  inputX?.addEventListener("change", async () => {
-    const v = parseFloat(inputX.value);
-    if (!isFinite(v)) return;
-    const { setFreePosition } = await import("./free-commands");
-    setFreePosition(view, { xFrom: "left", xOff: v });
-  });
-  inputY?.addEventListener("change", async () => {
-    const v = parseFloat(inputY.value);
-    if (!isFinite(v)) return;
-    const { setFreePosition } = await import("./free-commands");
-    setFreePosition(view, { yOff: v });
-  });
-  // Live values while a free element is dragged on the canvas.
-  window.addEventListener("aurawrite:free-position-preview", (e) => {
-    const d = (e as CustomEvent).detail as { x: number; y: number } | undefined;
-    if (!d) return;
-    if (inputX) inputX.value = String(d.x);
-    if (inputY) inputY.value = String(d.y);
   });
 
   // Phase 1 (enrichment): wire the "Style" section (dynamic, anti-bloat hook)
@@ -2403,7 +2377,6 @@ export function updateImageToolbar(view: EditorView): void {
     // The shared commands (Free, alignment, condition, rotation, mirroring,
     // opacity, delete) are synced by `element-bar.ts`; here only what is the
     // photo's own.
-    const isFree = !!attrs.free;
     const btnAspectLock = document.getElementById("img-aspect-lock");
     setPressed(btnAspectLock, attrs.aspectLocked !== false);
 
@@ -2417,24 +2390,6 @@ export function updateImageToolbar(view: EditorView): void {
     if (inputHeight) {
       const h = attrs.height as number | null;
       inputHeight.value = h ? String(h) : "";
-    }
-
-    // T1.5: X/Y fields exist only in Free; they show the element's own position.
-    const xField = document.getElementById("img-x-field");
-    const yField = document.getElementById("img-y-field");
-    const freeSpec = isFree ? parseFreeSpec(attrs.free) : null;
-    if (xField instanceof HTMLElement) xField.hidden = !isFree;
-    if (yField instanceof HTMLElement) yField.hidden = !isFree;
-    const inputX = document.getElementById("img-x") as HTMLInputElement | null;
-    const inputY = document.getElementById("img-y") as HTMLInputElement | null;
-    if (isFree && freeSpec && inputX && inputY) {
-      const nodeDom = view.nodeDOM(info.pos);
-      const width =
-        freeElementWidth(info.node) ??
-        (nodeDom instanceof HTMLElement ? Math.round(nodeDom.offsetWidth) : 0);
-      const column = textColumn(view.dom as HTMLElement);
-      inputX.value = String(Math.round(freeLeftPx(column, freeSpec, width) - column.left));
-      inputY.value = String(Math.round(freeSpec.yOff));
     }
 
     // Phase 1 (enrichment): sync the "Style" section (thin hook)

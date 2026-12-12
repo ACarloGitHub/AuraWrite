@@ -164,6 +164,43 @@ export const OBJECT_BAR_COMMANDS: UiCommand[] = [
       return field.value === "" ? "empty" : field.value;
     },
   },
+  // Le tre coppie X/Y degli elementi che non sono foto: escono quando l'elemento
+  // è fuori dal flusso (Free), e scrivono `free` con la stessa funzione del
+  // trascinamento (free-position-fields.ts).
+  ...(["box", "shape", "bubble"] as const).flatMap((kind): UiCommand[] => [
+    {
+      name: `${kind}-x`,
+      area: "object-bar",
+      what: `${kind}-x — horizontal position of a free element, in pixels from the left of the text column`,
+      run: () => {
+        const element = document.getElementById(`${kind}-x`);
+        if (!element) throw new Error(`no control with id "${kind}-x" is in the page`);
+        (element as HTMLInputElement).focus();
+      },
+      set: (value) => setInputValue(`${kind}-x`, value),
+      state: () => {
+        const field = document.getElementById(`${kind}-x`) as HTMLInputElement | null;
+        if (!field) return "not in the page";
+        return field.value === "" ? "empty" : field.value;
+      },
+    },
+    {
+      name: `${kind}-y`,
+      area: "object-bar",
+      what: `${kind}-y — vertical position of a free element, in pixels below its anchor paragraph`,
+      run: () => {
+        const element = document.getElementById(`${kind}-y`);
+        if (!element) throw new Error(`no control with id "${kind}-y" is in the page`);
+        (element as HTMLInputElement).focus();
+      },
+      set: (value) => setInputValue(`${kind}-y`, value),
+      state: () => {
+        const field = document.getElementById(`${kind}-y`) as HTMLInputElement | null;
+        if (!field) return "not in the page";
+        return field.value === "" ? "empty" : field.value;
+      },
+    },
+  ]),
   clickCommand("img-aspect-lock", "object-bar", "Lock Aspect Ratio"),
   {
     name: "img-radius",

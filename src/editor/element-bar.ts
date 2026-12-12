@@ -21,6 +21,7 @@ import { CONDITION_LABEL, isWrapping, nextCondition, textConditionOf } from "./e
 import { nextWrapState, surfaceForSection, toggleOverlap } from "./element-category-table";
 import { isBehindText, layerLevelOf } from "./free-layout";
 import { setPressed } from "../ui/pressed";
+import { setupFreePositionFields, syncFreePositionFields } from "./free-position-fields";
 
 function el<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -125,6 +126,10 @@ export function setupElementBar(view: EditorView): void {
   el("elem-delete")?.addEventListener("click", () => {
     removeSelectedElement(view, ELEMENT_KINDS);
   });
+
+  // The X/Y pairs of every element: one binding for the image, the figure, the
+  // box, the shape and the balloon (free-position-fields.ts).
+  setupFreePositionFields(view);
 }
 
 /**
@@ -137,6 +142,9 @@ export function syncElementBar(view: EditorView): void {
   if (!block) return;
   const target = selected(view);
   block.hidden = !target;
+  // Le coppie X/Y si spengono anche quando non c'è nessun elemento selezionato,
+  // quindi si sincronizzano prima dell'uscita.
+  syncFreePositionFields(view);
   if (!target) return;
 
   const attrs = target.node.attrs as Record<string, unknown>;

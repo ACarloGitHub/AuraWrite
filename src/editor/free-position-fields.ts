@@ -1,0 +1,145 @@
+// ============================================================================
+// The X/Y fields of a free element — one implementation for every kind.
+//
+// Until now the two fields lived only in the image section of the bar, inside
+// `updateImageToolbar`, with their own listeners: so an image and a figure could
+// be placed by hand from the bar, and a box, a shape or a balloon could only be
+// dragged with the mouse. `setFreePosition` (free-commands.ts) already worked on
+// any free node — the gap was the two numbers, not the move.
+//
+// One place now: the six new pairs (box, shape, bubble) and the image's own pair
+// are bound and painted here, by kind. Adding a kind means a line in PREFIXES and
+// the two fields in the markup; it does not mean a copy of this file.
+// ============================================================================
+
+import type { EditorView } from "prosemirror-view";
+import type { Node as PMNode } from "prosemirror-model";
+import { getSelectedElement } from "./element-commands";
+import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
+import { freeElementWidth, freeLeftPx, parseFreeSpec, type FreeSpec } from "./free-layout";
+import { textColumn } from "./free-style";
+
+/**
+ * The prefix of the X/Y pair each kind uses. `img` covers both the bare photo and
+ * the figure, because they carry the same photo attributes and share one section
+ * of the bar (element-types.ts).
+ */
+const PREFIXES: Record<string, string> = {
+  image: "img",
+  figure: "img",
+  styled_box: "box",
+  shape: "shape",
+  bubble: "bubble",
+};
+
+/** Every pair there is, including the ones whose kind is not selected. */
+const ALL_PREFIXES = ["img", "box", "shape", "bubble"] as const;
+
+function input(id: string): HTMLInputElement | null {
+  const element = document.getElementById(id);
+  return element instanceof HTMLInputElement ? element : null;
+}
+
+function wrapper(id: string): HTMLElement | null {
+  // The label around the field travels with it when the category bar changes
+  // section, so the whole label is what hides, never the bare input.
+  const element = document.getElementById(id);
+  return element instanceof HTMLElement ? element : null;
+}
+
+function prefixOf(node: PMNode): string | null {
+  const kind = elementTypeOf(node)?.kind;
+  return kind ? (PREFIXES[kind] ?? null) : null;
+}
+
+/** Fill the pair of one prefix, and hide every pair that is not this element's. */
+function paint(
+  view: EditorView,
+  prefix: string,
+  node: PMNode | null,
+  pos: number,
+  spec: FreeSpec | null,
+): void {
+  const mine = !!node && !!spec && prefixOf(node) === prefix;
+  const xWrap = wrapper(`${prefix}-x-field`);
+  const yWrap = wrapper(`${prefix}-y-field`);
+  if (xWrap) xWrap.hidden = !mine;
+  if (yWrap) yWrap.hidden = !mine;
+  if (!node || !spec || !mine) return;
+
+  const column = textColumn(view.dom as HTMLElement);
+  const dom = view.nodeDOM(pos);
+  const width =
+    freeElementWidth(node) ?? (dom instanceof HTMLElement ? Math.round(dom.offsetWidth) : 0);
+  const x = input(`${prefix}-x`);
+  // A field being typed in is left alone: rewriting it under the caret would cut
+  // the number in half at the first transaction.
+  if (x && document.activeElement !== x) {
+    x.value = String(Math.round(freeLeftPx(column, spec, width) - column.left));
+  }
+  const y = input(`${prefix}-y`);
+  if (y && document.activeElement !== y) y.value = String(Math.round(spec.yOff));
+}
+
+/** The numbers of the selected element, or every pair hidden (not free, no element). */
+export function syncFreePositionFields(view: EditorView): void {
+  const target = getSelectedElement(view, ELEMENT_KINDS);
+  const spec = target ? parseFreeSpec(target.node.attrs?.free) : null;
+  for (const prefix of ALL_PREFIXES) {
+    paint(view, prefix, target?.node ?? null, target?.pos ?? 0, spec);
+  }
+}
+
+/** While a free element is dragged, its pair follows the pointer. */
+function preview(view: EditorView, pos: number, x: number, y: number): void {
+  const node = view.state.doc.nodeAt(pos);
+  const prefix = node ? prefixOf(node) : null;
+  if (!prefix) return;
+  for (const other of ALL_PREFIXES) {
+    const wrap = wrapper(`${other}-x-field`);
+    const wrapY = wrapper(`${other}-y-field`);
+    if (wrap) wrap.hidden = other !== prefix;
+    if (wrapY) wrapY.hidden = other !== prefix;
+  }
+  const xField = input(`${prefix}-x`);
+  const yField = input(`${prefix}-y`);
+  if (xField && Number.isFinite(x)) xField.value = String(Math.round(x));
+  if (yField && Number.isFinite(y)) yField.value = String(Math.round(y));
+}
+
+/**
+ * Bind the eight fields once. Both numbers go through `setFreePosition`, the same
+ * function the release of a drag calls: one writer for a free element's place.
+ */
+export function setupFreePositionFields(view: EditorView): void {
+  for (const prefix of ALL_PREFIXES) {
+    const x = input(`${prefix}-x`);
+    x?.addEventListener("change", async () => {
+      const value = parseFloat(x.value);
+      if (!Number.isFinite(value)) {
+        syncFreePositionFields(view);
+        return;
+      }
+      const { setFreePosition } = await import("./free-commands");
+      if (!setFreePosition(view, { xFrom: "left", xOff: value })) syncFreePositionFields(view);
+    });
+    const y = input(`${prefix}-y`);
+    y?.addEventListener("change", async () => {
+      const value = parseFloat(y.value);
+      if (!Number.isFinite(value)) {
+        syncFreePositionFields(view);
+        return;
+      }
+      const { setFreePosition } = await import("./free-commands");
+      if (!setFreePosition(view, { yOff: value })) syncFreePositionFields(view);
+    });
+  }
+
+  window.addEventListener("aurawrite:free-position-preview", (event) => {
+    const detail = (event as CustomEvent).detail as
+      | { pos?: number; x?: number; y?: number }
+      | undefined;
+    if (!detail || typeof detail.pos !== "number") return;
+    preview(view, detail.pos, Number(detail.x), Number(detail.y));
+  });
+}
