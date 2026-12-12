@@ -27,6 +27,7 @@ mod fs_tools;
 mod rag_tools;
 mod exec_tools;
 mod data_privacy;
+mod channel;
 mod ocr;
 mod ocr_ai;
 mod audiobook_gen;
@@ -55,6 +56,7 @@ use fs_tools::*;
 use rag_tools::*;
 use exec_tools::*;
 use data_privacy::*;
+use channel::{channel_reply, channel_start, channel_status, channel_stop, ChannelState};
 use ocr::*;
 use ocr_ai::*;
 
@@ -1418,6 +1420,10 @@ pub fn run() {
         store: Mutex::new(secrets::load_secrets()),
     };
 
+    // A session file left by a previous run names a token nobody honours: the
+    // channel is opened by the person, and this one is not open.
+    let channel_state = ChannelState::new();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -1427,6 +1433,11 @@ pub fn run() {
         .manage(app_state)
         .manage(permission_state)
         .manage(secrets_state)
+        .manage(channel_state)
+        .setup(|app| {
+            channel::forget_stale_file(app.handle());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             // File commands
             save_document,
@@ -1663,6 +1674,11 @@ pub fn run() {
             ocr_ai_read_log,
             ocr_ai_download_resources,
             ocr_ai_remove_resources,
+            // The channel for an agent outside the app
+            channel_start,
+            channel_stop,
+            channel_status,
+            channel_reply,
             // Data & Privacy
             data_stats,
             chat_stats,
