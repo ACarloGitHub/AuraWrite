@@ -16,7 +16,7 @@ import { findTextInDoc } from "../editor/text-utils";
 import { IMAGE_EXTENSIONS } from "../editor/image-uploader";
 import { insertImageFromSrc } from "../editor/image-commands";
 import { notifyDocumentChange } from "./modification-hub";
-import { describeUiCommands, indicateControl, runUiCommand, uiCommandNamesByArea } from "../ui/commands";
+import { describeUiCommands, getUiCommand, indicateControl, runUiCommand, uiCommandNamesByArea } from "../ui/commands";
 
 function isAbsolutePath(path: string): boolean {
   return /^(?:[A-Za-z]:[/\\]|\/)/.test(path);
@@ -27,6 +27,7 @@ const WEB_TOOL_TIMEOUT_MS = 60_000;
 /** How long the agent may pause between two commands, and how long a mark stays. */
 const WAIT_MIN_MS = 100;
 const WAIT_MAX_MS = 10_000;
+const MEASURE_MIN_PX = 20;
 const INDICATE_MIN_MS = 300;
 const INDICATE_MAX_MS = 10_000;
 
@@ -1133,6 +1134,27 @@ export async function executeTool(
         }
         if (action === "click" || action === "set") {
           const value = args.value === undefined ? undefined : String(args.value);
+          // The two measure commands take pixels and a floor of 20. A value that is
+          // not a plain number used to be dropped by the field's own listener without
+          // a word: "8 cm" became 8, was thrown away, and looked like a broken command.
+          if (action === "set" && (name === "img-width" || name === "img-height")) {
+            const asNumber = Number(String(value).trim());
+            const current = (getUiCommand(name)?.state?.() ?? "").trim();
+            if (!Number.isFinite(asNumber)) {
+              return {
+                tool: "ui_command",
+                result: null,
+                error: `"${name}" takes a number of PIXELS (it is now ${current || "unknown"}). Convert cm, inches or a percentage yourself and send the number.`,
+              };
+            }
+            if (asNumber < MEASURE_MIN_PX) {
+              return {
+                tool: "ui_command",
+                result: null,
+                error: `"${name}" cannot be smaller than ${MEASURE_MIN_PX} px (it is now ${current || "unknown"}).`,
+              };
+            }
+          }
           const outcome = runUiCommand(name, action, value);
           if (!outcome.ok) {
             return { tool: "ui_command", result: null, error: outcome.error };
@@ -1489,6 +1511,7 @@ When the user asks HOW something in the program is done, you MUST call ui_comman
 When the user asks you to DO it, call ui_command with action "click" (a panel opens or closes), or with "set" when the command takes a value.
 Never call action "list" unless the user asks for the list of commands: the names you need are in the NAMES line below.
 If the request contains several steps ("open this and then …"), emit ONE <tool> tag per step, in order, in the same response; put a "wait" between them when a person has to see the first step before the second.
+img-width and img-height are in PIXELS, and only pixels: convert centimetres, inches and percentages yourself (1 in = 96 px, 1 cm = 37.8 px) and send the number. For "make it a third smaller", read the current value from the answer (the state is in pixels) and multiply. To change one side only, switch img-aspect-lock off first: while it is on, a width changes the height too.
 The tool's answer names the state the interface is left in. Repeat that state; never invent one.
 
 WRITING INTO THE DOCUMENT (most important rule):

@@ -103,6 +103,8 @@ export function registerUiAreas(): void {
 
 registerUiAreas();
 
+export { getUiCommand };
+
 function unknownCommand(name: string): string {
   const exclusion = exclusionOf(name);
   if (exclusion) return `"${name}" is deliberately not a command: ${exclusion.why}.`;

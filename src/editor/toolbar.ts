@@ -2239,15 +2239,35 @@ function setupImageToolbar(view: EditorView): void {
     void setImageAspectLocked(view, !info.node.attrs.aspectLocked);
   });
 
+  // The two measure fields take pixels and nothing else, with a floor of 20.
+  // A value that is not a whole number used to be dropped without a word: the
+  // typed text stayed in the field, the image did not move, and it looked as if
+  // the command were broken. Now the field goes back to the value the image
+  // still has, so what is on screen is what is applied.
+  const applyMeasure = async (
+    input: HTMLInputElement | null,
+    write: (view: EditorView, px: number) => Promise<boolean>,
+    read: (node: { attrs: Record<string, unknown> }) => number | null,
+  ): Promise<void> => {
+    if (!input) return;
+    const info = await getSelectedImage(view);
+    if (!info) return;
+    const previous = read(info.node);
+    const val = Number(input.value.trim());
+    if (!Number.isFinite(val) || val < 20) {
+      input.value = previous ? String(previous) : "";
+      input.title = "Measures are in pixels, at least 20.";
+      return;
+    }
+    const applied = await write(view, Math.round(val));
+    if (!applied) input.value = previous ? String(previous) : "";
+  };
+
   inputWidth?.addEventListener("change", () => {
-    const val = parseInt(inputWidth.value, 10);
-    if (isNaN(val) || val < 20) return;
-    void setImageWidth(view, val);
+    void applyMeasure(inputWidth, setImageWidth, (node) => (node.attrs.width as number | null) ?? null);
   });
   inputHeight?.addEventListener("change", () => {
-    const val = parseInt(inputHeight.value, 10);
-    if (isNaN(val) || val < 20) return;
-    void setImageHeight(view, val);
+    void applyMeasure(inputHeight, setImageHeight, (node) => (node.attrs.height as number | null) ?? null);
   });
 
   // T1.5: X/Y position a FREE element by hand. X is the left edge measured
