@@ -97,6 +97,13 @@ export interface TestHooks {
    * first one.
    */
   selectedElement(): HookResult;
+  /**
+   * The document as ProseMirror has it. Read-only, and the only way a proof can
+   * read an attribute that is not on screen: a table's `colwidth` lives in the
+   * cells, not in the class of a node, and "the node says so" is the fact a
+   * measure has to be checked against.
+   */
+  documentJson(): HookResult;
 }
 
 declare global {
@@ -291,8 +298,19 @@ export function installTestHooks(view: EditorView): void {
             height: node.attrs.height ?? null,
             aspectLocked: node.attrs.aspectLocked ?? null,
             src: node.attrs.src ?? null,
+            // La posizione di un elemento libero: senza, una prova non può dire se
+            // box-x ha scritto davvero o solo nel campo.
+            free: node.attrs.free ?? null,
           },
         };
+      } catch (e) {
+        return { ok: false, error: `${e}` };
+      }
+    },
+
+    documentJson(): HookResult {
+      try {
+        return { ok: true, doc: view.state.doc.toJSON() };
       } catch (e) {
         return { ok: false, error: `${e}` };
       }
