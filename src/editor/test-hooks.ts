@@ -18,6 +18,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import type { EditorView } from "prosemirror-view";
+import { NodeSelection } from "prosemirror-state";
 import { applyDocumentJson, installDocument } from "./document-loader";
 import { parseHTML } from "./editor";
 import { fromDocx, toDocx, Packer } from "../formats/docx";
@@ -89,6 +90,13 @@ export interface TestHooks {
    * asset command and on the importer, which no hook can see from the DOM alone.
    */
   editorTool(args: Record<string, unknown>): Promise<HookResult>;
+  /**
+   * The element the editor has selected, with its measure: node type, position,
+   * width and height. Read-only. Exists because "the attribute changed" and "the
+   * picture changed" are two different facts, and only the document can say the
+   * first one.
+   */
+  selectedElement(): HookResult;
 }
 
 declare global {
@@ -266,6 +274,28 @@ export function installTestHooks(view: EditorView): void {
       return pointed.ok
         ? { ok: true, name, rect: pointed.rect }
         : { ok: false, name, error: pointed.error };
+    },
+
+    selectedElement(): HookResult {
+      try {
+        const { selection } = view.state;
+        const isNode = selection instanceof NodeSelection;
+        const node = isNode ? selection.node : selection.$from.parent;
+        return {
+          ok: true,
+          isNodeSelection: isNode,
+          type: node.type.name,
+          pos: isNode ? selection.from : selection.$from.pos,
+          attrs: {
+            width: node.attrs.width ?? null,
+            height: node.attrs.height ?? null,
+            aspectLocked: node.attrs.aspectLocked ?? null,
+            src: node.attrs.src ?? null,
+          },
+        };
+      } catch (e) {
+        return { ok: false, error: `${e}` };
+      }
     },
 
     async editorTool(args: Record<string, unknown>): Promise<HookResult> {
