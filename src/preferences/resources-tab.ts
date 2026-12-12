@@ -372,7 +372,7 @@ async function refreshLocalModelCatalog(): Promise<void> {
             ${model.quantizations
               .filter((q) => q.recommended_vram_bytes <= vram || (vram === 0 && q.recommended_ram_bytes <= ram))
               .map((q) => `
-                <button class="pref-btn catalog-quant-btn${bestQuant && bestQuant.id === q.id ? ' pref-btn-primary' : ''}" data-model-id="${model.id}" data-quant-id="${q.id}" data-url="${q.url}" data-filename="${q.filename}" data-quant-name="${q.name}" data-model-name="${model.name}" data-size="${q.size_bytes}">${q.name}</button>
+                <button data-cmd="catalog-quant" data-cmd-key="${model.id}:${q.id}" class="pref-btn catalog-quant-btn${bestQuant && bestQuant.id === q.id ? ' pref-btn-primary' : ''}" data-model-id="${model.id}" data-quant-id="${q.id}" data-url="${q.url}" data-filename="${q.filename}" data-quant-name="${q.name}" data-model-name="${model.name}" data-size="${q.size_bytes}">${q.name}</button>
               `).join("")}
           </div>
           ${model.is_multimodal ? '<span class="preference-hint" style="color:#ff9800;">⚡ Multimodal (vision + audio) — mmproj will be downloaded automatically</span>' : ''}

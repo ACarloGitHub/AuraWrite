@@ -1116,10 +1116,6 @@ export async function executeTool(
             result: `${head}\n${lines.join("\n")}${rest > 0 ? `\n…and ${rest} more: narrow the search.` : ""}`,
           };
         }
-        const name = String(args.name ?? "").trim();
-        if (!name) {
-          return { tool: "ui_command", result: null, error: "ui_command needs a name, from the list." };
-        }
         if (action === "wait") {
           const asked = Number(args.value ?? 0);
           if (!Number.isFinite(asked) || asked < WAIT_MIN_MS || asked > WAIT_MAX_MS) {
@@ -1132,6 +1128,10 @@ export async function executeTool(
           const waited = Math.round(asked);
           await new Promise((resolve) => setTimeout(resolve, waited));
           return { tool: "ui_command", result: `Waited ${waited} ms.` };
+        }
+        const name = String(args.name ?? "").trim();
+        if (!name) {
+          return { tool: "ui_command", result: null, error: "ui_command needs a name, from the list." };
         }
         if (action === "indicate") {
           const asked = args.value === undefined ? undefined : Number(args.value);
