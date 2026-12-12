@@ -82,6 +82,29 @@ export function uiCommandNamesByArea(): { area: string; names: string[] }[] {
     .sort((a, b) => a.area.localeCompare(b.area));
 }
 
+/**
+ * The commands of one area, or whose name/what contains a text.
+ *
+ * The prompt used to carry every name; that was 25.000 characters on every
+ * request (wiki: concepts/tools-consolidation.md — a bloated context was the
+ * first defect). So the catalogue stays here and the model asks for the slice it
+ * needs: an area, or a word.
+ */
+export function findUiCommands(query: { area?: string; search?: string }): UiCommandDescription[] {
+  const area = (query.area ?? "").trim().toLowerCase();
+  const search = (query.search ?? "").trim().toLowerCase();
+  return describeUiCommands().filter((command) => {
+    if (area && command.area.toLowerCase() !== area) return false;
+    if (search && !`${command.name} ${command.what}`.toLowerCase().includes(search)) return false;
+    return true;
+  });
+}
+
+/** Just the names, grouped by area: what `list` answers when nobody filters. */
+export function uiCommandCountsByArea(): { area: string; count: number }[] {
+  return uiCommandNamesByArea().map((group) => ({ area: group.area, count: group.names.length }));
+}
+
 export function describeUiExclusions(): { name: string; why: string }[] {
   return listUiExclusions().map(({ name, why }) => ({ name, why }));
 }

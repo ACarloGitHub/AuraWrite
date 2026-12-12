@@ -16,7 +16,7 @@ import { findTextInDoc } from "../editor/text-utils";
 import { IMAGE_EXTENSIONS } from "../editor/image-uploader";
 import { insertImageFromSrc } from "../editor/image-commands";
 import { notifyDocumentChange } from "./modification-hub";
-import { describeUiCommands, getUiCommand, indicateControl, runUiCommand, uiCommandNamesByArea } from "../ui/commands";
+import { findUiCommands, getUiCommand, indicateControl, runUiCommand, uiCommandCountsByArea } from "../ui/commands";
 
 function isAbsolutePath(path: string): boolean {
   return /^(?:[A-Za-z]:[/\\]|\/)/.test(path);
@@ -73,7 +73,7 @@ export const AVAILABLE_TOOLS = [
   // ---- Interface (commands given to the program itself) ----
   {
     name: "ui_command",
-    description: "Give the interface a command by name: open or close a panel, open a window, choose a page of the Preferences, change the theme or the zoom, press a control of the bars, write a value in a field. The names are the ids of the controls and the most used are listed in your system prompt: `click` runs the command (for a panel it opens or closes it); `set` writes a value and only for the commands whose listing says they take one — a panel takes \"open\" or \"closed\", never true/false; `indicate` points at a control while explaining it and runs nothing; use action `list` only when the user asks for the list or a name is missing. The answer says what the interface looks like afterwards. The user's mouse pointer is never moved, and the Agent tab of the Preferences (permissions, authorized folders, agent tools, the agent's own data) is deliberately not commandable.",
+    description: "Command the program itself, by name: panels, windows, Preferences pages, theme, zoom, the bars, fields. `click` runs one; `set` writes a value (panels take \"open\"/\"closed\"; measures are in pixels); `indicate` points at a control without running it; `wait` pauses. Names are the interface's own ids — when unsure, `list` with an area or a search word. The answer states the interface's state afterwards; the user's mouse pointer is never moved; the Agent tab (permissions, folders, tools, data) is not commandable.",
     parameters: {
       type: "object",
       properties: {
@@ -83,6 +83,8 @@ export const AVAILABLE_TOOLS = [
           description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control without running it (value = how many milliseconds to keep it, 300-10000, default 1800). wait: do nothing for value milliseconds (100-10000), for a sequence that a person can follow."
         },
         name: { type: "string", description: "click / set / indicate: the command's name, exactly as `list` returns it, for example btn-ebooks, theme-dark, zoom-slider, pref-tab-fonts." },
+        area: { type: "string", description: "list: the area to show — panels, windows, preferences, theme, zoom, menus, toolbar, object-bar, rows." },
+        search: { type: "string", description: "list: a word to look for in the command names and descriptions." },
         value: { type: "string", description: "set / indicate / wait: the value. A panel takes \"open\" or \"closed\"; zoom-slider a number from 50 to 200; indicate and wait a number of milliseconds. Never a boolean." }
       },
       required: ["action"]
@@ -1086,14 +1088,32 @@ export async function executeTool(
         // nothing to check and reported work it had not done.
         const action = String(args.action ?? "");
         if (action === "list") {
-          const commands = describeUiCommands();
-          const areas = [...new Set(commands.map((c) => c.area))];
-          const lines = commands.map(
-            (c) => `${c.name} — ${c.area} — ${c.what}${c.takesValue ? " (takes a value)" : ""}`,
+          // A catalogue of every name is what filled the context before (25.000
+          // characters on every request). Filtered, capped, and counts when nobody
+          // asks for anything in particular.
+          const area = String(args.area ?? "").trim();
+          const search = String(args.search ?? "").trim();
+          if (!area && !search) {
+            const counts = uiCommandCountsByArea();
+            const total = counts.reduce((sum, group) => sum + group.count, 0);
+            return {
+              tool: "ui_command",
+              result: `${total} interface commands in ${counts.length} areas: ${counts
+                .map((group) => `${group.area} ${group.count}`)
+                .join(", ")}. Ask list again with an area or a search word to see the names.`,
+            };
+          }
+          const found = findUiCommands({ area, search });
+          const LIMIT = 40;
+          const shown = found.slice(0, LIMIT);
+          const rest = found.length - shown.length;
+          const head = `${found.length} command${found.length === 1 ? "" : "s"}${area ? ` in ${area}` : ""}${search ? ` matching "${search}"` : ""}${rest > 0 ? `, the first ${LIMIT}` : ""}:`;
+          const lines = shown.map(
+            (c) => `${c.name} — ${c.area}${c.takesValue ? " — takes a value" : ""}`,
           );
           return {
             tool: "ui_command",
-            result: `${commands.length} interface commands in ${areas.length} areas (${areas.join(", ")}). One per line:\n${lines.join("\n")}`,
+            result: `${head}\n${lines.join("\n")}${rest > 0 ? `\n…and ${rest} more: narrow the search.` : ""}`,
           };
         }
         const name = String(args.name ?? "").trim();
@@ -1558,7 +1578,7 @@ ${ragEnabled ? `- RAG: <tool name="rag">{"action": "add", "project_id": "${pid}"
 - Write a value into a control: <tool name="ui_command">{"action": "set", "name": "zoom-slider", "value": "130"}</tool>
 - Pause between two steps: <tool name="ui_command">{"action": "wait", "value": "800"}</tool>
 - Keep a mark longer, for reading or recording: <tool name="ui_command">{"action": "indicate", "name": "btn-bold", "value": "4000"}</tool>
-- NAMES (control id — area): ${uiCommandNamesByArea().map((g) => `${g.area}: ${g.names.join(", ")}`).join(" | ")}
+- NAMES are the ids the interface already uses: btn-ebooks, btn-layers, btn-preferences, theme-dark, zoom-slider, pref-tab-fonts, img-width, menu-save. If you are not sure of one, ask ui_command with action list, with an area or a word: never guess a name and never list everything.
 
 === RULES ===
 - After tool results, summarize them naturally for the user in ONE short sentence.
