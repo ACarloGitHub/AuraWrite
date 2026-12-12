@@ -28,7 +28,7 @@ import { TOOLBAR_COMMANDS } from "./toolbar";
 import { OBJECT_BAR_COMMANDS } from "./object-bar";
 import { ROWS_COMMANDS } from "./rows";
 import { PREFERENCES_COMMANDS } from "./preferences";
-import { indicateUiControl, type IndicateOutcome } from "../indicator";
+import { indicateElement, indicateUiControl, type IndicateOutcome } from "../indicator";
 
 registerUiExclusions(UI_EXCLUSIONS);
 
@@ -198,7 +198,7 @@ export function indicateControl(name: string, ms?: number): IndicateOutcome {
   if (isKeyedCommand(name) && !getUiCommand(name)) {
     const found = keyedElement(name);
     if (!found) return { ok: false, error: `"${name}" is not on screen.` };
-    return indicateUiControl(found.element.id || name, ms);
+    return indicateElement(found.element, name, ms);
   }
   return indicateUiControl(name, ms);
 }

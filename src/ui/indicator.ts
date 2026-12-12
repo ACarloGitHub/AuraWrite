@@ -59,6 +59,14 @@ export function indicateUiControl(name: string, ms: number = DEFAULT_MS): Indica
   if (!element) {
     return { ok: false, error: `no control with id "${name}" is in the page` };
   }
+  return indicateElement(element, name, ms);
+}
+
+/**
+ * The same mark, on an element the caller already has: a control the code created
+ * has no id to look up, so the registry hands the element over directly.
+ */
+export function indicateElement(element: Element, name: string, ms: number = DEFAULT_MS): IndicateOutcome {
 
   clearAgentIndicator();
 

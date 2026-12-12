@@ -70,64 +70,64 @@
           <div class="toolbar-group toolbar-dropdown" id="edit-menu-group">
             <button id="btn-edit-menu" class="menu-row__word" title="Edit">Edit</button>
             <div id="edit-menu" class="dropdown-menu hidden">
-              <button class="dropdown-item" data-proxy="#btn-undo">Undo (Ctrl+Z)</button>
-              <button class="dropdown-item" data-proxy="#btn-redo">Redo (Ctrl+Y)</button>
+              <button data-cmd="proxy" data-cmd-key="btn-undo" class="dropdown-item" data-proxy="#btn-undo">Undo (Ctrl+Z)</button>
+              <button data-cmd="proxy" data-cmd-key="btn-redo" class="dropdown-item" data-proxy="#btn-redo">Redo (Ctrl+Y)</button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item" data-proxy="#btn-find">Find &amp; Replace (Ctrl+F)</button>
+              <button data-cmd="proxy" data-cmd-key="btn-find" class="dropdown-item" data-proxy="#btn-find">Find &amp; Replace (Ctrl+F)</button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item" data-proxy="#btn-preferences">Preferences</button>
+              <button data-cmd="proxy" data-cmd-key="btn-preferences" class="dropdown-item" data-proxy="#btn-preferences">Preferences</button>
             </div>
           </div>
           <div class="toolbar-group toolbar-dropdown" id="view-menu-group">
             <button id="btn-view-menu" class="menu-row__word" title="View">View</button>
             <div id="view-menu" class="dropdown-menu hidden">
-              <button class="dropdown-item" data-proxy="#btn-paged-mode"><span class="dropdown-menu__check">✓</span>Paged view</button>
-              <button class="dropdown-item" data-proxy="#btn-continuous-mode"><span class="dropdown-menu__check">✓</span>Continuous view</button>
-              <button class="dropdown-item" data-proxy="#btn-formatting-marks">Formatting marks</button>
+              <button data-cmd="proxy" data-cmd-key="btn-paged-mode" class="dropdown-item" data-proxy="#btn-paged-mode"><span class="dropdown-menu__check">✓</span>Paged view</button>
+              <button data-cmd="proxy" data-cmd-key="btn-continuous-mode" class="dropdown-item" data-proxy="#btn-continuous-mode"><span class="dropdown-menu__check">✓</span>Continuous view</button>
+              <button data-cmd="proxy" data-cmd-key="btn-formatting-marks" class="dropdown-item" data-proxy="#btn-formatting-marks">Formatting marks</button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item" data-proxy="#btn-projects">Projects panel</button>
-              <button class="dropdown-item" data-proxy="#btn-ai">AI assistant</button>
-              <button class="dropdown-item" data-proxy="#btn-layers">Layers</button>
+              <button data-cmd="proxy" data-cmd-key="btn-projects" class="dropdown-item" data-proxy="#btn-projects">Projects panel</button>
+              <button data-cmd="proxy" data-cmd-key="btn-ai" class="dropdown-item" data-proxy="#btn-ai">AI assistant</button>
+              <button data-cmd="proxy" data-cmd-key="btn-layers" class="dropdown-item" data-proxy="#btn-layers">Layers</button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item" data-proxy="#btn-zoom-out">Zoom out</button>
-              <button class="dropdown-item" data-proxy="#btn-zoom-in">Zoom in</button>
+              <button data-cmd="proxy" data-cmd-key="btn-zoom-out" class="dropdown-item" data-proxy="#btn-zoom-out">Zoom out</button>
+              <button data-cmd="proxy" data-cmd-key="btn-zoom-in" class="dropdown-item" data-proxy="#btn-zoom-in">Zoom in</button>
             </div>
           </div>
           <div class="toolbar-group toolbar-dropdown" id="insert-menu-group">
             <button id="btn-insert-menu" class="menu-row__word" title="Insert">Insert</button>
             <div id="insert-menu" class="dropdown-menu hidden">
-              <button class="dropdown-item" data-proxy="#btn-table">Table</button>
-              <button class="dropdown-item" data-proxy="#btn-image">Image</button>
-              <button class="dropdown-item" data-proxy="#btn-shapes">Shape</button>
-              <button class="dropdown-item" data-proxy="#btn-bubble">Speech balloon</button>
-              <button class="dropdown-item" data-proxy="#btn-textbox">Text box</button>
+              <button data-cmd="proxy" data-cmd-key="btn-table" class="dropdown-item" data-proxy="#btn-table">Table</button>
+              <button data-cmd="proxy" data-cmd-key="btn-image" class="dropdown-item" data-proxy="#btn-image">Image</button>
+              <button data-cmd="proxy" data-cmd-key="btn-shapes" class="dropdown-item" data-proxy="#btn-shapes">Shape</button>
+              <button data-cmd="proxy" data-cmd-key="btn-bubble" class="dropdown-item" data-proxy="#btn-bubble">Speech balloon</button>
+              <button data-cmd="proxy" data-cmd-key="btn-textbox" class="dropdown-item" data-proxy="#btn-textbox">Text box</button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item" data-proxy="#btn-field">Field: date, time or name</button>
-              <button class="dropdown-item" data-proxy="#btn-decor-menu">Decorative elements</button>
-              <button class="dropdown-item" data-proxy="#btn-link">Link</button>
-              <button class="dropdown-item" data-proxy="#btn-page-break">Page break</button>
-              <button class="dropdown-item" data-proxy="#btn-ocr">OCR from a file</button>
+              <button data-cmd="proxy" data-cmd-key="btn-field" class="dropdown-item" data-proxy="#btn-field">Field: date, time or name</button>
+              <button data-cmd="proxy" data-cmd-key="btn-decor-menu" class="dropdown-item" data-proxy="#btn-decor-menu">Decorative elements</button>
+              <button data-cmd="proxy" data-cmd-key="btn-link" class="dropdown-item" data-proxy="#btn-link">Link</button>
+              <button data-cmd="proxy" data-cmd-key="btn-page-break" class="dropdown-item" data-proxy="#btn-page-break">Page break</button>
+              <button data-cmd="proxy" data-cmd-key="btn-ocr" class="dropdown-item" data-proxy="#btn-ocr">OCR from a file</button>
             </div>
           </div>
           <div class="toolbar-group toolbar-dropdown" id="format-menu-group">
             <button id="btn-format-menu" class="menu-row__word" title="Format">Format</button>
             <div id="format-menu" class="dropdown-menu hidden">
-              <button class="dropdown-item" data-proxy="#btn-bold">Bold (Ctrl+B)</button>
-              <button class="dropdown-item" data-proxy="#btn-italic">Italic (Ctrl+I)</button>
-              <button class="dropdown-item" data-proxy="#btn-underline">Underline (Ctrl+U)</button>
-              <button class="dropdown-item" data-proxy="#btn-strikethrough">Strikethrough</button>
-              <button class="dropdown-item" data-proxy="#btn-highlight-toggle">Highlight</button>
+              <button data-cmd="proxy" data-cmd-key="btn-bold" class="dropdown-item" data-proxy="#btn-bold">Bold (Ctrl+B)</button>
+              <button data-cmd="proxy" data-cmd-key="btn-italic" class="dropdown-item" data-proxy="#btn-italic">Italic (Ctrl+I)</button>
+              <button data-cmd="proxy" data-cmd-key="btn-underline" class="dropdown-item" data-proxy="#btn-underline">Underline (Ctrl+U)</button>
+              <button data-cmd="proxy" data-cmd-key="btn-strikethrough" class="dropdown-item" data-proxy="#btn-strikethrough">Strikethrough</button>
+              <button data-cmd="proxy" data-cmd-key="btn-highlight-toggle" class="dropdown-item" data-proxy="#btn-highlight-toggle">Highlight</button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item" data-proxy="#btn-spacing">Paragraph: spacing and indents</button>
-              <button class="dropdown-item" data-proxy="#btn-tabs">Tab stops</button>
-              <button class="dropdown-item" data-proxy="#btn-margins">Margins, border, watermark</button>
+              <button data-cmd="proxy" data-cmd-key="btn-spacing" class="dropdown-item" data-proxy="#btn-spacing">Paragraph: spacing and indents</button>
+              <button data-cmd="proxy" data-cmd-key="btn-tabs" class="dropdown-item" data-proxy="#btn-tabs">Tab stops</button>
+              <button data-cmd="proxy" data-cmd-key="btn-margins" class="dropdown-item" data-proxy="#btn-margins">Margins, border, watermark</button>
             </div>
           </div>
           <div class="toolbar-group toolbar-dropdown" id="tools-menu-group">
             <button id="btn-tools-menu" class="menu-row__word" title="Tools">Tools</button>
             <div id="tools-menu" class="dropdown-menu hidden">
-              <button class="dropdown-item" data-proxy="#btn-keyboard-help">Keyboard shortcuts</button>
-              <button class="dropdown-item" data-proxy="#btn-ocr">OCR (import text from an image or a PDF)</button>
+              <button data-cmd="proxy" data-cmd-key="btn-keyboard-help" class="dropdown-item" data-proxy="#btn-keyboard-help">Keyboard shortcuts</button>
+              <button data-cmd="proxy" data-cmd-key="btn-ocr" class="dropdown-item" data-proxy="#btn-ocr">OCR (import text from an image or a PDF)</button>
             </div>
           </div>
       </div>
@@ -216,10 +216,10 @@
         </aside>
         <div class="editor-column">
           <div class="tabs-row" role="tablist" aria-label="command categories">
-            <button type="button" class="tab" role="tab" data-cat="home" aria-selected="true">Home</button>
-            <button type="button" class="tab" role="tab" data-cat="insert" aria-selected="false">Insert</button>
-            <button type="button" class="tab" role="tab" data-cat="layout" aria-selected="false">Page</button>
-            <button type="button" class="tab" role="tab" data-cat="view" aria-selected="false">More</button>
+            <button data-cmd="ribbon-tab" data-cmd-key="home" type="button" class="tab" role="tab" data-cat="home" aria-selected="true">Home</button>
+            <button data-cmd="ribbon-tab" data-cmd-key="insert" type="button" class="tab" role="tab" data-cat="insert" aria-selected="false">Insert</button>
+            <button data-cmd="ribbon-tab" data-cmd-key="layout" type="button" class="tab" role="tab" data-cat="layout" aria-selected="false">Page</button>
+            <button data-cmd="ribbon-tab" data-cmd-key="view" type="button" class="tab" role="tab" data-cat="view" aria-selected="false">More</button>
           </div>
           <header class="toolbar">
             <!-- FILE DROPDOWN -->
@@ -345,9 +345,9 @@
                 </button>
                 <div id="field-menu" class="dropdown-menu field-menu hidden">
                   <div id="field-kinds" class="field-menu__kinds">
-                    <button type="button" class="field-menu__kind is-active" data-field-kind="date">Date</button>
-                    <button type="button" class="field-menu__kind" data-field-kind="time">Time</button>
-                    <button type="button" class="field-menu__kind" data-field-kind="name">Name</button>
+                    <button data-cmd="field-kind" data-cmd-key="date" type="button" class="field-menu__kind is-active" data-field-kind="date">Date</button>
+                    <button data-cmd="field-kind" data-cmd-key="time" type="button" class="field-menu__kind" data-field-kind="time">Time</button>
+                    <button data-cmd="field-kind" data-cmd-key="name" type="button" class="field-menu__kind" data-field-kind="name">Name</button>
                   </div>
                   <div id="field-format-list" class="field-menu__list"></div>
                   <div class="dropdown-divider"></div>
@@ -428,20 +428,20 @@
                 <span class="toolbar__btn-caret">▾</span>
               </button>
               <div id="align-menu" class="dropdown-menu hidden">
-                <button title="Align left" class="dropdown-menu__item" data-align="left">
+                <button data-cmd="align" data-cmd-key="left" title="Align left" class="dropdown-menu__item" data-align="left">
                   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 10h10"/><path d="M4 14h16"/><path d="M4 18h10"/></svg>
                   <span class="dropdown-menu__label">Align left</span>
                 </button>
-                <button title="Align center" class="dropdown-menu__item" data-align="center">
+                <button data-cmd="align" data-cmd-key="center" title="Align center" class="dropdown-menu__item" data-align="center">
                   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M7 10h10"/><path d="M4 14h16"/><path d="M7 18h10"/></svg>
                   <span class="dropdown-menu__label">Align center</span>
                 </button>
-                <button title="Align right" class="dropdown-menu__item" data-align="right">
+                <button data-cmd="align" data-cmd-key="right" title="Align right" class="dropdown-menu__item" data-align="right">
                   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M10 10h10"/><path d="M4 14h16"/><path d="M10 18h10"/></svg>
                   <span class="dropdown-menu__label">Align right</span>
                 </button>
                 <div class="dropdown-divider"></div>
-                <button title="Justify" class="dropdown-menu__item" data-align="justify">
+                <button data-cmd="align" data-cmd-key="justify" title="Justify" class="dropdown-menu__item" data-align="justify">
                   <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18"/><path d="M3 12h18"/><path d="M3 19h18"/></svg>
                   <span class="dropdown-menu__label">Justify</span>
                 </button>
@@ -1513,7 +1513,7 @@
                   <option value="Japanese">日本語</option>
                   <option value="Chinese">中文</option>
                 </select>
-                <button type="button" class="pref-btn" data-open-tab="language">Language settings…</button>
+                <button data-cmd="open-tab" data-cmd-key="language" type="button" class="pref-btn" data-open-tab="language">Language settings…</button>
               </div>
               <div class="preference-group">
                 <label for="pref-ai-writing-language-mirror">Writing Language</label>
@@ -1528,7 +1528,7 @@
                   <option value="Japanese">日本語</option>
                   <option value="Chinese">中文</option>
                 </select>
-                <button type="button" class="pref-btn" data-open-tab="language">Language settings…</button>
+                <button data-cmd="open-tab" data-cmd-key="language" type="button" class="pref-btn" data-open-tab="language">Language settings…</button>
               </div>
               <div class="preference-group">
                 <label for="pref-ai-assistant-name">Assistant Name</label>
@@ -1555,7 +1555,7 @@
                 <span class="preference-hint">System prompt for sentence suggestions</span>
                 <div class="prompt-with-reset">
                   <textarea id="pref-suggestions-prompt" rows="4"></textarea>
-                  <button class="btn-reset-prompt" data-default="suggestions">↺ Reset</button>
+                  <button data-cmd="reset-prompt" data-cmd-key="suggestions" class="btn-reset-prompt" data-default="suggestions">↺ Reset</button>
                 </div>
               </div>
               <div class="preference-group">
@@ -1563,7 +1563,7 @@
                 <span class="preference-hint">System prompt for AI chat</span>
                 <div class="prompt-with-reset">
                   <textarea id="pref-ai-assistant-prompt" rows="4"></textarea>
-                  <button class="btn-reset-prompt" data-default="assistant">↺ Reset</button>
+                  <button data-cmd="reset-prompt" data-cmd-key="assistant" class="btn-reset-prompt" data-default="assistant">↺ Reset</button>
                 </div>
               </div>
             </div>
@@ -1885,7 +1885,7 @@
                 <span class="preference-hint">Prompt for entity extraction</span>
                 <div class="prompt-with-reset">
                   <textarea id="pref-entity-extraction-prompt" rows="4"></textarea>
-                  <button class="btn-reset-prompt" data-default="extraction">↺ Reset</button>
+                  <button data-cmd="reset-prompt" data-cmd-key="extraction" class="btn-reset-prompt" data-default="extraction">↺ Reset</button>
                 </div>
               </div>
               <div class="preference-group">
@@ -1893,7 +1893,7 @@
                 <span class="preference-hint">Instructions for AI database queries</span>
                 <div class="prompt-with-reset">
                   <textarea id="pref-tool-calling-prompt" rows="4"></textarea>
-                  <button class="btn-reset-prompt" data-default="toolcalling">↺ Reset</button>
+                  <button data-cmd="reset-prompt" data-cmd-key="toolcalling" class="btn-reset-prompt" data-default="toolcalling">↺ Reset</button>
                 </div>
               </div>
             </div>

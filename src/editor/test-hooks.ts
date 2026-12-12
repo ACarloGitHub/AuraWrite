@@ -270,7 +270,7 @@ export function installTestHooks(view: EditorView): void {
 
     async editorTool(args: Record<string, unknown>): Promise<HookResult> {
       try {
-        const outcome = await executeTool({ name: "editor_edit", arguments: args });
+        const outcome = await executeTool({ name: "editor_edit", arguments: args }, { editorView: view });
         return { ok: !outcome.error, error: outcome.error, result: outcome.result, isText: typeof outcome.result === "string" };
       } catch (e) {
         return { ok: false, error: `${e}` };
@@ -282,7 +282,7 @@ export function installTestHooks(view: EditorView): void {
         const args: Record<string, unknown> = { action, ...(extra ?? {}) };
         if (name !== undefined) args.name = name;
         if (value !== undefined) args.value = value;
-        const outcome = await executeTool({ name: "ui_command", arguments: args });
+        const outcome = await executeTool({ name: "ui_command", arguments: args }, { editorView: view });
         return {
           ok: !outcome.error,
           error: outcome.error,
