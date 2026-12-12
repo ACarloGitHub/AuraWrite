@@ -82,7 +82,7 @@ export interface TestHooks {
    * so the shape of that string is part of the contract — and this is the only
    * door that can see it.
    */
-  uiTool(action: string, name?: string, value?: string): Promise<HookResult>;
+  uiTool(action: string, name?: string, value?: string, extra?: Record<string, unknown>): Promise<HookResult>;
   /**
    * Run the assistant's `editor_edit` tool with the given arguments: the same
    * `executeTool` the chat calls. Needed because inserting an image depends on the
@@ -277,9 +277,9 @@ export function installTestHooks(view: EditorView): void {
       }
     },
 
-    async uiTool(action: string, name?: string, value?: string): Promise<HookResult> {
+    async uiTool(action: string, name?: string, value?: string, extra?: Record<string, unknown>): Promise<HookResult> {
       try {
-        const args: Record<string, unknown> = { action };
+        const args: Record<string, unknown> = { action, ...(extra ?? {}) };
         if (name !== undefined) args.name = name;
         if (value !== undefined) args.value = value;
         const outcome = await executeTool({ name: "ui_command", arguments: args });
