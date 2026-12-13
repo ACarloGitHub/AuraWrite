@@ -481,6 +481,10 @@ function createProjectRow(project: Project, active: boolean): HTMLElement {
   // Click sull'header della riga di selezione: apre il progetto. Sulla riga
   // attiva non c'è listener — è già il progetto corrente (idempotente).
   if (!active) {
+    // Il nome c'è solo dove il click fa qualcosa: sulla riga già aperta non c'è
+    // nessun listener, e un comando che risponde «non è sullo schermo» è la verità.
+    header.dataset.cmd = "project-open";
+    header.dataset.cmdKey = project.name;
     header.addEventListener("click", async () => {
       if (currentProject?.id === project.id) return;
       const action = await handleCloseDocument();
@@ -840,6 +844,8 @@ export function createDocumentElement(doc: Document): HTMLElement {
 
   header.appendChild(actionsEl);
   let docClickTimer: ReturnType<typeof setTimeout> | null = null;
+  header.dataset.cmd = "document-open";
+  header.dataset.cmdKey = doc.title;
   header.addEventListener("click", async (e) => {
     e.stopPropagation();
     if (currentDocument?.id === doc.id) return;
