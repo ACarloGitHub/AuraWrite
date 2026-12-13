@@ -39,13 +39,15 @@ export function getSelectedElement(
 /**
  * `setNodeMarkup` guarded: returns false instead of throwing on schema drift.
  *
- * The element keeps the selection it had. A node WITH content (a box, a figure, a
- * balloon) is patched by ProseMirror with a `ReplaceAroundStep`, and mapping a
- * `NodeSelection` through that step turns it into a caret inside the content: a
- * command that changes one attribute moved the bar to the paragraph inside the
- * element, and the next command could not find the element any more. A leaf (an
- * image) is patched with `replaceWith` and keeps the selection by itself, which is
- * why `img-width` never showed the defect.
+ * The element keeps the selection it had. For a node WITH content (a box, a
+ * figure, a balloon) `setNodeMarkup` does not patch the attributes alone: it
+ * DELETES the node and inserts a new one (`ReplaceAroundStep`, prosemirror-transform),
+ * and `NodeSelection.map` (prosemirror-state) asks `mapResult` about its anchor;
+ * when the answer is `deleted` it returns `Selection.near(...)`, i.e. a text caret
+ * — inside the element's own paragraph. So a command that changed one attribute
+ * moved the bar to that paragraph, and the next command could not find the element.
+ * A leaf (an image) is patched with `replaceWith`, the node is not deleted, and the
+ * selection survives by itself: that is why `img-width` never showed the defect.
  */
 export function setNodeAttrs(
   view: EditorView,
