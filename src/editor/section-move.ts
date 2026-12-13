@@ -9,6 +9,7 @@
 
 import { sections } from "./project-state";
 import { persistMove } from "./project-dnd";
+import { renderProjectsList } from "./project-render";
 import { resolveSection } from "./section-order";
 
 /** Resolve the name and move the section, with the same function the drag calls. */
@@ -24,6 +25,11 @@ export async function moveSection(
   if (!done) {
     return { ok: false, text: `"${name}" was not moved: the database refused the change.` };
   }
+  // `persistMove` reloads the sections but does not redraw: in the drag the row is
+  // already where the pointer left it, so nobody had to. A command has no pointer,
+  // and without this the panel keeps showing the old order while the database has
+  // the new one.
+  renderProjectsList();
   return {
     ok: true,
     text: `Moved "${name}" to position ${move.index + 1} of ${move.of} ${move.where}.`,
