@@ -11,6 +11,7 @@
  * and the state cannot be left behind.
  */
 import type { UiCommand } from "./registry";
+import { pressedState } from "./state";
 
 export function clickById(id: string): void {
   const element = document.getElementById(id);
@@ -28,4 +29,12 @@ export function clickCommands(
   what: (id: string) => string,
 ): UiCommand[] {
   return ids.map((id) => clickCommand(id, area, what(id)));
+}
+
+/**
+ * A control that is on or off: the same click, plus what it says **now** (`on`/`off`).
+ * The reader is the attribute the bar paints, so the agent and the writer see one fact.
+ */
+export function pressedCommand(id: string, area: string, what: string): UiCommand {
+  return { ...clickCommand(id, area, what), state: pressedState(id) };
 }

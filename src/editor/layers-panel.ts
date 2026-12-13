@@ -23,6 +23,7 @@ import type { Node as PMNode } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
 import Sortable from "sortablejs";
 import { textRowOf } from "./free-layout";
+import { setPressed } from "../ui/pressed";
 import {
   caretPage,
   documentLayout,
@@ -111,6 +112,8 @@ function setVisible(next: boolean): void {
   if (!cache()) return;
   open = next;
   ui.panel!.classList.toggle("hidden", !open);
+  // La finestra è il fatto: il suo comando lo dice da qui, e da nessun'altra parte.
+  setPressed(el("btn-layers"), open);
   if (open) repaint(true);
 }
 

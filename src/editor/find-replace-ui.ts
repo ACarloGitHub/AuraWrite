@@ -15,6 +15,7 @@ import {
   goToFirstMatch,
 } from "./find-replace";
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
+import { setPressed } from "../ui/pressed";
 
 export function openFindBar(): void {
   const findInput = document.getElementById("find-input") as HTMLInputElement | null;
@@ -29,7 +30,7 @@ export function openFindBar(): void {
     ["find-regex", s.regex],
   ];
   for (const [id, on] of pressed) {
-    document.getElementById(id)?.setAttribute("aria-pressed", String(on));
+    setPressed(document.getElementById(id), on);
   }
   findInput?.focus();
   findInput?.select();
@@ -78,7 +79,7 @@ export function setupFindReplaceUI(editorView: EditorView): void {
     btn?.addEventListener("click", () => {
       const next = !getFindState()[key];
       setFindOptions(editorView, { [key]: next });
-      btn.setAttribute("aria-pressed", String(next));
+      setPressed(btn, next);
       if (findInput) setFindQuery(findInput.value, editorView);
       findInput?.focus();
     });

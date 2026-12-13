@@ -17,6 +17,7 @@
 // ============================================================================
 
 import { createRowStack, type RowCategory } from "./row-stack";
+import { setPressed } from "../ui/pressed";
 
 export type SecondaryRow =
   | "find"
@@ -36,6 +37,12 @@ interface RowSpec {
   /** Per l'uscita quando le righe visibili sono troppe (vedi `row-stack.ts`). */
   category: RowCategory;
   /**
+   * Il comando che apre e chiude la riga. La riga è il fatto (non una modalità che le
+   * sopravvive) e questo è l'unico punto che la scrive, quindi è qui che il pulsante lo dice.
+   * Le righe che invece sono una modalità — Paragraph e Tabs — hanno il loro proprietario.
+   */
+  buttonId?: string;
+  /**
    * Una riga che non sta nel flusso della colonna: la sua posizione la scrive il
    * suo modulo (il righello delle tabulazioni), e qui si governa solo se si vede.
    */
@@ -49,11 +56,11 @@ const ROWS: Record<SecondaryRow, RowSpec> = {
   // Il paragrafo e le tabulazioni sono toolbar distinte, nella stessa categoria:
   // quando le righe visibili sono troppe, esce la più vecchia del gruppo.
   paragraph: { id: "paragraph-toolbar", show: null, hide: "hidden", category: "format" },
-  margins: { id: "margins-panel", show: "visible", hide: null, category: "format" },
+  margins: { id: "margins-panel", show: "visible", hide: null, category: "format", buttonId: "btn-margins" },
   // Il righello è l'elemento flottante della toolbar Tabs, non una toolbar a sé:
   // resta fuori dal flusso, ma entra nel conteggio e nelle categorie come le altre.
   tabs: { id: "tab-ruler", show: null, hide: null, category: "format", floating: true },
-  ocr: { id: "ocr-bar", show: null, hide: "hidden", category: "ricerca" },
+  ocr: { id: "ocr-bar", show: null, hide: "hidden", category: "ricerca", buttonId: "btn-ocr" },
 };
 
 const stack = createRowStack(
@@ -80,6 +87,7 @@ function applyRowVisibility(): void {
     const element = document.getElementById(spec.id);
     if (!element) continue;
     const isShown = shown.has(row);
+    if (spec.buttonId) setPressed(document.getElementById(spec.buttonId), isShown);
     if (spec.show) element.classList.toggle(spec.show, isShown);
     if (spec.hide) element.classList.toggle(spec.hide, !isShown);
     // Una riga flottante non sta nel flusso: la sua visibilità è l'attributo, non

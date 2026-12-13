@@ -16,6 +16,7 @@ import { initKeyboardHelp } from "./editor/keyboard-help";
 import { initEbookPanel } from "./ebook/panel";
 import { initErrorBoundaries } from "./error-boundary";
 import { applyCloseIcon } from "./ui/close-icon";
+import { setPressed } from "./ui/pressed";
 import { setupCommandTooltips } from "./ui/tooltip";
 import { checkForUpdatesOnStartup } from "./updates";
 import { invoke } from "@tauri-apps/api/core";
@@ -187,7 +188,7 @@ function setupThemeChoices(): void {
 
   const paint = (theme: ThemeMode): void => {
     for (const button of buttons) {
-      button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme));
+      setPressed(button, button.dataset.themeChoice === theme);
     }
     updateThemeIcon(theme);
   };
@@ -279,7 +280,7 @@ function setupFollowCursor(): void {
     followCursor = button.getAttribute("aria-pressed") !== "false";
     button.addEventListener("click", () => {
       followCursor = !followCursor;
-      button.setAttribute("aria-pressed", String(followCursor));
+      setPressed(button, followCursor);
       keepCursorInView();
     });
   }

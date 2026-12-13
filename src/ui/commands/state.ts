@@ -24,6 +24,18 @@ export function themeState(): () => string {
   return () => document.documentElement.getAttribute("data-theme") || "light";
 }
 
+/**
+ * A control that is on or off: `aria-pressed` is the fact, and the bar paints it. The two
+ * words are the interface's own (on/off), not a promise that something ran.
+ */
+export function pressedState(id: string): () => string {
+  return () => {
+    const control = document.getElementById(id);
+    if (!control) return "not in the page";
+    return control.getAttribute("aria-pressed") === "true" ? "on" : "off";
+  };
+}
+
 /** The zoom, as the footer writes it (`130%`). */
 export function zoomState(): () => string {
   return () => {

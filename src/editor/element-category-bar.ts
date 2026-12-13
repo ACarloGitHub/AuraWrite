@@ -191,7 +191,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
       button.dataset.cmdKey = category.id;
       button.className = "image-toolbar__btn";
       button.dataset.category = category.id;
-      button.setAttribute("aria-pressed", "false");
+      setPressed(button, false);
       button.title = category.label;
       button.innerHTML =
         `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">${category.sign}</svg>` +

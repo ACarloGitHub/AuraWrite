@@ -1,5 +1,5 @@
 import { undo, redo } from "prosemirror-history";
-import { toggleMark, wrapIn, lift, setBlockType } from "prosemirror-commands";
+import { wrapIn, lift, setBlockType } from "prosemirror-commands";
 import type { EditorView } from "prosemirror-view";
 import { TextSelection } from "prosemirror-state";
 import type { Transaction } from "prosemirror-state";
@@ -47,6 +47,7 @@ import {
   setDocumentHome as setDocumentHomeInBlock,
 } from "./title-block";
 import { setPressed } from "../ui/pressed";
+import { syncTextState, markEverywhere } from "./text-state";
 
 /** The document as it is saved: its content plus the language it declares. */
 function currentDocumentJson(): string {
@@ -1266,7 +1267,9 @@ function toggleMarkWithStored(markName: string): void {
 
   const { from, to } = state.selection;
   if (from === to) {
-    const activeMarks = state.storedMarks || [];
+    // A cursore vuoto la prossima battuta porta i marchi memorizzati, e se non ci sono
+    // quelli della posizione: la stessa lettura che fa il pulsante per dire il suo stato.
+    const activeMarks = state.storedMarks ?? state.selection.$from.marks();
     const hasMark = activeMarks.some((m) => m.type === markType);
     if (hasMark) {
       editorView.dispatch(
@@ -1277,8 +1280,12 @@ function toggleMarkWithStored(markName: string): void {
         state.tr.addStoredMark(markType.create())
       );
     }
+  } else if (markEverywhere(state.doc, from, to, markType)) {
+    // Tutto già marcato: il click toglie. Se invece il marchio c'è solo da qualche parte,
+    // il pulsante è spento e il click lo mette su tutto (vedi `markEverywhere`).
+    editorView.dispatch(state.tr.removeMark(from, to, markType));
   } else {
-    toggleMark(markType)(state, editorView.dispatch);
+    editorView.dispatch(state.tr.addMark(from, to, markType.create()));
   }
   editorView.focus();
 }
@@ -1702,7 +1709,7 @@ async function setupStyleControls(): Promise<void> {
     const { from, to } = state.selection;
 
     if (from === to) {
-      const activeMarks = state.storedMarks || [];
+      const activeMarks = state.storedMarks ?? state.selection.$from.marks();
       const hasHighlight = activeMarks.some((m) => m.type === markType);
       if (hasHighlight) {
         editorView.dispatch(state.tr.setStoredMarks(activeMarks.filter((m) => m.type !== markType)));
@@ -1710,7 +1717,9 @@ async function setupStyleControls(): Promise<void> {
         editorView.dispatch(state.tr.addStoredMark(markType.create({ color })));
       }
     } else {
-      const hasHighlight = state.doc.rangeHasMark(from, to, markType);
+      // La stessa regola dei marchi: spento quando il marchio c'è solo da qualche parte,
+      // quindi il click lo mette su tutto; acceso quando c'è su tutto, quindi lo toglie.
+      const hasHighlight = markEverywhere(state.doc, from, to, markType);
       if (hasHighlight) {
         editorView.dispatch(state.tr.removeMark(from, to, markType));
       } else {
@@ -2281,6 +2290,9 @@ function setupImageToolbar(view: EditorView): void {
  * selected element's type; each module syncs the controls it owns.
  */
 export function syncSecondaryToolbar(view: EditorView): void {
+  // I marchi e i blocchi in cui sta il cursore: una lettura, e una scrittura solo se il
+  // valore è cambiato (il perché sta in `text-state.ts`).
+  syncTextState(view);
   // Cheap (one attr read, no geometry): the spacing select follows the caret.
   syncLineHeightSelect(view);
   syncParagraphSpacingInputs(view);

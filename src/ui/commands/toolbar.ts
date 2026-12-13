@@ -6,7 +6,7 @@
  * scrive. Così il modello non deve indovinare a cosa serve un nome.
  */
 import type { UiCommand } from "./registry";
-import { clickCommand } from "./click";
+import { clickCommand, pressedCommand } from "./click";
 import { setInputValue } from "./value";
 
 export const TOOLBAR_COMMANDS: UiCommand[] = [
@@ -76,7 +76,7 @@ export const TOOLBAR_COMMANDS: UiCommand[] = [
       return field.value === "" ? "empty" : field.value;
     },
   },
-  clickCommand("btn-highlight-toggle", "toolbar", "Toggle Highlight"),
+  pressedCommand("btn-highlight-toggle", "toolbar", "Toggle Highlight"),
   {
     name: "btn-highlight",
     area: "toolbar",
@@ -94,10 +94,10 @@ export const TOOLBAR_COMMANDS: UiCommand[] = [
       return field.value === "" ? "empty" : field.value;
     },
   },
-  clickCommand("btn-bold", "toolbar", "Bold (Ctrl+B)"),
-  clickCommand("btn-italic", "toolbar", "Italic (Ctrl+I)"),
-  clickCommand("btn-underline", "toolbar", "Underline (Ctrl+U)"),
-  clickCommand("btn-strikethrough", "toolbar", "Strikethrough (Ctrl+Shift+X)"),
+  pressedCommand("btn-bold", "toolbar", "Bold (Ctrl+B)"),
+  pressedCommand("btn-italic", "toolbar", "Italic (Ctrl+I)"),
+  pressedCommand("btn-underline", "toolbar", "Underline (Ctrl+U)"),
+  pressedCommand("btn-strikethrough", "toolbar", "Strikethrough (Ctrl+Shift+X)"),
   clickCommand("btn-link", "toolbar", "Insert Link (Ctrl+K)"),
   clickCommand("btn-table", "toolbar", "Insert Table"),
   clickCommand("btn-textbox", "toolbar", "Insert Text Box"),
@@ -141,12 +141,12 @@ export const TOOLBAR_COMMANDS: UiCommand[] = [
     },
   },
   clickCommand("btn-list-menu", "toolbar", "Lists"),
-  clickCommand("btn-bullet-list", "toolbar", "Bulleted list"),
-  clickCommand("btn-ordered-list", "toolbar", "Numbered list"),
+  pressedCommand("btn-bullet-list", "toolbar", "Bulleted list"),
+  pressedCommand("btn-ordered-list", "toolbar", "Numbered list"),
   clickCommand("btn-decor-menu", "toolbar", "Decorative elements"),
-  clickCommand("btn-strikethrough-decor", "toolbar", "btn-strikethrough-decor"),
-  clickCommand("btn-blockquote-decor", "toolbar", "btn-blockquote-decor"),
-  clickCommand("btn-code-block-decor", "toolbar", "btn-code-block-decor"),
+  pressedCommand("btn-strikethrough-decor", "toolbar", "btn-strikethrough-decor"),
+  pressedCommand("btn-blockquote-decor", "toolbar", "btn-blockquote-decor"),
+  pressedCommand("btn-code-block-decor", "toolbar", "btn-code-block-decor"),
   clickCommand("btn-align-menu", "toolbar", "Text Alignment"),
   clickCommand("btn-page-break", "toolbar", "Page Break"),
   clickCommand("btn-cassie-pagination", "toolbar", "Toggle Auto Page Breaks (continuous mode with automatic page-break markers)"),
@@ -464,7 +464,7 @@ export const TOOLBAR_COMMANDS: UiCommand[] = [
   clickCommand("btn-view-ai", "toolbar", "AI assistant"),
   clickCommand("btn-view-mcp", "toolbar", "MCP panel"),
   clickCommand("btn-view-layers", "toolbar", "Layers of the page"),
-  clickCommand("btn-ocr", "toolbar", "OCR (Optical Character Recognition)"),
+  pressedCommand("btn-ocr", "toolbar", "OCR (Optical Character Recognition)"),
   clickCommand("ocr-ai-runtime-download", "toolbar", "ocr-ai-runtime-download"),
   {
     name: "export-project-vault-name",

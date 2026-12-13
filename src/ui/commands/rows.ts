@@ -6,14 +6,14 @@
  * scrive. Così il modello non deve indovinare a cosa serve un nome.
  */
 import type { UiCommand } from "./registry";
-import { clickCommand } from "./click";
+import { clickCommand, pressedCommand } from "./click";
 import { setInputValue } from "./value";
 
 export const ROWS_COMMANDS: UiCommand[] = [
   clickCommand("btn-find", "rows", "Find &amp; Replace (Ctrl+F / Ctrl+H)"),
-  clickCommand("btn-spacing", "rows", "Paragraph: spacing, indents and drop cap"),
-  clickCommand("btn-tabs", "rows", "Tab stops of this paragraph (opens the bar below)"),
-  clickCommand("btn-margins", "rows", "Page margins"),
+  pressedCommand("btn-spacing", "rows", "Paragraph: spacing, indents and drop cap"),
+  pressedCommand("btn-tabs", "rows", "Tab stops of this paragraph (opens the bar below)"),
+  pressedCommand("btn-margins", "rows", "Page margins"),
   clickCommand("btn-overflow-menu", "rows", "More Tools"),
   {
     name: "find-input",
@@ -32,9 +32,9 @@ export const ROWS_COMMANDS: UiCommand[] = [
       return field.value === "" ? "empty" : field.value;
     },
   },
-  clickCommand("find-case", "rows", "Match case"),
-  clickCommand("find-word", "rows", "Whole word only"),
-  clickCommand("find-regex", "rows", "Regular expression (replacement: $1, $&)"),
+  pressedCommand("find-case", "rows", "Match case"),
+  pressedCommand("find-word", "rows", "Whole word only"),
+  pressedCommand("find-regex", "rows", "Regular expression (replacement: $1, $&)"),
   clickCommand("find-prev", "rows", "Previous (Shift+Enter)"),
   clickCommand("find-next", "rows", "Next (Enter)"),
   {
