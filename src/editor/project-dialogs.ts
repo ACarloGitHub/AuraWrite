@@ -10,6 +10,11 @@ import { updateProject } from "../database/db";
 import { listTemplates, getTemplate } from "../templates/apply";
 import { currentProject, projects, setCurrentProject } from "./project-state";
 import { escapeHtml } from "../html-escape";
+import { showConfirmDialog, showNameDialog } from "../ui/dialogs";
+
+// Le due finestre generiche vivono in `src/ui/dialogs.ts`: qui restano esportate
+// perché i chiamanti di questo modulo non cambino.
+export { showConfirmDialog, showNameDialog };
 import type { Project } from "../types/database";
 
 export function showSaveDialog(): Promise<'save' | 'dont-save' | 'cancel'> {
@@ -489,52 +494,6 @@ export function showProjectAISettingsDialog(project: Project): Promise<void> {
   });
 }
 
-export function showConfirmDialog(title: string, message: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'save-dialog-overlay';
-
-    overlay.innerHTML = `
-      <div class="save-dialog">
-        <h3>${title}</h3>
-        <p>${message}</p>
-        <div class="save-dialog-buttons">
-          <button class="save-dialog-btn" data-cmd="confirm-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn danger" data-cmd="confirm-dialog" data-cmd-key="confirm" data-action="confirm">Delete</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(overlay);
-
-    // Handle button clicks
-    overlay.querySelectorAll('.save-dialog-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const action = btn.getAttribute('data-action');
-        overlay.remove();
-        resolve(action === 'confirm');
-      });
-    });
-
-    // Handle overlay click (cancel)
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        overlay.remove();
-        resolve(false);
-      }
-    });
-
-    // Handle Escape key
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        overlay.remove();
-        resolve(false);
-        document.removeEventListener('keydown', handleEscape);
-      }
-    };
-    document.addEventListener('keydown', handleEscape);
-  });
-}
 
 /**
  * Ask for a name, in the app's own window.
@@ -545,69 +504,3 @@ export function showConfirmDialog(title: string, message: string): Promise<boole
  * (`name-dialog@create`, `name-dialog@cancel`) have names, so the agent fills the
  * form and confirms exactly as a person does.
  */
-export function showNameDialog(options: {
-  title: string;
-  label: string;
-  value?: string;
-  confirm?: string;
-}): Promise<string | null> {
-  return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'save-dialog-overlay';
-
-    overlay.innerHTML = `
-      <div class="save-dialog">
-        <h3>${escapeHtml(options.title)}</h3>
-        <div class="form-group">
-          <label for="nd-name">${escapeHtml(options.label)}</label>
-          <input type="text" id="nd-name" data-cmd="name-dialog" data-cmd-key="name"
-                 value="${escapeHtml(options.value ?? "")}" autofocus>
-        </div>
-        <div class="save-dialog-buttons">
-          <button class="save-dialog-btn" data-cmd="name-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn primary" data-cmd="name-dialog" data-cmd-key="create" data-action="create">${escapeHtml(options.confirm ?? "Create")}</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(overlay);
-
-    const input = overlay.querySelector('#nd-name') as HTMLInputElement | null;
-
-    const finish = (value: string | null): void => {
-      overlay.remove();
-      document.removeEventListener('keydown', onKey);
-      resolve(value);
-    };
-    const submit = (): void => {
-      const value = (input?.value ?? "").trim();
-      if (!value) {
-        input?.focus();
-        return;
-      }
-      finish(value);
-    };
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        submit();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        finish(null);
-      }
-    };
-
-    overlay.querySelectorAll('.save-dialog-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (btn.getAttribute('data-action') === 'create') submit();
-        else finish(null);
-      });
-    });
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) finish(null);
-    });
-    document.addEventListener('keydown', onKey);
-    input?.focus();
-    input?.select();
-  });
-}
