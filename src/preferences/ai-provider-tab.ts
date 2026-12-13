@@ -36,6 +36,7 @@ import {
   listChatModels,
   type LlamaServerStatus,
 } from "../ai-panel/local-llamacpp-provider";
+import { showConfirmDialog } from "../ui/dialogs";
 
 /** Providers that accept a model change without being rebuilt. Every provider
  * class has the method except the local llama.cpp one, which takes a path;
@@ -740,11 +741,12 @@ function setupManualProfileControls(deps: AIProviderTabDeps): void {
       return;
     }
     const hasKey = !!getCachedApiKey(manualSecretName(profile.name));
-    const confirmed = confirm(
-      `Delete the manual provider "${profile.name}"?\n\n` +
-      `This removes its address, its model and its saved settings` +
-      `${hasKey ? " together with its API key" : " (no API key is stored for it)"}.\n` +
-      "Other providers and manual profiles are untouched.",
+    const confirmed = await showConfirmDialog(
+      "Delete the manual provider",
+      `"${profile.name}" loses its address, its model and its saved settings` +
+        `${hasKey ? " together with its API key" : " (no API key is stored for it)"}.\n` +
+        "Other providers and manual profiles are untouched.",
+      "Delete",
     );
     if (!confirmed) return;
 

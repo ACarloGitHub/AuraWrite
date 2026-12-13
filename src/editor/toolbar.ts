@@ -56,6 +56,7 @@ function currentDocumentJson(): string {
 }
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
+import { showConfirmDialog } from "../ui/dialogs";
 import { showErrorToast, showInfoToast } from "../error-boundary";
 import { getCassieMode, setCassieMode, getCassiePagedMode } from "./pagination-state";
 import { toggleCassiePagedMode } from "./editor";
@@ -531,10 +532,12 @@ async function handleNew(): Promise<void> {
   const { closeCodeMirror } = await import("./codemirror-editor");
   closeCodeMirror();
   if (documentState.isDirty) {
-    const { confirm } = await import("@tauri-apps/plugin-dialog");
-    const ok = await confirm(
-      "Ci sono modifiche non salvate. Vuoi davvero creare un nuovo documento? Le modifiche verranno perse.",
-      { title: "AuraWrite", kind: "warning", okLabel: "Crea nuovo", cancelLabel: "Annulla" }
+    // Il dialogo dell'app, non quello del sistema: una finestra del sistema è una
+    // porta che l'agente non può chiudere.
+    const ok = await showConfirmDialog(
+      "New document",
+      "There are unsaved changes. Create a new document anyway? The changes will be lost.",
+      "Create new",
     );
     if (!ok) return;
   }

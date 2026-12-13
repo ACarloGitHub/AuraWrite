@@ -35,6 +35,7 @@ import { renderCustomThemeForm, setupCustomThemeControls } from "./custom-theme-
 import { loadPermissionsList } from "./agent-tab";
 import { languageOptions, SYSTEM_LANGUAGE } from "../i18n/languages";
 import { resolveLanguage, setValuesLanguage } from "../i18n/regional";
+import { showConfirmDialog } from "../ui/dialogs";
 
 /** DOM application of preferences (theme, highlight, fonts) stays in main.ts. */
 export interface PreferencesModalDeps {
@@ -597,13 +598,15 @@ export function setupPreferencesModal(deps: PreferencesModalDeps): void {
   });
 
   document.getElementById("pref-reset-all-data")?.addEventListener("click", async () => {
-    const confirmed = confirm(
+    const confirmed = await showConfirmDialog(
+      "Delete all data",
       "This will permanently delete ALL user data:\n\n" +
-      "- All downloaded models and llama.cpp\n" +
-      "- The project database (all projects, documents, entities)\n" +
-      "- All preferences and AI settings\n" +
-      "- The AI setup wizard state\n\n" +
-      "The app will need to restart. Are you sure?"
+        "- All downloaded models and llama.cpp\n" +
+        "- The project database (all projects, documents, entities)\n" +
+        "- All preferences and AI settings\n" +
+        "- The AI setup wizard state\n\n" +
+        "The app will need to restart. Are you sure?",
+      "Delete everything",
     );
     if (!confirmed) return;
     const btn = document.getElementById("pref-reset-all-data") as HTMLButtonElement | null;

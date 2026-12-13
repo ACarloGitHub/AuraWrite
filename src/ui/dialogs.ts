@@ -82,18 +82,22 @@ export function showNameDialog(options: {
   });
 }
 
-export function showConfirmDialog(title: string, message: string): Promise<boolean> {
+export function showConfirmDialog(
+  title: string,
+  message: string,
+  confirmLabel = "OK",
+): Promise<boolean> {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
     overlay.className = 'save-dialog-overlay';
 
     overlay.innerHTML = `
       <div class="save-dialog">
-        <h3>${title}</h3>
-        <p>${message}</p>
+        <h3>${escapeHtml(title)}</h3>
+        <p>${escapeHtml(message)}</p>
         <div class="save-dialog-buttons">
           <button class="save-dialog-btn" data-cmd="confirm-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn danger" data-cmd="confirm-dialog" data-cmd-key="confirm" data-action="confirm">Delete</button>
+          <button class="save-dialog-btn danger" data-cmd="confirm-dialog" data-cmd-key="confirm" data-action="confirm">${escapeHtml(confirmLabel)}</button>
         </div>
       </div>
     `;

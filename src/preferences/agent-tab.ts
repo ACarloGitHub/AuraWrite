@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getEffectiveProviderName } from "../ai-panel/ai-manager";
 import { setChannelBadge } from "../ai-panel/channel";
+import { showConfirmDialog } from "../ui/dialogs";
 import { getPreferences } from "./store";
 import { showErrorToast } from "../error-boundary";
 
@@ -55,11 +56,12 @@ function setupAgentChannel(): void {
   void refreshChannel();
 
   document.getElementById("pref-agent-channel-start")?.addEventListener("click", async () => {
-    const approved = confirm(
+    const approved = await showConfirmDialog(
+      "Open the channel?",
       "An agent outside AuraWrite will be able to command this interface and change the open " +
         "document until you close the channel.\n\n" +
-        "It will not be able to run commands, read files or use the network.\n\n" +
-        "Open the channel?",
+        "It will not be able to run commands, read files or use the network.",
+      "Open the channel",
     );
     if (!approved) return;
     try {
@@ -185,7 +187,11 @@ export function setupAgentAndDataTabs(): void {
     }
   });
   document.getElementById("pref-agent-reset-workspace")?.addEventListener("click", async () => {
-    const confirmed = confirm("This will delete all files inside the workspace (plans, drafts, notes, attachments).\nThe workspace folder itself will be kept.\n\nAre you sure?");
+    const confirmed = await showConfirmDialog(
+      "Reset the workspace",
+      "This will delete all files inside the workspace (plans, drafts, notes, attachments).\nThe workspace folder itself will be kept.",
+      "Reset",
+    );
     if (!confirmed) return;
     try {
       await invoke("workspace_reset");
@@ -230,7 +236,7 @@ export function setupAgentAndDataTabs(): void {
   loadPrivacyStats();
 
   document.getElementById("pref-data-chat-delete")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL chat history? This cannot be undone.")) return;
+    if (!(await showConfirmDialog("Delete all chat history", "This cannot be undone.", "Delete"))) return;
     try {
       const result = await invoke<string>("chat_reset_all");
       showErrorToast(result);
@@ -242,7 +248,7 @@ export function setupAgentAndDataTabs(): void {
   });
 
   document.getElementById("pref-data-rag-delete")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL RAG data? This cannot be undone.")) return;
+    if (!(await showConfirmDialog("Delete all RAG data", "This cannot be undone.", "Delete"))) return;
     try {
       const result = await invoke<string>("rag_reset_all");
       showErrorToast(result);
@@ -254,7 +260,7 @@ export function setupAgentAndDataTabs(): void {
   });
 
   document.getElementById("pref-data-wiki-delete")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL wiki pages? This cannot be undone.")) return;
+    if (!(await showConfirmDialog("Delete all wiki pages", "This cannot be undone.", "Delete"))) return;
     try {
       const result = await invoke<string>("wiki_reset_all");
       showErrorToast(result);
@@ -266,7 +272,7 @@ export function setupAgentAndDataTabs(): void {
   });
 
   document.getElementById("pref-data-plans-delete")?.addEventListener("click", async () => {
-    if (!confirm("Delete ALL plans? This cannot be undone.")) return;
+    if (!(await showConfirmDialog("Delete all plans", "This cannot be undone.", "Delete"))) return;
     try {
       const result = await invoke<string>("plan_reset_all");
       showErrorToast(result);
@@ -278,7 +284,7 @@ export function setupAgentAndDataTabs(): void {
   });
 
   document.getElementById("pref-data-delete-all")?.addEventListener("click", async () => {
-    if (!confirm("⚠️ Delete ALL AI data? This includes chat history, RAG index, wiki pages, and plans. This CANNOT be undone.")) return;
+    if (!(await showConfirmDialog("Delete all AI data", "This includes chat history, the RAG index, wiki pages and plans. This cannot be undone.", "Delete everything"))) return;
     try {
       const result = await invoke<string>("data_reset_all");
       showErrorToast(result);
