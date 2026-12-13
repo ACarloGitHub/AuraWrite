@@ -21,6 +21,7 @@ import {
   type LlamaServerStatus,
 } from "../ai-panel/local-llamacpp-provider";
 import { MODEL_CATALOG, recommendModelsForHardware, getRecommendedQuantization } from "../ai-panel/model-catalog";
+import { showErrorToast } from "../error-boundary";
 
 export const EMBED_ONBOARDING_KEY = "aurawrite-embeddings-onboarding-dismissed";
 
@@ -190,7 +191,7 @@ export async function setupLocalModelsTab(): Promise<void> {
       if (dirInput) dirInput.value = newDir;
       await refreshLocalModelList();
     } catch (e) {
-      alert("Failed to set models directory: " + (e instanceof Error ? e.message : String(e)));
+      showErrorToast("Failed to set models directory: " + (e instanceof Error ? e.message : String(e)));
     }
   });
 
@@ -201,7 +202,7 @@ export async function setupLocalModelsTab(): Promise<void> {
       if (dirInput) dirInput.value = defaultDir;
       await refreshLocalModelList();
     } catch (e) {
-      alert("Failed to reset models directory: " + (e instanceof Error ? e.message : String(e)));
+      showErrorToast("Failed to reset models directory: " + (e instanceof Error ? e.message : String(e)));
     }
   });
 
@@ -220,11 +221,11 @@ export async function setupLocalModelsTab(): Promise<void> {
     const url = urlInput.value.trim();
     const id = idInput.value.trim();
     if (!url || !id) {
-      alert("Please provide both a URL and a Model ID.");
+      showErrorToast("Please provide both a URL and a Model ID.");
       return;
     }
     if (!url.toLowerCase().endsWith(".gguf")) {
-      alert("The URL must point to a .gguf file.");
+      showErrorToast("The URL must point to a .gguf file.");
       return;
     }
     const filename = url.split("/").pop() || `${id}.gguf`;
@@ -237,7 +238,7 @@ export async function setupLocalModelsTab(): Promise<void> {
       idInput.value = "";
       await refreshLocalModelList();
     } catch (e) {
-      alert("Download failed: " + (e instanceof Error ? e.message : String(e)));
+      showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
     }
   });
 
@@ -247,13 +248,13 @@ export async function setupLocalModelsTab(): Promise<void> {
     const filePath = pathInput.value.trim();
     const id = idInput.value.trim();
     if (!filePath || !id) {
-      alert("Please provide both a file path and a Model ID.");
+      showErrorToast("Please provide both a file path and a Model ID.");
       return;
     }
     try {
       const valid = await invoke("resources_verify_model", { filePath }) as boolean;
       if (!valid) {
-        alert("The file does not appear to be a valid GGUF model.");
+        showErrorToast("The file does not appear to be a valid GGUF model.");
         return;
       }
       await invoke("resources_register_local_model", { modelId: id, filePath });
@@ -261,7 +262,7 @@ export async function setupLocalModelsTab(): Promise<void> {
       idInput.value = "";
       await refreshLocalModelList();
     } catch (e) {
-      alert("Registration failed: " + (e instanceof Error ? e.message : String(e)));
+      showErrorToast("Registration failed: " + (e instanceof Error ? e.message : String(e)));
     }
   });
 
@@ -282,7 +283,7 @@ export async function setupLocalModelsTab(): Promise<void> {
       await invoke("resources_download_llamacpp_variant", { variant });
       await refreshLlamacppVariant();
     } catch (e) {
-      alert("Download failed: " + (e instanceof Error ? e.message : String(e)));
+      showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
     } finally {
       btn.disabled = false;
       btn.textContent = "Download llama.cpp variant";
@@ -328,7 +329,7 @@ async function refreshLocalModelList(): Promise<void> {
           await refreshLocalModelList();
           await refreshLocalModelCatalog();
         } catch (e) {
-          alert("Failed to remove model: " + (e instanceof Error ? e.message : String(e)));
+          showErrorToast("Failed to remove model: " + (e instanceof Error ? e.message : String(e)));
         }
       });
     });
@@ -433,7 +434,7 @@ async function refreshLocalModelCatalog(): Promise<void> {
                 await refreshLocalModelCatalog();
               } catch (e) {
                 (confirmBtn as HTMLButtonElement).textContent = "Failed";
-                alert("Download failed: " + (e instanceof Error ? e.message : String(e)));
+                showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
                 setTimeout(() => {
                   (confirmBtn as HTMLButtonElement).disabled = false;
                   (confirmBtn as HTMLButtonElement).textContent = "Download";
@@ -504,7 +505,7 @@ export function setupLlamacppParamsTab(): void {
     try {
       const modelPath = (document.getElementById("pref-ai-model") as HTMLInputElement | null)?.value?.trim();
       if (!modelPath) {
-        alert("No model selected. Please select a model in the AI Provider tab first.");
+        showErrorToast("No model selected. Please select a model in the AI Provider tab first.");
         return;
       }
       const nglValue = nglSelect?.value === "custom" ? nglCustom?.value : nglSelect?.value;
@@ -532,10 +533,10 @@ export function setupLlamacppParamsTab(): void {
       const status = result as { running: boolean; pid: number | null; port: number | null; model_path: string | null };
       updateLlamacppServerStatus(status);
       if (!status.running) {
-        alert("Server failed to start. Check the server status and try again.");
+        showErrorToast("Server failed to start. Check the server status and try again.");
       }
     } catch (e) {
-      alert("Failed to start server: " + (e instanceof Error ? e.message : String(e)));
+      showErrorToast("Failed to start server: " + (e instanceof Error ? e.message : String(e)));
     } finally {
       if (startBtn) {
         startBtn.disabled = false;

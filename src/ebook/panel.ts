@@ -37,6 +37,7 @@ import {
 } from "./reader-io";
 import type { ReaderBook, ReaderBookState } from "./reader-io";
 import { openReaderViewer, closeReaderViewer, isReaderViewerOpen } from "./reader-viewer";
+import { showErrorToast } from "../error-boundary";
 
 interface EbookItem {
   folder: string;
@@ -337,7 +338,7 @@ function renderReaderList(container: HTMLElement): void {
 async function openBookInViewer(book: ReaderBook): Promise<void> {
   const status = await pathStatus(book.path);
   if (status !== "file") {
-    alert("The ebook file is not found on disk.");
+    showErrorToast("The ebook file is not found on disk.");
     return;
   }
   try {
@@ -347,7 +348,7 @@ async function openBookInViewer(book: ReaderBook): Promise<void> {
     await openReaderViewer(book);
   } catch (e) {
     console.error("[reader] failed to open book:", e);
-    alert("Failed to open ebook.");
+    showErrorToast("Failed to open ebook.");
   }
 }
 
@@ -548,7 +549,7 @@ async function handleImport(): Promise<void> {
     await selectEbook(result.folder);
   } catch (e) {
     console.error("[ebooks] import failed:", e);
-    alert("Failed to import EPUB.");
+    showErrorToast("Failed to import EPUB.");
   }
 }
 
@@ -561,10 +562,10 @@ async function handleExport(): Promise<void> {
   if (!dest) return;
   try {
     await exportEpub(selectedFolder, dest);
-    alert("EPUB exported.");
+    showErrorToast("EPUB exported.");
   } catch (e) {
     console.error("[ebooks] export failed:", e);
-    alert("Failed to export EPUB.");
+    showErrorToast("Failed to export EPUB.");
   }
 }
 

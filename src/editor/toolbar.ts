@@ -701,7 +701,7 @@ async function handleOpen(): Promise<void> {
       await openHTML(path);
       break;
     default:
-      alert(`Unsupported file format: .${ext || "unknown"}`);
+      showErrorToast(`Unsupported file format: .${ext || "unknown"}`);
   }
 }
 
@@ -735,7 +735,7 @@ export async function openDOCX(path: string): Promise<void> {
     markSaved(path, "docx");
   } catch (e) {
     console.error("DOCX import failed:", e);
-    alert("Failed to import DOCX.");
+    showErrorToast("Failed to import DOCX.");
   }
 }
 
@@ -761,7 +761,7 @@ export async function openHTML(path: string, preprocess?: (html: string) => stri
     markSaved(path, "html");
   } catch (e) {
     console.error("HTML import failed:", e);
-    alert("Failed to import HTML.");
+    showErrorToast("Failed to import HTML.");
   }
 }
 
@@ -779,7 +779,7 @@ async function exportProjectEbookFromMenu(): Promise<void> {
   const { getCurrentProject } = await import("./project-panel");
   const project = getCurrentProject();
   if (!project) {
-    alert("No project selected. Open a project from the Projects panel first.");
+    showErrorToast("No project selected. Open a project from the Projects panel first.");
     return;
   }
   const { openExportEbookDialog } = await import("./export-ebook-dialog");
@@ -1900,7 +1900,7 @@ function updateCassiePagedModeButton(): void {
 
 async function handleSaveProject(): Promise<void> {
   if (!currentProject) {
-    alert("No project open. Open a project from the sidebar first.");
+    showErrorToast("No project open. Open a project from the sidebar first.");
     return;
   }
   await saveProjectToDb();
@@ -1908,11 +1908,11 @@ async function handleSaveProject(): Promise<void> {
 
 async function handleIndexDocument(): Promise<void> {
   if (!currentProject) {
-    alert("No project open.");
+    showErrorToast("No project open.");
     return;
   }
   if (!currentDocument) {
-    alert("No document selected. Select a document first.");
+    showErrorToast("No document selected. Select a document first.");
     return;
   }
   await indexSingleDocument(currentDocument);
@@ -1920,7 +1920,7 @@ async function handleIndexDocument(): Promise<void> {
 
 async function handleIndexAndCreateEntities(): Promise<void> {
   if (!currentProject) {
-    alert("No project open.");
+    showErrorToast("No project open.");
     return;
   }
   await indexEntireProject(currentProject);

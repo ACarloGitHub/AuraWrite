@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { escapeHtml } from "../html-escape";
 import { showConfirmDialog } from "../editor/project-dialogs";
 import { setPanelOpen, togglePanel } from "../ui/panels";
+import { showErrorToast } from "../error-boundary";
 
 let currentPlanName: string | null = null;
 
@@ -84,7 +85,7 @@ export function setupMCPPanel(): void {
         if (nameInput) nameInput.value = "";
       } catch (e) {
         console.error("[mcp] create plan failed:", e);
-        alert("Failed to create plan: " + (e as Error).message);
+        showErrorToast("Failed to create plan: " + (e as Error).message);
       }
     });
   }
@@ -157,11 +158,11 @@ export function setupMCPPanel(): void {
     if (!(await showConfirmDialog("Delete chat history", "This cannot be undone."))) return;
     try {
       const result = await invoke<string>("chat_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadDataPrivacyStats();
     } catch (e) {
       console.error("[mcp] chat reset failed:", e);
-      alert("Failed to delete chat history: " + (e as Error).message);
+      showErrorToast("Failed to delete chat history: " + (e as Error).message);
     }
   });
 
@@ -169,11 +170,11 @@ export function setupMCPPanel(): void {
     if (!(await showConfirmDialog("Delete RAG data", "This cannot be undone."))) return;
     try {
       const result = await invoke<string>("rag_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadDataPrivacyStats();
     } catch (e) {
       console.error("[mcp] rag reset failed:", e);
-      alert("Failed to delete RAG data: " + (e as Error).message);
+      showErrorToast("Failed to delete RAG data: " + (e as Error).message);
     }
   });
 
@@ -181,12 +182,12 @@ export function setupMCPPanel(): void {
     if (!(await showConfirmDialog("Delete wiki pages", "This cannot be undone."))) return;
     try {
       const result = await invoke<string>("wiki_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadDataPrivacyStats();
       loadWikiList();
     } catch (e) {
       console.error("[mcp] wiki reset failed:", e);
-      alert("Failed to delete wiki pages: " + (e as Error).message);
+      showErrorToast("Failed to delete wiki pages: " + (e as Error).message);
     }
   });
 
@@ -194,12 +195,12 @@ export function setupMCPPanel(): void {
     if (!(await showConfirmDialog("Delete plans", "This cannot be undone."))) return;
     try {
       const result = await invoke<string>("plan_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadDataPrivacyStats();
       loadPlanList();
     } catch (e) {
       console.error("[mcp] plans reset failed:", e);
-      alert("Failed to delete plans: " + (e as Error).message);
+      showErrorToast("Failed to delete plans: " + (e as Error).message);
     }
   });
 
@@ -209,13 +210,13 @@ export function setupMCPPanel(): void {
     if (!(await showConfirmDialog("Delete ALL AI data", everything))) return;
     try {
       const result = await invoke<string>("data_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadDataPrivacyStats();
       loadPlanList();
       loadWikiList();
     } catch (e) {
       console.error("[mcp] data reset all failed:", e);
-      alert("Failed to delete all AI data: " + (e as Error).message);
+      showErrorToast("Failed to delete all AI data: " + (e as Error).message);
     }
   });
 }
@@ -457,7 +458,7 @@ async function createWikiPage(name: string): Promise<void> {
     await loadWikiList();
   } catch (e) {
     console.error("[mcp] create wiki page failed:", e);
-    alert("Failed to create wiki page: " + (e as Error).message);
+    showErrorToast("Failed to create wiki page: " + (e as Error).message);
   }
 }
 

@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getEffectiveProviderName } from "../ai-panel/ai-manager";
 import { setChannelBadge } from "../ai-panel/channel";
 import { getPreferences } from "./store";
+import { showErrorToast } from "../error-boundary";
 
 /** What the channel reports about itself: the port, the token, the session file. */
 interface ChannelInfo {
@@ -65,7 +66,7 @@ function setupAgentChannel(): void {
       const info = await invoke<ChannelInfo>("channel_start");
       paintChannel(info);
     } catch (e) {
-      alert("Could not open the channel: " + (e instanceof Error ? e.message : String(e)));
+      showErrorToast("Could not open the channel: " + (e instanceof Error ? e.message : String(e)));
     }
   });
 
@@ -210,7 +211,7 @@ export function setupAgentAndDataTabs(): void {
       await loadPermissionsList();
     } catch (e) {
       console.error("[agent] add folder permission failed:", e);
-      alert("Failed to add folder: " + (e as Error).message);
+      showErrorToast("Failed to add folder: " + (e as Error).message);
     }
   });
 
@@ -232,11 +233,11 @@ export function setupAgentAndDataTabs(): void {
     if (!confirm("Delete ALL chat history? This cannot be undone.")) return;
     try {
       const result = await invoke<string>("chat_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadPrivacyStats();
     } catch (e) {
       console.error("[agent] chat reset failed:", e);
-      alert("Failed: " + (e as Error).message);
+      showErrorToast("Failed: " + (e as Error).message);
     }
   });
 
@@ -244,11 +245,11 @@ export function setupAgentAndDataTabs(): void {
     if (!confirm("Delete ALL RAG data? This cannot be undone.")) return;
     try {
       const result = await invoke<string>("rag_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadPrivacyStats();
     } catch (e) {
       console.error("[agent] rag reset failed:", e);
-      alert("Failed: " + (e as Error).message);
+      showErrorToast("Failed: " + (e as Error).message);
     }
   });
 
@@ -256,11 +257,11 @@ export function setupAgentAndDataTabs(): void {
     if (!confirm("Delete ALL wiki pages? This cannot be undone.")) return;
     try {
       const result = await invoke<string>("wiki_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadPrivacyStats();
     } catch (e) {
       console.error("[agent] wiki reset failed:", e);
-      alert("Failed: " + (e as Error).message);
+      showErrorToast("Failed: " + (e as Error).message);
     }
   });
 
@@ -268,11 +269,11 @@ export function setupAgentAndDataTabs(): void {
     if (!confirm("Delete ALL plans? This cannot be undone.")) return;
     try {
       const result = await invoke<string>("plan_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadPrivacyStats();
     } catch (e) {
       console.error("[agent] plans reset failed:", e);
-      alert("Failed: " + (e as Error).message);
+      showErrorToast("Failed: " + (e as Error).message);
     }
   });
 
@@ -280,11 +281,11 @@ export function setupAgentAndDataTabs(): void {
     if (!confirm("⚠️ Delete ALL AI data? This includes chat history, RAG index, wiki pages, and plans. This CANNOT be undone.")) return;
     try {
       const result = await invoke<string>("data_reset_all");
-      alert(result);
+      showErrorToast(result);
       loadPrivacyStats();
     } catch (e) {
       console.error("[agent] data reset all failed:", e);
-      alert("Failed: " + (e as Error).message);
+      showErrorToast("Failed: " + (e as Error).message);
     }
   });
 }

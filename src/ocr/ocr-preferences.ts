@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ocrAiListModels, ocrAiDownloadModel, ocrAiRemoveModel, ocrAiCheckVram, ocrAiDownloadResources, ocrAiRemoveResources, ocrAiLlamacppVariant } from "./ocr-ai-engine";
+import { showErrorToast } from "../error-boundary";
 
 interface OcrLanguageInfo {
   code: string;
@@ -148,7 +149,7 @@ export async function setupOcrPreferencesTab(): Promise<void> {
       try {
         await ocrAiDownloadResources();
       } catch (e) {
-        alert("Failed to download OCR AI runtime: " + (e instanceof Error ? e.message : String(e)));
+        showErrorToast("Failed to download OCR AI runtime: " + (e instanceof Error ? e.message : String(e)));
       } finally {
         runtimeDownloadBtn.disabled = false;
         runtimeDownloadBtn.textContent = "Download Runtime";
@@ -164,7 +165,7 @@ export async function setupOcrPreferencesTab(): Promise<void> {
       try {
         await ocrAiRemoveResources();
       } catch (e) {
-        alert("Failed to remove OCR AI runtime: " + (e instanceof Error ? e.message : String(e)));
+        showErrorToast("Failed to remove OCR AI runtime: " + (e instanceof Error ? e.message : String(e)));
       }
       await refreshOcrRuntimeStatus();
     });
@@ -279,7 +280,7 @@ async function handleOcrLangClick(e: MouseEvent): Promise<void> {
       await invoke("ocr_remove_language", { lang });
       await refreshOcrLanguages();
     } catch (err) {
-      alert(`Failed to remove language: ${err}`);
+      showErrorToast(`Failed to remove language: ${err}`);
     }
   }
 }
@@ -322,7 +323,7 @@ async function handleOcrAiClick(e: MouseEvent): Promise<void> {
       await ocrAiRemoveModel(quant);
       await refreshOcrAiModels();
     } catch (err) {
-      alert(`Failed to remove model: ${err}`);
+      showErrorToast(`Failed to remove model: ${err}`);
     }
   }
 }
