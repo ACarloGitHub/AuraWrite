@@ -6,21 +6,35 @@
  * carry). A checkbox carries `checked`, not `value`: a model asked for "true"
  * and a control that only reads `.value` would look set and stay off.
  */
-/** Write a value the way a person writes it: set it, then let the listener hear it. */
-export function setInputValue(id: string, value: string | number): void {
-  const element = document.getElementById(id) as
-    | HTMLInputElement
-    | HTMLSelectElement
-    | HTMLTextAreaElement
-    | null;
-  if (!element) throw new Error(`no field with id "${id}" is in the page`);
+/** The three fields a command can write into. */
+export type WritableField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
+export function isWritableField(element: HTMLElement | null): element is WritableField {
+  return (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLSelectElement ||
+    element instanceof HTMLTextAreaElement
+  );
+}
+
+/**
+ * Write into a field the way a person writes it: set it, then let the control's
+ * own listener hear it.
+ *
+ * Split from `setInputValue` because a control the code creates has no id: the
+ * `role@key` door finds it by role and key, and then needs the writing half
+ * (`index.ts`). One writer, two ways to find the field.
+ */
+export function writeIntoElement(element: WritableField, value: string | number): void {
   const text = String(value);
+  // Un controllo creato dal codice non ha id: il nome per la ragione dell'errore
+  // è la chiave con cui l'agente lo ha chiamato.
+  const name = element.id || element.dataset.cmdKey || element.dataset.cmd || "this field";
 
   if (element instanceof HTMLInputElement && (element.type === "checkbox" || element.type === "radio")) {
     const wanted = text.trim().toLowerCase();
     if (!["true", "false", "on", "off", "checked", "unchecked", "1", "0"].includes(wanted)) {
-      throw new Error(`"${id}" is a checkbox: it takes true or false, not "${value}"`);
+      throw new Error(`"${name}" is a checkbox: it takes true or false, not "${value}"`);
     }
     element.checked = ["true", "on", "checked", "1"].includes(wanted);
     element.dispatchEvent(new Event("input", { bubbles: true }));
@@ -31,7 +45,7 @@ export function setInputValue(id: string, value: string | number): void {
   const isNumberField = element instanceof HTMLInputElement && (element.type === "range" || element.type === "number");
   if (isNumberField) {
     const asNumber = Number(text);
-    if (!Number.isFinite(asNumber)) throw new Error(`"${id}" takes a number, not "${text}"`);
+    if (!Number.isFinite(asNumber)) throw new Error(`"${name}" takes a number, not "${text}"`);
     element.value = String(asNumber);
     element.dispatchEvent(new Event("input", { bubbles: true }));
     element.dispatchEvent(new Event("change", { bubbles: true }));
@@ -39,10 +53,16 @@ export function setInputValue(id: string, value: string | number): void {
   }
 
   if (element instanceof HTMLSelectElement && ![...element.options].some((o) => o.value === text)) {
-    throw new Error(`"${id}" has no option "${text}"`);
+    throw new Error(`"${name}" has no option "${text}"`);
   }
   element.value = text;
   element.dispatchEvent(new Event("input", { bubbles: true }));
   element.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+/** Write a value the way a person writes it, by id. */
+export function setInputValue(id: string, value: string | number): void {
+  const element = document.getElementById(id) as WritableField | null;
+  if (!element) throw new Error(`no field with id "${id}" is in the page`);
+  writeIntoElement(element, value);
+}

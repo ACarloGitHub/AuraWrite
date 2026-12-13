@@ -29,6 +29,7 @@ import { OBJECT_BAR_COMMANDS } from "./object-bar";
 import { ROWS_COMMANDS } from "./rows";
 import { PREFERENCES_COMMANDS } from "./preferences";
 import { indicateElement, indicateUiControl, type IndicateOutcome } from "../indicator";
+import { isWritableField, writeIntoElement } from "./value";
 
 registerUiExclusions(UI_EXCLUSIONS);
 
@@ -140,6 +141,15 @@ function unknownCommand(name: string): string {
  * Run a command, or write a value into it. An unknown or excluded name answers
  * with a reason instead of doing nothing quietly.
  */
+/** What a control created by the code says now: a field's value, a checkbox's state. */
+function stateOfElement(element: HTMLElement): string | undefined {
+  if (element instanceof HTMLInputElement && (element.type === "checkbox" || element.type === "radio")) {
+    return element.checked ? "checked" : "unchecked";
+  }
+  if (isWritableField(element)) return element.value === "" ? "empty" : element.value;
+  return undefined;
+}
+
 /** The control the code created, found by role and key. */
 function keyedElement(name: string): { element: HTMLElement; role: string; key: string } | null {
   const split = splitKeyedCommand(name);
@@ -168,8 +178,18 @@ export function runUiCommand(
       return { ok: false, name, action, error: `"${name}" is not on screen: no ${name.split("@")[0]} with key "${name.split("@").slice(1).join("@")}".` };
     }
     try {
+      // Un controllo creato dal codice può essere anche un CAMPO: una finestra
+      // costruita in JS ha i suoi input senza id, e senza la scrittura qui non si
+      // potrebbe riempire (solo premere). Stessa scrittura dei campi del markup.
+      if (action === "set") {
+        if (!isWritableField(found.element)) {
+          return { ok: false, name, action, error: `"${name}" is not a field: use click.` };
+        }
+        writeIntoElement(found.element, value as string | number);
+        return { ok: true, name, action, state: stateOfElement(found.element) };
+      }
       found.element.click();
-      return { ok: true, name, action };
+      return { ok: true, name, action, state: stateOfElement(found.element) };
     } catch (e) {
       return { ok: false, name, action, error: `"${name}" failed: ${e}` };
     }
