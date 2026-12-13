@@ -20,6 +20,7 @@ import {
 import type { Project, Section, Document } from "../types/database";
 import { sendProgrammaticMessage } from "../ai-panel/chat";
 import { setLoading as setLoadingState } from "../loading-state";
+import { showErrorToast } from "../error-boundary";
 import { createProjectFromTemplate } from "../templates/apply";
 import { documentLanguageOverride, languageFromDocumentJson } from "./document-language";
 import { togglePanel } from "../ui/panels";
@@ -43,6 +44,7 @@ import {
   showSaveDialog,
   showDiscardConfirmDialog,
   showTemplateDialog,
+  showNameDialog,
   showProjectAISettingsDialog,
   showConfirmDialog,
 } from "./project-dialogs";
@@ -658,7 +660,11 @@ export async function handleNewSection(projectId: string, parentId?: string): Pr
     return;
   }
 
-  const name = prompt("Section name:");
+  const name = await showNameDialog({
+    title: "New section",
+    label: "Section name",
+    confirm: "Create",
+  });
   if (!name) return;
 
   try {
@@ -693,7 +699,11 @@ export async function handleNewSection(projectId: string, parentId?: string): Pr
 }
 
 export async function handleNewDocument(sectionId: string): Promise<void> {
-  const title = prompt("Document title:");
+  const title = await showNameDialog({
+    title: "New document",
+    label: "Document title",
+    confirm: "Create",
+  });
   if (!title) return;
 
   try {
@@ -822,7 +832,9 @@ export function toggleAndSelectSection(section: Section): void {
 // ============================================================================
 
 function showError(message: string): void {
-  alert(message);
+  // Un `alert` blocca la finestra e una persona deve chiuderlo: l'errore si dice
+  // con il toast dell'app, che non ferma niente e sparisce da solo.
+  showErrorToast(message);
 }
 
 // ============================================================================
