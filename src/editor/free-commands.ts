@@ -38,6 +38,7 @@ import { freeElementWidth } from "./free-style";
 import { ELEMENT_TYPES, elementTypeOf } from "./element-types";
 import type { TextCondition } from "./element-condition";
 import { overlapDepth } from "./element-depth";
+import { setNodeAttrs } from "./element-commands";
 import { calculatePageBreaks, type FreeGeometry, type PageMargins } from "./pagination-cassie";
 import { getMargins } from "./pagination-state";
 
@@ -115,13 +116,13 @@ export function selectedElement(view: EditorView): FreeTarget | null {
   return next && isFreeCapable(next.node) ? next : null;
 }
 
+/**
+ * One writer for a free element's attributes: `element-commands.setNodeAttrs`,
+ * which also puts the node selection back (a `ReplaceAroundStep` would turn it
+ * into a caret inside the element, and the bar would move to the paragraph).
+ */
 function setAttrs(view: EditorView, target: FreeTarget, attrs: Record<string, unknown>): boolean {
-  try {
-    view.dispatch(view.state.tr.setNodeMarkup(target.pos, undefined, attrs));
-    return true;
-  } catch {
-    return false;
-  }
+  return setNodeAttrs(view, target.pos, attrs);
 }
 
 /** Keep the element selected after an attribute change (the toolbar stays). */

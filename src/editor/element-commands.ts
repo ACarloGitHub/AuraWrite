@@ -36,14 +36,27 @@ export function getSelectedElement(
   return null;
 }
 
-/** `setNodeMarkup` guarded: returns false instead of throwing on schema drift. */
+/**
+ * `setNodeMarkup` guarded: returns false instead of throwing on schema drift.
+ *
+ * The element keeps the selection it had. A node WITH content (a box, a figure, a
+ * balloon) is patched by ProseMirror with a `ReplaceAroundStep`, and mapping a
+ * `NodeSelection` through that step turns it into a caret inside the content: a
+ * command that changes one attribute moved the bar to the paragraph inside the
+ * element, and the next command could not find the element any more. A leaf (an
+ * image) is patched with `replaceWith` and keeps the selection by itself, which is
+ * why `img-width` never showed the defect.
+ */
 export function setNodeAttrs(
   view: EditorView,
   pos: number,
   attrs: Record<string, unknown>,
 ): boolean {
   try {
-    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, attrs));
+    const selected = view.state.selection instanceof NodeSelection && view.state.selection.from === pos;
+    const tr = view.state.tr.setNodeMarkup(pos, undefined, attrs);
+    if (selected) tr.setSelection(NodeSelection.create(tr.doc, pos));
+    view.dispatch(tr);
     return true;
   } catch {
     return false;
