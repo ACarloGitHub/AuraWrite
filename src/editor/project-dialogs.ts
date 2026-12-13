@@ -22,9 +22,9 @@ export function showSaveDialog(): Promise<'save' | 'dont-save' | 'cancel'> {
         <h3>Save changes?</h3>
         <p>You have unsaved changes. What would you like to do?</p>
         <div class="save-dialog-buttons">
-          <button class="save-dialog-btn" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn danger" data-action="dont-save">Don't Save</button>
-          <button class="save-dialog-btn primary" data-action="save">Save</button>
+          <button class="save-dialog-btn" data-cmd="save-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
+          <button class="save-dialog-btn danger" data-cmd="save-dialog" data-cmd-key="dont-save" data-action="dont-save">Don't Save</button>
+          <button class="save-dialog-btn primary" data-cmd="save-dialog" data-cmd-key="save" data-action="save">Save</button>
         </div>
       </div>
     `;
@@ -64,8 +64,8 @@ export function showDiscardConfirmDialog(): Promise<boolean> {
         <h3>Discard changes?</h3>
         <p>The document will revert to its last saved state. All changes since then will be lost.</p>
         <div class="save-dialog-buttons">
-          <button class="save-dialog-btn" data-action="back">Go Back</button>
-          <button class="save-dialog-btn danger" data-action="confirm">Yes, Discard Changes</button>
+          <button class="save-dialog-btn" data-cmd="discard-dialog" data-cmd-key="back" data-action="back">Go Back</button>
+          <button class="save-dialog-btn danger" data-cmd="discard-dialog" data-cmd-key="confirm" data-action="confirm">Yes, Discard Changes</button>
         </div>
       </div>
     `;
@@ -114,39 +114,39 @@ export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
         <h3>Create New Project</h3>
         <div class="form-group">
           <label for="tpl-name">Project Name</label>
-          <input type="text" id="tpl-name" placeholder="My Project" autofocus>
+          <input type="text" id="tpl-name" data-cmd="template-dialog" data-cmd-key="name" placeholder="My Project" autofocus>
         </div>
         <div class="form-group">
           <label for="tpl-type">Template</label>
-          <select id="tpl-type">${templateOptions}</select>
+          <select id="tpl-type" data-cmd="template-dialog" data-cmd-key="type">${templateOptions}</select>
         </div>
         <div class="form-group" id="tpl-chef-variant-group" style="display:none;">
           <label for="tpl-chef-variant">Chef layout</label>
-          <select id="tpl-chef-variant">
+          <select id="tpl-chef-variant" data-cmd="template-dialog" data-cmd-key="variant">
             <option value="a">Variant A (flat, 12 sections)</option>
             <option value="b">Variant B (multibranch, 3 levels)</option>
           </select>
         </div>
         <div class="form-group" id="tpl-style-group" style="display:none;">
           <label for="tpl-style">Writing style</label>
-          <select id="tpl-style"></select>
+          <select id="tpl-style" data-cmd="template-dialog" data-cmd-key="style"></select>
           <p class="form-hint" id="tpl-style-hint" style="display:none;">
             Each document can have its own style, configurable from the Customize Document panel.
           </p>
         </div>
         <div class="form-group">
           <label class="checkbox-label">
-            <input type="checkbox" id="tpl-create-sections" checked>
+            <input type="checkbox" id="tpl-create-sections" data-cmd="template-dialog" data-cmd-key="sections" checked>
             <span>Create sections</span>
           </label>
           <label class="checkbox-label">
-            <input type="checkbox" id="tpl-create-documents" checked>
+            <input type="checkbox" id="tpl-create-documents" data-cmd="template-dialog" data-cmd-key="documents" checked>
             <span>Create documents</span>
           </label>
         </div>
         <div class="project-type-dialog-buttons">
-          <button class="save-dialog-btn" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn primary" data-action="create">Create</button>
+          <button class="save-dialog-btn" data-cmd="template-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
+          <button class="save-dialog-btn primary" data-cmd="template-dialog" data-cmd-key="create" data-action="create">Create</button>
         </div>
       </div>
     `;
@@ -199,7 +199,7 @@ export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
     nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        overlay.querySelector('[data-action="create"]')?.dispatchEvent(new Event('click'));
+        overlay.querySelector('[data-cmd="template-dialog" data-cmd-key="create" data-action="create"]')?.dispatchEvent(new Event('click'));
       }
     });
 
@@ -255,11 +255,11 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
         <h3>Create New Project</h3>
         <div class="form-group">
           <label for="project-name">Project Name</label>
-          <input type="text" id="project-name" placeholder="My Project" autofocus>
+          <input type="text" id="project-name" data-cmd="project-type-dialog" data-cmd-key="name" placeholder="My Project" autofocus>
         </div>
         <div class="form-group">
           <label for="project-type">Project Type</label>
-          <select id="project-type">
+          <select id="project-type" data-cmd="project-type-dialog" data-cmd-key="type">
             <option value="novel">Novel</option>
             <option value="script">Script</option>
             <option value="article">Article</option>
@@ -271,11 +271,11 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
         </div>
         <div class="form-group custom-type-input" id="custom-type-container">
           <label for="custom-type">Custom Type Name</label>
-          <input type="text" id="custom-type" placeholder="e.g., Blog, Thesis">
+          <input type="text" id="custom-type" data-cmd="project-type-dialog" data-cmd-key="custom-type" placeholder="e.g., Blog, Thesis">
         </div>
         <div class="project-type-dialog-buttons">
-          <button class="save-dialog-btn" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn primary" data-action="create">Create</button>
+          <button class="save-dialog-btn" data-cmd="project-type-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
+          <button class="save-dialog-btn primary" data-cmd="project-type-dialog" data-cmd-key="create" data-action="create">Create</button>
         </div>
       </div>
     `;
@@ -307,7 +307,7 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
         if (typeSelect.value === 'custom') {
           customInput?.focus();
         } else {
-          overlay.querySelector('[data-action="create"]')?.dispatchEvent(new Event('click'));
+          overlay.querySelector('[data-cmd="project-type-dialog" data-cmd-key="create" data-action="create"]')?.dispatchEvent(new Event('click'));
         }
       }
     });
@@ -316,7 +316,7 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
     customInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        overlay.querySelector('[data-action="create"]')?.dispatchEvent(new Event('click'));
+        overlay.querySelector('[data-cmd="project-type-dialog" data-cmd-key="create" data-action="create"]')?.dispatchEvent(new Event('click'));
       }
     });
 
@@ -383,24 +383,24 @@ export function showProjectAISettingsDialog(project: Project): Promise<void> {
         </p>
         <div class="form-group">
           <label for="ai-suggestions">Suggestions prompt</label>
-          <textarea id="ai-suggestions" rows="4" placeholder="${escapeHtml(defaultSuggestions)}">${escapeHtml(currentSuggestions)}</textarea>
+          <textarea id="ai-suggestions" data-cmd="ai-settings-dialog" data-cmd-key="suggestions" rows="4" placeholder="${escapeHtml(defaultSuggestions)}">${escapeHtml(currentSuggestions)}</textarea>
         </div>
         <div class="form-group">
           <label for="ai-chat">Chat prompt</label>
-          <textarea id="ai-chat" rows="4" placeholder="${escapeHtml(defaultChat)}">${escapeHtml(currentChat)}</textarea>
+          <textarea id="ai-chat" data-cmd="ai-settings-dialog" data-cmd-key="chat" rows="4" placeholder="${escapeHtml(defaultChat)}">${escapeHtml(currentChat)}</textarea>
         </div>
         ${styles.length > 0 ? `
         <div class="form-group">
           <label for="ai-style">Writing style</label>
-          <select id="ai-style">
+          <select id="ai-style" data-cmd="ai-settings-dialog" data-cmd-key="style">
             ${styles.map((s) => `<option value="${escapeHtml(s)}"${s === currentStyle ? ' selected' : ''}>${escapeHtml(s)}</option>`).join("")}
           </select>
         </div>
         ` : ""}
         <div class="save-dialog-buttons">
-          <button class="save-dialog-btn" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn" data-action="reset" title="Clear all overrides and use the template defaults">Reset</button>
-          <button class="save-dialog-btn primary" data-action="save">Save</button>
+          <button class="save-dialog-btn" data-cmd="ai-settings-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
+          <button class="save-dialog-btn" data-cmd="ai-settings-dialog" data-cmd-key="reset" data-action="reset" title="Clear all overrides and use the template defaults">Reset</button>
+          <button class="save-dialog-btn primary" data-cmd="ai-settings-dialog" data-cmd-key="save" data-action="save">Save</button>
         </div>
       </div>
     `;
@@ -499,8 +499,8 @@ export function showConfirmDialog(title: string, message: string): Promise<boole
         <h3>${title}</h3>
         <p>${message}</p>
         <div class="save-dialog-buttons">
-          <button class="save-dialog-btn" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn danger" data-action="confirm">Delete</button>
+          <button class="save-dialog-btn" data-cmd="confirm-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
+          <button class="save-dialog-btn danger" data-cmd="confirm-dialog" data-cmd-key="confirm" data-action="confirm">Delete</button>
         </div>
       </div>
     `;

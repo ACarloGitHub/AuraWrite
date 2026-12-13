@@ -919,11 +919,11 @@ function renderSuggestions(): void {
         (s) => `
       <div class="suggestion-item ${s.isExpanded ? "suggestion-item--expanded" : ""} ${s.isAccepted ? "suggestion-item--accepted" : ""} ${s.isProcessing ? "suggestion-item--processing" : ""} ${s.isQueued ? "suggestion-item--queued" : ""} ${s.isFailed ? "suggestion-item--failed" : ""} ${s.noChangeNeeded ? "suggestion-item--no-change" : ""}" data-id="${s.id}">
         <div class="suggestion-item__header">
-          <button class="suggestion-item__toggle" data-action="toggle">${s.isExpanded ? "▼" : "▶"}</button>
-          <button class="suggestion-item__collapse" data-action="collapse">${s.isCollapsed ? "»" : "«"}</button>
+          <button class="suggestion-item__toggle" data-cmd="suggestion" data-cmd-key="toggle:${s.id}" data-action="toggle">${s.isExpanded ? "▼" : "▶"}</button>
+          <button class="suggestion-item__collapse" data-cmd="suggestion" data-cmd-key="collapse:${s.id}" data-action="collapse">${s.isCollapsed ? "»" : "«"}</button>
           <span class="suggestion-item__title">${escapeHtml(s.sentenceTitle)}</span>
           ${s.isAccepted ? "<span class='suggestion-item__accepted-badge'>✓</span>" : ""}
-          <button class="suggestion-item__close" data-action="close">✕</button>
+          <button class="suggestion-item__close" data-cmd="suggestion" data-cmd-key="close:${s.id}" data-action="close">✕</button>
         </div>
         ${
           s.isProcessing
@@ -941,7 +941,7 @@ function renderSuggestions(): void {
           <div class="suggestion-item__processing-indicator">
             <span class="suggestion-item__error-dot">✕</span>
             <span class="suggestion-item__error-text">Analysis failed.</span>
-            <button class="suggestion-item__retry" data-action="retry">Retry</button>
+            <button class="suggestion-item__retry" data-cmd="suggestion" data-cmd-key="retry:${s.id}" data-action="retry">Retry</button>
           </div>
         </div>
         `
@@ -951,7 +951,7 @@ function renderSuggestions(): void {
           <div class="suggestion-item__processing-indicator">
             <span class="suggestion-item__no-change-dot">✓</span>
             <span class="suggestion-item__no-change-text">No changes suggested.</span>
-            <button class="suggestion-item__retry" data-action="reanalyze">Re-analyze</button>
+            <button class="suggestion-item__retry" data-cmd="suggestion" data-cmd-key="reanalyze:${s.id}" data-action="reanalyze">Re-analyze</button>
           </div>
         </div>
         `
@@ -976,9 +976,9 @@ function renderSuggestions(): void {
                   : s.isCollapsed
                   ? `
         <div class="suggestion-item__actions">
-          <button class="suggestion-item__accept" data-action="accept">Accept</button>
-          <button class="suggestion-item__reject" data-action="reject">Discard</button>
-          <button class="suggestion-item__switch" data-action="switch">Switch</button>
+          <button class="suggestion-item__accept" data-cmd="suggestion" data-cmd-key="accept:${s.id}" data-action="accept">Accept</button>
+          <button class="suggestion-item__reject" data-cmd="suggestion" data-cmd-key="reject:${s.id}" data-action="reject">Discard</button>
+          <button class="suggestion-item__switch" data-cmd="suggestion" data-cmd-key="switch:${s.id}" data-action="switch">Switch</button>
         </div>
         `
                   : s.isExpanded
@@ -1009,9 +1009,9 @@ function renderSuggestions(): void {
               : ""
           }
           <div class="suggestion-item__actions">
-            <button class="suggestion-item__accept" data-action="accept">Accept</button>
-            <button class="suggestion-item__reject" data-action="reject">Discard</button>
-            <button class="suggestion-item__switch" data-action="switch">Switch</button>
+            <button class="suggestion-item__accept" data-cmd="suggestion" data-cmd-key="accept:${s.id}" data-action="accept">Accept</button>
+            <button class="suggestion-item__reject" data-cmd="suggestion" data-cmd-key="reject:${s.id}" data-action="reject">Discard</button>
+            <button class="suggestion-item__switch" data-cmd="suggestion" data-cmd-key="switch:${s.id}" data-action="switch">Switch</button>
           </div>
         </div>
         `
