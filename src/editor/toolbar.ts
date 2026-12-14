@@ -1,9 +1,10 @@
 import { undo, redo } from "prosemirror-history";
 import { wrapIn, lift, setBlockType } from "prosemirror-commands";
+import { wrapInList as wrapInSchemaList, liftListItem } from "prosemirror-schema-list";
 import type { EditorView } from "prosemirror-view";
 import { TextSelection } from "prosemirror-state";
 import type { Transaction } from "prosemirror-state";
-import type { NodeType } from "prosemirror-model";
+import type { NodeType, ResolvedPos } from "prosemirror-model";
 
 import { toMarkdown, toMarkdownWithRewrites, fromMarkdown } from "../formats/markdown";
 import { toPlainText, fromPlainText } from "../formats/txt";
@@ -1433,11 +1434,11 @@ function setupListControls(): void {
   const ordered = document.getElementById("btn-ordered-list");
 
   bullet?.addEventListener("click", () => {
-    wrapInList(editorView.state.schema.nodes.bullet_list);
+    toggleList(editorView.state.schema.nodes.bullet_list);
     if (!isCommandRow(menu)) menu.classList.add("hidden");
   });
   ordered?.addEventListener("click", () => {
-    wrapInList(editorView.state.schema.nodes.ordered_list);
+    toggleList(editorView.state.schema.nodes.ordered_list);
     if (!isCommandRow(menu)) menu.classList.add("hidden");
   });
 }
@@ -1479,6 +1480,11 @@ function setupDecorControls(): void {
     handleToggleCodeBlock();
     menu.classList.add("hidden");
   });
+
+  // Le due voci sono anche pulsanti visibili nella scheda Home (Carlo, 14-12): stessi gestori,
+  // così il fatto è uno solo e la barra non ha due modi per fare la stessa cosa in modo diverso.
+  document.getElementById("btn-blockquote")?.addEventListener("click", handleToggleBlockquote);
+  document.getElementById("btn-code-block")?.addEventListener("click", handleToggleCodeBlock);
 }
 
 function handleToggleBlockquote(): void {
@@ -1519,15 +1525,66 @@ function handleToggleCodeBlock(): void {
   editorView.focus();
 }
 
-function wrapInList(listType?: NodeType): void {
+/**
+ * La lista che contiene il cursore, con la sua posizione, cercando fra i due tipi.
+ * Serve sia a spegnere sia a convertire.
+ */
+function enclosingList(
+  $from: ResolvedPos,
+  types: NodeType[],
+): { type: NodeType; pos: number } | null {
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (types.some((type) => type === node.type)) {
+      return { type: node.type, pos: $from.before(depth) };
+    }
+  }
+  return null;
+}
+
+/**
+ * Il pulsante List e il pulsante Numbers sono interruttori, con la regola del loro stato:
+ * dentro una lista di quel tipo il click **esce** (`liftListItem`, una voce per volta finché
+ * il cursore è fuori), dentro l'altra **converte** (i due tipi hanno lo stesso contenuto
+ * `list_item+`), altrimenti **avvolge**.
+ *
+ * L'avvolgimento è `wrapInList` di `prosemirror-schema-list`, non `wrapIn`: con un testo di più
+ * paragrafi `wrapIn` ne faceva **una voce sola**, e dentro quella forma `Invio` non faceva più
+ * niente — il difetto del 2026-12-14.
+ */
+function toggleList(listType?: NodeType): void {
   if (!listType) return;
-  wrapIn(listType)(
-    editorView.state,
-    (tr: Transaction) => {
+  const { state } = editorView;
+  const itemType = state.schema.nodes.list_item;
+  const otherType =
+    state.schema.nodes[listType.name === "bullet_list" ? "ordered_list" : "bullet_list"];
+  const types = otherType && otherType !== listType ? [listType, otherType] : [listType];
+  const inside = enclosingList(state.selection.$from, types);
+
+  if (!inside) {
+    wrapInSchemaList(listType)(state, (tr: Transaction) => {
       editorView.dispatch(tr);
       editorView.focus();
-    },
-  );
+    });
+    return;
+  }
+  if (inside.type === listType) {
+    // Fuori dalla lista, un livello per volta: la selezione può stare in una lista annidata.
+    for (let giro = 0; giro < 6; giro++) {
+      let mossa = false;
+      liftListItem(itemType)(editorView.state, (tr: Transaction) => {
+        editorView.dispatch(tr);
+        mossa = true;
+      });
+      if (!mossa) break;
+      if (!enclosingList(editorView.state.selection.$from, types)) break;
+    }
+    editorView.focus();
+    return;
+  }
+  // L'altro tipo: si converte la lista che contiene il cursore.
+  editorView.dispatch(state.tr.setNodeMarkup(inside.pos, listType));
+  editorView.focus();
 }
 
 function setupAlignmentControls(): void {

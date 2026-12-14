@@ -35,7 +35,9 @@ const MARK_CONTROLS: ReadonlyArray<readonly [string, string]> = [
 const BLOCK_CONTROLS: ReadonlyArray<readonly [string, string]> = [
   ["btn-bullet-list", "bullet_list"],
   ["btn-ordered-list", "ordered_list"],
+  ["btn-blockquote", "blockquote"],
   ["btn-blockquote-decor", "blockquote"],
+  ["btn-code-block", "code_block"],
   ["btn-code-block-decor", "code_block"],
 ];
 

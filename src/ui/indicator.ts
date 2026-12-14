@@ -71,6 +71,16 @@ export function indicateElement(element: Element, name: string, ms: number = DEF
   clearAgentIndicator();
 
   const box = element.getBoundingClientRect();
+  // A control inside a closed menu, a closed panel or a tab that is not shown has an empty
+  // box: the arrow would land off screen while the answer said «pointing» — a lie (seen on
+  // 2026-12-14 with quote, which lived only inside the Decorations menu). Say it instead.
+  if (box.width === 0 || box.height === 0) {
+    return {
+      ok: false,
+      name,
+      error: `"${name}" is not on screen right now: it is inside a closed menu, a closed panel, or a toolbar tab that is not open, so there is nothing to point at.`,
+    };
+  }
   const marker = document.createElement("div");
   marker.id = INDICATOR_ID;
   marker.setAttribute("aria-hidden", "true");

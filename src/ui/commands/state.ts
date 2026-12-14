@@ -36,6 +36,18 @@ export function pressedState(id: string): () => string {
   };
 }
 
+/**
+ * Una scheda della toolbar: `aria-selected` è il fatto, e lo scrive il gestore delle schede.
+ * Le due parole sono quelle dell'interfaccia (selected / not selected).
+ */
+export function selectedState(id: string): () => string {
+  return () => {
+    const control = document.getElementById(id);
+    if (!control) return "not in the page";
+    return control.getAttribute("aria-selected") === "true" ? "selected" : "not selected";
+  };
+}
+
 /** The zoom, as the footer writes it (`130%`). */
 export function zoomState(): () => string {
   return () => {

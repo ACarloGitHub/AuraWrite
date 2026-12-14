@@ -1128,7 +1128,7 @@ export async function executeTool(
           const rest = found.length - shown.length;
           const head = `${found.length} command${found.length === 1 ? "" : "s"}${area ? ` in ${area}` : ""}${search ? ` matching "${search}"` : ""}${rest > 0 ? `, the first ${LIMIT}` : ""}:`;
           const lines = shown.map(
-            (c) => `${c.name} — ${c.area}${c.takesValue ? " — takes a value" : ""}`,
+            (c) => `${c.name} — ${c.area} — ${c.what}${c.takesValue ? " — takes a value" : ""}`,
           );
           return {
             tool: "ui_command",
@@ -1180,6 +1180,7 @@ export async function executeTool(
             };
           }
           const pointed = indicateControl(name, asked === undefined ? undefined : Math.round(asked));
+          const description = getUiCommand(name)?.what;
           return pointed.ok
             ? {
                 tool: "ui_command",
@@ -1187,7 +1188,11 @@ export async function executeTool(
                   ? `Pointing at "${name}". Nothing was pressed.`
                   : `Pointing at "${name}" for ${Math.round(asked)} ms. Nothing was pressed.`,
               }
-            : { tool: "ui_command", result: null, error: pointed.error };
+            : {
+                tool: "ui_command",
+                result: null,
+                error: `${pointed.error}${description ? ` What it is and where to find it: ${description}.` : ""}`,
+              };
         }
         if (action === "click" || action === "set") {
           const value = args.value === undefined ? undefined : String(args.value);

@@ -219,10 +219,10 @@
         </aside>
         <div class="editor-column">
           <div class="tabs-row" role="tablist" aria-label="command categories">
-            <button data-cmd="ribbon-tab" data-cmd-key="home" type="button" class="tab" role="tab" data-cat="home" aria-selected="true">Home</button>
-            <button data-cmd="ribbon-tab" data-cmd-key="insert" type="button" class="tab" role="tab" data-cat="insert" aria-selected="false">Insert</button>
-            <button data-cmd="ribbon-tab" data-cmd-key="layout" type="button" class="tab" role="tab" data-cat="layout" aria-selected="false">Page</button>
-            <button data-cmd="ribbon-tab" data-cmd-key="view" type="button" class="tab" role="tab" data-cat="view" aria-selected="false">More</button>
+            <button id="tab-home" data-cmd="ribbon-tab" data-cmd-key="home" type="button" class="tab" role="tab" data-cat="home" aria-selected="true">Home</button>
+            <button id="tab-insert" data-cmd="ribbon-tab" data-cmd-key="insert" type="button" class="tab" role="tab" data-cat="insert" aria-selected="false">Insert</button>
+            <button id="tab-layout" data-cmd="ribbon-tab" data-cmd-key="layout" type="button" class="tab" role="tab" data-cat="layout" aria-selected="false">Page</button>
+            <button id="tab-view" data-cmd="ribbon-tab" data-cmd-key="view" type="button" class="tab" role="tab" data-cat="view" aria-selected="false">More</button>
           </div>
           <header class="toolbar">
             <!-- FILE DROPDOWN -->
@@ -396,6 +396,20 @@
                 <span class="toolbar__btn-text">Numbers</span>
               </button>
                 </div>
+              </div>
+
+              <!-- Quote e Code: pulsanti visibili, accanto agli elenchi. Le stesse voci restano nel menu
+                   Decorations (due controlli, un fatto): la toolbar del 14-12 li aveva solo lì, dietro
+                   un'icona senza parola, e nessuno li trovava. -->
+              <div class="toolbar-group" id="block-style-group">
+                <button id="btn-blockquote" class="toolbar__btn" aria-pressed="false" title="Quote: wrap this paragraph in a block quote">
+                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 7H5v6h4.5v-2.5H7V9.5h2.5Z"/><path d="M18.5 7H14v6h4.5v-2.5H16V9.5h2.5Z"/></svg>
+                  <span class="toolbar__btn-text">Quote</span>
+                </button>
+                <button id="btn-code-block" class="toolbar__btn" aria-pressed="false" title="Code block: write this paragraph as code">
+                  <svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6-5 6 5 6"/><path d="m15 6 5 6-5 6"/></svg>
+                  <span class="toolbar__btn-text">Code</span>
+                </button>
               </div>
 
               <div class="toolbar-group toolbar-dropdown" id="decor-dropdown">

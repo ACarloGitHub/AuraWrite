@@ -67,6 +67,9 @@ export const RIBBON: Record<string, Block[]> = {
     { flat: "align-menu" },
     { group: "spacing-group" },
     { flat: "list-menu" },
+    // Quote e Code visibili accanto agli elenchi (Carlo, 14-12): il menu Decorations li aveva
+    // solo lui, dietro un'icona senza parola. Le voci del menu restano.
+    { ids: ["btn-blockquote", "btn-code-block"] },
     { group: "tabs-group" },
   ],
   // Insert: gli oggetti e i campi. L'ordine è quello di Word (Illustrations · Links · Text):

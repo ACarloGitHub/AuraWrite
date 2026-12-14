@@ -27,6 +27,7 @@ import { MENU_COMMANDS } from "./menus";
 import { TOOLBAR_COMMANDS } from "./toolbar";
 import { OBJECT_BAR_COMMANDS } from "./object-bar";
 import { ROWS_COMMANDS } from "./rows";
+import { TAB_COMMANDS } from "./tabs";
 import { PREFERENCES_COMMANDS } from "./preferences";
 import { indicateElement, indicateUiControl, type IndicateOutcome } from "../indicator";
 import { isWritableField, writeIntoElement } from "./value";
@@ -124,6 +125,7 @@ export function registerUiAreas(): void {
   registerUiCommands(TOOLBAR_COMMANDS);
   registerUiCommands(OBJECT_BAR_COMMANDS);
   registerUiCommands(ROWS_COMMANDS);
+  registerUiCommands(TAB_COMMANDS);
   registerUiCommands(PREFERENCES_COMMANDS);
 }
 
