@@ -496,6 +496,64 @@ export function textRowOf(levels: number[]): number {
   return row;
 }
 
+/** What `planLevelMove` answers: the row order `setGroupOrder` takes, or why not. */
+export interface LevelMovePlan {
+  /** The element positions, top row first (the fixed text row excluded). */
+  orderedPositions: number[];
+  /** Index of the fixed text row among the element rows (0..count). */
+  textRow: number;
+  /** 1-based row the element takes in the window, the text row counted. */
+  row: number;
+  /** How many rows the window shows, the text row included. */
+  rows: number;
+  /** Whether the element ends in front of the words. */
+  inFront: boolean;
+}
+
+export type LevelMove = { ok: true; plan: LevelMovePlan } | { ok: false; reason: string };
+
+/**
+ * Bring an element row to level N of its group, as the Layers window counts:
+ * 1 is the top row (the front-most) and the fixed text row counts as a row.
+ *
+ * `entries` are the group's rows with their current levels. The rows are the
+ * window's: the element rows sorted by level (highest first) with the text row
+ * where `textRowOf` puts it. The element is taken out and put back at row N;
+ * the rows around it keep their order, and the text row follows where it ends up.
+ */
+export function planLevelMove(
+  entries: readonly { pos: number; level: number }[],
+  targetPos: number,
+  level: number,
+): LevelMove {
+  const sorted = [...entries].sort((a, b) => b.level - a.level);
+  const ordered = sorted.map((entry) => entry.pos);
+  if (!ordered.includes(targetPos)) {
+    return { ok: false, reason: "The selected element is not in a page group." };
+  }
+  const asked = Math.round(Number(level));
+  if (!Number.isFinite(asked) || asked < 1) {
+    return { ok: false, reason: `A level is a whole number from 1 up, not "${level}".` };
+  }
+  const textRow = textRowOf(sorted.map((entry) => entry.level));
+  const rows: (number | "text")[] = [...ordered];
+  rows.splice(textRow, 0, "text");
+  rows.splice(rows.indexOf(targetPos), 1);
+  rows.splice(Math.max(0, Math.min(rows.length, asked - 1)), 0, targetPos);
+  const textAt = rows.indexOf("text");
+  const rowIndex = rows.indexOf(targetPos);
+  return {
+    ok: true,
+    plan: {
+      orderedPositions: rows.filter((row): row is number => row !== "text"),
+      textRow: textAt,
+      row: rowIndex + 1,
+      rows: rows.length,
+      inFront: rowIndex < textAt,
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // D10 dialect for the free-layout attributes.
 //

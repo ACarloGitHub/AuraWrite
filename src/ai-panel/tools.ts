@@ -74,21 +74,23 @@ export const AVAILABLE_TOOLS = [
   // ---- Interface (commands given to the program itself) ----
   {
     name: "ui_command",
-    description: "Command the program itself, by name: panels, windows, Preferences pages, theme, zoom, the bars, fields. `click` runs one; `set` writes a value (panels take \"open\"/\"closed\"; measures are in pixels); `indicate` points at a control without running it; `wait` pauses. Names are the interface's own ids — when unsure, `list` with an area or a search word. The answer states the interface's state afterwards; the user's mouse pointer is never moved; the Agent tab (permissions, folders, tools, data) is not commandable.",
+    description: "Command the program itself, by name: panels, windows, Preferences pages, theme, zoom, the bars, fields. `click` runs one; `set` writes a value (panels take \"open\"/\"closed\"; measures are in pixels); `indicate` points at a control without running it; `wait` pauses; `move` reorders a project, a section or a document; `depth` puts the selected element at a given level of its page's stack. Names are the interface's own ids — when unsure, `list` with an area or a search word. The answer states the interface's state afterwards; the user's mouse pointer is never moved; the Agent tab (permissions, folders, tools, data) is not commandable.",
     parameters: {
       type: "object",
       properties: {
         action: {
           type: "string",
-          enum: ["list", "click", "set", "indicate", "wait", "move"],
-          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control without running it (value = how many milliseconds to keep it, 300-10000, default 1800). wait: do nothing for value milliseconds (100-10000), for a sequence that a person can follow. move: put a section of the open project at another position among its siblings (name = the section, position = 1-based, to = the name of the section that will contain it)."
+          enum: ["list", "click", "set", "indicate", "wait", "move", "depth"],
+          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control without running it (value = how many milliseconds to keep it, 300-10000, default 1800). wait: do nothing for value milliseconds (100-10000), for a sequence that a person can follow. move: put a project, a section or a document at another position among its siblings (name, position = 1-based; kind = section by default, document or project; to = the destination section; from = the section that contains a document when its title repeats). depth: put the selected element at level N of its page group's stack as the Layers window lists it (value = N, 1 = the top row, the front-most; the fixed text row counts as a row)."
         },
         name: { type: "string", description: "click / set / indicate: the command's name, exactly as `list` returns it, for example btn-ebooks, theme-dark, zoom-slider, pref-tab-fonts." },
         area: { type: "string", description: "list: the area to show — panels, windows, preferences, theme, zoom, menus, toolbar, object-bar, rows." },
         search: { type: "string", description: "list: a word to look for in the command names and descriptions." },
         value: { type: "string", description: "set / indicate / wait: the value. A panel takes \"open\" or \"closed\"; zoom-slider a number from 50 to 200; indicate and wait a number of milliseconds. Never a boolean." },
-        position: { type: "number", description: "move: where the section goes, counting from 1 among its siblings; past the end it lands last." },
-        to: { type: "string", description: "move: the name of the section that will contain it. Leave it out to keep the section where it is and only change its position." }
+        position: { type: "number", description: "move: where it goes, counting from 1 among its siblings; past the end it lands last." },
+        kind: { type: "string", enum: ["section", "document", "project"], description: "move: what `name` names — a section (the default), a project, or a document of the open project." },
+        to: { type: "string", description: "move: for a section, the name of the section that will contain it; for a document, the destination section. Leave it out to keep it where it is and only change its position." },
+        from: { type: "string", description: "move a document: the name of the section that contains it now; needed only when two documents share the title." }
       },
       required: ["action"]
     }
@@ -1148,20 +1150,57 @@ export async function executeTool(
           await new Promise((resolve) => setTimeout(resolve, waited));
           return { tool: "ui_command", result: `Waited ${waited} ms.` };
         }
+        if (action === "depth") {
+          // The selected element in its page group, at level N of the Layers window:
+          // planLevelMove decides the order, setGroupOrder writes (the drag's own writer).
+          const asked = Number(args.value ?? 0);
+          if (!Number.isFinite(asked) || asked < 1) {
+            return { tool: "ui_command", result: null, error: `depth needs a level from 1 up in value, not "${args.value}".` };
+          }
+          const view = prefs.editorView;
+          if (!view) return { tool: "ui_command", result: null, error: "depth: no document is open." };
+          const { moveElementToLevel } = await import("../editor/free-commands");
+          const moved = moveElementToLevel(view, Math.round(asked));
+          return moved.ok
+            ? { tool: "ui_command", result: moved.text }
+            : { tool: "ui_command", result: null, error: moved.text };
+        }
         if (action === "move") {
-          // A section by name, not a control: the door is `persistMove`, the same
-          // one the drag of a row uses (section-order.ts decides, section-move.ts
-          // writes).
-          const section = String(args.name ?? "").trim();
-          if (!section) {
-            return { tool: "ui_command", result: null, error: "move needs the section's name in `name`." };
+          // A project, a section or a document by name, not a control: the doors are
+          // the writers the drag of the rows already calls (persistMove for a
+          // section; moveDocumentTo for a document; updateProjectsOrder for a
+          // project). `kind` says what `name` names; without it, a section, so the
+          // earliest calls still work.
+          const name = String(args.name ?? "").trim();
+          const kind = String(args.kind ?? "section").trim().toLowerCase();
+          if (!name) {
+            return { tool: "ui_command", result: null, error: `move needs the ${kind}'s name in \`name\`.` };
           }
           const position = Number(args.position ?? 0);
           if (!Number.isFinite(position) || position < 1) {
             return { tool: "ui_command", result: null, error: `move needs a position from 1 up, not "${args.position}".` };
           }
+          const to = String(args.to ?? "").trim() || null;
+          const from = String(args.from ?? "").trim() || null;
+          if (kind === "document") {
+            const { moveDocument } = await import("../editor/document-move");
+            const moved = await moveDocument(name, Math.round(position), to, from);
+            return moved.ok
+              ? { tool: "ui_command", result: moved.text }
+              : { tool: "ui_command", result: null, error: moved.text };
+          }
+          if (kind === "project") {
+            const { moveProject } = await import("../editor/project-move");
+            const moved = await moveProject(name, Math.round(position));
+            return moved.ok
+              ? { tool: "ui_command", result: moved.text }
+              : { tool: "ui_command", result: null, error: moved.text };
+          }
+          if (kind !== "section") {
+            return { tool: "ui_command", result: null, error: `move: kind is section, document or project, not "${kind}".` };
+          }
           const { moveSection } = await import("../editor/section-move");
-          const moved = await moveSection(section, Math.round(position), String(args.to ?? "").trim() || null);
+          const moved = await moveSection(name, Math.round(position), to);
           return moved.ok
             ? { tool: "ui_command", result: moved.text }
             : { tool: "ui_command", result: null, error: moved.text };
@@ -1602,7 +1641,7 @@ When the user asks HOW something in the program is done, you MUST call ui_comman
 When the user asks you to DO it, call ui_command with action "click" (a panel opens or closes), or with "set" when the command takes a value.
 Never call action "list" unless the user asks for the list of commands: the names you need are in the NAMES line below.
 If the request contains several steps ("open this and then …"), emit ONE <tool> tag per step, in order, in the same response; put a "wait" between them when a person has to see the first step before the second. Asking permission first is for the document, the files and the shell — not for ui_command: when the person asks you to SHOW a control, open the tab and the menu it lives in and indicate it in that same response, then say in one line what you opened.
-To reorder a section of the open project, use action "move" with the section's name and its position (and "to" when it changes parent): it is a section of the project, not a control, so it has no id.
+To reorder a project, a section or a document, use action "move" with its name and position (kind = section by default, document or project; "to" = destination section, "from" = its section when titles repeat): they are rows, not controls.
 img-width and img-height are in PIXELS, and only pixels: convert centimetres, inches and percentages yourself (1 in = 96 px, 1 cm = 37.8 px) and send the number. For "make it a third smaller", read the current value from the answer (the state is in pixels) and multiply. To change one side only, switch img-aspect-lock off first: while it is on, a width changes the height too.
 The tool's answer names the state the interface is left in. Repeat that state; never invent one.
 An API key is the person's: never ask for one in chat (a key written there travels to the language model), and never write over a stored one — the API key field answers "set" or "empty" and refuses the write while a key is in the box.
@@ -1651,7 +1690,7 @@ ${ragEnabled ? `- RAG: <tool name="rag">{"action": "add", "project_id": "${pid}"
 - Write a value into a control: <tool name="ui_command">{"action": "set", "name": "zoom-slider", "value": "130"}</tool>
 - Pause between two steps: <tool name="ui_command">{"action": "wait", "value": "800"}</tool>
 - Keep a mark longer, for reading or recording: <tool name="ui_command">{"action": "indicate", "name": "btn-bold", "value": "4000"}</tool>
-- NAMES are the ids the interface already uses: btn-ebooks, btn-layers, btn-preferences, theme-dark, zoom-slider, pref-tab-fonts, img-width. Three families that are easy to mix up: the toolbar TABS are tab-home, tab-insert, tab-layout, tab-view (on screen they read Home, Insert, Page, More — 'tab-layout' is the one called Page); a menu of the menu row is btn-<name>-menu (btn-file-menu, btn-edit-menu, btn-view-menu, btn-insert-menu, btn-format-menu, btn-tools-menu) — that opens a MENU, it does not open a tab; an entry of the File menu is menu-<action> (menu-save, menu-open, menu-print). Controls the code creates (one per row, per colour, per zone) are named role@key, e.g. color-swatch-bg@#ff8800, project-delete@<project name>, ebook-delete@<ebook name>. If you are not sure of a name, call ui_command with action list and an area or a word: never guess, never list everything.
+- NAMES are the ids the interface already uses: btn-ebooks, btn-layers, btn-preferences, theme-dark, zoom-slider, pref-tab-fonts, img-width. Three families that are easy to mix up: the toolbar TABS are tab-home, tab-insert, tab-layout, tab-view (on screen they read Home, Insert, Page, More — 'tab-layout' is the one called Page); a menu of the menu row is btn-<name>-menu (btn-file-menu, btn-edit-menu, btn-view-menu, btn-insert-menu, btn-format-menu, btn-tools-menu) — that opens a MENU, it does not open a tab; an entry of the File menu is menu-<action> (menu-save, menu-open, menu-print). Controls the code creates (one per row, per colour, per zone) are named role@key, e.g. color-swatch-bg@#ff8800, project-delete@<project name>, ebook-delete@<ebook name>; project-customize@<project name> (also section-customize, document-customize) opens Customize, whose name field and save button are customize-dialog@name and customize-dialog@save. If you are not sure of a name, call ui_command with action list and an area or a word: never guess, never list everything.
 - A control that is inside a closed menu, a closed panel or a tab that is not shown cannot be pointed at: indicate answers that it is not on screen and says where it lives. Open what has to be opened first (the tab, then the menu) and point after — in the same response, without asking permission for these steps: a ui_command changes nothing in the document, so asking first only makes the person wait.
 
 === RULES ===

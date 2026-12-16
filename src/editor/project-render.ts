@@ -306,6 +306,17 @@ function templateStyleNames(): string[] | undefined {
   return names.length > 0 ? names : undefined;
 }
 
+/**
+ * A row was renamed: the open project, section or document can be another copy
+ * of the same record (a document is read fresh from the database when opened),
+ * so its name is written too before the title bar reads it.
+ */
+function syncOpenRowName(itemType: "project" | "section" | "document", id: string, newName: string): void {
+  if (itemType === "project" && currentProject?.id === id) currentProject.name = newName;
+  else if (itemType === "section" && currentSection?.id === id) currentSection.name = newName;
+  else if (itemType === "document" && currentDocument?.id === id) currentDocument.title = newName;
+}
+
 function makeCustomizeButton<T extends CustomizableRowItem>(
   item: T,
   itemType: "project" | "section" | "document",
@@ -317,7 +328,8 @@ function makeCustomizeButton<T extends CustomizableRowItem>(
   renderName?: (name: string) => void
 ): HTMLButtonElement {
   const withStyle = itemType === "section" || itemType === "document";
-  const btn = createColorBtn();
+  const btn = createColorBtn(`${itemType}-customize`);
+  btn.dataset.cmdKey = itemName.get();
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     openColorPicker({
@@ -333,6 +345,10 @@ function makeCustomizeButton<T extends CustomizableRowItem>(
       canExtendToChildren: itemType !== "document",
       onSave: async (newName, bg, text, style, boxStyleJson, extendToChildren) => {
         itemName.set(newName);
+        // La chiave del pulsante è il nome della riga: si aggiorna con lei, o il
+        // comando `<tipo>-customize@<nome nuovo>` non lo troverebbe più.
+        btn.dataset.cmdKey = newName;
+        syncOpenRowName(itemType, item.id, newName);
         item.bg_color = bg;
         item.text_color = text;
         if (withStyle) item.selected_style = style || null;
@@ -391,8 +407,10 @@ function createProjectRow(project: Project, active: boolean): HTMLElement {
       project.name = newName;
       project.updated_at = Date.now();
       await updateProject(project);
+      syncOpenRowName("project", project.id, newName);
       if (active) {
         nameEl.innerHTML = `<strong>${newName}</strong>`;
+        customizeBtn.dataset.cmdKey = newName;
         refreshTitleBar();
       } else {
         renderProjectsList();
@@ -463,18 +481,17 @@ function createProjectRow(project: Project, active: boolean): HTMLElement {
 
   header.appendChild(nameEl);
 
-  header.appendChild(
-    makeCustomizeButton(
-      project,
-      "project",
-      { get: () => project.name, set: (v) => { project.name = v; } },
-      nameEl,
-      header,
-      updateProject,
-      active ? refreshTitleBar : undefined,
-      active ? (n: string) => { nameEl.innerHTML = `<strong>${n}</strong>`; } : undefined
-    )
+  const customizeBtn = makeCustomizeButton(
+    project,
+    "project",
+    { get: () => project.name, set: (v) => { project.name = v; } },
+    nameEl,
+    header,
+    updateProject,
+    active ? refreshTitleBar : undefined,
+    active ? (n: string) => { nameEl.innerHTML = `<strong>${n}</strong>`; } : undefined
   );
+  header.appendChild(customizeBtn);
 
   header.appendChild(actionsEl);
 
@@ -567,7 +584,9 @@ export function createSectionElement(section: Section): HTMLElement {
       section.name = newName;
       section.updated_at = Date.now();
       await updateSection(section);
+      syncOpenRowName("section", section.id, newName);
       renderProjectsList();
+      refreshTitleBar();
     });
   });
 
@@ -692,7 +711,8 @@ export function createSectionElement(section: Section): HTMLElement {
       { get: () => section.name, set: (v) => { section.name = v; } },
       nameEl,
       header,
-      updateSection
+      updateSection,
+      refreshTitleBar
     )
   );
 
@@ -769,7 +789,9 @@ export function createDocumentElement(doc: Document): HTMLElement {
       doc.title = newName;
       doc.updated_at = Date.now();
       await updateDocument(doc);
+      syncOpenRowName("document", doc.id, newName);
       renderProjectsList();
+      refreshTitleBar();
     });
   });
 
@@ -838,7 +860,8 @@ export function createDocumentElement(doc: Document): HTMLElement {
       { get: () => doc.title, set: (v) => { doc.title = v; } },
       nameEl,
       header,
-      updateDocument
+      updateDocument,
+      refreshTitleBar
     )
   );
 

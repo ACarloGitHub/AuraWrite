@@ -11,18 +11,10 @@
 
 import Sortable from "sortablejs";
 import { invoke } from "@tauri-apps/api/core";
-import {
-  getDocuments,
-  getSections,
-  updateDocument,
-  updateDocumentsOrder,
-} from "../database/db";
+import { getSections } from "../database/db";
 import {
   currentProject,
-  currentSection,
-  documents,
   expandedSections,
-  setDocuments,
   setSections,
   sectionById,
   childSectionsOf,
@@ -31,6 +23,7 @@ import {
   isDescendantOf,
 } from "./project-state";
 import { renderProjectsList } from "./project-render";
+import { moveDocumentTo } from "./document-move";
 
 // Multibranch — drag & drop state
 export const MAX_DEPTH = 4;
@@ -351,39 +344,11 @@ export function initSortable(): void {
         // Persistenza dentro try/catch: se il DB rifiuta, il gesto è annullato
         // e la lista torna alla verità del modello (documento a casa sua).
         try {
-          // Ricompatta ordini nella sezione di destinazione
-          const targetDocs = Array.from(toSection.querySelectorAll(".document-item") as NodeListOf<HTMLElement>).map(
-            (el, i) => [el.dataset.id!, i] as [string, number]
-          );
-          await updateDocumentsOrder(targetDocs);
-
-          // Se cambiato sezione, ricompatta anche la vecchia
-          if (fromSectionId !== toSectionId) {
-            const oldDocs = Array.from(fromSection.querySelectorAll(".document-item") as NodeListOf<HTMLElement>).map(
-              (el, i) => [el.dataset.id!, i] as [string, number]
-            );
-            await updateDocumentsOrder(oldDocs);
-
-            // Aggiorna sezione del doc spostato
-            const movedDoc = documents.find((d) => d.id === docId);
-            if (movedDoc) {
-              movedDoc.section_id = toSectionId;
-              movedDoc.updated_at = Date.now();
-              await updateDocument(movedDoc);
-            }
-
-            // Niente espansione automatica: una sezione chiusa non accetta il
-            // drop (la sua .docs-list non esiste finche' e' collassata), e il
-            // documento non deve "rientrarci" al collasso dopo il drop.
-
-            // Ricarica documenti
-            if (currentSection) {
-              setDocuments(await getDocuments(currentSection.id));
-            }
-          } else {
-            // Rileggi documenti dalla stessa sezione
-            setDocuments(await getDocuments(toSectionId));
-          }
+          // Dopo il drop la lista mostra già l'ordine nuovo: l'indice finale del
+          // documento nella sezione di arrivo si legge da lì.
+          const items = Array.from(toSection.querySelectorAll<HTMLElement>(".document-item"));
+          const at = items.findIndex((el) => el.dataset.id === docId);
+          await moveDocumentTo(docId, toSectionId, at < 0 ? items.length : at);
         } catch (e) {
           console.error("[dnd] document move failed, snapping back:", e);
         }

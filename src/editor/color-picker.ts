@@ -114,12 +114,12 @@ export function openColorPicker(options: ColorPickerOptions): void {
     <div class="color-picker-modal">
       <div class="color-picker-header">
         <span>Customize ${labelMap[itemType]}</span>
-        <button class="color-picker-close" title="Close"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
+        <button class="color-picker-close" title="Close" data-cmd="customize-dialog" data-cmd-key="close"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
       </div>
       <div class="color-picker-body">
         <div class="color-picker-section">
           <label>Name</label>
-          <input type="text" id="cp-name" class="cp-name-input" value="${escapeAttr(currentName)}" placeholder="Enter name...">
+          <input type="text" id="cp-name" class="cp-name-input" value="${escapeAttr(currentName)}" placeholder="Enter name..." data-cmd="customize-dialog" data-cmd-key="name">
         </div>
         ${canExtendToChildren ? `
         <div class="color-picker-section">
@@ -199,7 +199,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
       </div>
       <div class="color-picker-footer">
         <button class="color-picker-btn reset" id="cp-reset">Reset</button>
-        <button class="color-picker-btn save" id="cp-save">Save</button>
+        <button class="color-picker-btn save" id="cp-save" data-cmd="customize-dialog" data-cmd-key="save">Save</button>
       </div>
     </div>
   `;
@@ -504,11 +504,12 @@ export function applyItemColors(
   }
 }
 
-export function createColorBtn(): HTMLButtonElement {
+export function createColorBtn(role: string): HTMLButtonElement {
   const btn = document.createElement("button");
-  // Nasce una volta per elemento a cui si attacca: ruolo fisso, la chiave la mette
-  // chi lo crea (l'elemento).
-  btn.dataset.cmd = "item-color";
+  // Nasce una volta per elemento a cui si attacca: il ruolo dice il tipo di riga
+  // (`project-customize`, `section-customize`, …), la chiave è la riga e la mette
+  // chi lo crea.
+  btn.dataset.cmd = role;
   btn.className = "item-color-btn";
   btn.title = "Customize";
   // `palette` (Lucide, ISC), 24x24 al tratto 1,5 come gli altri segni della shell.

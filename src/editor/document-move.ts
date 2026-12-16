@@ -1,0 +1,66 @@
+// ============================================================================
+// Moving a document — the half that writes.
+//
+// `resolveDocument` (document-order.ts) decides WHAT to move and where; this file
+// writes what the drag of a document row already wrote (the order of the
+// destination section, the old one when the section changes, the moved
+// document's section) and reloads the panel from the database. The drag handler
+// (`project-dnd.ts`) calls `moveDocumentTo` too, so the gesture and the command
+// end in the same place.
+// ============================================================================
+
+import { updateDocument, updateDocumentsOrder } from "../database/db";
+import { currentProject, documents, sections } from "./project-state";
+import { loadSections } from "./project-panel";
+import { resolveDocument } from "./document-order";
+
+/** Write the move: `index` is 0-based among the destination section's documents. */
+export async function moveDocumentTo(docId: string, toSectionId: string, index: number): Promise<boolean> {
+  const doc = documents.find((d) => d.id === docId);
+  if (!doc) return false;
+  const fromSectionId = doc.section_id;
+  const destination = documents
+    .filter((d) => d.section_id === toSectionId && d.id !== docId)
+    .sort((a, b) => a.order_index - b.order_index);
+  const at = Math.max(0, Math.min(destination.length, Math.round(index)));
+  destination.splice(at, 0, doc);
+  try {
+    await updateDocumentsOrder(destination.map((d, i) => [d.id, i] as [string, number]));
+    if (fromSectionId !== toSectionId) {
+      const origin = documents
+        .filter((d) => d.section_id === fromSectionId && d.id !== docId)
+        .sort((a, b) => a.order_index - b.order_index);
+      await updateDocumentsOrder(origin.map((d, i) => [d.id, i] as [string, number]));
+      doc.section_id = toSectionId;
+      doc.updated_at = Date.now();
+      await updateDocument(doc);
+    }
+  } catch (e) {
+    console.error("[documents] the move failed:", e);
+    return false;
+  }
+  // Sezioni e documenti si rileggono dal database per intero dal solo posto che
+  // li possiede (`loadSections`): un refresh della sola sezione lasciava le altre
+  // righe ferme sulla verità di prima.
+  if (currentProject) await loadSections(currentProject.id);
+  return true;
+}
+
+/** Resolve the title and move the document with the same writer the drag calls. */
+export async function moveDocument(
+  title: string,
+  position: number,
+  toSectionName?: string | null,
+  fromSectionName?: string | null,
+): Promise<{ ok: boolean; text: string }> {
+  if (!currentProject) return { ok: false, text: "move needs an open project: no project is open." };
+  const resolved = resolveDocument(documents, sections, title, position, toSectionName, fromSectionName);
+  if (!resolved.ok) return { ok: false, text: resolved.reason };
+  const { move } = resolved;
+  const done = await moveDocumentTo(move.id, move.sectionId, move.index);
+  if (!done) return { ok: false, text: `"${title}" was not moved: the database refused the change.` };
+  return {
+    ok: true,
+    text: `Moved "${title}" to position ${move.index + 1} of ${move.of} in "${move.sectionName}".`,
+  };
+}

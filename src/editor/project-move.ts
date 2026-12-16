@@ -1,0 +1,43 @@
+// ============================================================================
+// Moving a project in the manual order — the half that writes.
+//
+// `resolveProjectMove` (project-order.ts) decides WHAT moves and where; this file
+// writes what the drag of the project list already wrote (`project-list-dnd.ts`):
+// `updateProjectsOrder`, the list read back from the database, the order put on
+// Manual (a hand-written order cannot be seen under Date or A → Z) and the list
+// redrawn.
+// ============================================================================
+
+import { getProjects, updateProjectsOrder } from "../database/db";
+import { projects, setProjects } from "./project-state";
+import { setProjectSortMode, resolveProjectMove } from "./project-order";
+import { renderProjectsList } from "./project-render";
+
+/** Resolve the name and move the project in the manual order. */
+export async function moveProject(name: string, position: number): Promise<{ ok: boolean; text: string }> {
+  const resolved = resolveProjectMove(projects, name, position);
+  if (!resolved.ok) return { ok: false, text: resolved.reason };
+  const { move } = resolved;
+  const moved = projects.find((project) => project.id === move.id);
+  if (!moved) return { ok: false, text: `No project is named "${name}".` };
+  const rest = projects
+    .filter((project) => project.id !== move.id)
+    .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+  rest.splice(move.index, 0, moved);
+  const orders: [string, number][] = rest.map((project, i) => [project.id, i]);
+  try {
+    await updateProjectsOrder(orders);
+    setProjects(await getProjects());
+  } catch (e) {
+    console.error("[projects] saving the manual order failed:", e);
+    return { ok: false, text: `"${name}" was not moved: the database refused the change.` };
+  }
+  // Come il trascinamento: senza l'ordine Manuale la posizione scritta non si
+  // vedrebbe nella lista.
+  setProjectSortMode("manual");
+  renderProjectsList();
+  return {
+    ok: true,
+    text: `Moved "${name}" to position ${move.index + 1} of ${move.of} in the Manual order.`,
+  };
+}

@@ -290,7 +290,8 @@ function renderReaderList(container: HTMLElement): void {
         .catch(() => {});
     }
 
-    const colorBtn = createColorBtn();
+    const colorBtn = createColorBtn("reader-customize");
+    colorBtn.dataset.cmdKey = book.name;
     colorBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       openColorPicker({
@@ -412,7 +413,8 @@ function renderList(container: HTMLElement): void {
     });
     el.appendChild(nameEl);
 
-    const colorBtn = createColorBtn();
+    const colorBtn = createColorBtn("ebook-customize");
+    colorBtn.dataset.cmdKey = item.meta.name;
     colorBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       openColorPicker({

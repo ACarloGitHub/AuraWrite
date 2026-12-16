@@ -1,0 +1,115 @@
+// ============================================================================
+// Moving a document by title.
+//
+// The gesture exists (drag a document row into a section, at a position) and
+// `moveDocumentTo` (document-move.ts) is the half that writes. What the gesture
+// carries is an id, and a command carries a title — and titles repeat, so the
+// section has to be named when one does. This file is that step: `resolveDocument`
+// is PURE (documents and sections in, id and position out, or the reason it
+// cannot be done), so a test can check it without a window.
+// ============================================================================
+
+import type { Document, Section } from "../types/database";
+
+export interface DocumentMove {
+  id: string;
+  /** The section that will contain the document. */
+  sectionId: string;
+  /** 0-based position among the documents of that section. */
+  index: number;
+  /** The destination section's name, for the answer. */
+  sectionName: string;
+  /** How many documents the destination section will hold, it included. */
+  of: number;
+}
+
+export type DocumentResolution =
+  | { ok: true; move: DocumentMove }
+  | { ok: false; reason: string };
+
+const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+function sectionNamed(
+  sections: readonly Section[],
+  name: string,
+): { ok: true; section: Section } | { ok: false; reason: string } {
+  const wanted = name.trim();
+  const found = sections.filter((section) => sameName(section.name, wanted));
+  if (found.length === 0) return { ok: false, reason: `No section is named "${wanted}".` };
+  if (found.length > 1) {
+    return {
+      ok: false,
+      reason: `${found.length} sections are named "${wanted}": say which one it is by another name.`,
+    };
+  }
+  return { ok: true, section: found[0] };
+}
+
+/**
+ * Find the document `title` refers to and where it goes.
+ *
+ * `position` is 1-based as a person counts; past the end it lands last. `to` is
+ * the destination section (omitted: the document stays in its own section).
+ * `from` is the section that contains the document now: needed only when the
+ * same title exists more than once.
+ */
+export function resolveDocument(
+  docs: readonly Document[],
+  sections: readonly Section[],
+  title: string,
+  position: number,
+  toSectionName?: string | null,
+  fromSectionName?: string | null,
+): DocumentResolution {
+  const wanted = (title ?? "").trim();
+  if (!wanted) return { ok: false, reason: "move needs the document's title (the `name` argument)." };
+
+  let named = docs.filter((doc) => sameName(doc.title, wanted));
+  if (named.length === 0) return { ok: false, reason: `No document is titled "${wanted}".` };
+
+  const wantedFrom = (fromSectionName ?? "").trim();
+  if (wantedFrom) {
+    const from = sectionNamed(sections, wantedFrom);
+    if (!from.ok) return from;
+    named = named.filter((doc) => doc.section_id === from.section.id);
+    if (named.length === 0) {
+      return { ok: false, reason: `"${from.section.name}" has no document titled "${wanted}".` };
+    }
+  }
+  if (named.length > 1) {
+    return {
+      ok: false,
+      reason: `${named.length} documents are titled "${wanted}": say which section contains it with "from".`,
+    };
+  }
+  const doc = named[0];
+
+  let destination: Section | undefined;
+  const wantedTo = (toSectionName ?? "").trim();
+  if (wantedTo) {
+    const to = sectionNamed(sections, wantedTo);
+    if (!to.ok) return to;
+    destination = to.section;
+  } else {
+    destination = sections.find((section) => section.id === doc.section_id);
+  }
+  if (!destination) {
+    return { ok: false, reason: `The section that contains "${doc.title}" is no longer in the project.` };
+  }
+
+  const siblings = docs
+    .filter((other) => other.section_id === destination!.id && other.id !== doc.id)
+    .sort((a, b) => a.order_index - b.order_index);
+  const asked = Math.round(Number(position));
+  const index = Number.isFinite(asked) ? Math.max(0, Math.min(siblings.length, asked - 1)) : siblings.length;
+  return {
+    ok: true,
+    move: {
+      id: doc.id,
+      sectionId: destination.id,
+      index,
+      sectionName: destination.name,
+      of: siblings.length + 1,
+    },
+  };
+}

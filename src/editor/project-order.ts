@@ -51,3 +51,49 @@ export function sortProjects(list: Project[], mode: ProjectSortMode): Project[] 
       return copy;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Moving a project by name (the pure half; project-move.ts writes).
+// ---------------------------------------------------------------------------
+
+export interface ProjectMove {
+  id: string;
+  /** 0-based position in the manual order. */
+  index: number;
+  /** How many projects there are, it included. */
+  of: number;
+}
+
+export type ProjectResolution =
+  | { ok: true; move: ProjectMove }
+  | { ok: false; reason: string };
+
+const sameProjectName = (a: string, b: string): boolean =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Find the project `name` refers to and where it goes in the manual order.
+ *
+ * `position` is 1-based as a person counts; past the end it lands last. Two
+ * projects with the same name cannot be told apart by name: the move is refused.
+ */
+export function resolveProjectMove(
+  list: readonly Project[],
+  name: string,
+  position: number,
+): ProjectResolution {
+  const wanted = (name ?? "").trim();
+  if (!wanted) return { ok: false, reason: "move needs the project's name (the `name` argument)." };
+  const named = list.filter((project) => sameProjectName(project.name, wanted));
+  if (named.length === 0) return { ok: false, reason: `No project is named "${wanted}".` };
+  if (named.length > 1) {
+    return { ok: false, reason: `${named.length} projects are named "${wanted}": cannot tell which one.` };
+  }
+  const project = named[0];
+  const siblings = list
+    .filter((other) => other.id !== project.id)
+    .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+  const asked = Math.round(Number(position));
+  const index = Number.isFinite(asked) ? Math.max(0, Math.min(siblings.length, asked - 1)) : siblings.length;
+  return { ok: true, move: { id: project.id, index, of: siblings.length + 1 } };
+}

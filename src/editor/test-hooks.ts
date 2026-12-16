@@ -301,6 +301,8 @@ export function installTestHooks(view: EditorView): void {
             // La posizione di un elemento libero: senza, una prova non può dire se
             // box-x ha scritto davvero o solo nel campo.
             free: node.attrs.free ?? null,
+            // Il livello di disegno: la prova del comando `depth` lo legge dal nodo.
+            zLevel: node.attrs.zLevel ?? null,
           },
         };
       } catch (e) {

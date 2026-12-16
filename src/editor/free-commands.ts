@@ -30,6 +30,7 @@ import {
   layerLevelOf,
   parseFreeSpec,
   planGroupLevels,
+  planLevelMove,
   zLevelOf,
   type FreeSpec,
   type FreeXFrom,
@@ -413,6 +414,39 @@ export function setElementDepth(view: EditorView, behind: boolean): boolean {
   const target = selectedElement(view);
   if (!target) return false;
   return setAttrs(view, target, { ...target.node.attrs, zLevel: overlapDepth(behind) });
+}
+
+/**
+ * Put the selected element at level N of its page group's stack — the rows the
+ * Layers window lists, 1 = the top row (the front-most), the fixed text row
+ * counted as a row. `planLevelMove` (free-layout.ts) decides the row order;
+ * `setGroupOrder` is the same writer the drag in the Layers window calls.
+ */
+export function moveElementToLevel(view: EditorView, level: number): { ok: boolean; text: string } {
+  const target = selectedElement(view);
+  if (!target) {
+    return { ok: false, text: "depth needs a selected element: select one first (the element, not a word)." };
+  }
+  const group = collectGroups(view).find((g) => g.entries.some((entry) => entry.pos === target.pos));
+  if (!group) return { ok: false, text: "The selected element is not in a page group (not a free or overlapping element)." };
+  const planned = planLevelMove(group.entries, target.pos, level);
+  if (!planned.ok) return { ok: false, text: planned.reason };
+  const { plan } = planned;
+  const label = group.entries.find((entry) => entry.pos === target.pos)?.label ?? "element";
+  const side = plan.inFront ? "in front of" : "behind";
+  const wasSelected = view.state.selection instanceof NodeSelection && view.state.selection.from === target.pos;
+  const changed = setGroupOrder(view, group, plan.orderedPositions, plan.textRow);
+  // Cambiare il livello di un nodo CON contenuto può perdere la NodeSelection
+  // (stesso difetto di `setNodeAttrs`): la si rimette, o la barra dell'elemento
+  // passerebbe al paragrafo.
+  if (changed && wasSelected) reselect(view, target);
+  if (!changed) {
+    return { ok: true, text: `"${label}" is already at level ${plan.row} of ${plan.rows} rows (${side} the words).` };
+  }
+  return {
+    ok: true,
+    text: `Moved "${label}" to level ${plan.row} of ${plan.rows} rows in its page group (${side} the words).`,
+  };
 }
 
 /**
