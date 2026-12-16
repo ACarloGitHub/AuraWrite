@@ -11,12 +11,6 @@ import type { UiCommandBehavior } from "./registry";
 import { pressedState } from "./state";
 import { setInputValue, type WritableField } from "./value";
 
-export function clickById(id: string): void {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`no control with id "${id}" is in the page`);
-  (element as HTMLElement).click();
-}
-
 /** The generic behavior of a field: focus, write the value, read it back. */
 export function fieldCommand(name: string): UiCommandBehavior {
   return {
