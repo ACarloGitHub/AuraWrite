@@ -1295,6 +1295,7 @@ function setupFormattingButtons(): void {
   const btnBold = document.getElementById("btn-bold");
   const btnItalic = document.getElementById("btn-italic");
   const btnUnderline = document.getElementById("btn-underline");
+  const btnStrike = document.getElementById("btn-strikethrough");
   const btnPageBreak = document.getElementById("btn-page-break");
   const btnLink = document.getElementById("btn-link");
   const btnTable = document.getElementById("btn-table");
@@ -1306,6 +1307,7 @@ function setupFormattingButtons(): void {
   btnBold?.addEventListener("click", () => toggleMarkWithStored("strong"));
   btnItalic?.addEventListener("click", () => toggleMarkWithStored("em"));
   btnUnderline?.addEventListener("click", () => toggleMarkWithStored("underline"));
+  btnStrike?.addEventListener("click", () => toggleMarkWithStored("strikethrough"));
   btnLink?.addEventListener("click", () => openLinkPopover(editorView));
   btnTable?.addEventListener("click", () => toggleTableDropdown());
   btnImage?.addEventListener("click", () => openImagePicker(editorView));
