@@ -37,6 +37,21 @@ export interface UiCommand {
 }
 
 /**
+ * What a command adds to the control that the markup already names.
+ *
+ * The name, the area and the description live once in `index.html`
+ * (`data-cmd-name`, `data-cmd-area`, `data-cmd-what`). A control that is a plain
+ * click needs nothing else. Only a command that takes a value, declares its state
+ * or does something other than clicking adds a behavior here, by name.
+ */
+export interface UiCommandBehavior {
+  name: string;
+  run?: () => void;
+  set?: (value: UiCommandValue) => void;
+  state?: () => string;
+}
+
+/**
  * A control the code creates, named by ROLE and KEY.
  *
  * `data-cmd="color-swatch"` + `data-cmd-key="#ff8800"` -> the command
@@ -77,6 +92,7 @@ export interface UiCoverage {
 
 const commands = new Map<string, UiCommand>();
 const exclusions = new Map<string, UiExclusion>();
+const behaviorNames = new Set<string>();
 
 export function registerUiCommand(command: UiCommand): void {
   const name = command.name?.trim();
@@ -89,6 +105,23 @@ export function registerUiCommand(command: UiCommand): void {
 
 export function registerUiCommands(list: readonly UiCommand[]): void {
   for (const command of list) registerUiCommand(command);
+}
+
+/** Add the behavior to a command registered from the markup. */
+export function registerUiCommandBehavior(behavior: UiCommandBehavior): void {
+  const name = behavior.name?.trim();
+  if (!name) throw new Error("a ui command behavior without a name");
+  if (behaviorNames.has(name)) throw new Error(`ui command "${name}" has a behavior registered twice`);
+  const command = commands.get(name);
+  if (!command) throw new Error(`ui command "${name}" has a behavior but no control in the markup`);
+  behaviorNames.add(name);
+  if (behavior.run) command.run = behavior.run;
+  if (behavior.set) command.set = behavior.set;
+  if (behavior.state) command.state = behavior.state;
+}
+
+export function registerUiCommandBehaviors(list: readonly UiCommandBehavior[]): void {
+  for (const behavior of list) registerUiCommandBehavior(behavior);
 }
 
 export function registerUiExclusions(list: readonly UiExclusion[]): void {
@@ -135,4 +168,5 @@ export function uiCommandCoverage(interactiveIds: readonly string[]): UiCoverage
 export function resetUiCommands(): void {
   commands.clear();
   exclusions.clear();
+  behaviorNames.clear();
 }

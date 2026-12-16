@@ -16,11 +16,11 @@ import {
   listUiCommands,
   listUiExclusions,
   exclusionOf,
-  registerUiCommands,
+  registerUiCommand,
+  registerUiCommandBehaviors,
   registerUiExclusions,
   type UiCommandValue,
 } from "./registry";
-import { UI_EXCLUSIONS } from "./exclusions";
 import { PANEL_COMMANDS } from "./panels";
 import { THEME_COMMANDS } from "./theme";
 import { MENU_COMMANDS } from "./menus";
@@ -29,6 +29,7 @@ import { OBJECT_BAR_COMMANDS } from "./object-bar";
 import { ROWS_COMMANDS } from "./rows";
 import { TAB_COMMANDS } from "./tabs";
 import { PREFERENCES_COMMANDS } from "./preferences";
+import { UI_EXCLUSIONS } from "./exclusions";
 import { indicateElement, indicateUiControl, type IndicateOutcome } from "../indicator";
 import { isWritableField, writeIntoElement } from "./value";
 
@@ -113,23 +114,62 @@ export function describeUiExclusions(): { name: string; why: string }[] {
   return listUiExclusions().map(({ name, why }) => ({ name, why }));
 }
 
-/**
- * Register the commands of an area. Called once per area, in one place, so the
- * table is the same shape as the plan: an area is a file, and the file is read
- * here.
- */
-export function registerUiAreas(): void {
-  registerUiCommands(PANEL_COMMANDS);
-  registerUiCommands(THEME_COMMANDS);
-  registerUiCommands(MENU_COMMANDS);
-  registerUiCommands(TOOLBAR_COMMANDS);
-  registerUiCommands(OBJECT_BAR_COMMANDS);
-  registerUiCommands(ROWS_COMMANDS);
-  registerUiCommands(TAB_COMMANDS);
-  registerUiCommands(PREFERENCES_COMMANDS);
+/** The shape a control has when the markup is read: dataset and a click. */
+export interface MarkupCommandElement {
+  dataset: { [key: string]: string | undefined; cmdName?: string; cmdArea?: string; cmdWhat?: string };
+  click(): void;
 }
 
-registerUiAreas();
+/** The only thing the registration needs from the page: its named controls. */
+export interface MarkupRoot {
+  querySelectorAll(selector: string): Iterable<MarkupCommandElement>;
+}
+
+/**
+ * Register every command the markup names, one per control.
+ *
+ * The description is written once, on the control (`data-cmd-name`,
+ * `data-cmd-area`, `data-cmd-what`). This is the only list of what exists; the
+ * tables in this folder only add value, state or a non-click behavior by name.
+ */
+export function registerMarkupCommands(elements: Iterable<MarkupCommandElement>): void {
+  for (const element of elements) {
+    const name = element.dataset.cmdName?.trim();
+    if (!name) throw new Error("a markup control has data-cmd-name but no name");
+    const area = element.dataset.cmdArea?.trim();
+    const what = element.dataset.cmdWhat?.trim();
+    if (!area) throw new Error(`ui command "${name}" without an area`);
+    if (!what) throw new Error(`ui command "${name}" without a description`);
+    registerUiCommand({
+      name,
+      area,
+      what,
+      run: () => element.click(),
+    });
+  }
+}
+
+/** Add the behaviors of the command tables to the controls the markup named. */
+export function registerUiCommandBehaviorsTables(): void {
+  registerUiCommandBehaviors(PANEL_COMMANDS);
+  registerUiCommandBehaviors(THEME_COMMANDS);
+  registerUiCommandBehaviors(MENU_COMMANDS);
+  registerUiCommandBehaviors(TOOLBAR_COMMANDS);
+  registerUiCommandBehaviors(OBJECT_BAR_COMMANDS);
+  registerUiCommandBehaviors(ROWS_COMMANDS);
+  registerUiCommandBehaviors(TAB_COMMANDS);
+  registerUiCommandBehaviors(PREFERENCES_COMMANDS);
+}
+
+/** Register the markup commands and their behaviors; the document is the source. */
+export function registerUiAreas(root?: MarkupRoot): void {
+  const scope = root ?? (typeof document !== "undefined" ? (document as unknown as MarkupRoot) : undefined);
+  if (!scope) return;
+  registerMarkupCommands(scope.querySelectorAll("[data-cmd-name]"));
+  registerUiCommandBehaviorsTables();
+}
+
+if (typeof document !== "undefined") registerUiAreas();
 
 export { getUiCommand };
 
