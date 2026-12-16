@@ -37,6 +37,7 @@ import {
   startRotateDrag,
   type Corner,
 } from "./element-handles";
+import { setNodeAttrs } from "./element-commands";
 import { isWrapping, parseTextCondition } from "./element-condition";
 import { floatGapPx } from "./text-obstacles";
 
@@ -254,14 +255,11 @@ export class FigureNodeView implements NodeView {
     if (pos == null) return;
     const node = this.view.state.doc.nodeAt(pos);
     if (!node) return;
-    try {
-      const tr = this.view.state.tr.setNodeMarkup(pos, undefined, {
-        ...node.attrs,
-        width: Math.round(width),
-        height: Math.round(height),
-      });
-      this.view.dispatch(tr);
-    } catch { /* ignore schema mismatch on resize */ }
+    setNodeAttrs(this.view, pos, {
+      ...node.attrs,
+      width: Math.round(width),
+      height: Math.round(height),
+    });
   }
 
   update(node: PMNode): boolean {

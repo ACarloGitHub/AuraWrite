@@ -30,6 +30,7 @@
 import type { EditorView } from "prosemirror-view";
 import { appliedScale } from "./editor-zoom";
 import { pointerInElementAxes, transformWithRotation } from "./element-view";
+import { setNodeAttrs } from "./element-commands";
 
 // ---------------------------------------------------------------------------
 // The corner handles: resize
@@ -275,13 +276,7 @@ export function startRotateDrag(
     document.removeEventListener("mousemove", onMove);
     document.removeEventListener("mouseup", onUp);
     const deg = computeRotation(ev);
-    try {
-      view.dispatch(
-        view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, rotation: deg })
-      );
-    } catch {
-      /* schema drift during the turn: the document keeps the angle it had */
-    }
+    setNodeAttrs(view, pos, { ...node.attrs, rotation: deg });
   };
 
   document.addEventListener("mousemove", onMove);

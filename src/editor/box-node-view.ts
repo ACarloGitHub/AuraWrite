@@ -31,6 +31,7 @@ import { isWrapping, parseTextCondition } from "./element-condition";
 import { floatGapPx } from "./text-obstacles";
 import { computeImageBoxShadow, normalizeImageStyle } from "./image-style";
 import { appliedScale } from "./editor-zoom";
+import { setNodeAttrs } from "./element-commands";
 
 // The box keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("styled_box")`.
@@ -228,13 +229,7 @@ export class StyledBoxNodeView implements NodeView {
       const widthPx = parseInt(match[1], 10);
       const node = this.view.state.doc.nodeAt(startPos);
       if (node && node.type.name === "styled_box") {
-        try {
-          this.view.dispatch(
-            this.view.state.tr.setNodeMarkup(startPos, undefined, { ...node.attrs, widthPx })
-          );
-        } catch {
-          /* schema drift during drag: ignore */
-        }
+        setNodeAttrs(this.view, startPos, { ...node.attrs, widthPx });
       }
       this.view.focus();
     };
