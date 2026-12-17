@@ -358,6 +358,19 @@ export type CaptionLayout = (typeof CAPTION_LAYOUTS)[number];
 const DEFAULT_CAPTION_LAYOUT: CaptionLayout = "below";
 const DEFAULT_CAPTION_GAP_PX = 0;
 
+function captionLayoutOf(value: string): CaptionLayout {
+  return oneOf<string>(
+    value,
+    CAPTION_LAYOUTS as unknown as string[],
+    DEFAULT_CAPTION_LAYOUT,
+  ) as CaptionLayout;
+}
+
+function captionGapOf(value: unknown): number {
+  const gap = Number(value);
+  return isFinite(gap) ? Math.max(0, Math.min(120, gap)) : DEFAULT_CAPTION_GAP_PX;
+}
+
 /**
  * Caption settings carried by a figure, and remembered by a bare image while
  * the caption is hidden. One list, so the two node specs cannot drift.
@@ -397,12 +410,8 @@ export function readImageAttrsFromDOM(dom: HTMLElement): Record<string, unknown>
  */
 export function captionMemoryGetDOM(dom: HTMLElement): Record<string, unknown> {
   return {
-    captionLayout: oneOf<string>(
-      dom.getAttribute("data-caption-layout") || "",
-      CAPTION_LAYOUTS as unknown as string[],
-      DEFAULT_CAPTION_LAYOUT,
-    ),
-    captionGap: Math.max(0, Math.min(120, numAttr(dom, "data-caption-gap", DEFAULT_CAPTION_GAP_PX))),
+    captionLayout: captionLayoutOf(dom.getAttribute("data-caption-layout") || ""),
+    captionGap: captionGapOf(numAttr(dom, "data-caption-gap", DEFAULT_CAPTION_GAP_PX)),
     captionBg: dom.getAttribute("data-caption-bg") || "",
     captionPadTop: numAttr(dom, "data-caption-pad-top", 4),
     captionPadBottom: numAttr(dom, "data-caption-pad-bottom", 0),
@@ -413,15 +422,11 @@ export function captionMemoryGetDOM(dom: HTMLElement): Record<string, unknown> {
 /** Export side: only the caption settings and memory that differ from the defaults. */
 export function captionMemoryToDOM(attrs: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
-  const layout = oneOf<string>(
-    String(attrs.captionLayout ?? ""),
-    CAPTION_LAYOUTS as unknown as string[],
-    DEFAULT_CAPTION_LAYOUT,
-  );
+  const layout = captionLayoutOf(String(attrs.captionLayout ?? ""));
   if (layout !== DEFAULT_CAPTION_LAYOUT) out["data-caption-layout"] = layout;
   const gap = Number(attrs.captionGap);
   if (isFinite(gap) && gap !== DEFAULT_CAPTION_GAP_PX) {
-    out["data-caption-gap"] = String(Math.max(0, Math.min(120, gap)));
+    out["data-caption-gap"] = String(captionGapOf(gap));
   }
   const bg = String(attrs.captionBg ?? "");
   if (bg) out["data-caption-bg"] = bg;
@@ -483,12 +488,8 @@ export const FIGURE_NODE_SPEC: NodeSpec = {
         const rawGap = numAttr(dom, "data-caption-gap", DEFAULT_CAPTION_GAP_PX);
         return {
           ...(img ? readImageAttrsFromDOM(img) : {}),
-          captionLayout: oneOf<string>(
-            layout,
-            CAPTION_LAYOUTS as unknown as string[],
-            DEFAULT_CAPTION_LAYOUT
-          ),
-          captionGap: Math.max(0, Math.min(120, rawGap)),
+          captionLayout: captionLayoutOf(layout),
+          captionGap: captionGapOf(rawGap),
           captionBg: dom.getAttribute("data-caption-bg") || "",
           captionPadTop: numAttr(dom, "data-caption-pad-top", 4),
           captionPadBottom: numAttr(dom, "data-caption-pad-bottom", 0),
@@ -500,13 +501,8 @@ export const FIGURE_NODE_SPEC: NodeSpec = {
   ],
   toDOM(node) {
     const s = normalizeImageStyle(node.attrs as Record<string, unknown>);
-    const layout = oneOf<string>(
-      String(node.attrs.captionLayout ?? ""),
-      CAPTION_LAYOUTS as unknown as string[],
-      DEFAULT_CAPTION_LAYOUT
-    );
-    const rawGap = Number(node.attrs.captionGap);
-    const gap = isFinite(rawGap) ? Math.max(0, Math.min(120, rawGap)) : DEFAULT_CAPTION_GAP_PX;
+    const layout = captionLayoutOf(String(node.attrs.captionLayout ?? ""));
+    const gap = captionGapOf(node.attrs.captionGap);
     const bg = String(node.attrs.captionBg ?? "");
 
     const figAttrs: Record<string, string> = {
