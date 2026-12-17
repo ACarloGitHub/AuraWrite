@@ -45,17 +45,17 @@ const FORMAT_NAMES: Record<string, string> = {
  * badge says where it lives. Nothing saved yet: no badge, because there is
  * nothing to describe.
  */
+function formatBadgeText(): string {
+  if (documentState.savedIn === "project") return "Project";
+  return documentState.savedIn === "file" && documentState.format
+    ? FORMAT_NAMES[documentState.format] || documentState.format
+    : "";
+}
+
 export function writeDocumentFormat(): void {
   const formatEl = document.getElementById("document-format");
   if (!formatEl) return;
-  if (documentState.savedIn === "project") {
-    formatEl.textContent = "Project";
-    return;
-  }
-  formatEl.textContent =
-    documentState.savedIn === "file" && documentState.format
-      ? FORMAT_NAMES[documentState.format] || documentState.format
-      : "";
+  formatEl.textContent = formatBadgeText();
 }
 
 /**
