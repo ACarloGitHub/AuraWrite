@@ -83,6 +83,12 @@ function numAttr(dom: HTMLElement, name: string, fallback: number): number {
   return isFinite(n) ? n : fallback;
 }
 
+function cssText(styles: Record<string, string>): string {
+  return Object.entries(styles)
+    .map(([prop, value]) => `${prop.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}: ${value}`)
+    .join("; ");
+}
+
 /** Read the style data-* markers off an <img> element (D10 re-import side). */
 export function imageStyleGetDOM(dom: HTMLElement): Record<string, unknown> {
   return {
@@ -303,9 +309,7 @@ export const STYLED_BOX_NODE_SPEC: NodeSpec = {
       styleMap.float = s.align;
       styleMap.margin = s.align === "left" ? `0 ${gap}px 0 0` : `0 0 0 ${gap}px`;
     }
-    const styleText = Object.entries(styleMap)
-      .map(([prop, value]) => `${prop.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}: ${value}`)
-      .join("; ");
+    const styleText = cssText(styleMap);
     if (styleText) attrs.style = styleText;
     return ["div", attrs, 0];
   },
@@ -540,9 +544,7 @@ export const FIGURE_NODE_SPEC: NodeSpec = {
       cssMap["margin-top"] = "0";
       cssMap["margin-bottom"] = "0";
     }
-    const styleText = Object.entries(cssMap)
-      .map(([prop, value]) => `${prop}: ${value}`)
-      .join("; ");
+    const styleText = cssText(cssMap);
     if (styleText) figAttrs.style = styleText;
 
     // <img> built from the photo attrs (same data-* dialect as the image node).
@@ -569,9 +571,7 @@ export const FIGURE_NODE_SPEC: NodeSpec = {
     const capStyle: Record<string, string> = {};
     if (look.background) capStyle.background = look.background;
     capStyle.padding = look.padding;
-    const capStyleText = Object.entries(capStyle)
-      .map(([prop, value]) => `${prop}: ${value}`)
-      .join("; ");
+    const capStyleText = cssText(capStyle);
     // The editor paints the caption through `.aw-figure__caption` (12px, italic, the
     // muted colour, and the dark-text variant when the strip is light). Without the
     // class the paper falls back to the body font, and a one-line caption suddenly
