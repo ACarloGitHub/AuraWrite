@@ -2177,6 +2177,25 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     y = lines[n - 1].y + lines[n - 1].h;
   };
 
+  /**
+   * Unbreakable block: owns the pages it needs; pagination resumes below
+   * (portion beyond the first page overflows visually - documented).
+   */
+  const layUnbreakableBlock = (pos: number, sp: BlockSpacing, heightPx: number): void => {
+    let blockTop = y + Math.max(pendingAfter, sp.beforePx);
+    gapBreaksUpTo(y, pos, blockTop);
+    if (heightPx > pageRemainder(blockTop) && blockTop % contentHeight !== 0) {
+      const moved = pageOf(blockTop) * contentHeight;
+      pushBreak(pos, moved, false);
+      y = moved;
+      blockTop = y + sp.beforePx;
+      pendingAfter = 0;
+    }
+    lastBlockTop = blockTop;
+    y = blockTop + heightPx;
+    pendingAfter = sp.afterPx;
+  };
+
   let pos = 0;
   doc.forEach((node) => {
     if (node.isInline) {
@@ -2297,20 +2316,7 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
       pos += node.nodeSize;
       return;
     }
-    // Unbreakable block: owns the pages it needs; pagination resumes below
-    // (portion beyond the first page overflows visually - documented).
-    let blockTop = y + Math.max(pendingAfter, sp.beforePx);
-    gapBreaksUpTo(y, pos, blockTop);
-    if (heightPx > pageRemainder(blockTop) && blockTop % contentHeight !== 0) {
-      const moved = pageOf(blockTop) * contentHeight;
-      pushBreak(pos, moved, false);
-      y = moved;
-      blockTop = y + sp.beforePx;
-      pendingAfter = 0;
-    }
-    lastBlockTop = blockTop;
-    y = blockTop + heightPx;
-    pendingAfter = sp.afterPx;
+    layUnbreakableBlock(pos, sp, heightPx);
     pos += node.nodeSize;
   });
 
