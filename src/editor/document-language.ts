@@ -74,23 +74,27 @@ function languageSelect(): HTMLSelectElement | null {
   return document.getElementById(SELECT_ID) as HTMLSelectElement | null;
 }
 
+function fillLanguageOptions(select: HTMLSelectElement): void {
+  const follow = document.createElement("option");
+  follow.value = "";
+  follow.textContent = "Follow preferences";
+  select.appendChild(follow);
+  const fragment = document.createDocumentFragment();
+  for (const { tag, name } of languageOptions()) {
+    const option = document.createElement("option");
+    option.value = tag;
+    option.textContent = name;
+    fragment.appendChild(option);
+  }
+  select.appendChild(fragment);
+  select.dataset.filled = "true";
+}
+
 export function setupDocumentLanguage(): void {
   const select = languageSelect();
   if (!select) return;
   if (select.dataset.filled !== "true") {
-    const follow = document.createElement("option");
-    follow.value = "";
-    follow.textContent = "Follow preferences";
-    select.appendChild(follow);
-    const fragment = document.createDocumentFragment();
-    for (const { tag, name } of languageOptions()) {
-      const option = document.createElement("option");
-      option.value = tag;
-      option.textContent = name;
-      fragment.appendChild(option);
-    }
-    select.appendChild(fragment);
-    select.dataset.filled = "true";
+    fillLanguageOptions(select);
     select.addEventListener("change", () => {
       override = select.value || null;
       syncSelect();
