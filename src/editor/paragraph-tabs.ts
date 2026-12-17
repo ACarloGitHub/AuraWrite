@@ -190,6 +190,11 @@ export function stopAt(stops: readonly TabStop[], cm: number, tolerance = 0.15):
 // cell (Ctrl+Tab writes the character there, Word's own escape hatch).
 // ============================================================================
 
+function parseCmInput(raw: string): number | null {
+  const n = Number(raw.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
 function insideNode($pos: ResolvedPos, names: readonly string[]): boolean {
   for (let d = $pos.depth; d > 0; d--) if (names.includes($pos.node(d).type.name)) return true;
   return false;
@@ -433,8 +438,8 @@ function updateSelected(field: "pos" | "align" | "leader", raw: string): void {
   const stops = tabStopsOf(block).filter((s) => Math.abs(s.pos - hit.pos) > 0.01);
   const next = { ...hit };
   if (field === "pos") {
-    const n = Number(raw.replace(",", "."));
-    if (!Number.isFinite(n)) return;
+    const n = parseCmInput(raw);
+    if (n === null) return;
     next.pos = Math.round(Math.max(0, Math.min(widthCm, n)) * 100) / 100;
   } else if (field === "align") {
     next.align = raw as TabAlign;
@@ -620,8 +625,8 @@ export function setupParagraphTabs(getView: () => EditorView | null): void {
     if (!view || !inp) return;
     const raw = inp.value.trim();
     if (raw === "") return;
-    const n = Number(raw.replace(",", "."));
-    if (!Number.isFinite(n)) return;
+    const n = parseCmInput(raw);
+    if (n === null) return;
     const widthCm = columnWidthCm();
     addTabStop(view, Math.round(Math.max(0, Math.min(widthCm, n)) * 100) / 100,
       alignSelect()?.value as TabAlign ?? "left", leaderSelect()?.value ?? null);
