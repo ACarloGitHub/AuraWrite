@@ -159,6 +159,18 @@ export function formatDateSerial(serial: number, lang: string): string | null {
 }
 
 /**
+ * The order of day, month and year in the language's short date, read from
+ * Intl on a reference day whose day and month are distinct (22 and 11).
+ */
+function dateFieldOrder(lang: string): string[] {
+  const reference = new Date(Date.UTC(2003, 10, 22)); // 22 and 11 are distinct
+  return shortDateFormat(lang)
+    .formatToParts(reference)
+    .filter((part) => part.type === "day" || part.type === "month" || part.type === "year")
+    .map((part) => part.type);
+}
+
+/**
  * A date typed by hand, read in the language in force and returned as a serial,
  * so the cell can keep the number and not the words. The order of the three
  * numbers comes from `Intl` (day-first, month-first, year-first), not from a
@@ -167,11 +179,7 @@ export function formatDateSerial(serial: number, lang: string): string | null {
 export function parseDateSerial(text: string, lang: string): number | null {
   const numbers = text.trim().match(/\d+/g);
   if (!numbers || numbers.length !== 3) return null;
-  const reference = new Date(Date.UTC(2003, 10, 22)); // 22 and 11 are distinct
-  const order = shortDateFormat(lang)
-    .formatToParts(reference)
-    .filter((part) => part.type === "day" || part.type === "month" || part.type === "year")
-    .map((part) => part.type);
+  const order = dateFieldOrder(lang);
   if (order.length !== 3) return null;
   const values: Record<string, number> = {};
   order.forEach((kind, index) => {
