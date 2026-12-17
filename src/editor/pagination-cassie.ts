@@ -230,6 +230,26 @@ function measureWord(word: string, font: string): number {
   return w;
 }
 
+/**
+ * Intl word granularity: break opportunities match the browser's
+ * (hyphenated words split after the hyphen). Apostrophes GLUE: the
+ * word splitter cuts "l'orlo" into "l'"+"orlo" but the browser never
+ * breaks there - merge glue tokens back together.
+ */
+function wordTokens(text: string): string[] {
+  const parts: string[] = [];
+  for (const s of WORD_TOKENIZER.segment(text)) parts.push(s.segment);
+  const merged: string[] = [];
+  for (const tok of parts) {
+    const prev = merged[merged.length - 1];
+    if (prev && !/\s/.test(prev) && /['\u2019\u02BC]$/u.test(prev) && /^[\p{L}]/u.test(tok)) {
+      merged[merged.length - 1] = prev + tok;
+    } else {
+      merged.push(tok);
+    }
+  }
+  return merged;
+}
 
 /**
  * v2b greedy line breaker for MIXED-style paragraphs: each word measured in
@@ -356,22 +376,7 @@ function mixedParagraphLines(
         blockChar += 1;
         if (countsCharacters) runChars++;
       }
-      // Intl word granularity: break opportunities match the browser's
-      // (hyphenated words split after the hyphen). Apostrophes GLUE: the
-      // word splitter cuts "l'orlo" into "l'"+"orlo" but the browser never
-      // breaks there - merge glue tokens back together.
-      const parts: string[] = [];
-      for (const s of WORD_TOKENIZER.segment(piece)) parts.push(s.segment);
-      const merged: string[] = [];
-      for (const tok of parts) {
-        const prev = merged[merged.length - 1];
-        if (prev && !/\s/.test(prev) && /['\u2019\u02BC]$/u.test(prev) && /^[\p{L}]/u.test(tok)) {
-          merged[merged.length - 1] = prev + tok;
-        } else {
-          merged.push(tok);
-        }
-      }
-      for (const part of merged) {
+      for (const part of wordTokens(piece)) {
         const w = measureWord(part, font);
         if (/^\s/.test(part)) {
           pendingSpace += w;
