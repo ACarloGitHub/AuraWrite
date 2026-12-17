@@ -19,6 +19,10 @@ function dispatchPaginationEvent(name: string, detail: unknown): void {
   window.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
+function readStoredBoolean(key: string): boolean {
+  return localStorage.getItem(key) === "true";
+}
+
 export function getPagedMode(): boolean {
   return isPagedMode;
 }
@@ -78,12 +82,9 @@ export function initPagedMode(): void {
   // The page geometry is part of the stored state too: read it before any
   // measurement, or the first render would use A4 on a Letter document.
   initPageFormat();
-  const saved = localStorage.getItem(PAGINATION_KEY);
-  isPagedMode = saved === "true";
-  const savedCassie = localStorage.getItem(CASSIE_PAGINATION_KEY);
-  isCassieMode = savedCassie === "true";
-  const savedCassiePaged = localStorage.getItem(CASSIE_PAGED_KEY);
-  isCassiePagedMode = savedCassiePaged === "true";
+  isPagedMode = readStoredBoolean(PAGINATION_KEY);
+  isCassieMode = readStoredBoolean(CASSIE_PAGINATION_KEY);
+  isCassiePagedMode = readStoredBoolean(CASSIE_PAGED_KEY);
 
   migrateOldMarginKey();
 
