@@ -2001,6 +2001,61 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     if (next) outBands.push({ ...next, pos, insertPos: null, lineTop: next.y0, full });
   };
 
+  // F1.4 boundary-gap fix: the flow can cross a page boundary INSIDE the
+  // collapsed margin between two blocks (previous content ends just before
+  // the cut line, the gap pushes the next block just past it). No block
+  // spans the boundary, so historically no divider was emitted and the
+  // pages silently merged (defect present since the first version).
+  // Any boundary crossed inside the gap gets a divider at this block.
+  const gapBreaksUpTo = (fromY: number, pos: number, topY: number): void => {
+    for (let k = Math.max(1, Math.floor(fromY / contentHeight - 1e-6) + 1); k * contentHeight <= topY + 1e-6; k++) {
+      pushBreak(pos, k * contentHeight, false);
+    }
+  };
+
+  /** A table breaks between rows: the rows that fit stay, the rest go on the next sheet. */
+  const layTable = (node: PMNode, pos: number, sp: BlockSpacing): void => {
+    const layout = cachedTableRowLayout(node, contentWidth);
+    const rowCount = layout.heights.length;
+    const rowHeight = (index: number): number => layout.borders[index] + layout.heights[index];
+    // The head travels to every sheet the table continues on: the copy costs
+    // its own top line plus its content, and the row after it keeps its own
+    // top line — the copy is drawn above it, in the gap of the page break.
+    const headHeight = rowCount > 0 && node.firstChild && isHeaderRow(node.firstChild)
+      ? rowHeight(0)
+      : 0;
+    let tableTop = y + Math.max(pendingAfter, sp.beforePx);
+    gapBreaksUpTo(y, pos, tableTop);
+    // The table starts on the page where its first row fits; a first row that
+    // does not fit moves the whole table down, as an unbreakable block does.
+    if (tableTop % contentHeight !== 0 && rowHeight(0) > pageRemainder(tableTop)) {
+      const moved = pageOf(tableTop) * contentHeight;
+      pushBreak(pos, moved, false);
+      tableTop = moved;
+      pendingAfter = 0;
+    }
+    lastBlockTop = tableTop;
+    let cursor = tableTop;
+    let rowPos = pos + 1;
+    for (let index = 0; index < rowCount; index++) {
+      const height = rowHeight(index);
+      const boundary = (Math.floor(cursor / contentHeight) + 1) * contentHeight;
+      // A row that does not fit starts the next page. A row taller than a whole
+      // page starts it too, and there it overflows: the one case the paper
+      // cannot save, documented.
+      if (cursor + height > boundary + 0.01 && cursor % contentHeight !== 0) {
+        pushBreak(rowPos, boundary, false, true);
+        // The sheet that continues the table starts with the head, redrawn
+        // there (pagination-cassie-plugin.ts, `pageBreakRow`).
+        cursor = boundary + headHeight;
+      }
+      cursor += height;
+      rowPos += node.child(index).nodeSize;
+    }
+    y = cursor + layout.borders[rowCount];
+    pendingAfter = sp.afterPx;
+  };
+
   let pos = 0;
   doc.forEach((node) => {
     if (node.isInline) {
@@ -2081,22 +2136,10 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     // next block.
     lastBlockWasAnchor = isAnchorBlock(node);
     const sp = spacingFor(node);
-    // F1.4 boundary-gap fix: the flow can cross a page boundary INSIDE the
-    // collapsed margin between two blocks (previous content ends just before
-    // the cut line, the gap pushes the next block just past it). No block
-    // spans the boundary, so historically no divider was emitted and the
-    // pages silently merged (defect present since the first version).
-    // Any boundary crossed inside the gap gets a divider at this block.
-    const gapFromY = y;
-    const gapBreaksUpTo = (topY: number): void => {
-      for (let k = Math.max(1, Math.floor(gapFromY / contentHeight - 1e-6) + 1); k * contentHeight <= topY + 1e-6; k++) {
-        pushBreak(pos, k * contentHeight, false);
-      }
-    };
     if (e.splittable) {
       const style = e.style;
       let startY = y + Math.max(pendingAfter, sp.beforePx);
-      gapBreaksUpTo(startY);
+      gapBreaksUpTo(y, pos, startY);
 
       // Lines that would land inside a solid strip are moved below it, in order,
       // and the paragraph grows by exactly the space the browser keeps empty.
@@ -2237,52 +2280,14 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     // table instead of a block between two blocks
     // (pagination-cassie-plugin.ts, `pageBreakRow`).
     if (node.type.name === "table") {
-      const layout = cachedTableRowLayout(node, contentWidth);
-      const rowCount = layout.heights.length;
-      const rowHeight = (index: number): number => layout.borders[index] + layout.heights[index];
-      // The head travels to every sheet the table continues on: the copy costs
-      // its own top line plus its content, and the row after it keeps its own
-      // top line — the copy is drawn above it, in the gap of the page break.
-      const headHeight = rowCount > 0 && node.firstChild && isHeaderRow(node.firstChild)
-        ? rowHeight(0)
-        : 0;
-      let tableTop = y + Math.max(pendingAfter, sp.beforePx);
-      gapBreaksUpTo(tableTop);
-      // The table starts on the page where its first row fits; a first row that
-      // does not fit moves the whole table down, as an unbreakable block does.
-      if (tableTop % contentHeight !== 0 && rowHeight(0) > pageRemainder(tableTop)) {
-        const moved = pageOf(tableTop) * contentHeight;
-        pushBreak(pos, moved, false);
-        tableTop = moved;
-        pendingAfter = 0;
-      }
-      lastBlockTop = tableTop;
-      let cursor = tableTop;
-      let rowPos = pos + 1;
-      for (let index = 0; index < rowCount; index++) {
-        const height = rowHeight(index);
-        const boundary = (Math.floor(cursor / contentHeight) + 1) * contentHeight;
-        // A row that does not fit starts the next page. A row taller than a whole
-        // page starts it too, and there it overflows: the one case the paper
-        // cannot save, documented.
-        if (cursor + height > boundary + 0.01 && cursor % contentHeight !== 0) {
-          pushBreak(rowPos, boundary, false, true);
-          // The sheet that continues the table starts with the head, redrawn
-          // there (pagination-cassie-plugin.ts, `pageBreakRow`).
-          cursor = boundary + headHeight;
-        }
-        cursor += height;
-        rowPos += node.child(index).nodeSize;
-      }
-      y = cursor + layout.borders[rowCount];
-      pendingAfter = sp.afterPx;
+      layTable(node, pos, sp);
       pos += node.nodeSize;
       return;
     }
     // Unbreakable block: owns the pages it needs; pagination resumes below
     // (portion beyond the first page overflows visually - documented).
     let blockTop = y + Math.max(pendingAfter, sp.beforePx);
-    gapBreaksUpTo(blockTop);
+    gapBreaksUpTo(y, pos, blockTop);
     if (heightPx > pageRemainder(blockTop) && blockTop % contentHeight !== 0) {
       const moved = pageOf(blockTop) * contentHeight;
       pushBreak(pos, moved, false);
