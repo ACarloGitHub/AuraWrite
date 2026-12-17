@@ -23,6 +23,22 @@ function readStoredBoolean(key: string): boolean {
   return localStorage.getItem(key) === "true";
 }
 
+function readStoredMargins(): PageMargins | null {
+  const savedMargins = localStorage.getItem(MARGINS_KEY);
+  if (!savedMargins) return null;
+  try {
+    const parsed = JSON.parse(savedMargins);
+    return {
+      top: clampMargin(parsed.top ?? DEFAULT_MARGIN_TOP),
+      bottom: clampMargin(parsed.bottom ?? DEFAULT_MARGIN_BOTTOM),
+      left: clampMargin(parsed.left ?? DEFAULT_MARGIN_LEFT),
+      right: clampMargin(parsed.right ?? DEFAULT_MARGIN_RIGHT),
+    };
+  } catch {
+    return { top: DEFAULT_MARGIN_TOP, bottom: DEFAULT_MARGIN_BOTTOM, left: DEFAULT_MARGIN_LEFT, right: DEFAULT_MARGIN_RIGHT };
+  }
+}
+
 export function getPagedMode(): boolean {
   return isPagedMode;
 }
@@ -88,18 +104,6 @@ export function initPagedMode(): void {
 
   migrateOldMarginKey();
 
-  const savedMargins = localStorage.getItem(MARGINS_KEY);
-  if (savedMargins) {
-    try {
-      const parsed = JSON.parse(savedMargins);
-      currentMargins = {
-        top: clampMargin(parsed.top ?? DEFAULT_MARGIN_TOP),
-        bottom: clampMargin(parsed.bottom ?? DEFAULT_MARGIN_BOTTOM),
-        left: clampMargin(parsed.left ?? DEFAULT_MARGIN_LEFT),
-        right: clampMargin(parsed.right ?? DEFAULT_MARGIN_RIGHT),
-      };
-    } catch {
-      currentMargins = { top: DEFAULT_MARGIN_TOP, bottom: DEFAULT_MARGIN_BOTTOM, left: DEFAULT_MARGIN_LEFT, right: DEFAULT_MARGIN_RIGHT };
-    }
-  }
+  const storedMargins = readStoredMargins();
+  if (storedMargins) currentMargins = storedMargins;
 }
