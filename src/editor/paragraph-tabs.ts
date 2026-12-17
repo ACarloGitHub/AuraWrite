@@ -281,12 +281,16 @@ export function setParagraphTabStops(view: EditorView, stops: TabStop[]): void {
   if (changed) view.dispatch(tr);
 }
 
+function stopsWithout(stops: readonly TabStop[], pos: number): TabStop[] {
+  return stops.filter((s) => Math.abs(s.pos - pos) > 0.01);
+}
+
 /** Add (or move) a stop on the caret's block; the panel's click on the strip. */
 export function addTabStop(view: EditorView, cm: number, align: TabAlign, leader: string | null): void {
   const block = shownTabBlock(view);
   if (!block) return;
   const pos = Math.round(Math.max(0, cm) * 100) / 100;
-  const stops = tabStopsOf(block).filter((s) => Math.abs(s.pos - pos) > 0.01);
+  const stops = stopsWithout(tabStopsOf(block), pos);
   stops.push({ pos, align, leader: normalizeLeader(leader) });
   setParagraphTabStops(view, stops);
 }
@@ -297,10 +301,7 @@ export function removeTabStop(view: EditorView, cm: number): void {
   if (!block) return;
   const hit = stopAt(tabStopsOf(block), cm);
   if (!hit) return;
-  setParagraphTabStops(
-    view,
-    tabStopsOf(block).filter((s) => Math.abs(s.pos - hit.pos) > 0.01),
-  );
+  setParagraphTabStops(view, stopsWithout(tabStopsOf(block), hit.pos));
 }
 
 // ============================================================================
@@ -449,7 +450,7 @@ function updateSelected(field: "pos" | "align" | "leader", raw: string): void {
   const hit = stopAt(tabStopsOf(block), selectedStop);
   if (!hit) return;
   const widthCm = columnWidthCm();
-  const stops = tabStopsOf(block).filter((s) => Math.abs(s.pos - hit.pos) > 0.01);
+  const stops = stopsWithout(tabStopsOf(block), hit.pos);
   const next = stopWithField(hit, field, raw, widthCm);
   if (!next) return;
   stops.push(next);
@@ -517,7 +518,7 @@ function moveTabStop(view: EditorView, from: number, to: number): void {
   if (!hit) return;
   const pos = Math.round(Math.max(0, to) * 10) / 10;
   if (Math.abs(pos - hit.pos) < 0.01) return;
-  const stops = tabStopsOf(block).filter((s) => Math.abs(s.pos - hit.pos) > 0.01);
+  const stops = stopsWithout(tabStopsOf(block), hit.pos);
   stops.push({ pos, align: hit.align, leader: hit.leader });
   setParagraphTabStops(view, stops);
 }
