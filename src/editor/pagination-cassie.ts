@@ -1917,6 +1917,90 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     return { pos: atPos + 1 + offs[idx], lineTop: topOfBlock + idx * lh };
   };
 
+  /** A free element stays out of the flow: its geometry and the band the next pass will use. */
+  const recordFreeElement = (node: PMNode, pos: number, anchorTop: number): void => {
+    const spec = parseFreeSpec(node.attrs?.free);
+    if (!spec) return;
+    const h = cachedMeasure(node, margins, contentWidth).heightPx;
+    const w = freeElementWidth(node) ?? 0;
+    const top = anchorTop + spec.yOff;
+    const given = bandByPos.get(pos) ?? null;
+    freeGeometry.push({
+      pos,
+      page: pageOf(top + (h > 0 ? h / 2 : 0)),
+      top,
+      anchorTop,
+      heightPx: h,
+      level: zLevelOf(node),
+      band: given,
+    });
+    // The band the NEXT pass will use: same rectangle, but the anchor top
+    // is now the one this pass settled on.
+    const cond = textConditionOf(node);
+    const extent = elementDecorationExtent(node.attrs as Record<string, unknown>, node.type.name);
+    // DEFECT 12: the screen had been reserving the PAINTED rectangle since F3.2b,
+    // the count and the sheets the stored one. A turned element therefore claimed
+    // two different boxes, with line breaks and page numbers disagreeing between the
+    // editor and the paper. The element is still POSITIONED by its own box (law L1);
+    // only what the text must keep clear follows the turn.
+    const rotation = Number(node.attrs?.rotation) || 0;
+    // The arrow turns around its tip (L2's one exception); every other
+    // element turns around its centre. One pivot function, shared with the
+    // screen: `shapeRotationPivot` answers null for "the centre".
+    const pivot = shapeRotationPivot(node.attrs as Record<string, unknown>) ?? undefined;
+    const painted = paintedBoxOf(w, h, rotation, pivot);
+    const paintedTop = top - painted.topShift;
+    let next: FreeWrapBand | null = null;
+    let full = false;
+    if (isWrapping(cond)) {
+      next = freeWrapBand({
+        column: { left: 0, width: contentWidth },
+        spec,
+        elementWidthPx: w,
+        elementHeightPx: h,
+        drawnTop: top,
+        wrapOn: true,
+        extraClaimPx: extent.x,
+        extraHeightPx: extent.y,
+        rotationDeg: rotation,
+      });
+      if (!next && painted.heightPx > 0) {
+        // The turned element covers the whole column: no side is left to claim.
+        // Saying "nothing reserved" is what let the words run through the picture,
+        // so the text goes above and below instead - the promise Unwrapped already
+        // makes, and the second half of defect 12.
+        next = {
+          side: "left",
+          widthPx: contentWidth,
+          y0: paintedTop,
+          y1: paintedTop + painted.heightPx + extent.y,
+        };
+        full = true;
+      }
+      // Una fascia che non lascia spazio a una riga NON è una colonna da 120
+      // pixel: il browser manda il testo sotto di lei, non accanto. Vale la
+      // stessa striscia solida che Unwrapped dichiara, e la fascia resta
+      // intera: cambia solo il fatto che nessuna riga le sta di fianco.
+      // Senza questo il conto delle pagine impagina righe che il foglio non
+      // disegna (B05, Carlo 2026-10-26: il divisorio cadeva a 1181).
+      if (next && contentWidth - next.widthPx < MIN_LINE_WIDTH_PX) {
+        next = { side: "left", widthPx: contentWidth, y0: next.y0, y1: next.y1 };
+        full = true;
+      }
+    } else if (isUnwrapped(cond) && painted.heightPx > 0) {
+      // Unwrapped claims the WHOLE width over its drawn rectangle: the text
+      // above stays, the text below resumes under the element.
+      next = {
+        side: "left",
+        widthPx: contentWidth,
+        y0: paintedTop,
+        y1: paintedTop + painted.heightPx + extent.y,
+      };
+      full = true;
+    }
+    if (next) outBands.push({ ...next, pos, insertPos: null, lineTop: next.y0, full });
+  };
+
   let pos = 0;
   doc.forEach((node) => {
     if (node.isInline) {
@@ -1933,88 +2017,7 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     // boundary by itself. With wrap on it shortens the lines its DRAWN rectangle
     // crosses - the band it was given for this pass - and that is all.
     if (isFreeNode(node)) {
-      const spec = parseFreeSpec(node.attrs?.free);
-      if (spec) {
-        const h = cachedMeasure(node, margins, contentWidth).heightPx;
-        const w = freeElementWidth(node) ?? 0;
-        const anchorTop = hasAnchor ? anchorTopY : 0;
-        const top = anchorTop + spec.yOff;
-        const given = bandByPos.get(pos) ?? null;
-        freeGeometry.push({
-          pos,
-          page: pageOf(top + (h > 0 ? h / 2 : 0)),
-          top,
-          anchorTop,
-          heightPx: h,
-          level: zLevelOf(node),
-          band: given,
-        });
-        // The band the NEXT pass will use: same rectangle, but the anchor top
-        // is now the one this pass settled on.
-        const cond = textConditionOf(node);
-        const extent = elementDecorationExtent(node.attrs as Record<string, unknown>, node.type.name);
-        // DEFECT 12: the screen had been reserving the PAINTED rectangle since F3.2b,
-        // the count and the sheets the stored one. A turned element therefore claimed
-        // two different boxes, with line breaks and page numbers disagreeing between the
-        // editor and the paper. The element is still POSITIONED by its own box (law L1);
-        // only what the text must keep clear follows the turn.
-        const rotation = Number(node.attrs?.rotation) || 0;
-        // The arrow turns around its tip (L2's one exception); every other
-        // element turns around its centre. One pivot function, shared with the
-        // screen: `shapeRotationPivot` answers null for "the centre".
-        const pivot = shapeRotationPivot(node.attrs as Record<string, unknown>) ?? undefined;
-        const painted = paintedBoxOf(w, h, rotation, pivot);
-        const paintedTop = top - painted.topShift;
-        let next: FreeWrapBand | null = null;
-        let full = false;
-        if (isWrapping(cond)) {
-          next = freeWrapBand({
-            column: { left: 0, width: contentWidth },
-            spec,
-            elementWidthPx: w,
-            elementHeightPx: h,
-            drawnTop: top,
-            wrapOn: true,
-            extraClaimPx: extent.x,
-            extraHeightPx: extent.y,
-            rotationDeg: rotation,
-          });
-          if (!next && painted.heightPx > 0) {
-            // The turned element covers the whole column: no side is left to claim.
-            // Saying "nothing reserved" is what let the words run through the picture,
-            // so the text goes above and below instead - the promise Unwrapped already
-            // makes, and the second half of defect 12.
-            next = {
-              side: "left",
-              widthPx: contentWidth,
-              y0: paintedTop,
-              y1: paintedTop + painted.heightPx + extent.y,
-            };
-            full = true;
-          }
-          // Una fascia che non lascia spazio a una riga NON è una colonna da 120
-          // pixel: il browser manda il testo sotto di lei, non accanto. Vale la
-          // stessa striscia solida che Unwrapped dichiara, e la fascia resta
-          // intera: cambia solo il fatto che nessuna riga le sta di fianco.
-          // Senza questo il conto delle pagine impagina righe che il foglio non
-          // disegna (B05, Carlo 2026-10-26: il divisorio cadeva a 1181).
-          if (next && contentWidth - next.widthPx < MIN_LINE_WIDTH_PX) {
-            next = { side: "left", widthPx: contentWidth, y0: next.y0, y1: next.y1 };
-            full = true;
-          }
-        } else if (isUnwrapped(cond) && painted.heightPx > 0) {
-          // Unwrapped claims the WHOLE width over its drawn rectangle: the text
-          // above stays, the text below resumes under the element.
-          next = {
-            side: "left",
-            widthPx: contentWidth,
-            y0: paintedTop,
-            y1: paintedTop + painted.heightPx + extent.y,
-          };
-          full = true;
-        }
-        if (next) outBands.push({ ...next, pos, insertPos: null, lineTop: next.y0, full });
-      }
+      recordFreeElement(node, pos, hasAnchor ? anchorTopY : 0);
       pos += node.nodeSize;
       return;
     }
