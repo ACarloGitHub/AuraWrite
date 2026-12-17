@@ -724,6 +724,30 @@ function collectTableRows(node: PMNode): { rows: TableCellRef[][]; rowNodes: PMN
 }
 
 /**
+ * The horizontal lines of a table: a boundary takes the wider of the two sides
+ * facing it (the rule a collapsed border follows on screen and in Word). A cell
+ * that spans rows pushes its bottom border to the line its span ends on, so a
+ * merged cell carries no line through itself.
+ */
+function tableRowBorders(rows: TableCellRef[][], rowCount: number): number[] {
+  const boundaryPx = new Array<number>(rowCount + 1).fill(0);
+  rows.forEach((cells, index) => {
+    for (const cell of cells) {
+      const last = Math.min(rowCount, index + cell.rowspan) - 1;
+      boundaryPx[index] = Math.max(
+        boundaryPx[index],
+        borderWidthPx(cell.node.attrs.borderTop),
+      );
+      boundaryPx[last + 1] = Math.max(
+        boundaryPx[last + 1],
+        borderWidthPx(cell.node.attrs.borderBottom),
+      );
+    }
+  });
+  return boundaryPx;
+}
+
+/**
  * A table, row by row. A row is as tall as its tallest cell; a cell is its
  * blocks measured at the width of the columns it spans, plus the padding.
  *
@@ -786,24 +810,7 @@ export function tableRowLayout(node: PMNode, contentWidth: number): TableRowLayo
   }
 
   const body = heights.reduce((sum, height) => sum + height, 0);
-  // The horizontal lines: a boundary takes the wider of the two sides facing it,
-  // which is the rule a collapsed border follows on screen and in Word. A cell
-  // that spans rows pushes its bottom border to the line its span ends on, so a
-  // merged cell carries no line through itself.
-  const boundaryPx = new Array<number>(rows.length + 1).fill(0);
-  rows.forEach((cells, index) => {
-    for (const cell of cells) {
-      const last = Math.min(rows.length, index + cell.rowspan) - 1;
-      boundaryPx[index] = Math.max(
-        boundaryPx[index],
-        borderWidthPx(cell.node.attrs.borderTop),
-      );
-      boundaryPx[last + 1] = Math.max(
-        boundaryPx[last + 1],
-        borderWidthPx(cell.node.attrs.borderBottom),
-      );
-    }
-  });
+  const boundaryPx = tableRowBorders(rows, rows.length);
   const borders = boundaryPx.reduce((sum, px) => sum + px, 0);
   return { heights, borders: boundaryPx, total: body + borders };
 }
