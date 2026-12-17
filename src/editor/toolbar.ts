@@ -3,7 +3,7 @@ import { wrapIn, lift, setBlockType } from "prosemirror-commands";
 import { wrapInList as wrapInSchemaList, liftListItem } from "prosemirror-schema-list";
 import type { EditorView } from "prosemirror-view";
 import { TextSelection } from "prosemirror-state";
-import type { Transaction } from "prosemirror-state";
+import type { EditorState, Transaction } from "prosemirror-state";
 import type { NodeType, ResolvedPos } from "prosemirror-model";
 
 import { toMarkdown, toMarkdownWithRewrites, fromMarkdown } from "../formats/markdown";
@@ -1878,18 +1878,16 @@ function setLineHeight(lineHeight: string): void {
   if (changed) editorView.dispatch(tr);
 }
 
-/** The select says what the caret's block carries (Word does the same). */
-export function syncLineHeightSelect(view: EditorView): void {
-  const sel = document.getElementById("sel-line-height") as HTMLSelectElement | null;
-  if (!sel) return;
-  let { $from } = view.state.selection;
+/** The line-height of the text block at the selection (the first block for an AllSelection). */
+function lineHeightAtSelection(state: EditorState): string {
+  let { $from } = state.selection;
   // Ctrl+A (AllSelection) anchors at the document's edge: depth 0 sees no
   // block, and the select fell back to "Default" after every choice — the
   // value looked unselectable because it was already shown (no change event).
   // Step inside the selection's first block, as Word's ribbon reads it.
   if ($from.depth === 0) {
-    const pos = Math.min(view.state.selection.from + 1, view.state.doc.content.size);
-    $from = view.state.doc.resolve(pos);
+    const pos = Math.min(state.selection.from + 1, state.doc.content.size);
+    $from = state.doc.resolve(pos);
   }
   let value = ""; // Default: the document's own rhythm (a null attr)
   for (let d = $from.depth; d > 0; d--) {
@@ -1901,6 +1899,14 @@ export function syncLineHeightSelect(view: EditorView): void {
       break;
     }
   }
+  return value;
+}
+
+/** The select says what the caret's block carries (Word does the same). */
+export function syncLineHeightSelect(view: EditorView): void {
+  const sel = document.getElementById("sel-line-height") as HTMLSelectElement | null;
+  if (!sel) return;
+  const value = lineHeightAtSelection(view.state);
   if (sel.value !== value) sel.value = value;
 }
 
