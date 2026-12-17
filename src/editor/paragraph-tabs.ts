@@ -427,6 +427,20 @@ function selectStop(cm: number | null): void {
   if (leader) leader.value = hit.leader ?? "";
 }
 
+function stopWithField(hit: TabStop, field: "pos" | "align" | "leader", raw: string, widthCm: number): TabStop | null {
+  const next = { ...hit };
+  if (field === "pos") {
+    const n = parseCmInput(raw);
+    if (n === null) return null;
+    next.pos = Math.round(Math.max(0, Math.min(widthCm, n)) * 100) / 100;
+  } else if (field === "align") {
+    next.align = raw as TabAlign;
+  } else {
+    next.leader = normalizeLeader(raw);
+  }
+  return next;
+}
+
 /** Change ONE field of the chosen stop (no stop chosen: nothing to change). */
 function updateSelected(field: "pos" | "align" | "leader", raw: string): void {
   const view = getViewRef();
@@ -436,16 +450,8 @@ function updateSelected(field: "pos" | "align" | "leader", raw: string): void {
   if (!hit) return;
   const widthCm = columnWidthCm();
   const stops = tabStopsOf(block).filter((s) => Math.abs(s.pos - hit.pos) > 0.01);
-  const next = { ...hit };
-  if (field === "pos") {
-    const n = parseCmInput(raw);
-    if (n === null) return;
-    next.pos = Math.round(Math.max(0, Math.min(widthCm, n)) * 100) / 100;
-  } else if (field === "align") {
-    next.align = raw as TabAlign;
-  } else {
-    next.leader = normalizeLeader(raw);
-  }
+  const next = stopWithField(hit, field, raw, widthCm);
+  if (!next) return;
   stops.push(next);
   selectedStop = next.pos;
   setParagraphTabStops(view, stops);
