@@ -817,6 +817,37 @@ function breakWidgetKey(bp: PageBreakAt, margins: PageMargins, modeTag: string, 
     (bp.inTable ? `-${headSignature(doc, bp.pos)}` : "");
 }
 
+/** The widget decoration of one page divider: a block, or a table row inside a table. */
+function breakWidgetDecoration(
+  bp: PageBreakAt,
+  doc: PMNode,
+  margins: PageMargins,
+  cassiePaged: boolean,
+): Decoration {
+  const modeTag = cassiePaged ? "p" : "l";
+  return Decoration.widget(
+    bp.pos,
+    (view, getPos) => {
+      // A break BETWEEN two rows is drawn as a row of the table: a block put
+      // there would be hoisted out of the table by the browser and the gap
+      // would land beside it (pagination-cassie.ts, the table branch).
+      if (bp.inTable) return pageBreakRow(view, getPos() ?? 0, bp, margins, cassiePaged);
+      const wrap = document.createElement("div");
+      wrap.className = cassiePaged ? "aw-page-break aw-page-break--paged" : "aw-page-break";
+      wrap.setAttribute("data-page", String(bp.pageNumber));
+      if (bp.midParagraph) wrap.setAttribute("data-mid-paragraph", "1");
+      wrap.contentEditable = "false";
+      fillBreakBody(wrap, bp, margins, cassiePaged);
+      return wrap;
+    },
+    {
+      side: -1,
+      ignoreSelection: true,
+      key: breakWidgetKey(bp, margins, modeTag, doc),
+    },
+  );
+}
+
 function buildDecorations(
   doc: PMNode,
   cassieEnabled: boolean,
@@ -851,29 +882,8 @@ function buildDecorations(
   // lets the view reuse the existing DOM instead of tearing down every page
   // marker after every character. The key embeds everything the widget DOM
   // depends on: visual mode, page number, mid-paragraph flag, margin heights.
-  const modeTag = cassiePaged ? "p" : "l";
   const breakDecorations: Decoration[] = breaks.map((bp) =>
-    Decoration.widget(
-      bp.pos,
-      (view, getPos) => {
-        // A break BETWEEN two rows is drawn as a row of the table: a block put
-        // there would be hoisted out of the table by the browser and the gap
-        // would land beside it (pagination-cassie.ts, the table branch).
-        if (bp.inTable) return pageBreakRow(view, getPos() ?? 0, bp, margins, cassiePaged);
-        const wrap = document.createElement("div");
-        wrap.className = cassiePaged ? "aw-page-break aw-page-break--paged" : "aw-page-break";
-        wrap.setAttribute("data-page", String(bp.pageNumber));
-        if (bp.midParagraph) wrap.setAttribute("data-mid-paragraph", "1");
-        wrap.contentEditable = "false";
-        fillBreakBody(wrap, bp, margins, cassiePaged);
-        return wrap;
-      },
-      {
-        side: -1,
-        ignoreSelection: true,
-        key: breakWidgetKey(bp, margins, modeTag, doc),
-      },
-    ),
+    breakWidgetDecoration(bp, doc, margins, cassiePaged),
   );
 
   return withWraps(breakDecorations);
