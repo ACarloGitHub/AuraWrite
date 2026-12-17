@@ -1163,6 +1163,50 @@ function readDivider(
   };
 }
 
+interface DividerFill {
+  row: PageGeometryRow;
+  /** Change in layout shift caused by this divider (`fill - oldFill`). */
+  shift: number;
+}
+
+/** Pass 2 on one divider: the arithmetic, the spacer write and the geometry row. */
+function applyDividerFill(
+  r: DividerRead,
+  top: number,
+  padTop: number,
+  format: { heightPx: number },
+  margins: PageMargins,
+): DividerFill {
+  const wanted = padTop + (r.page - 1) * format.heightPx;
+  // With no fill the divider is: bottom margin + footer + separator + header + top margin.
+  const natural = margins.bottom + r.rest;
+  // The fill can be NEGATIVE, and it must be: a page that ends between two
+  // blocks carries the last paragraph's margin-bottom into the divider (in
+  // the model that margin is not content, in the DOM it is drawn). Refusing
+  // to shrink made every such page ~7-15px too tall, and the error then piled
+  // up page after page. Shrinking the bottom margin is visually free: those
+  // pixels are white either way.
+  const wantedFill = wanted - (top + natural);
+  const spacerHeight = Math.max(0, margins.bottom + wantedFill);
+  const fill = spacerHeight - margins.bottom;
+  let applied = false;
+  if (Math.abs(fill - r.oldFill) >= 0.5) {
+    r.spacer.style.height = `${Math.round(spacerHeight * 100) / 100}px`;
+    applied = true;
+  }
+  return {
+    row: {
+      page: r.page,
+      top: Math.round(top * 100) / 100,
+      wanted: Math.round(wanted * 100) / 100,
+      fill: Math.round(fill * 100) / 100,
+      rest: Math.round(r.rest * 100) / 100,
+      applied,
+    },
+    shift: fill - r.oldFill,
+  };
+}
+
 /** Format and margins as one key: the layout changes only when this changes. */
 function pageLayoutKey(format: { id: string; widthPx: number; heightPx: number }, margins: PageMargins): string {
   return `${format.id}:${format.widthPx}/${format.heightPx}:` +
@@ -1261,33 +1305,9 @@ export function closePageHeights(view: EditorView): void {
   const out: PageGeometryRow[] = [];
   let shift = 0;
   for (const r of reads) {
-    const wanted = padTop + (r.page - 1) * format.heightPx;
-    const top = r.top + shift;
-    // With no fill the divider is: bottom margin + footer + separator + header + top margin.
-    const natural = margins.bottom + r.rest;
-    // The fill can be NEGATIVE, and it must be: a page that ends between two
-    // blocks carries the last paragraph's margin-bottom into the divider (in
-    // the model that margin is not content, in the DOM it is drawn). Refusing
-    // to shrink made every such page ~7-15px too tall, and the error then piled
-    // up page after page. Shrinking the bottom margin is visually free: those
-    // pixels are white either way.
-    const wantedFill = wanted - (top + natural);
-    const spacerHeight = Math.max(0, margins.bottom + wantedFill);
-    const fill = spacerHeight - margins.bottom;
-    let applied = false;
-    if (Math.abs(fill - r.oldFill) >= 0.5) {
-      r.spacer.style.height = `${Math.round(spacerHeight * 100) / 100}px`;
-      applied = true;
-    }
-    shift += fill - r.oldFill;
-    out.push({
-      page: r.page,
-      top: Math.round(top * 100) / 100,
-      wanted: Math.round(wanted * 100) / 100,
-      fill: Math.round(fill * 100) / 100,
-      rest: Math.round(r.rest * 100) / 100,
-      applied,
-    });
+    const { row, shift: delta } = applyDividerFill(r, r.top + shift, padTop, format, margins);
+    shift += delta;
+    out.push(row);
   }
   // Le righe sopra il punto modificato tengono i numeri di prima: descrivono
   // pagine il cui contenuto non si e' mosso.
