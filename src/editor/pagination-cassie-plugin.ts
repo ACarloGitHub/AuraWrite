@@ -1123,6 +1123,46 @@ interface DividerRead {
   oldFill: number;
 }
 
+/** Read one paged divider (pass 1: only geometry reads, one layout for all). */
+function readDivider(
+  el: HTMLElement,
+  hostTop: number,
+  scale: number,
+  margins: PageMargins,
+  restKey: string,
+  fillByPage: Map<number, number>,
+): DividerRead | null {
+  const page = Number(el.dataset.page || "0");
+  if (!page || page < 2) return null;
+  // The spacer is the part that takes the space left over; in a divider drawn
+  // as a table row it sits one level deeper (inside the cell), so the lookup is
+  // a query, not a scan of the direct children.
+  const spacer = el.querySelector<HTMLElement>(".aw-page-break-margin-top");
+  if (!spacer) return null;
+  const box = el.getBoundingClientRect();
+  const known = fillByPage.get(page);
+  let rest: number;
+  let oldFill: number;
+  if (restCache && restCache.key === restKey && known !== undefined) {
+    rest = restCache.rest;
+    oldFill = known;
+  } else {
+    const spacerBox = spacer.getBoundingClientRect();
+    const spacerHeight = spacerBox.height / scale;
+    rest = box.height / scale - spacerHeight;
+    oldFill = spacerHeight - margins.bottom;
+    restCache = { key: restKey, rest };
+  }
+  return {
+    el,
+    page,
+    spacer,
+    top: (box.top - hostTop) / scale,
+    rest,
+    oldFill,
+  };
+}
+
 /** Format and margins as one key: the layout changes only when this changes. */
 function pageLayoutKey(format: { id: string; widthPx: number; heightPx: number }, margins: PageMargins): string {
   return `${format.id}:${format.widthPx}/${format.heightPx}:` +
@@ -1213,33 +1253,8 @@ export function closePageHeights(view: EditorView): void {
     const page = Number(el.dataset.page || "0");
     if (!page || page < 2) continue;
     if (page < firstPage) continue; // above the edit: already closed, nothing moved
-    // The spacer is the part that takes the space left over; in a divider drawn
-    // as a table row it sits one level deeper (inside the cell), so the lookup is
-    // a query, not a scan of the direct children.
-    const spacer = el.querySelector<HTMLElement>(".aw-page-break-margin-top");
-    if (!spacer) continue;
-    const box = el.getBoundingClientRect();
-    const known = fillByPage.get(page);
-    let rest: number;
-    let oldFill: number;
-    if (restCache && restCache.key === restKey && known !== undefined) {
-      rest = restCache.rest;
-      oldFill = known;
-    } else {
-      const spacerBox = spacer.getBoundingClientRect();
-      const spacerHeight = spacerBox.height / scale;
-      rest = box.height / scale - spacerHeight;
-      oldFill = spacerHeight - margins.bottom;
-      restCache = { key: restKey, rest };
-    }
-    reads.push({
-      el,
-      page,
-      spacer,
-      top: (box.top - hostTop) / scale,
-      rest,
-      oldFill,
-    });
+    const read = readDivider(el, hostTop, scale, margins, restKey, fillByPage);
+    if (read) reads.push(read);
   }
 
   // ---- pass 2: arithmetic, then the writes -------------------------------
