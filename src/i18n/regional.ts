@@ -39,6 +39,11 @@ export function valuesLanguage(): string {
   return language;
 }
 
+/** The locale a value is written in: the caller's tag, or English when empty. */
+function valueLocale(lang: string): string {
+  return lang || "en";
+}
+
 /**
  * A cell's text as a number, or null when it is text. The reading does not
  * depend on the language in force: a number typed in another convention is still
@@ -70,7 +75,7 @@ export function parseNumber(text: string): number | null {
 /** The editor's own rendering: no grouping, the language's decimals and digits. */
 export function formatGeneral(value: number, lang: string): string {
   const rounded = Math.round(value * 1e10) / 1e10;
-  return new Intl.NumberFormat(lang || "en", {
+  return new Intl.NumberFormat(valueLocale(lang), {
     useGrouping: false,
     maximumFractionDigits: 10,
   }).format(rounded);
@@ -83,7 +88,7 @@ export function formatDecimal(
   grouping: boolean,
   lang: string,
 ): string {
-  return new Intl.NumberFormat(lang || "en", {
+  return new Intl.NumberFormat(valueLocale(lang), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
     useGrouping: grouping,
@@ -109,7 +114,7 @@ const CURRENCY_BY_REGION: Record<string, string> = {
 
 export function localeCurrency(lang: string): string {
   try {
-    const region = new Intl.Locale(lang || "en").maximize().region ?? "US";
+    const region = new Intl.Locale(valueLocale(lang)).maximize().region ?? "US";
     return CURRENCY_BY_REGION[region] ?? "USD";
   } catch {
     return "USD";
@@ -118,7 +123,7 @@ export function localeCurrency(lang: string): string {
 
 /** A value written with the language's currency symbol and its position. */
 export function formatCurrency(value: number, lang: string): string {
-  return new Intl.NumberFormat(lang || "en", {
+  return new Intl.NumberFormat(valueLocale(lang), {
     style: "currency",
     currency: localeCurrency(lang),
     minimumFractionDigits: 2,
@@ -145,7 +150,7 @@ export function serialToDate(serial: number): Date | null {
 export function formatDateSerial(serial: number, lang: string): string | null {
   const date = serialToDate(serial);
   if (!date) return null;
-  return new Intl.DateTimeFormat(lang || "en", { dateStyle: "short", timeZone: "UTC" })
+  return new Intl.DateTimeFormat(valueLocale(lang), { dateStyle: "short", timeZone: "UTC" })
     .format(date);
 }
 
@@ -159,7 +164,7 @@ export function parseDateSerial(text: string, lang: string): number | null {
   const numbers = text.trim().match(/\d+/g);
   if (!numbers || numbers.length !== 3) return null;
   const reference = new Date(Date.UTC(2003, 10, 22)); // 22 and 11 are distinct
-  const order = new Intl.DateTimeFormat(lang || "en", { dateStyle: "short", timeZone: "UTC" })
+  const order = new Intl.DateTimeFormat(valueLocale(lang), { dateStyle: "short", timeZone: "UTC" })
     .formatToParts(reference)
     .filter((part) => part.type === "day" || part.type === "month" || part.type === "year")
     .map((part) => part.type);
