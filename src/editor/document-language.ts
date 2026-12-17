@@ -70,8 +70,12 @@ export function installDocumentLanguage(tag: string | null): void {
  * Build the footer control once and keep it in step. It shows the document's
  * language, and "Follow preferences" when the document does not declare one.
  */
+function languageSelect(): HTMLSelectElement | null {
+  return document.getElementById(SELECT_ID) as HTMLSelectElement | null;
+}
+
 export function setupDocumentLanguage(): void {
-  const select = document.getElementById(SELECT_ID) as HTMLSelectElement | null;
+  const select = languageSelect();
   if (!select) return;
   if (select.dataset.filled !== "true") {
     const follow = document.createElement("option");
@@ -101,7 +105,7 @@ export function setupDocumentLanguage(): void {
 
 /** The control shows the intention, and its tooltip the language really in force. */
 function syncSelect(): void {
-  const select = document.getElementById(SELECT_ID) as HTMLSelectElement | null;
+  const select = languageSelect();
   if (!select) return;
   const follow = select.querySelector<HTMLOptionElement>('option[value=""]');
   if (follow) {
