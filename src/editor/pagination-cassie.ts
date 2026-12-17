@@ -258,9 +258,11 @@ function mixedParagraphLines(
   let pendingSpace = 0;
   let lineStart = 0;
   let lineOpen = false;
-  // E5: DOCUMENT units inside the run. Text costs one per character, a `field`
-  // atom one for its whole string, so every line start (a document position,
-  // `off`) is counted here and never taken from the character count.
+  // E5: DOCUMENT units inside the run. `pmInRun` is where the current child
+  // starts inside the run; a text child adds its characters as `placeRun`
+  // walks them (`runChars`), while a `field` atom counts one for its whole
+  // string. Every line start (`off`) and tab position is a document position
+  // built from these units, never from a field's displayed character count.
   let pmInRun = 0;
   let runPmStart = 0;
   let pm = 0;
@@ -329,11 +331,20 @@ function mixedParagraphLines(
    * line is full. The atom's text is text for the pen and ONE unit for the
    * document, and the two counters keep that difference.
    */
-  const placeRun = (text: string, font: string, h: number): void => {
+  const placeRun = (text: string, font: string, h: number, countsCharacters: boolean): void => {
+    // E3/E5: document units consumed inside this child. A text node adds every
+    // character it walks (tabs, spaces and the drop-cap letter included); a
+    // `field` atom adds nothing here because `pmInRun` counts it once after
+    // the child.
+    let runChars = 0;
+    const docOffset = (): number => runPmStart + pmInRun + runChars;
     // E3: a tab is a token of its own: split the run on it, keep the order.
     const pieces = text.split("\t");
     for (let pi = 0; pi < pieces.length; pi++) {
-      if (pi > 0) placeTab(runPmStart + pmInRun);
+      if (pi > 0) {
+        placeTab(docOffset());
+        if (countsCharacters) runChars++;
+      }
       let piece = pieces[pi];
       if (!piece) continue;
       // E7: the drop cap's letter is drawn as a float, so it takes no room in
@@ -343,6 +354,7 @@ function mixedParagraphLines(
         piece = piece.slice(0, local) + piece.slice(local + 1);
         skipChar = -1;
         blockChar += 1;
+        if (countsCharacters) runChars++;
       }
       // Intl word granularity: break opportunities match the browser's
       // (hyphenated words split after the hyphen). Apostrophes GLUE: the
@@ -364,14 +376,15 @@ function mixedParagraphLines(
         if (/^\s/.test(part)) {
           pendingSpace += w;
           blockChar += part.length;
+          if (countsCharacters) runChars += part.length;
           continue;
         }
         const avail = availAt(y);
         if (lineOpen && x + pendingSpace + w > avail) {
-          flushLine(runPmStart + pmInRun);
+          flushLine(docOffset());
         }
         if (!lineOpen) {
-          lineStart = runPmStart + pmInRun;
+          lineStart = docOffset();
           lineOpen = true;
         } else {
           x += pendingSpace;
@@ -380,13 +393,14 @@ function mixedParagraphLines(
         x += w;
         curH = Math.max(curH, h);
         blockChar += part.length;
+        if (countsCharacters) runChars += part.length;
       }
     }
   };
   node.forEach((child) => {
     if (child.isText) {
       const { font, sizePx } = fontOfChild(child, base);
-      placeRun(child.text || "", font, sizePx * factor);
+      placeRun(child.text || "", font, sizePx * factor, true);
       pm += child.nodeSize;
       pmInRun += child.nodeSize;
       return;
@@ -395,7 +409,7 @@ function mixedParagraphLines(
     // cache, never a clock read here), and the document counts the atom once.
     if (child.type.name === "field") {
       const { font, sizePx } = fontOfChild(child, base);
-      placeRun(fieldText(child.attrs as Record<string, unknown>), font, sizePx * factor);
+      placeRun(fieldText(child.attrs as Record<string, unknown>), font, sizePx * factor, false);
       pm += child.nodeSize;
       pmInRun += child.nodeSize;
       return;
