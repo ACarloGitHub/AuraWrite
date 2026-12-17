@@ -336,12 +336,14 @@ export function freeWrapBand(input: {
     drawnTop: drawnTop - painted.topShift,
   });
   if (!band) return null;
-  const extraX = input.extraClaimPx ?? 0;
-  const extraY = input.extraHeightPx ?? 0;
+  return expandWrapBand(band, column.width, input.extraClaimPx ?? 0, input.extraHeightPx ?? 0);
+}
+
+function expandWrapBand(band: FreeWrapBand, columnWidth: number, extraX: number, extraY: number): FreeWrapBand {
   if (extraX === 0 && extraY === 0) return band;
   return {
     side: band.side,
-    widthPx: Math.round(Math.min(column.width, band.widthPx + extraX)),
+    widthPx: Math.round(Math.min(columnWidth, band.widthPx + extraX)),
     y0: band.y0,
     y1: band.y1 + extraY,
   };
