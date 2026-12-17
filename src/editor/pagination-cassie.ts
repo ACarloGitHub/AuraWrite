@@ -2101,6 +2101,82 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     return true;
   };
 
+  // Lines that would land inside a solid strip are moved below it, in order,
+  // and the paragraph grows by exactly the space the browser keeps empty.
+  const pushPastSolidLines = (laid: LaidLine[], fromY: number): LaidLine[] => {
+    if (obstacleSet.solid.length === 0) return laid;
+    let bottom = fromY;
+    return laid.map((l) => {
+      const y = pushPastSolid(Math.max(l.y, bottom), l.h);
+      bottom = y + l.h;
+      return { ...l, y };
+    });
+  };
+
+  /**
+   * Line model (v2b) over the F1.4 cache â€” remaining lanes:
+   *  - mixed   + no float  -> cached relative mixed lines (v2b breaker at
+   *                          full width, translation-invariant)
+   *  - floats overlapping  -> fresh per-line walk (widthAt not cacheable)
+   */
+  const layShapedLane = (node: PMNode, e: CachedLayout, pos: number, startY: number, sp: BlockSpacing): void => {
+    const computeLines = (sy: number): LaidLine[] =>
+      shapedLinesFor(node, e, sy, contentWidth, obstacles, obstacleSet);
+
+    let lines = pushPastSolidLines(computeLines(startY), startY);
+    // If not even the widow-guard minimum fits left on the page, move the
+    // paragraph down first (matches the old whole-block semantics).
+    if (pageRemainder(startY) < lines[0].h * MIN_LINES_PER_PAGE_FRAGMENT) {
+      const moved = pageOf(startY) * contentHeight;
+      pushBreak(pos, moved, false);
+      y = moved;
+      pendingAfter = 0; // the previous block's margin stays on the old page
+      startY = y + sp.beforePx;
+      lines = pushPastSolidLines(computeLines(startY), startY);
+    }
+    // Una striscia solida (Unwrapped, o una fascia che occupa la colonna) può
+    // spingere la prima riga sotto il bordo di pagina anche se il blocco è
+    // cominciato in questa. Senza confine la pagina si terrebbe righe che il
+    // foglio, tagliando al bordo della carta, perde (B05, Carlo 2026-10-26).
+    const startPage = Math.floor(startY / contentHeight);
+    if (lines.length > 0 && Math.floor(lines[0].y / contentHeight) > startPage) {
+      const moved = (startPage + 1) * contentHeight;
+      pushBreak(pos, moved, false);
+      y = moved;
+      pendingAfter = 0;
+      startY = y + sp.beforePx;
+      lines = pushPastSolidLines(computeLines(startY), startY);
+    }
+    let n = lines.length;
+    let from = 0;
+    let boundary = (Math.floor(lines[0].y / contentHeight) + 1) * contentHeight;
+    for (;;) {
+      if (from >= n - 1) break;
+      let idx = -1;
+      for (let i = from + 1; i < n; i++) {
+        if (lines[i].y + lines[i].h > boundary) { idx = i; break; }
+      }
+      if (idx === -1) break; // the remainder fits before the boundary
+      // orphan guard: never leave fewer than MIN lines on the NEXT page;
+      // cutting EARLIER underfills the current page (Word behaviour) -
+      // cutting later would overflow it, which is the worse failure.
+      if (n - idx < MIN_LINES_PER_PAGE_FRAGMENT) {
+        const maxCut = n - MIN_LINES_PER_PAGE_FRAGMENT;
+        // (same reasoning as the arithmetic lane: never silent here)
+        if (maxCut <= from) break;
+        idx = maxCut;
+      }
+      pushBreak(pos + 1 + lines[idx].off, lines[idx].y, true);
+      from = idx;
+      // The cut line straddles the boundary: the NEXT boundary is the end
+      // of the page containing that line's BOTTOM (deriving it from the
+      // TOP was the empty-pages bug).
+      boundary = (Math.floor((lines[idx].y + lines[idx].h) / contentHeight) + 1) * contentHeight;
+    }
+    lastBlockTop = startY;
+    y = lines[n - 1].y + lines[n - 1].h;
+  };
+
   let pos = 0;
   doc.forEach((node) => {
     if (node.isInline) {
@@ -2185,17 +2261,6 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
       let startY = y + Math.max(pendingAfter, sp.beforePx);
       gapBreaksUpTo(y, pos, startY);
 
-      // Lines that would land inside a solid strip are moved below it, in order,
-      // and the paragraph grows by exactly the space the browser keeps empty.
-      const pushPastSolidLines = (laid: LaidLine[], fromY: number): LaidLine[] => {
-        if (obstacleSet.solid.length === 0) return laid;
-        let bottom = fromY;
-        return laid.map((l) => {
-          const y = pushPastSolid(Math.max(l.y, bottom), l.h);
-          bottom = y + l.h;
-          return { ...l, y };
-        });
-      };
       // FAST PATH: no float overlap and the paragraph fits the current page
       // whole -> the batch height from measureBlock is exact; skip the walk.
       const boundaryEnd = pageOf(startY) * contentHeight;
@@ -2216,65 +2281,7 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
         return;
       }
 
-      // Line model (v2b) over the F1.4 cache â€” remaining lanes:
-      //  - mixed   + no float  -> cached relative mixed lines (v2b breaker at
-      //                           full width, translation-invariant)
-      //  - floats overlapping  -> fresh per-line walk (widthAt not cacheable)
-      const computeLines = (sy: number): LaidLine[] =>
-        shapedLinesFor(node, e, sy, contentWidth, obstacles, obstacleSet);
-
-      let lines = pushPastSolidLines(computeLines(startY), startY);
-      // If not even the widow-guard minimum fits left on the page, move the
-      // paragraph down first (matches the old whole-block semantics).
-      if (pageRemainder(startY) < lines[0].h * MIN_LINES_PER_PAGE_FRAGMENT) {
-        const moved = pageOf(startY) * contentHeight;
-        pushBreak(pos, moved, false);
-        y = moved;
-        pendingAfter = 0; // the previous block's margin stays on the old page
-        startY = y + sp.beforePx;
-        lines = pushPastSolidLines(computeLines(startY), startY);
-      }
-      // Una striscia solida (Unwrapped, o una fascia che occupa la colonna) può
-      // spingere la prima riga sotto il bordo di pagina anche se il blocco è
-      // cominciato in questa. Senza confine la pagina si terrebbe righe che il
-      // foglio, tagliando al bordo della carta, perde (B05, Carlo 2026-10-26).
-      const startPage = Math.floor(startY / contentHeight);
-      if (lines.length > 0 && Math.floor(lines[0].y / contentHeight) > startPage) {
-        const moved = (startPage + 1) * contentHeight;
-        pushBreak(pos, moved, false);
-        y = moved;
-        pendingAfter = 0;
-        startY = y + sp.beforePx;
-        lines = pushPastSolidLines(computeLines(startY), startY);
-      }
-      let n = lines.length;
-      let from = 0;
-      let boundary = (Math.floor(lines[0].y / contentHeight) + 1) * contentHeight;
-      for (;;) {
-        if (from >= n - 1) break;
-        let idx = -1;
-        for (let i = from + 1; i < n; i++) {
-          if (lines[i].y + lines[i].h > boundary) { idx = i; break; }
-        }
-        if (idx === -1) break; // the remainder fits before the boundary
-        // orphan guard: never leave fewer than MIN lines on the NEXT page;
-        // cutting EARLIER underfills the current page (Word behaviour) -
-        // cutting later would overflow it, which is the worse failure.
-        if (n - idx < MIN_LINES_PER_PAGE_FRAGMENT) {
-          const maxCut = n - MIN_LINES_PER_PAGE_FRAGMENT;
-          // (same reasoning as the arithmetic lane: never silent here)
-          if (maxCut <= from) break;
-          idx = maxCut;
-        }
-        pushBreak(pos + 1 + lines[idx].off, lines[idx].y, true);
-        from = idx;
-        // The cut line straddles the boundary: the NEXT boundary is the end
-        // of the page containing that line's BOTTOM (deriving it from the
-        // TOP was the empty-pages bug).
-        boundary = (Math.floor((lines[idx].y + lines[idx].h) / contentHeight) + 1) * contentHeight;
-      }
-      lastBlockTop = startY;
-      y = lines[n - 1].y + lines[n - 1].h;
+      layShapedLane(node, e, pos, startY, sp);
       pos += node.nodeSize;
       return;
     }
