@@ -287,10 +287,14 @@ function setupDirtyTracking(): void {
   });
 }
 
-function updateWindowTitle(): void {
-  const title = documentState.path
+function documentTitleName(): string {
+  return documentState.path
     ? documentState.path.split(/[/\\]/).pop() || "Untitled"
     : "Untitled";
+}
+
+function updateWindowTitle(): void {
+  const title = documentTitleName();
   document.title = documentState.isDirty
     ? `${title} * - AuraWrite`
     : `${title} - AuraWrite`;
@@ -306,9 +310,7 @@ function updateDocumentTitleBar(): void {
 
   if (!titleEl) return;
 
-  const title = documentState.path
-    ? documentState.path.split(/[/\\]/).pop() || "Untitled"
-    : "Untitled";
+  const title = documentTitleName();
 
   titleEl.textContent = title;
   updateDocumentDirtyMark();
