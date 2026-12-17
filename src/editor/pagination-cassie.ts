@@ -402,7 +402,7 @@ function mixedParagraphLines(
       }
     }
   };
-  node.forEach((child) => {
+  const layChild = (child: PMNode): void => {
     if (child.isText) {
       const { font, sizePx } = fontOfChild(child, base);
       placeRun(child.text || "", font, sizePx * factor, true);
@@ -430,7 +430,8 @@ function mixedParagraphLines(
     runPmStart = pm;
     pmInRun = 0;
     lineOpen = false;
-  });
+  };
+  node.forEach(layChild);
   if (lineOpen) flushLine(runPmStart + pmInRun);
   else lines.push({ off: lineStart, y, h: curH });
   return lines;
