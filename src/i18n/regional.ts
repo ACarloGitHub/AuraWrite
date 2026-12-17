@@ -44,6 +44,24 @@ function valueLocale(lang: string): string {
   return lang || "en";
 }
 
+/** Digit text with a single decimal point: grouping removed, decimal normalized. */
+function normalizeNumberText(body: string): string {
+  const hasDot = body.includes(".");
+  const hasComma = body.includes(",");
+  if (hasDot && hasComma) {
+    const decimal = body.lastIndexOf(".") > body.lastIndexOf(",") ? "." : ",";
+    const group = decimal === "." ? "," : ".";
+    return body.split(group).join("").replace(decimal, ".");
+  }
+  if (hasComma) {
+    return /^[-+]?\d{1,3}(?:,\d{3})+$/.test(body) ? body.split(",").join("") : body.replace(",", ".");
+  }
+  if (hasDot) {
+    return /^[-+]?\d{1,3}(?:\.\d{3}){2,}$/.test(body) ? body.split(".").join("") : body;
+  }
+  return body;
+}
+
 /**
  * A cell's text as a number, or null when it is text. The reading does not
  * depend on the language in force: a number typed in another convention is still
@@ -55,18 +73,7 @@ export function parseNumber(text: string): number | null {
   const trimmed = text.trim();
   if (!/^[-+]?[\p{Sc}\d.,\s]*(?:%|\p{Sc})?$/u.test(trimmed) || !/\d/.test(trimmed)) return null;
   const percent = trimmed.includes("%");
-  let body = trimmed.replace(/[\s%\p{Sc}]/gu, "");
-  const hasDot = body.includes(".");
-  const hasComma = body.includes(",");
-  if (hasDot && hasComma) {
-    const decimal = body.lastIndexOf(".") > body.lastIndexOf(",") ? "." : ",";
-    const group = decimal === "." ? "," : ".";
-    body = body.split(group).join("").replace(decimal, ".");
-  } else if (hasComma) {
-    body = /^[-+]?\d{1,3}(?:,\d{3})+$/.test(body) ? body.split(",").join("") : body.replace(",", ".");
-  } else if (hasDot) {
-    body = /^[-+]?\d{1,3}(?:\.\d{3}){2,}$/.test(body) ? body.split(".").join("") : body;
-  }
+  const body = normalizeNumberText(trimmed.replace(/[\s%\p{Sc}]/gu, ""));
   const value = Number(body);
   if (!Number.isFinite(value)) return null;
   return percent ? value / 100 : value;
