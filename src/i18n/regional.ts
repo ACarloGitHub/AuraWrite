@@ -146,12 +146,16 @@ export function serialToDate(serial: number): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** The language's short date format, read in UTC so a serial is a day. */
+function shortDateFormat(lang: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(valueLocale(lang), { dateStyle: "short", timeZone: "UTC" });
+}
+
 /** A serial number as the language's short date; null when it is no date. */
 export function formatDateSerial(serial: number, lang: string): string | null {
   const date = serialToDate(serial);
   if (!date) return null;
-  return new Intl.DateTimeFormat(valueLocale(lang), { dateStyle: "short", timeZone: "UTC" })
-    .format(date);
+  return shortDateFormat(lang).format(date);
 }
 
 /**
@@ -164,7 +168,7 @@ export function parseDateSerial(text: string, lang: string): number | null {
   const numbers = text.trim().match(/\d+/g);
   if (!numbers || numbers.length !== 3) return null;
   const reference = new Date(Date.UTC(2003, 10, 22)); // 22 and 11 are distinct
-  const order = new Intl.DateTimeFormat(valueLocale(lang), { dateStyle: "short", timeZone: "UTC" })
+  const order = shortDateFormat(lang)
     .formatToParts(reference)
     .filter((part) => part.type === "day" || part.type === "month" || part.type === "year")
     .map((part) => part.type);
