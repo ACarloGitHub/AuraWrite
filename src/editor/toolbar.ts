@@ -2346,6 +2346,31 @@ function setupImageToolbar(view: EditorView): void {
   void import("./element-shadow").then((m) => m.setupElementShadow(view));
 }
 
+function contextTitleText(
+  section: string | null,
+  info: ReturnType<typeof getSelectedElement>,
+  inTable: boolean,
+): string {
+  const nome =
+    section === "image"
+      ? elementTypeOf(info?.node)?.kind === "figure"
+        ? "Figure"
+        : "Image"
+      : section === "box"
+        ? "Text box"
+        : section === "shape"
+          ? "Shape"
+          : section === "bubble"
+            ? "Speech balloon"
+            : inTable
+              ? "Table"
+              : "";
+  // A table is not a selected element: the title says what it is without
+  // "selected". The other rows keep the same title as before.
+  const isPlain = !info && inTable;
+  return nome ? (isPlain ? nome : `${nome} <small>selected</small>`) : "";
+}
+
 /**
  * U4: the ONE secondary bar. It shows the common block plus the section of the
  * selected element's type; each module syncs the controls it owns.
@@ -2414,25 +2439,9 @@ export function syncSecondaryToolbar(view: EditorView): void {
   // Il titolo della riga: che cosa si sta guardando, come «Image selected» nel modello.
   const contextTitle = document.getElementById("context-title");
   if (contextTitle) {
-    const nome =
-      section === "image"
-        ? elementTypeOf(info?.node)?.kind === "figure"
-          ? "Figure"
-          : "Image"
-        : section === "box"
-          ? "Text box"
-          : section === "shape"
-            ? "Shape"
-            : section === "bubble"
-              ? "Speech balloon"
-              : inTable
-                ? "Table"
-                : "";
-    // A table is not a selected element: the title says what it is without
-    // "selected". The other rows keep the same title as before.
-    const isPlain = !info && inTable;
-    contextTitle.innerHTML = nome ? (isPlain ? nome : `${nome} <small>selected</small>`) : "";
-    contextTitle.hidden = !nome;
+    const text = contextTitleText(section, info, inTable);
+    contextTitle.innerHTML = text;
+    contextTitle.hidden = !text;
   }
   if (imageControls) imageControls.hidden = section !== "image";
   if (boxControls) boxControls.hidden = section !== "box";
