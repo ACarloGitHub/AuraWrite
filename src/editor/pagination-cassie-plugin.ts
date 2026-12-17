@@ -896,34 +896,40 @@ function buildDecorations(
  * the space left over (`aw-page-break-margin-top`).
  */
 function fillBreakBody(wrap: HTMLElement, bp: PageBreakAt, margins: PageMargins, paged: boolean): void {
-  if (paged) {
-    const topMargin = document.createElement("div");
-    topMargin.className = "aw-page-break-margin-top";
-    topMargin.style.height = `${margins.bottom}px`;
+  if (paged) fillPagedBreakBody(wrap, bp, margins);
+  else fillLineBreakBody(wrap, bp, margins);
+}
 
-    const footerArea = document.createElement("div");
-    footerArea.className = "aw-page-break-footer";
-    footerArea.textContent = String(bp.pageNumber - 1);
+/** Paged divider: bottom margin, footer, separator, header, top margin. */
+function fillPagedBreakBody(wrap: HTMLElement, bp: PageBreakAt, margins: PageMargins): void {
+  const topMargin = document.createElement("div");
+  topMargin.className = "aw-page-break-margin-top";
+  topMargin.style.height = `${margins.bottom}px`;
 
-    const separator = document.createElement("div");
-    separator.className = "aw-page-break-separator";
+  const footerArea = document.createElement("div");
+  footerArea.className = "aw-page-break-footer";
+  footerArea.textContent = String(bp.pageNumber - 1);
 
-    const headerArea = document.createElement("div");
-    headerArea.className = "aw-page-break-header";
-    headerArea.textContent = String(bp.pageNumber);
+  const separator = document.createElement("div");
+  separator.className = "aw-page-break-separator";
 
-    const bottomMargin = document.createElement("div");
-    bottomMargin.className = "aw-page-break-margin-bottom";
-    bottomMargin.style.height = `${margins.top}px`;
+  const headerArea = document.createElement("div");
+  headerArea.className = "aw-page-break-header";
+  headerArea.textContent = String(bp.pageNumber);
 
-    wrap.appendChild(topMargin);
-    wrap.appendChild(footerArea);
-    wrap.appendChild(separator);
-    wrap.appendChild(headerArea);
-    wrap.appendChild(bottomMargin);
-    return;
-  }
+  const bottomMargin = document.createElement("div");
+  bottomMargin.className = "aw-page-break-margin-bottom";
+  bottomMargin.style.height = `${margins.top}px`;
 
+  wrap.appendChild(topMargin);
+  wrap.appendChild(footerArea);
+  wrap.appendChild(separator);
+  wrap.appendChild(headerArea);
+  wrap.appendChild(bottomMargin);
+}
+
+/** Continuous divider: top spacer, line, page label, bottom spacer. */
+function fillLineBreakBody(wrap: HTMLElement, bp: PageBreakAt, margins: PageMargins): void {
   const topSpacer = document.createElement("div");
   topSpacer.className = "aw-page-break-spacer-top";
   topSpacer.style.height = `${margins.bottom}px`;
