@@ -89,16 +89,22 @@ function cssText(styles: Record<string, string>): string {
     .join("; ");
 }
 
-/** Read the style data-* markers off an <img> element (D10 re-import side). */
-export function imageStyleGetDOM(dom: HTMLElement): Record<string, unknown> {
+function shadowAttrsFromDOM(dom: HTMLElement): Record<string, unknown> {
   return {
-    cornerRadius: numAttr(dom, "data-radius", DEFAULT_IMAGE_STYLE.cornerRadius),
     shadowEnabled: dom.hasAttribute("data-shadow-enabled"),
     shadowDistance: numAttr(dom, "data-shadow-distance", DEFAULT_IMAGE_STYLE.shadowDistance),
     shadowBlur: numAttr(dom, "data-shadow-blur", DEFAULT_IMAGE_STYLE.shadowBlur),
     shadowOpacity: numAttr(dom, "data-shadow-opacity", DEFAULT_IMAGE_STYLE.shadowOpacity),
     shadowColor: dom.getAttribute("data-shadow-color") || DEFAULT_IMAGE_STYLE.shadowColor,
     shadowAngle: numAttr(dom, "data-shadow-angle", DEFAULT_IMAGE_STYLE.shadowAngle),
+  };
+}
+
+/** Read the style data-* markers off an <img> element (D10 re-import side). */
+export function imageStyleGetDOM(dom: HTMLElement): Record<string, unknown> {
+  return {
+    cornerRadius: numAttr(dom, "data-radius", DEFAULT_IMAGE_STYLE.cornerRadius),
+    ...shadowAttrsFromDOM(dom),
     borderWidth: numAttr(dom, "data-border-width", DEFAULT_IMAGE_STYLE.borderWidth),
     borderColor: dom.getAttribute("data-border-color") || DEFAULT_IMAGE_STYLE.borderColor,
     borderStyle: (dom.getAttribute("data-border-style") || DEFAULT_IMAGE_STYLE.borderStyle) as ImageBorderStyle,
@@ -180,12 +186,7 @@ export const SHARED_EFFECT_ATTRS: Record<string, { default: unknown }> = {
 /** Read the shared effect markers (shadow, frame effect, opacity) off an element. */
 export function sharedEffectGetDOM(dom: HTMLElement): Record<string, unknown> {
   return {
-    shadowEnabled: dom.hasAttribute("data-shadow-enabled"),
-    shadowDistance: numAttr(dom, "data-shadow-distance", DEFAULT_IMAGE_STYLE.shadowDistance),
-    shadowBlur: numAttr(dom, "data-shadow-blur", DEFAULT_IMAGE_STYLE.shadowBlur),
-    shadowOpacity: numAttr(dom, "data-shadow-opacity", DEFAULT_IMAGE_STYLE.shadowOpacity),
-    shadowColor: dom.getAttribute("data-shadow-color") || DEFAULT_IMAGE_STYLE.shadowColor,
-    shadowAngle: numAttr(dom, "data-shadow-angle", DEFAULT_IMAGE_STYLE.shadowAngle),
+    ...shadowAttrsFromDOM(dom),
     frameEffect: (dom.getAttribute("data-frame-effect") || DEFAULT_IMAGE_STYLE.frameEffect) as ImageFrameEffect,
     opacity: numAttr(dom, "data-opacity", 100),
   };
