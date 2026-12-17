@@ -1123,6 +1123,12 @@ interface DividerRead {
   oldFill: number;
 }
 
+/** Format and margins as one key: the layout changes only when this changes. */
+function pageLayoutKey(format: { id: string; widthPx: number; heightPx: number }, margins: PageMargins): string {
+  return `${format.id}:${format.widthPx}/${format.heightPx}:` +
+    `${margins.top}/${margins.right}/${margins.bottom}/${margins.left}`;
+}
+
 export function closePageHeights(view: EditorView): void {
   const host = view.dom as HTMLElement;
   if (!host.classList.contains("is-cassie-paged")) {
@@ -1155,8 +1161,8 @@ export function closePageHeights(view: EditorView): void {
   // movimento del cursore non cambia nessuna altezza; la chiusura invece costa
   // due rettangoli per ognuno degli 874 divisori, e il profilo del 26-10 la
   // vedeva partire a ogni aggiornamento.
-  const closeKey = `${format.id}:${format.widthPx}/${format.heightPx}:` +
-    `${margins.top}/${margins.right}/${margins.bottom}/${margins.left}:${bandsVersion}:${getMetricsGeneration()}`;
+  const layoutKey = `${pageLayoutKey(format, margins)}:${getMetricsGeneration()}`;
+  const closeKey = `${layoutKey}:${bandsVersion}`;
   if (view.state.doc === closedDoc && closeKey === closedKey) return;
 
   // Un tasto cambia solo cio' che sta DALLA SUA PAGINA IN Giu': le pagine sopra
@@ -1165,8 +1171,6 @@ export function closePageHeights(view: EditorView): void {
   // con l'aritmetica delle pagine (il passo delle pagine e' esatto per
   // costruzione), non rileggendo i divisori per trovarne la pagina.
   // Un cambio di formato, di margini o di spazi pubblicati invece riguarda tutto.
-  const layoutKey = `${format.id}:${format.widthPx}/${format.heightPx}:` +
-    `${margins.top}/${margins.right}/${margins.bottom}/${margins.left}:${getMetricsGeneration()}`;
   const layoutChanged = layoutKey !== closedLayoutKey;
   const bandsChanged = bandsVersion !== closedBandsVersion;
   let firstPage = 2;
