@@ -170,6 +170,17 @@ function dateFieldOrder(lang: string): string[] {
     .map((part) => part.type);
 }
 
+/** A calendar date as a serial number, or null when the date does not exist. */
+function serialFromDate(year: number, month: number, day: number): number | null {
+  if (year < 100) year += year < 70 ? 2000 : 1900;
+  if (!(day >= 1 && day <= 31) || !(month >= 1 && month <= 12)) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return null;
+  }
+  return (date.getTime() - DATE_EPOCH) / 86400000;
+}
+
 /**
  * A date typed by hand, read in the language in force and returned as a serial,
  * so the cell can keep the number and not the words. The order of the three
@@ -185,13 +196,5 @@ export function parseDateSerial(text: string, lang: string): number | null {
   order.forEach((kind, index) => {
     values[kind] = Number(numbers[index]);
   });
-  let year = values.year;
-  if (year < 100) year += year < 70 ? 2000 : 1900;
-  const { day, month } = values;
-  if (!(day >= 1 && day <= 31) || !(month >= 1 && month <= 12)) return null;
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    return null;
-  }
-  return (date.getTime() - DATE_EPOCH) / 86400000;
+  return serialFromDate(values.year, values.month, values.day);
 }
