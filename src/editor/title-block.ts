@@ -69,15 +69,19 @@ export function writeDocumentFormat(): void {
  * keystroke replaced it with `Untitled` - or with the name of a file opened
  * earlier in the session - for the rest of the writing.
  */
+function savedMarkText(): string {
+  // A document that has never been saved has no copy that could be out of date:
+  // "saved" would be false, and the changes are already the asterisk's business.
+  if (documentState.savedIn === "none") return "not saved yet";
+  return documentState.isDirty ? "unsaved" : "saved";
+}
+
 export function updateDocumentDirtyMark(): void {
   const titleEl = document.getElementById("document-title");
   if (titleEl) titleEl.classList.toggle("dirty", documentState.isDirty);
   const saved = document.getElementById("doc-saved");
   if (!saved) return;
-  // A document that has never been saved has no copy that could be out of date:
-  // "saved" would be false, and the changes are already the asterisk's business.
-  if (documentState.savedIn === "none") saved.textContent = "not saved yet";
-  else saved.textContent = documentState.isDirty ? "unsaved" : "saved";
+  saved.textContent = savedMarkText();
 }
 
 /**
