@@ -213,6 +213,41 @@ function elementOf(view: EditorView, node: PMNode, offset: number): HTMLElement 
   return el;
 }
 
+/** Which side and how wide the band is for a free element's text condition. */
+function bandSideAndWidth(
+  condition: ReturnType<typeof textConditionOf>,
+  claimSpec: FreeSpec,
+  ownWidthCss: number,
+  ownHeightCss: number,
+  rotationDeg: number,
+  columnWidth: number,
+  extent: { x: number; y: number },
+): { side: "left" | "right"; widthPx: number } {
+  if (condition === "unwrapped") {
+    // Unwrapped: the whole column, so the text goes above and below.
+    return { side: "left", widthPx: columnWidth };
+  }
+  const band = freeWrapBand({
+    column: { left: 0, width: columnWidth },
+    spec: claimSpec,
+    elementWidthPx: ownWidthCss,
+    elementHeightPx: ownHeightCss,
+    rotationDeg,
+    drawnTop: 0,
+    wrapOn: true,
+    extraClaimPx: extent.x,
+    extraHeightPx: extent.y,
+  });
+  if (!band) {
+    // The turned unit covers the whole column: there is no side left to claim.
+    // The page count answers with the text above and below (same rule there);
+    // skipping the band here too is what left the words running through the
+    // picture on screen (defect 12, second half).
+    return { side: "left", widthPx: columnWidth };
+  }
+  return { side: band.side, widthPx: band.widthPx };
+}
+
 export function measureDomBands(
   view: EditorView,
   override?: Map<number, FlyingBox>,
@@ -342,36 +377,15 @@ export function measureDomBands(
     }
 
     const extent = elementDecorationExtent(node.attrs as Record<string, unknown>, node.type.name);
-    let side: "left" | "right";
-    let widthPx: number;
-    if (condition === "unwrapped") {
-      // Unwrapped: the whole column, so the text goes above and below.
-      side = "left";
-      widthPx = column.width;
-    } else {
-      const band = freeWrapBand({
-        column: { left: 0, width: column.width },
-        spec: claimSpec,
-        elementWidthPx: ownWidthCss,
-        elementHeightPx: ownHeightCss,
-        rotationDeg,
-        drawnTop: 0,
-        wrapOn: true,
-        extraClaimPx: extent.x,
-        extraHeightPx: extent.y,
-      });
-      if (!band) {
-        // The turned unit covers the whole column: there is no side left to claim.
-        // The page count answers with the text above and below (same rule there);
-        // skipping the band here too is what left the words running through the
-        // picture on screen (defect 12, second half).
-        side = "left";
-        widthPx = column.width;
-      } else {
-        side = band.side;
-        widthPx = band.widthPx;
-      }
-    }
+    const { side, widthPx } = bandSideAndWidth(
+      condition,
+      claimSpec,
+      ownWidthCss,
+      ownHeightCss,
+      rotationDeg,
+      column.width,
+      extent,
+    );
 
     // WHICH LINE the band starts on.
     //
