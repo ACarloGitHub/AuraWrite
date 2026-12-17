@@ -805,6 +805,18 @@ let settlePassTimer = 0;
 /** True when the last measurement was kept back (the screen has not painted it). */
 let withheld = false;
 
+/**
+ * The key of a divider widget: everything its DOM depends on. A divider inside a
+ * table carries a copy of the head, so the head's own content belongs in the
+ * key: without it, typing in the head updated the document and the copy stayed
+ * as it was (the old text, or nothing) until the break moved for some other
+ * reason.
+ */
+function breakWidgetKey(bp: PageBreakAt, margins: PageMargins, modeTag: string, doc: PMNode): string {
+  return `cassie-pb-${modeTag}-${bp.pageNumber}-${bp.midParagraph ? 1 : 0}-${bp.inTable ? "t" : "b"}-${margins.top}-${margins.bottom}` +
+    (bp.inTable ? `-${headSignature(doc, bp.pos)}` : "");
+}
+
 function buildDecorations(
   doc: PMNode,
   cassieEnabled: boolean,
@@ -859,13 +871,7 @@ function buildDecorations(
       {
         side: -1,
         ignoreSelection: true,
-        // The key decides whether ProseMirror reuses the widget's DOM or builds
-        // it again. A divider inside a table CARRIES A COPY OF THE HEAD, so the
-        // head's own content belongs in the key: without it, typing in the head
-        // updated the document and the copy stayed as it was (the old text, or
-        // nothing) until the break moved for some other reason.
-        key: `cassie-pb-${modeTag}-${bp.pageNumber}-${bp.midParagraph ? 1 : 0}-${bp.inTable ? "t" : "b"}-${margins.top}-${margins.bottom}` +
-          (bp.inTable ? `-${headSignature(doc, bp.pos)}` : ""),
+        key: breakWidgetKey(bp, margins, modeTag, doc),
       },
     ),
   );
