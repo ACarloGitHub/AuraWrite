@@ -435,6 +435,15 @@ export interface FlatRect {
 /** A top-level text block: its document position plus its box on the screen. */
 export type PlacedBlock = FlatRect & { pos: number };
 
+function hostBlockOf(pictureTop: number, blocks: PlacedBlock[]): PlacedBlock {
+  let host = blocks[0]; // the picture sits above every block: shorten from the first
+  for (const block of blocks) {
+    if (block.top <= pictureTop) host = block;
+    else break;
+  }
+  return host;
+}
+
 export function freeWrapPlacement(
   picture: FlatRect,
   blocks: PlacedBlock[],
@@ -450,11 +459,7 @@ export function freeWrapPlacement(
   // empty paper above the picture - as if the picture were a head taller.
   // Starting from the block before the gap puts the band's top exactly on the
   // picture's top, which is the only placement that can ever line up with it.
-  let host = blocks[0]; // the picture sits above every block: shorten from the first
-  for (const block of blocks) {
-    if (block.top <= picture.top) host = block;
-    else break;
-  }
+  const host = hostBlockOf(picture.top, blocks);
 
   const marginTop = Math.max(0, picture.top - host.top);
   const height = picture.bottom - (host.top + marginTop);
