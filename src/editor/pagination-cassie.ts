@@ -702,16 +702,8 @@ export interface TableRowLayout {
   total: number;
 }
 
-/**
- * A table, row by row. A row is as tall as its tallest cell; a cell is its
- * blocks measured at the width of the columns it spans, plus the padding.
- *
- * A cell that covers several rows cannot make one single row taller than its
- * content: the rows it covers must add up to it, and what is missing goes to the
- * last of them — which is what the browser does when it grows the row the cell
- * ends in.
- */
-export function tableRowLayout(node: PMNode, contentWidth: number): TableRowLayout {
+/** The table's rows as cell references, with the column count it spans. */
+function collectTableRows(node: PMNode): { rows: TableCellRef[][]; rowNodes: PMNode[]; columns: number } {
   const rows: TableCellRef[][] = [];
   const rowNodes: PMNode[] = [];
   let columns = 1;
@@ -728,6 +720,20 @@ export function tableRowLayout(node: PMNode, contentWidth: number): TableRowLayo
     rows.push(cells);
     rowNodes.push(row);
   });
+  return { rows, rowNodes, columns };
+}
+
+/**
+ * A table, row by row. A row is as tall as its tallest cell; a cell is its
+ * blocks measured at the width of the columns it spans, plus the padding.
+ *
+ * A cell that covers several rows cannot make one single row taller than its
+ * content: the rows it covers must add up to it, and what is missing goes to the
+ * last of them — which is what the browser does when it grows the row the cell
+ * ends in.
+ */
+export function tableRowLayout(node: PMNode, contentWidth: number): TableRowLayout {
+  const { rows, rowNodes, columns } = collectTableRows(node);
 
   // Il margine interno della cella: quello che la tabella porta, o quello di Word
   // (0,19 cm a destra e a sinistra), in pixel — la stessa misura del foglio di
