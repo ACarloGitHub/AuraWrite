@@ -2026,6 +2026,17 @@ let _editorStyleEl: HTMLStyleElement | null = null;
 let _marginsPanel: HTMLElement | null = null;
 let _marginsBtn: HTMLElement | null = null;
 
+type MarginField = "top" | "bottom" | "left" | "right";
+
+function marginInputs(): Array<{ field: MarginField; input: HTMLInputElement | null }> {
+  return [
+    { field: "top", input: document.getElementById("inp-margin-top") as HTMLInputElement | null },
+    { field: "bottom", input: document.getElementById("inp-margin-bottom") as HTMLInputElement | null },
+    { field: "left", input: document.getElementById("inp-margin-left") as HTMLInputElement | null },
+    { field: "right", input: document.getElementById("inp-margin-right") as HTMLInputElement | null },
+  ];
+}
+
 function applyEditorMargins(m: PageMargins): void {
   if (!_editorStyleEl) {
     _editorStyleEl = document.createElement("style");
@@ -2073,14 +2084,10 @@ function applyEditorMargins(m: PageMargins): void {
 
   document.documentElement.style.setProperty("--editor-margin-h", `${m.left}px`);
 
-  const inpTop = document.getElementById("inp-margin-top") as HTMLInputElement | null;
-  const inpBottom = document.getElementById("inp-margin-bottom") as HTMLInputElement | null;
-  const inpLeft = document.getElementById("inp-margin-left") as HTMLInputElement | null;
-  const inpRight = document.getElementById("inp-margin-right") as HTMLInputElement | null;
-  if (inpTop && inpTop.value !== String(m.top)) inpTop.value = String(m.top);
-  if (inpBottom && inpBottom.value !== String(m.bottom)) inpBottom.value = String(m.bottom);
-  if (inpLeft && inpLeft.value !== String(m.left)) inpLeft.value = String(m.left);
-  if (inpRight && inpRight.value !== String(m.right)) inpRight.value = String(m.right);
+  for (const { field, input } of marginInputs()) {
+    const value = String(m[field]);
+    if (input && input.value !== value) input.value = value;
+  }
 }
 
 function syncWidthGroupVisibility(): void {
@@ -2091,14 +2098,9 @@ function syncWidthGroupVisibility(): void {
 
 function syncInputFields(): void {
   const m = getMargins();
-  const inpTop = document.getElementById("inp-margin-top") as HTMLInputElement | null;
-  const inpBottom = document.getElementById("inp-margin-bottom") as HTMLInputElement | null;
-  const inpLeft = document.getElementById("inp-margin-left") as HTMLInputElement | null;
-  const inpRight = document.getElementById("inp-margin-right") as HTMLInputElement | null;
-  if (inpTop) inpTop.value = String(m.top);
-  if (inpBottom) inpBottom.value = String(m.bottom);
-  if (inpLeft) inpLeft.value = String(m.left);
-  if (inpRight) inpRight.value = String(m.right);
+  for (const { field, input } of marginInputs()) {
+    if (input) input.value = String(m[field]);
+  }
 }
 
 function toggleMarginsPanel(): void {
@@ -2242,15 +2244,7 @@ function setupWidthControl(): void {
     closeOnEscape("margins-panel", "btn-margins", closeMarginsPanel);
   }
 
-  const fields: Array<{ id: string; field: "top" | "bottom" | "left" | "right" }> = [
-    { id: "inp-margin-top", field: "top" },
-    { id: "inp-margin-bottom", field: "bottom" },
-    { id: "inp-margin-left", field: "left" },
-    { id: "inp-margin-right", field: "right" },
-  ];
-
-  for (const { id, field } of fields) {
-    const inp = document.getElementById(id) as HTMLInputElement | null;
+  for (const { field, input: inp } of marginInputs()) {
     if (!inp) continue;
     inp.addEventListener("change", () => {
       clampAndApply(field, inp.value);
