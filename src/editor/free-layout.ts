@@ -110,12 +110,16 @@ export function clampFreeOffset(value: unknown): number {
   return finiteInt(value, 0, -FREE_OFFSET_MAX, FREE_OFFSET_MAX);
 }
 
+function normalizeZLevel(value: unknown): number {
+  const raw = finiteInt(value, LEVEL_DEFAULT, LEVEL_MIN, Number.MAX_SAFE_INTEGER);
+  // Imported or half-written data must never land on the text's own level.
+  return raw === TEXT_Z ? TEXT_Z + 1 : raw;
+}
+
 /** Depth level of a node, clamped to the legal scale and off the text level. */
 export function zLevelOf(node: PMNode | null | undefined): number {
   if (!node) return LEVEL_DEFAULT;
-  const raw = finiteInt(node.attrs?.zLevel, LEVEL_DEFAULT, LEVEL_MIN, Number.MAX_SAFE_INTEGER);
-  // Imported or half-written data must never land on the text's own level.
-  return raw === TEXT_Z ? TEXT_Z + 1 : raw;
+  return normalizeZLevel(node.attrs?.zLevel);
 }
 
 /** True when the block can serve as an anchor (text only). */
@@ -595,6 +599,5 @@ export function freeLayoutGetDOM(
     // the reference edge instead of silently dropping the user's intent.
     if (!free) free = defaultFreeSpec(dom.getAttribute("data-free-group") || "");
   }
-  const z = finiteInt(dom.getAttribute("data-z-level"), LEVEL_DEFAULT, LEVEL_MIN, Number.MAX_SAFE_INTEGER);
-  return { free, zLevel: z === TEXT_Z ? TEXT_Z + 1 : z };
+  return { free, zLevel: normalizeZLevel(dom.getAttribute("data-z-level")) };
 }
