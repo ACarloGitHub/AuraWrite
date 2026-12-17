@@ -100,6 +100,21 @@ function shadowAttrsFromDOM(dom: HTMLElement): Record<string, unknown> {
   };
 }
 
+function shadowStyleToDOM(style: ReturnType<typeof normalizeImageStyle>): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (style.shadowEnabled) out["data-shadow-enabled"] = "";
+  if (style.shadowDistance !== DEFAULT_IMAGE_STYLE.shadowDistance)
+    out["data-shadow-distance"] = String(style.shadowDistance);
+  if (style.shadowBlur !== DEFAULT_IMAGE_STYLE.shadowBlur) out["data-shadow-blur"] = String(style.shadowBlur);
+  if (style.shadowOpacity !== DEFAULT_IMAGE_STYLE.shadowOpacity)
+    out["data-shadow-opacity"] = String(style.shadowOpacity);
+  if (style.shadowColor.toLowerCase() !== DEFAULT_IMAGE_STYLE.shadowColor)
+    out["data-shadow-color"] = style.shadowColor;
+  if (style.shadowAngle !== DEFAULT_IMAGE_STYLE.shadowAngle)
+    out["data-shadow-angle"] = String(style.shadowAngle);
+  return out;
+}
+
 /** Read the style data-* markers off an <img> element (D10 re-import side). */
 export function imageStyleGetDOM(dom: HTMLElement): Record<string, unknown> {
   return {
@@ -122,13 +137,7 @@ export function imageStyleToDOM(node: PMNode): Record<string, string> {
   const s = normalizeImageStyle(node.attrs as Record<string, unknown>);
   const out: Record<string, string> = {};
   if (s.cornerRadius !== DEFAULT_IMAGE_STYLE.cornerRadius) out["data-radius"] = String(s.cornerRadius);
-  if (s.shadowEnabled) out["data-shadow-enabled"] = "";
-  if (s.shadowDistance !== DEFAULT_IMAGE_STYLE.shadowDistance)
-    out["data-shadow-distance"] = String(s.shadowDistance);
-  if (s.shadowBlur !== DEFAULT_IMAGE_STYLE.shadowBlur) out["data-shadow-blur"] = String(s.shadowBlur);
-  if (s.shadowOpacity !== DEFAULT_IMAGE_STYLE.shadowOpacity) out["data-shadow-opacity"] = String(s.shadowOpacity);
-  if (s.shadowColor.toLowerCase() !== DEFAULT_IMAGE_STYLE.shadowColor) out["data-shadow-color"] = s.shadowColor;
-  if (s.shadowAngle !== DEFAULT_IMAGE_STYLE.shadowAngle) out["data-shadow-angle"] = String(s.shadowAngle);
+  Object.assign(out, shadowStyleToDOM(s));
   if (s.borderWidth !== DEFAULT_IMAGE_STYLE.borderWidth) out["data-border-width"] = String(s.borderWidth);
   if (s.borderColor.toLowerCase() !== DEFAULT_IMAGE_STYLE.borderColor) out["data-border-color"] = s.borderColor;
   if (s.borderStyle !== DEFAULT_IMAGE_STYLE.borderStyle) out["data-border-style"] = s.borderStyle;
@@ -195,13 +204,7 @@ export function sharedEffectGetDOM(dom: HTMLElement): Record<string, unknown> {
 /** Emit the shared effect markers for a node (D10 export side). */
 export function sharedEffectToDOM(node: PMNode): Record<string, string> {
   const s = normalizeImageStyle(node.attrs as Record<string, unknown>);
-  const out: Record<string, string> = {};
-  if (s.shadowEnabled) out["data-shadow-enabled"] = "";
-  if (s.shadowDistance !== DEFAULT_IMAGE_STYLE.shadowDistance) out["data-shadow-distance"] = String(s.shadowDistance);
-  if (s.shadowBlur !== DEFAULT_IMAGE_STYLE.shadowBlur) out["data-shadow-blur"] = String(s.shadowBlur);
-  if (s.shadowOpacity !== DEFAULT_IMAGE_STYLE.shadowOpacity) out["data-shadow-opacity"] = String(s.shadowOpacity);
-  if (s.shadowColor.toLowerCase() !== DEFAULT_IMAGE_STYLE.shadowColor) out["data-shadow-color"] = s.shadowColor;
-  if (s.shadowAngle !== DEFAULT_IMAGE_STYLE.shadowAngle) out["data-shadow-angle"] = String(s.shadowAngle);
+  const out = shadowStyleToDOM(s);
   if (s.frameEffect !== DEFAULT_IMAGE_STYLE.frameEffect) out["data-frame-effect"] = s.frameEffect;
   const opacity = Number(node.attrs.opacity);
   if (isFinite(opacity) && opacity < 100) out["data-opacity"] = String(Math.max(0, Math.round(opacity)));
