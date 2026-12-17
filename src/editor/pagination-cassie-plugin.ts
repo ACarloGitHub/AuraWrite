@@ -1129,6 +1129,25 @@ function pageLayoutKey(format: { id: string; widthPx: number; heightPx: number }
     `${margins.top}/${margins.right}/${margins.bottom}/${margins.left}`;
 }
 
+/** The first page the last edit can have moved (2 when unknown). */
+function firstPageAfterEdit(
+  view: EditorView,
+  hostTop: number,
+  scale: number,
+  padTop: number,
+  format: { heightPx: number },
+): number {
+  try {
+    const c = view.coordsAtPos(lastEditStart as number);
+    if (!c) return 2;
+    const y = (c.top - hostTop) / scale - padTop;
+    const index = Math.max(0, Math.floor(y / format.heightPx));
+    return Math.max(2, index + 2);
+  } catch {
+    return 2;
+  }
+}
+
 export function closePageHeights(view: EditorView): void {
   const host = view.dom as HTMLElement;
   if (!host.classList.contains("is-cassie-paged")) {
@@ -1175,16 +1194,7 @@ export function closePageHeights(view: EditorView): void {
   const bandsChanged = bandsVersion !== closedBandsVersion;
   let firstPage = 2;
   if (!layoutChanged && !bandsChanged && lastEditStart !== null) {
-    try {
-      const c = view.coordsAtPos(lastEditStart);
-      if (c) {
-        const y = (c.top - hostTop) / scale - padTop;
-        const index = Math.max(0, Math.floor(y / format.heightPx));
-        firstPage = Math.max(2, index + 2);
-      }
-    } catch {
-      firstPage = 2;
-    }
+    firstPage = firstPageAfterEdit(view, hostTop, scale, padTop, format);
   }
 
   // ---- pass 1: read everything (one layout, no writes in between) --------
