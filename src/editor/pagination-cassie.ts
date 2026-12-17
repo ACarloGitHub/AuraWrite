@@ -1194,31 +1194,13 @@ export function lineStartOffsets(
     const segStart = segmentStarts(segments);
     const offsets: number[] = [];
     for (const line of lines as { start: { segmentIndex: number; graphemeIndex: number } }[]) {
-      const si = line.start.segmentIndex;
-      let off = segStart[Math.min(si, segments.length)] ?? text.length;
-      // A line may start INSIDE a fragment (the previous line broke in the
-      // middle of a long word): advance by graphemes to be exact.
-      const gi = line.start.graphemeIndex;
-      if (gi > 0 && segments[si]) {
-        let g = 0;
-        for (const gr of LINE_START_GRAPHEMES.segment(segments[si])) {
-          if (g++ >= gi) break;
-          off += gr.segment.length;
-        }
-      }
-      while (off < text.length && /\s/.test(text[off])) off++; // never cut inside whitespace
-      // If a mid-word snap were ever needed (overflow-wrap cases), it must
-      // land on a WORD START: snap back to the word boundary, then forward
-      // to its first visible character. Trailing whitespace HANGS at line
-      // end in the renderer (Chromium lets it overflow without breaking),
-      // so a cut sitting on spaces would misattribute the break: always
-      // advance past spaces. Never snap back onto an end-of-line space run.
-      if (off > 0 && off < text.length && !/\s/.test(text[off - 1])) {
-        let b = off;
-        while (b > 0 && !/\s/.test(text[b - 1])) b--;
-        off = b;
-        while (off < text.length && /\s/.test(text[off])) off++;
-      }
+      // A line may start inside a fragment (a long word broken): cursorOffsetOf
+      // advances by graphemes; normalizeCut snaps to a word start and never
+      // cuts inside whitespace (trailing whitespace hangs at line end).
+      const off = normalizeCut(
+        text,
+        cursorOffsetOf(text, segments, segStart, line.start.segmentIndex, line.start.graphemeIndex),
+      );
       // Keep line starts strictly increasing (two snapped lines sharing a
       // word start collapse into one).
       if (offsets.length && off <= offsets[offsets.length - 1]) continue;
