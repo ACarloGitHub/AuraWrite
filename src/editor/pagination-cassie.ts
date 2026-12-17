@@ -1600,6 +1600,53 @@ function ensureRelOffsets(e: CachedLayout, node: PMNode, contentWidth: number): 
   return e.relOffsets;
 }
 
+/**
+ * Lines of a splittable paragraph at absolute flow position `sy`, shaped at
+ * the width the obstacles leave at each line. A float profile hit reuses the
+ * shaped lines relative to the paragraph; otherwise they are shaped fresh and
+ * cached. `e.relMixed` covers the mixed lane without any overlapping float.
+ */
+function shapedLinesFor(
+  node: PMNode,
+  e: CachedLayout,
+  sy: number,
+  contentWidth: number,
+  obstacles: readonly Obstacle[],
+  obstacleSet: ObstacleSet,
+): LaidLine[] {
+  const heightPx = e.heightPx;
+  const style = e.style;
+  if (e.mixed) {
+    if (e.relMixed && !obstacleSet.overlaps(sy, sy + heightPx)) {
+      return e.relMixed.map((l) => ({ off: l.off, y: sy + l.y, h: l.h }));
+    }
+    const key = floatProfile(obstacles, obstacleSet.solid, sy, contentWidth,
+      `m:${style.font}:${style.linePx}`);
+    const hit = SHAPED_CACHE.get(node);
+    if (hit && hit.key === key) {
+      return hit.lines.map((l) => ({ off: l.off, y: sy + l.y, h: l.h }));
+    }
+    const rel = mixedParagraphLines(
+      node,
+      (relY) => indentedWidthAt(node, obstacleSet, contentWidth, sy + relY, relY === 0),
+      baseMetricsFor(node),
+    );
+    SHAPED_CACHE.set(node, { key, lines: rel.map((l) => ({ off: l.off, y: l.y, h: l.h })) });
+    return rel.map((l) => ({ ...l, y: sy + l.y }));
+  }
+  const key = floatProfile(obstacles, obstacleSet.solid, sy, contentWidth,
+    `u:${style.font}:${style.linePx}`);
+  const hit = SHAPED_CACHE.get(node);
+  if (hit && hit.key === key) {
+    return hit.lines.map((l) => ({ off: l.off, y: sy + l.y, h: l.h }));
+  }
+  const rel = walkParagraphLines(
+    node, style, 0,
+    (relY) => indentedWidthAt(node, obstacleSet, contentWidth, sy + relY, relY === 0),
+  );
+  SHAPED_CACHE.set(node, { key, lines: rel.map((l) => ({ off: l.off, y: l.y, h: l.h })) });
+  return rel.map((l) => ({ off: l.off, y: sy + l.y, h: l.h }));
+}
 
 /**
  * Walk the top-level children of the document on a global-y axis and
@@ -2101,38 +2148,8 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
       //  - mixed   + no float  -> cached relative mixed lines (v2b breaker at
       //                           full width, translation-invariant)
       //  - floats overlapping  -> fresh per-line walk (widthAt not cacheable)
-      const computeLines = (sy: number): LaidLine[] => {
-        if (e.mixed) {
-          if (e.relMixed && !overlapsFloat(sy, sy + heightPx)) {
-            return e.relMixed.map((l) => ({ off: l.off, y: sy + l.y, h: l.h }));
-          }
-          const key = floatProfile(obstacles, obstacleSet.solid, sy, contentWidth,
-            `m:${e.style.font}:${e.style.linePx}`);
-          const hit = SHAPED_CACHE.get(node);
-          if (hit && hit.key === key) {
-            return hit.lines.map((l) => ({ off: l.off, y: sy + l.y, h: l.h }));
-          }
-          const rel = mixedParagraphLines(
-            node,
-            (relY) => indentedWidthAt(node, obstacleSet, contentWidth, sy + relY, relY === 0),
-            baseMetricsFor(node),
-          );
-          SHAPED_CACHE.set(node, { key, lines: rel.map((l) => ({ off: l.off, y: l.y, h: l.h })) });
-          return rel.map((l) => ({ ...l, y: sy + l.y }));
-        }
-        const key = floatProfile(obstacles, obstacleSet.solid, sy, contentWidth,
-          `u:${style.font}:${style.linePx}`);
-        const hit = SHAPED_CACHE.get(node);
-        if (hit && hit.key === key) {
-          return hit.lines.map((l) => ({ off: l.off, y: sy + l.y, h: l.h }));
-        }
-        const rel = walkParagraphLines(
-          node, style, 0,
-          (relY) => indentedWidthAt(node, obstacleSet, contentWidth, sy + relY, relY === 0),
-        );
-        SHAPED_CACHE.set(node, { key, lines: rel.map((l) => ({ off: l.off, y: l.y, h: l.h })) });
-        return rel.map((l) => ({ off: l.off, y: sy + l.y, h: l.h }));
-      };
+      const computeLines = (sy: number): LaidLine[] =>
+        shapedLinesFor(node, e, sy, contentWidth, obstacles, obstacleSet);
 
       let lines = pushPastSolidLines(computeLines(startY), startY);
       // If not even the widow-guard minimum fits left on the page, move the
