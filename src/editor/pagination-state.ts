@@ -15,6 +15,10 @@ function clampMargin(value: number): number {
   return Math.max(MARGIN_MIN, Math.min(MARGIN_MAX, value));
 }
 
+function dispatchPaginationEvent(name: string, detail: unknown): void {
+  window.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
 export function getPagedMode(): boolean {
   return isPagedMode;
 }
@@ -22,7 +26,7 @@ export function getPagedMode(): boolean {
 export function setPagedMode(enabled: boolean): void {
   isPagedMode = enabled;
   localStorage.setItem(PAGINATION_KEY, String(enabled));
-  window.dispatchEvent(new CustomEvent("aurawrite:pagination-mode-changed", { detail: { enabled } }));
+  dispatchPaginationEvent("aurawrite:pagination-mode-changed", { enabled });
 }
 
 export function getCassieMode(): boolean {
@@ -32,7 +36,7 @@ export function getCassieMode(): boolean {
 export function setCassieMode(enabled: boolean): void {
   isCassieMode = enabled;
   localStorage.setItem(CASSIE_PAGINATION_KEY, String(enabled));
-  window.dispatchEvent(new CustomEvent("aurawrite:cassie-pagination-changed", { detail: { enabled } }));
+  dispatchPaginationEvent("aurawrite:cassie-pagination-changed", { enabled });
 }
 
 export function getCassiePagedMode(): boolean {
@@ -42,7 +46,7 @@ export function getCassiePagedMode(): boolean {
 export function setCassiePagedMode(enabled: boolean): void {
   isCassiePagedMode = enabled;
   localStorage.setItem(CASSIE_PAGED_KEY, String(enabled));
-  window.dispatchEvent(new CustomEvent("aurawrite:cassie-paged-changed", { detail: { enabled } }));
+  dispatchPaginationEvent("aurawrite:cassie-paged-changed", { enabled });
 }
 
 export function getMargins(): PageMargins {
@@ -55,7 +59,7 @@ export function setMargins(margins: Partial<PageMargins>): void {
   if (margins.left !== undefined) currentMargins.left = clampMargin(margins.left);
   if (margins.right !== undefined) currentMargins.right = clampMargin(margins.right);
   localStorage.setItem(MARGINS_KEY, JSON.stringify(currentMargins));
-  window.dispatchEvent(new CustomEvent("aurawrite:margins-changed", { detail: { margins: getMargins() } }));
+  dispatchPaginationEvent("aurawrite:margins-changed", { margins: getMargins() });
 }
 
 function migrateOldMarginKey(): void {
