@@ -129,21 +129,24 @@ export function stopsInPx(
 }
 
 /** The stop a tab standing at `penPx` lands on: the first one right of it, else the grid. */
+function nextGridPx(penPx: number, gridPx: number): number {
+  const g = gridPx > 0 ? gridPx : DEFAULT_TAB_CM * CM_TO_PX;
+  return Math.floor(penPx / g + 1e-6) * g + g;
+}
+
 export function resolveTab(
   penPx: number,
   stops: readonly TabStopPx[],
   gridPx: number,
 ): TabStopPx {
   for (const s of stops) if (s.pos > penPx + 0.5) return s;
-  const g = gridPx > 0 ? gridPx : DEFAULT_TAB_CM * CM_TO_PX;
-  return { pos: Math.floor(penPx / g + 1e-6) * g + g, align: "left", leader: null };
+  return { pos: nextGridPx(penPx, gridPx), align: "left", leader: null };
 }
 
 /** Where a tab standing at `penPx` lands: the first stop right of it, else the grid. */
 export function nextStopPx(penPx: number, stopsPx: readonly number[], gridPx: number): number {
   for (const s of stopsPx) if (s > penPx + 0.5) return s;
-  const g = gridPx > 0 ? gridPx : DEFAULT_TAB_CM * CM_TO_PX;
-  return Math.floor(penPx / g + 1e-6) * g + g;
+  return nextGridPx(penPx, gridPx);
 }
 
 /**
