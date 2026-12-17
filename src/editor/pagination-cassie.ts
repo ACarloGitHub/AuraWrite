@@ -2056,6 +2056,51 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     pendingAfter = sp.afterPx;
   };
 
+  /**
+   * F1.4 ARITHMETIC LANE: uniform paragraph, no float interference ->
+   * cached line offsets + closed-form page-crossing maths. Zero line
+   * objects allocated per keystroke; cost is O(pages the paragraph
+   * spans), not O(its lines).
+   */
+  const layUniformLane = (node: PMNode, e: CachedLayout, pos: number, startY: number, sp: BlockSpacing): boolean => {
+    if (e.mixed || overlapsFloat(startY, startY + e.heightPx) || crossesSolid(startY, startY + e.heightPx)) return false;
+    const offs = ensureRelOffsets(e, node, contentWidth);
+    const lh = e.style.linePx;
+    const n = offs.length;
+    let y0 = startY;
+    if (contentHeight - (y0 % contentHeight) < lh * MIN_LINES_PER_PAGE_FRAGMENT) {
+      const moved = pageOf(y0) * contentHeight;
+      pushBreak(pos, moved, false);
+      y = moved;
+      pendingAfter = 0; // the previous block's margin stays on the old page
+      y0 = y + sp.beforePx;
+    }
+    let from = 0;
+    let boundary = (Math.floor(y0 / contentHeight) + 1) * contentHeight;
+    for (;;) {
+      if (from >= n - 1) break;
+      const idx0 = Math.max(from + 1, Math.floor((boundary - y0) / lh));
+      if (idx0 >= n || y0 + idx0 * lh + lh <= boundary) break; // the remainder fits
+      let idx = idx0;
+      if (n - idx < MIN_LINES_PER_PAGE_FRAGMENT) {
+        const maxCut = n - MIN_LINES_PER_PAGE_FRAGMENT;
+        // maxCut <= from cannot make a boundary silent: a paragraph that
+        // small near the boundary is moved whole down by the initial
+        // guard above (or the fast path fit it). Keep the historical
+        // break here.
+        if (maxCut <= from) break;
+        idx = maxCut;
+      }
+      pushBreak(pos + 1 + offs[idx], y0 + idx * lh, true);
+      from = idx;
+      // cut line straddles the boundary: next boundary from its BOTTOM
+      boundary = (Math.floor((y0 + idx * lh + lh) / contentHeight) + 1) * contentHeight;
+    }
+    lastBlockTop = y0;
+    y = y0 + n * lh;
+    return true;
+  };
+
   let pos = 0;
   doc.forEach((node) => {
     if (node.isInline) {
@@ -2137,7 +2182,6 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
     lastBlockWasAnchor = isAnchorBlock(node);
     const sp = spacingFor(node);
     if (e.splittable) {
-      const style = e.style;
       let startY = y + Math.max(pendingAfter, sp.beforePx);
       gapBreaksUpTo(y, pos, startY);
 
@@ -2167,45 +2211,7 @@ function computePageBreaks(doc: PMNode, margins: PageMargins | undefined, bands:
         return;
       }
 
-      // F1.4 ARITHMETIC LANE: uniform paragraph, no float interference ->
-      // cached line offsets + closed-form page-crossing maths. Zero line
-      // objects allocated per keystroke; cost is O(pages the paragraph
-      // spans), not O(its lines).
-      if (!e.mixed && !overlapsFloat(startY, startY + heightPx) && !crossesSolid(startY, startY + heightPx)) {
-        const offs = ensureRelOffsets(e, node, contentWidth);
-        const lh = style.linePx;
-        const n = offs.length;
-        let y0 = startY;
-        if (contentHeight - (y0 % contentHeight) < lh * MIN_LINES_PER_PAGE_FRAGMENT) {
-          const moved = pageOf(y0) * contentHeight;
-          pushBreak(pos, moved, false);
-          y = moved;
-          pendingAfter = 0; // the previous block's margin stays on the old page
-          y0 = y + sp.beforePx;
-        }
-        let from = 0;
-        let boundary = (Math.floor(y0 / contentHeight) + 1) * contentHeight;
-        for (;;) {
-          if (from >= n - 1) break;
-          const idx0 = Math.max(from + 1, Math.floor((boundary - y0) / lh));
-          if (idx0 >= n || y0 + idx0 * lh + lh <= boundary) break; // the remainder fits
-          let idx = idx0;
-          if (n - idx < MIN_LINES_PER_PAGE_FRAGMENT) {
-            const maxCut = n - MIN_LINES_PER_PAGE_FRAGMENT;
-            // maxCut <= from cannot make a boundary silent: a paragraph that
-            // small near the boundary is moved whole down by the initial
-            // guard above (or the fast path fit it). Keep the historical
-            // break here.
-            if (maxCut <= from) break;
-            idx = maxCut;
-          }
-          pushBreak(pos + 1 + offs[idx], y0 + idx * lh, true);
-          from = idx;
-          // cut line straddles the boundary: next boundary from its BOTTOM
-          boundary = (Math.floor((y0 + idx * lh + lh) / contentHeight) + 1) * contentHeight;
-        }
-        lastBlockTop = y0;
-        y = y0 + n * lh;
+      if (layUniformLane(node, e, pos, startY, sp)) {
         pos += node.nodeSize;
         return;
       }
