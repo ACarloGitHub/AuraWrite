@@ -83,7 +83,7 @@ import { fieldText } from "./field-value";
 import { dropCapBandOf, dropCapOf, dropCapRanges } from "./drop-cap";
 import { Plugin, PluginKey } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
-import { lineIndentOf } from "./paragraph-indent";
+import { lineIndentOf, type LineIndent } from "./paragraph-indent";
 // E3: the tab advanced maths lives in the model module; the WALK below is the
 // one that decides lines, so the engine and the screen cannot disagree (D13).
 import {
@@ -531,10 +531,7 @@ export function tabAdvancesFor(node: PMNode, contentWidth: number, basePos = 0):
   const walk = (n: PMNode, absPos: number): void => {
     if (n.isTextblock) {
       if (hasTabs(n)) {
-        const ind = lineIndentOf(n);
-        const width = Math.max(MIN_LINE_WIDTH_PX, contentWidth - ind.left - ind.right);
-        const widthAt = (relY: number): number =>
-          Math.max(MIN_LINE_WIDTH_PX, relY === 0 ? width - ind.first : width);
+        const { widthAt } = paragraphLineWidths(n, contentWidth);
         const found: TabAdvanceIn = [];
         mixedParagraphLines(n, widthAt, baseMetricsFor(n), found);
         for (const a of found) {
@@ -554,15 +551,28 @@ export function tabAdvancesFor(node: PMNode, contentWidth: number, basePos = 0):
   return out;
 }
 
+/**
+ * The width of a paragraph's lines, shortened by its indents; the first line
+ * carries the signed first-line indent. Returns the indent too, for the lanes
+ * that must know whether the first line differs.
+ */
+function paragraphLineWidths(
+  node: PMNode,
+  contentWidth: number,
+): { ind: LineIndent; width: number; widthAt: (relY: number) => number } {
+  const ind = lineIndentOf(node);
+  const width = Math.max(MIN_LINE_WIDTH_PX, contentWidth - ind.left - ind.right);
+  const widthAt = (relY: number): number =>
+    Math.max(MIN_LINE_WIDTH_PX, relY === 0 ? width - ind.first : width);
+  return { ind, width, widthAt };
+}
+
 /** Height of a paragraph/heading measured exactly (uniform batch or mixed). */
 function measureParagraph(node: PMNode, contentWidth: number, base: TextMetrics): BlockMetrics {
   const ps = paragraphStyle(node, base);
   // E2: the indents shorten the lines; the first line alone carries the
   // first-line indent, so a paragraph that has one is measured line by line.
-  const ind = lineIndentOf(node);
-  const width = Math.max(MIN_LINE_WIDTH_PX, contentWidth - ind.left - ind.right);
-  const widthAt = (relY: number): number =>
-    Math.max(MIN_LINE_WIDTH_PX, relY === 0 ? width - ind.first : width);
+  const { ind, width, widthAt } = paragraphLineWidths(node, contentWidth);
   // E3: a block with tabulations is walked line by line too — its pen depends
   // on the stops, which the uniform batch cannot see.
   if (!ps.mixed && ind.first === 0 && !hasTabs(node) && !hasField(node) && !hasDropCap(node)) {
@@ -889,18 +899,13 @@ export function blockLineStartOffsets(
   contentWidth: number,
 ): number[] | null {
   if (node.type.name !== "paragraph" && node.type.name !== "heading") return null;
-  const ind = lineIndentOf(node);
+  const { ind, widthAt } = paragraphLineWidths(node, contentWidth);
   if (ind.first !== 0 || hasTabs(node) || hasField(node) || hasDropCap(node)) {
     // the first line is not as wide as the others, or a tab moves the pen,
     // or a field's text must be placed character by character:
     // walk the block line by line
     const base = baseMetricsFor(node);
-    const width = Math.max(MIN_LINE_WIDTH_PX, contentWidth - ind.left - ind.right);
-    const lines = mixedParagraphLines(
-      node,
-      (relY) => Math.max(MIN_LINE_WIDTH_PX, relY === 0 ? width - ind.first : width),
-      base,
-    );
+    const lines = mixedParagraphLines(node, widthAt, base);
     return lines.map((l) => l.off);
   }
   return paragraphLineOffsets(node, contentWidth, baseMetricsFor(node));
@@ -1553,10 +1558,7 @@ function computeLayout(node: PMNode, margins: PageMargins | undefined, contentWi
   // E2: a first-line indent makes the first line wider/narrower than the
   // rest — the uniform lanes would miscount it, so it joins the mixed lane.
   // E3: same for a tabulation, whose advance depends on the stop it lands on.
-  const ind = lineIndentOf(node);
-  const width = Math.max(MIN_LINE_WIDTH_PX, contentWidth - ind.left - ind.right);
-  const widthAt = (relY: number): number =>
-    Math.max(MIN_LINE_WIDTH_PX, relY === 0 ? width - ind.first : width);
+  const { ind, width, widthAt } = paragraphLineWidths(node, contentWidth);
   if (ps.mixed || ind.first !== 0 || hasTabs(node) || hasField(node) || hasDropCap(node)) {
     e.mixed = true;
     const lines = mixedParagraphLines(node, widthAt, base);
