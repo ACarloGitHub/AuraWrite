@@ -1144,6 +1144,15 @@ export interface PaginationCalculation {
  */
 const MIN_LINES_PER_PAGE_FRAGMENT = 2; // widow/orphan guard (Word-style minimum)
 
+/** Cumulative character start of every prepared segment, plus the total at the end. */
+function segmentStarts(segments: string[]): number[] {
+  const starts: number[] = new Array(segments.length + 1);
+  starts[0] = 0;
+  for (let i = 0; i < segments.length; i++) {
+    starts[i + 1] = starts[i] + (segments[i]?.length ?? 0);
+  }
+  return starts;
+}
 
 function hasHardBreak(node: PMNode): boolean {
   let found = false;
@@ -1182,11 +1191,7 @@ export function lineStartOffsets(
     if (!lines || lines.length < 2) return null;
     const segments: string[] | undefined = (prepared as unknown as { segments?: string[] }).segments;
     if (!segments) return null;
-    const segStart: number[] = new Array(segments.length + 1);
-    segStart[0] = 0;
-    for (let i = 0; i < segments.length; i++) {
-      segStart[i + 1] = segStart[i] + (segments[i]?.length ?? 0);
-    }
+    const segStart = segmentStarts(segments);
     const offsets: number[] = [];
     for (const line of lines as { start: { segmentIndex: number; graphemeIndex: number } }[]) {
       const si = line.start.segmentIndex;
@@ -1450,11 +1455,7 @@ function walkRunLines(
     const prepared = prepareWithSegments(text, style.font, WS_OPTIONS);
     const segments = (prepared as unknown as { segments?: string[] }).segments;
     if (!segments || !text.trim()) return [{ off: 0, y: startY, h: style.linePx }];
-    const segStart = new Array(segments.length + 1);
-    segStart[0] = 0;
-    for (let i = 0; i < segments.length; i++) {
-      segStart[i + 1] = segStart[i] + (segments[i]?.length ?? 0);
-    }
+    const segStart = segmentStarts(segments);
     let cursor = { segmentIndex: 0, graphemeIndex: 0 };
     let y = startY;
     for (let i = 0; i < 20000; i++) {
