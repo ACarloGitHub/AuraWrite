@@ -583,21 +583,22 @@ export function freeLayoutToDOM(node: PMNode): Record<string, string> {
   return out;
 }
 
+function freeSpecFromDom(dom: HTMLElement): FreeSpec | null {
+  if (!dom.hasAttribute("data-free")) return null;
+  const free = parseFreeSpec({
+    xFrom: dom.getAttribute("data-free-x-from") || "left",
+    xOff: parseFloat(dom.getAttribute("data-free-x") || "0"),
+    yOff: parseFloat(dom.getAttribute("data-free-y") || "0"),
+    g: dom.getAttribute("data-free-group") || "",
+  });
+  // A bare `data-free` with unusable geometry still means "free": land it at
+  // the reference edge instead of silently dropping the user's intent.
+  return free ?? defaultFreeSpec(dom.getAttribute("data-free-group") || "");
+}
+
 /** Re-import side: markers win over anything else on the element. */
 export function freeLayoutGetDOM(
   dom: HTMLElement,
 ): { free: FreeSpec | null; zLevel: number } {
-  let free: FreeSpec | null = null;
-  if (dom.hasAttribute("data-free")) {
-    free = parseFreeSpec({
-      xFrom: dom.getAttribute("data-free-x-from") || "left",
-      xOff: parseFloat(dom.getAttribute("data-free-x") || "0"),
-      yOff: parseFloat(dom.getAttribute("data-free-y") || "0"),
-      g: dom.getAttribute("data-free-group") || "",
-    });
-    // A bare `data-free` with unusable geometry still means "free": land it at
-    // the reference edge instead of silently dropping the user's intent.
-    if (!free) free = defaultFreeSpec(dom.getAttribute("data-free-group") || "");
-  }
-  return { free, zLevel: normalizeZLevel(dom.getAttribute("data-z-level")) };
+  return { free: freeSpecFromDom(dom), zLevel: normalizeZLevel(dom.getAttribute("data-z-level")) };
 }
