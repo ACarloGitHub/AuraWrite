@@ -16,7 +16,7 @@
  * paper sheets (fixed frame, margins, page number) for the preview window.
  */
 import { DOMSerializer } from "prosemirror-model";
-import type { Node as PMNode } from "prosemirror-model";
+import type { Node as PMNode, Slice } from "prosemirror-model";
 import {
   calculatePageBreaks,
   getContentHeight,
@@ -86,6 +86,7 @@ export function buildPrintPages(
   // E3: the tab advances of a block, computed once for the whole block (the
   // same numbers the editor draws) and handed to every fragment it is cut into.
   const tabCache = new Map<PMNode, TabPlacement[]>();
+  const blocks = documentBlocks(doc);
 
   // Free elements must NOT print in the line they live in: they are placed on
   // the sheet they are DRAWN on, with the same rectangle the editor paints
@@ -139,24 +140,13 @@ export function buildPrintPages(
     // offset della fetta non coincidono con le posizioni del documento quando il
     // foglio comincia a meta' paragrafo (openStart), e il pezzo di fascia indica
     // il blocco con la posizione del documento.
-    const nodiDelDocumento: { pos: number; end: number }[] = [];
-    {
-      let p = 0;
-      doc.forEach((n) => {
-        nodiDelDocumento.push({ pos: p, end: p + n.nodeSize });
-        p += n.nodeSize;
-      });
-    }
-    const delFoglio = nodiDelDocumento.filter((t) => t.pos < cuts[i + 1] && t.end > cuts[i]);
-    const iniziDelFoglio = new Set<number>();
-    {
-      let k = 0;
-      slice.content.forEach((node) => {
-        if (inFlow(node) && delFoglio[k]) iniziDelFoglio.add(delFoglio[k].pos);
-        k++;
-      });
-    }
-    const primoBlocco = iniziDelFoglio.size > 0 ? Math.min(...iniziDelFoglio) : null;
+    const { delFoglio, iniziDelFoglio, primoBlocco } = sheetBlocks(
+      blocks,
+      cuts[i],
+      cuts[i + 1],
+      slice,
+      inFlow,
+    );
     const fascePerInizio = new Map<number, BandPiece[]>();
     // Due elementi liberi appesi allo stesso paragrafo (le due immagini
     // affiancate, l'immagine e la nota sovrapposte): il blocco ha BISOGNO di
@@ -330,6 +320,51 @@ export function buildPrintPages(
     });
   }
   return { sheets, margins, contentWidth, contentHeight, totalPages: Math.max(sheets.length, totalPages) };
+}
+
+interface DocumentBlock {
+  pos: number;
+  end: number;
+}
+
+/** I blocchi di primo livello del documento, con posizione e fine. */
+function documentBlocks(doc: PMNode): DocumentBlock[] {
+  const blocks: DocumentBlock[] = [];
+  let p = 0;
+  doc.forEach((n) => {
+    blocks.push({ pos: p, end: p + n.nodeSize });
+    p += n.nodeSize;
+  });
+  return blocks;
+}
+
+interface SheetBlocks {
+  delFoglio: DocumentBlock[];
+  iniziDelFoglio: Set<number>;
+  primoBlocco: number | null;
+}
+
+/**
+ * I blocchi del foglio fra i tagli `cutFrom`..`cutTo`: quelli che la fetta
+ * stampa, gli inizi dei blocchi nel flusso (posizione vera nel documento) e il
+ * primo di essi (`primoBlocco`, null se il foglio non ha blocchi nel flusso).
+ */
+function sheetBlocks(
+  blocks: DocumentBlock[],
+  cutFrom: number,
+  cutTo: number,
+  slice: Slice,
+  inFlow: (node: PMNode) => boolean,
+): SheetBlocks {
+  const delFoglio = blocks.filter((t) => t.pos < cutTo && t.end > cutFrom);
+  const iniziDelFoglio = new Set<number>();
+  let k = 0;
+  slice.content.forEach((node) => {
+    if (inFlow(node) && delFoglio[k]) iniziDelFoglio.add(delFoglio[k].pos);
+    k++;
+  });
+  const primoBlocco = iniziDelFoglio.size > 0 ? Math.min(...iniziDelFoglio) : null;
+  return { delFoglio, iniziDelFoglio, primoBlocco };
 }
 
 /** The top-level block containing `pos`, with its start position. */
