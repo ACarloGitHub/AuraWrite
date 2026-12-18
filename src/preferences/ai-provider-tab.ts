@@ -168,15 +168,6 @@ export function loadManualProfileIntoForm(profile: ManualProfile | null): void {
   const modelInput = document.getElementById("pref-ai-model") as HTMLInputElement | null;
   const apiKeyInput = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
 
-  if (!profile) {
-    if (nameInput) nameInput.value = "";
-    if (typeSelect) typeSelect.value = "openai";
-    if (ctxInput) ctxInput.value = "";
-    if (baseUrlInput) baseUrlInput.value = "";
-    if (modelInput) modelInput.value = "";
-    if (apiKeyInput) apiKeyInput.value = "";
-    return;
-  }
   if (nameInput) nameInput.value = profile.name;
   if (typeSelect) typeSelect.value = profile.apiType;
   if (ctxInput) ctxInput.value = profile.contextSize > 0 ? String(profile.contextSize) : "";
