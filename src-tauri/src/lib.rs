@@ -23,6 +23,7 @@ mod compaction;
 mod web_tools;
 mod ai_http;
 mod wiki;
+mod wiki_store;
 mod fs_tools;
 mod exec_tools;
 mod data_privacy;
