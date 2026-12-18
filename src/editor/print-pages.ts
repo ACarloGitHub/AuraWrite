@@ -39,6 +39,9 @@ import {
   borderStrokePx,
   getPageDecor,
   watermarkOpacity,
+  type PageBorder,
+  type PageWatermark,
+  type TextArea,
 } from "./page-decor";
 import type { BandPiece, DomBand } from "./pagination-cassie-plugin";
 
@@ -660,22 +663,54 @@ export function renderPrintBody(printDoc: PrintDoc): string {
   // the sheets carry them as markup, because the preview window receives only
   // this HTML and never asks the model.
   const decor = pageDecorHtml(m.left, bodyTop, printDoc.contentWidth, printDoc.contentHeight);
-  return printDoc.sheets
-    .map(
-      (s) =>
-        `<section class="aw-print-sheet" data-page="${s.pageNumber}"` +
-        ` style="--sheet-w:${page.widthPx}px;--sheet-h:${page.heightPx}px;--bl:${m.left}px;--bt:${bodyTop}px;--cw:${printDoc.contentWidth}px;--ch:${printDoc.contentHeight}px;--foot:${Math.round(m.bottom / 2)}px;">` +
-        decor +
-        // The free layer lives INSIDE the body: text and free elements then
-        // share one origin, so a free element cannot end up lower than the
-        // text on the sheet (T1.6, Carlo 2026-09-11).
-        `<div class="ProseMirror aw-print-body${s.continued ? " aw-print-cont" : ""}" style="${naturals}">${s.html}` +
-        (s.freeHtml ? `<div class="aw-print-free-layer">${s.freeHtml}</div>` : "") +
-        `</div>` +
-        `<div class="aw-print-pagenum">${s.pageNumber}</div>` +
-        `</section>`,
-    )
-    .join("\n");
+  const frame: PrintSheetFrame = {
+    page,
+    margins: m,
+    bodyTop,
+    contentWidth: printDoc.contentWidth,
+    contentHeight: printDoc.contentHeight,
+    naturals,
+    decor,
+  };
+  return printDoc.sheets.map((s) => sheetSectionHtml(s, frame)).join("\n");
+}
+
+/** I numeri fissi di ogni foglio di questo documento stampato. */
+interface PrintSheetFrame {
+  page: ReturnType<typeof getPageFormat>;
+  margins: PageMargins;
+  bodyTop: number;
+  contentWidth: number;
+  contentHeight: number;
+  naturals: string;
+  decor: string;
+}
+
+/** Le variabili di stile della sezione del foglio (formato, margini, contenuto). */
+function sheetStyleVars(frame: PrintSheetFrame): string {
+  return (
+    `--sheet-w:${frame.page.widthPx}px;--sheet-h:${frame.page.heightPx}px;` +
+    `--bl:${frame.margins.left}px;--bt:${frame.bodyTop}px;` +
+    `--cw:${frame.contentWidth}px;--ch:${frame.contentHeight}px;` +
+    `--foot:${Math.round(frame.margins.bottom / 2)}px;`
+  );
+}
+
+/** La sezione di un foglio: decorazione, corpo, strato libero e numero di pagina. */
+function sheetSectionHtml(sheet: PrintSheet, frame: PrintSheetFrame): string {
+  return (
+    `<section class="aw-print-sheet" data-page="${sheet.pageNumber}"` +
+    ` style="${sheetStyleVars(frame)}">` +
+    frame.decor +
+    // The free layer lives INSIDE the body: text and free elements then
+    // share one origin, so a free element cannot end up lower than the
+    // text on the sheet (T1.6, Carlo 2026-09-11).
+    `<div class="ProseMirror aw-print-body${sheet.continued ? " aw-print-cont" : ""}" style="${frame.naturals}">${sheet.html}` +
+    (sheet.freeHtml ? `<div class="aw-print-free-layer">${sheet.freeHtml}</div>` : "") +
+    `</div>` +
+    `<div class="aw-print-pagenum">${sheet.pageNumber}</div>` +
+    `</section>`
+  );
 }
 
 /** The browser's own paper margin from the `@page` rule above, in pixels. */
@@ -716,34 +751,44 @@ function pageDecorHtml(marginLeft: number, marginTop: number, contentWidth: numb
   ];
   let border = "";
   if (decor.border) {
-    const box = borderBox(area, decor.border);
-    const stroke = borderStrokePx(decor.border);
-    // On paper the rule may not leave the printable area the @page rule asks
-    // for: the distance is kept, but shrunk to that margin.
-    const paperInset = Math.max(0, Math.min(box.paddingPx, PRINT_MARGIN_PX - stroke));
-    vars.push(
-      `--decor-bx:${box.left}px`,
-      `--decor-by:${box.top}px`,
-      `--decor-bw:${box.width}px`,
-      `--decor-bh:${box.height}px`,
-      `--decor-stroke:${stroke}px`,
-      `--decor-color:${decor.border.color}`,
-      `--decor-paper-top:${-(paperInset + stroke)}px`,
-      `--decor-paper-w:${area.width + 2 * (paperInset + stroke)}px`,
-      `--decor-paper-h:${area.height + 2 * (paperInset + stroke)}px`,
-    );
+    vars.push(...borderDecorVars(area, decor.border));
     border = '<div class="aw-print-decor__border"></div>';
   }
-  const watermark = decor.watermark
-    ? '<div class="aw-print-decor__watermark"><span style="' +
-      `font-family:${escapeHtml(decor.watermark.font)};` +
-      `font-size:${WATERMARK_FONT_PX}px;` +
-      `color:${decor.watermark.color};` +
-      `opacity:${watermarkOpacity(decor.watermark)};` +
-      `transform:rotate(${-decor.watermark.angle}deg)">` +
-      `${escapeHtml(decor.watermark.text)}</span></div>`
-    : "";
+  const watermark = decor.watermark ? watermarkDecorHtml(decor.watermark) : "";
   return `<div class="aw-print-decor" style="${vars.join(";")}">${watermark}${border}</div>`;
+}
+
+/** Le variabili del bordo: rettangolo, tratto e rientro sul foglio. */
+function borderDecorVars(area: TextArea, border: PageBorder): string[] {
+  const box = borderBox(area, border);
+  const stroke = borderStrokePx(border);
+  // On paper the rule may not leave the printable area the @page rule asks
+  // for: the distance is kept, but shrunk to that margin.
+  const paperInset = Math.max(0, Math.min(box.paddingPx, PRINT_MARGIN_PX - stroke));
+  return [
+    `--decor-bx:${box.left}px`,
+    `--decor-by:${box.top}px`,
+    `--decor-bw:${box.width}px`,
+    `--decor-bh:${box.height}px`,
+    `--decor-stroke:${stroke}px`,
+    `--decor-color:${border.color}`,
+    `--decor-paper-top:${-(paperInset + stroke)}px`,
+    `--decor-paper-w:${area.width + 2 * (paperInset + stroke)}px`,
+    `--decor-paper-h:${area.height + 2 * (paperInset + stroke)}px`,
+  ];
+}
+
+/** Il markup della filigrana: font, misura, colore, opacità, rotazione e testo. */
+function watermarkDecorHtml(watermark: PageWatermark): string {
+  return (
+    '<div class="aw-print-decor__watermark"><span style="' +
+    `font-family:${escapeHtml(watermark.font)};` +
+    `font-size:${WATERMARK_FONT_PX}px;` +
+    `color:${watermark.color};` +
+    `opacity:${watermarkOpacity(watermark)};` +
+    `transform:rotate(${-watermark.angle}deg)">` +
+    `${escapeHtml(watermark.text)}</span></div>`
+  );
 }
 
 /**
