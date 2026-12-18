@@ -149,56 +149,12 @@ export function buildPrintPages(
       // A table that a previous sheet cut starts again with its head, as on
       // screen: the slice carries the rows after the cut, and the head is copied
       // in front of them (the same row, drawn again, not a row of the document).
-      if (node.type.name === "table" && docStart > 0) {
-        // Un passo dentro la tabella: sulla sua posizione iniziale la risoluzione
-        // sta ancora FUORI da lei.
-        const tabella = tableAncestorAt(doc, docStart + 1);
-        // La fetta è una continuazione quando le manca la prima riga vera: la
-        // testa va rimessa in cima, come la disegna lo schermo.
-        if (
-          tabella &&
-          node.firstChild !== tabella.node.firstChild &&
-          tabella.node.firstChild &&
-          isHeaderRow(tabella.node.firstChild)
-        ) {
-          const testa = serializer.serializeNode(tabella.node.firstChild, {}) as HTMLElement;
-          const corpo = (el as HTMLTableElement).tBodies[0];
-          if (corpo) corpo.insertBefore(testa, corpo.firstChild);
-        }
-      }
+      repeatTableHead(el, node, doc, docStart, serializer);
       // Il blocco porta la sua posizione nel documento: all'anteprima serve per
       // ritrovare il paragrafo a cui un elemento libero e' appeso.
       el.dataset.awPos = String(docStart);
-      // E3: le tabulazioni del foglio sono quelle che lo schermo disegna. Il
-      // frammento puo' cominciare a meta' paragrafo (openStart), e allora va
-      // detto quante battute del blocco mancano, o gli avanzamenti slitterebbero.
-      if (node.textContent.includes("\t")) {
-        let placements = tabCache.get(node);
-        if (!placements) {
-          placements = tabAdvancesFor(node, contentWidth);
-          tabCache.set(node, placements);
-        }
-        const skip = cuts[i] > docStart ? charOffsetAt(node, cuts[i] - docStart) : 0;
-        applyTabAdvances(el, placements, skip);
-      }
-      if (isOverlap(textConditionOf(node))) {
-        // Overlap in the flow: out of the page flow but keeping the place it
-        // already had, exactly as on screen (free-style.applyOverlapLayout).
-        // The horizontal comes from the alignment, not from the natural left.
-        const width = freeElementWidth(node) ?? 0;
-        const align = String(node.attrs.align ?? "center");
-        const xFrom = align === "left" || align === "right" ? align : "center";
-        const left =
-          width > 0
-            ? freeLeftPx({ left: 0, width: contentWidth }, { xFrom, xOff: 0, yOff: 0, g: "" }, width)
-            : 0;
-        el.style.position = "absolute";
-        el.style.top = "auto";
-        el.style.left = `${Math.round(left)}px`;
-        if (width > 0) el.style.width = `${width}px`;
-        el.style.margin = "0";
-        el.style.zIndex = String(stackDepthOf(zLevelOf(node)));
-      }
+      applyBlockTabs(el, node, cuts[i], docStart, contentWidth, tabCache);
+      applyBlockOverlapStyle(el, node, contentWidth);
       // La fascia MISURATA sulla pagina dell'editor ha la precedenza: stessi
       // numeri, stesso punto, quindi stesso testo. Senza misura, la fascia del
       // calcolo (strada di prima).
@@ -410,6 +366,80 @@ function slideBandsByOwner(doc: PMNode, affecting: FreeGeometry[]): BandsByOwner
     else bySpacerBlock.set(owner.node, [geo]);
   }
   return { bySpacerBlock, startOfNode };
+}
+
+/**
+ * Una fetta che continua una tabella con testa ricopia la riga di testa in cima
+ * al corpo (la stessa riga, disegnata di nuovo, non una riga del documento).
+ */
+function repeatTableHead(
+  el: HTMLElement,
+  node: PMNode,
+  doc: PMNode,
+  docStart: number,
+  serializer: DOMSerializer,
+): void {
+  if (node.type.name !== "table" || docStart <= 0) return;
+  // Un passo dentro la tabella: sulla sua posizione iniziale la risoluzione
+  // sta ancora FUORI da lei.
+  const tabella = tableAncestorAt(doc, docStart + 1);
+  // La fetta è una continuazione quando le manca la prima riga vera: la
+  // testa va rimessa in cima, come la disegna lo schermo.
+  if (
+    !tabella ||
+    node.firstChild === tabella.node.firstChild ||
+    !tabella.node.firstChild ||
+    !isHeaderRow(tabella.node.firstChild)
+  ) {
+    return;
+  }
+  const testa = serializer.serializeNode(tabella.node.firstChild, {}) as HTMLElement;
+  const corpo = (el as HTMLTableElement).tBodies[0];
+  if (corpo) corpo.insertBefore(testa, corpo.firstChild);
+}
+
+/**
+ * E3: le tabulazioni del foglio sono quelle che lo schermo disegna. Il frammento
+ * puo' cominciare a meta' paragrafo (openStart), e allora va detto quante battute
+ * del blocco mancano, o gli avanzamenti slitterebbero.
+ */
+function applyBlockTabs(
+  el: HTMLElement,
+  node: PMNode,
+  cutFrom: number,
+  docStart: number,
+  contentWidth: number,
+  tabCache: Map<PMNode, TabPlacement[]>,
+): void {
+  if (!node.textContent.includes("\t")) return;
+  let placements = tabCache.get(node);
+  if (!placements) {
+    placements = tabAdvancesFor(node, contentWidth);
+    tabCache.set(node, placements);
+  }
+  const skip = cutFrom > docStart ? charOffsetAt(node, cutFrom - docStart) : 0;
+  applyTabAdvances(el, placements, skip);
+}
+
+/** Overlap in the flow: fuori dal flusso di pagina ma al posto che aveva gia'. */
+function applyBlockOverlapStyle(el: HTMLElement, node: PMNode, contentWidth: number): void {
+  if (!isOverlap(textConditionOf(node))) return;
+  // Overlap in the flow: out of the page flow but keeping the place it
+  // already had, exactly as on screen (free-style.applyOverlapLayout).
+  // The horizontal comes from the alignment, not from the natural left.
+  const width = freeElementWidth(node) ?? 0;
+  const align = String(node.attrs.align ?? "center");
+  const xFrom = align === "left" || align === "right" ? align : "center";
+  const left =
+    width > 0
+      ? freeLeftPx({ left: 0, width: contentWidth }, { xFrom, xOff: 0, yOff: 0, g: "" }, width)
+      : 0;
+  el.style.position = "absolute";
+  el.style.top = "auto";
+  el.style.left = `${Math.round(left)}px`;
+  if (width > 0) el.style.width = `${width}px`;
+  el.style.margin = "0";
+  el.style.zIndex = String(stackDepthOf(zLevelOf(node)));
 }
 
 /** The top-level block containing `pos`, with its start position. */
