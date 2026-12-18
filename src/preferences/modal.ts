@@ -500,23 +500,22 @@ function readPreferencesForm(storedTheme: Preferences): Preferences {
   };
 }
 
-export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
-  // The rail colour, the images and the per-zone looks are not fields of this
-  // form: they belong to the theme's own window and travel from the stored
-  // preferences untouched.
-  const prefs = readPreferencesForm(getPreferences());
-
-  // The contrast notice: it says what would be hard to read, and changes nothing.
+/** The contrast notice: it says what would be hard to read, and changes nothing. */
+function applyContrastNotice(prefs: Preferences): void {
   const note = document.getElementById("custom-contrast-note");
   if (note) {
     const warning = contrastWarning(themeInputOf(prefs));
     note.textContent = warning ?? "";
     note.classList.toggle("hidden", !warning);
   }
+}
 
-  // Manual provider: the form holds the fields of the profile in use, so the
-  // save folds them back into the stored profile list. When another provider
-  // is selected the list is preserved untouched.
+/**
+ * Manual provider: the form holds the fields of the profile in use, so the
+ * save folds them back into the stored profile list. When another provider
+ * is selected the list is preserved untouched.
+ */
+function foldManualProfileDraft(prefs: Preferences): void {
   if (prefs.aiProvider === MANUAL_PROVIDER) {
     const folded = foldDraftIntoProfiles({
       name: fieldInput("pref-ai-manual-name"),
@@ -528,6 +527,16 @@ export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
     prefs.aiManualProfiles = folded.profiles;
     prefs.aiManualActive = folded.activeName;
   }
+}
+
+export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
+  // The rail colour, the images and the per-zone looks are not fields of this
+  // form: they belong to the theme's own window and travel from the stored
+  // preferences untouched.
+  const prefs = readPreferencesForm(getPreferences());
+
+  applyContrastNotice(prefs);
+  foldManualProfileDraft(prefs);
 
   void savePreferences(prefs, deps);
   deps.updateThemeIcon(prefs.theme);
