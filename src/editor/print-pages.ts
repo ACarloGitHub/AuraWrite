@@ -150,10 +150,6 @@ export function buildPrintPages(
       indiceBlocco++;
       if (!inFlow(node)) return;
       const el = serializer.serializeNode(node, {}) as HTMLElement;
-      // A table that a previous sheet cut starts again with its head, as on
-      // screen: the slice carries the rows after the cut, and the head is copied
-      // in front of them (the same row, drawn again, not a row of the document).
-      repeatTableHead(el, node, doc, docStart, serializer);
       // Il blocco porta la sua posizione nel documento: all'anteprima serve per
       // ritrovare il paragrafo a cui un elemento libero e' appeso.
       el.dataset.awPos = String(docStart);
@@ -161,7 +157,14 @@ export function buildPrintPages(
       // blocco INTERO del documento (una camminata sola); il frammento del foglio
       // e' tagliato e non ha ne' i caratteri ne' le righe di prima. Tabelle ed
       // elenchi restano sul nodo della fetta, che il ricalcolo lo regge gia'.
+      // PRIMA di ricopiare la testa: la copia aggiunge i suoi caratteri in cima
+      // al DOM della tabella e sposterebbe gli offset che applyTabAdvances conta
+      // sul testo del frammento.
       applyBlockTabs(el, block?.node?.isTextblock ? block.node : node, cuts[i], docStart, contentWidth, tabCache);
+      // A table that a previous sheet cut starts again with its head, as on
+      // screen: the slice carries the rows after the cut, and the head is copied
+      // in front of them (the same row, drawn again, not a row of the document).
+      repeatTableHead(el, node, doc, docStart, serializer, contentWidth);
       applyBlockOverlapStyle(el, node, contentWidth);
       insertMeasuredBands(el, docStart, fascePerInizio.get(docStart) ?? [], contentHeight);
       insertCalculatedFloats(
@@ -354,6 +357,7 @@ function repeatTableHead(
   doc: PMNode,
   docStart: number,
   serializer: DOMSerializer,
+  contentWidth: number,
 ): void {
   if (node.type.name !== "table" || docStart <= 0) return;
   // Un passo dentro la tabella: sulla sua posizione iniziale la risoluzione
@@ -369,7 +373,13 @@ function repeatTableHead(
   ) {
     return;
   }
-  const testa = serializer.serializeNode(tabella.node.firstChild, {}) as HTMLElement;
+  const testaNode = tabella.node.firstChild;
+  const testa = serializer.serializeNode(testaNode, {}) as HTMLElement;
+  // Una tabulazione nella testa viaggia con la copia: gli avanzamenti sono quelli
+  // della riga di testa originale (la stessa camminata del foglio intero).
+  if (testaNode.textContent.includes("\t")) {
+    applyTabAdvances(testa, tabAdvancesFor(testaNode, contentWidth));
+  }
   const corpo = (el as HTMLTableElement).tBodies[0];
   if (corpo) corpo.insertBefore(testa, corpo.firstChild);
 }
