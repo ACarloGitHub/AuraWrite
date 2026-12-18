@@ -690,6 +690,65 @@ function renameManualProvider(loaded: ManualProfile, typed: string, deps: AIProv
   return true;
 }
 
+/** Delete the manual provider named in the form, with the app's confirmation. */
+async function deleteManualProvider(nameInput: HTMLInputElement | null, deps: AIProviderTabDeps): Promise<void> {
+  const typed = (nameInput?.value || getActiveManualName()).trim();
+  const profile = getManualProfile(typed);
+  if (!profile) {
+    setModelStatus("There is no manual provider with that name to delete.", true);
+    return;
+  }
+  const hasKey = !!getCachedApiKey(manualSecretName(profile.name));
+  const confirmed = await showConfirmDialog(
+    "Delete the manual provider",
+    `"${profile.name}" loses its address, its model and its saved settings` +
+      `${hasKey ? " together with its API key" : " (no API key is stored for it)"}.\n` +
+      "Other providers and manual profiles are untouched.",
+    "Delete",
+  );
+  if (!confirmed) return;
+
+  await deleteManualSecret(profile.name);
+  setCachedApiKey(manualSecretName(profile.name), "");
+  clearModelCacheFor(manualSecretName(profile.name));
+  clearContextCacheFor(manualSecretName(profile.name));
+
+  const remaining = removeManualProfile(profile.name);
+  const next = remaining[0];
+  if (next) {
+    loadManualProfileIntoForm(next);
+  } else {
+    loadManualProfileIntoForm(null);
+    manualFormIsFresh = true;
+  }
+  renderManualProfiles(next ? next.name : "");
+  // Save last: the form now shows the surviving profile (or nothing), so the
+  // deleted one cannot be folded back into the list.
+  deps.savePreferencesFromModal();
+  void deps.updateSecretsStatus();
+  void refreshModelList();
+  setModelStatus(next
+    ? `"${profile.name}" deleted. Now editing "${next.name}".`
+    : `"${profile.name}" deleted. No manual provider left.`, false);
+}
+
+/** Drop the stored key of the manual provider when its key field is cleared. */
+async function clearManualProviderKey(nameInput: HTMLInputElement | null, deps: AIProviderTabDeps): Promise<void> {
+  const provider = (document.getElementById("pref-ai-provider") as HTMLSelectElement | null)?.value;
+  if (provider !== MANUAL_PROVIDER) return;
+  const apiKeyInput = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
+  if (!apiKeyInput || apiKeyInput.value.trim()) return;
+  const name = (nameInput?.value || getActiveManualName()).trim();
+  const namespace = manualSecretName(name);
+  if (!getCachedApiKey(namespace)) return;
+  await deleteManualSecret(name);
+  setCachedApiKey(namespace, "");
+  clearModelCacheFor(namespace);
+  renderManualProfiles(name);
+  void deps.updateSecretsStatus();
+  setModelStatus(`Stored API key of "${name}" removed — requests will be sent without a key.`, false);
+}
+
 /**
  * Wire the manual provider controls.
  *
@@ -767,45 +826,8 @@ function setupManualProfileControls(deps: AIProviderTabDeps): void {
     void refreshModelList();
   });
 
-  deleteBtn?.addEventListener("click", async () => {
-    const typed = (nameInput?.value || getActiveManualName()).trim();
-    const profile = getManualProfile(typed);
-    if (!profile) {
-      setModelStatus("There is no manual provider with that name to delete.", true);
-      return;
-    }
-    const hasKey = !!getCachedApiKey(manualSecretName(profile.name));
-    const confirmed = await showConfirmDialog(
-      "Delete the manual provider",
-      `"${profile.name}" loses its address, its model and its saved settings` +
-        `${hasKey ? " together with its API key" : " (no API key is stored for it)"}.\n` +
-        "Other providers and manual profiles are untouched.",
-      "Delete",
-    );
-    if (!confirmed) return;
-
-    await deleteManualSecret(profile.name);
-    setCachedApiKey(manualSecretName(profile.name), "");
-    clearModelCacheFor(manualSecretName(profile.name));
-    clearContextCacheFor(manualSecretName(profile.name));
-
-    const remaining = removeManualProfile(profile.name);
-    const next = remaining[0];
-    if (next) {
-      loadManualProfileIntoForm(next);
-    } else {
-      loadManualProfileIntoForm(null);
-      manualFormIsFresh = true;
-    }
-    renderManualProfiles(next ? next.name : "");
-    // Save last: the form now shows the surviving profile (or nothing), so the
-    // deleted one cannot be folded back into the list.
-    deps.savePreferencesFromModal();
-    void deps.updateSecretsStatus();
-    void refreshModelList();
-    setModelStatus(next
-      ? `"${profile.name}" deleted. Now editing "${next.name}".`
-      : `"${profile.name}" deleted. No manual provider left.`, false);
+  deleteBtn?.addEventListener("click", () => {
+    void deleteManualProvider(nameInput, deps);
   });
 
   document.getElementById("pref-ai-manual-type")?.addEventListener("change", () => {
@@ -817,17 +839,7 @@ function setupManualProfileControls(deps: AIProviderTabDeps): void {
   // it only applies to the manual provider in the form (see store.ts: a global
   // save never deletes secrets as a side effect).
   const apiKeyInput = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
-  apiKeyInput?.addEventListener("change", async () => {
-    const provider = (document.getElementById("pref-ai-provider") as HTMLSelectElement | null)?.value;
-    if (provider !== MANUAL_PROVIDER || apiKeyInput.value.trim()) return;
-    const name = (nameInput?.value || getActiveManualName()).trim();
-    const namespace = manualSecretName(name);
-    if (!getCachedApiKey(namespace)) return;
-    await deleteManualSecret(name);
-    setCachedApiKey(namespace, "");
-    clearModelCacheFor(namespace);
-    renderManualProfiles(name);
-    void deps.updateSecretsStatus();
-    setModelStatus(`Stored API key of "${name}" removed — requests will be sent without a key.`, false);
+  apiKeyInput?.addEventListener("change", () => {
+    void clearManualProviderKey(nameInput, deps);
   });
 }
