@@ -512,6 +512,48 @@ export function updateLlamacppServerStatusAI(status: LlamaServerStatus): void {
   }
 }
 
+/** STEP 1 of the provider switch: refresh the tab fields synchronously. */
+function applyProviderSwitchFields(newProviderName: string, effectiveProvider: string): void {
+  updateApiKeyGroupVisibility();
+  const baseUrlField = document.getElementById("pref-ai-base-url") as HTMLInputElement | null;
+  const apiKeyField = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
+  const modelInput = document.getElementById("pref-ai-model") as HTMLInputElement | null;
+
+  if (newProviderName === MANUAL_PROVIDER) {
+    // Switching to "Manual": show the profile in use, exactly as stored.
+    renderManualProfiles(getActiveManualName());
+    loadManualProfileIntoForm(getManualProfile(getActiveManualName()));
+  } else {
+    if (apiKeyField) {
+      apiKeyField.value = getCachedApiKey(effectiveProvider) ?? "";
+    }
+    if (modelInput) {
+      // The local llama.cpp field holds a model path: no default name here
+      // (the shared table's placeholder entry only feeds the other branch).
+      const newDefault = effectiveProvider === "local-llamacpp" ? "" : defaultModelFor(effectiveProvider);
+      if (newDefault) {
+        modelInput.value = newDefault;
+      }
+    }
+    if (baseUrlField) {
+      baseUrlField.value = PROVIDER_BASE_URLS[effectiveProvider] || "";
+    }
+  }
+}
+
+/** STEP 1 of the Ollama mode switch: refresh the tab fields synchronously. */
+function applyOllamaModeSwitchFields(effectiveProvider: string): void {
+  const baseUrlField = document.getElementById("pref-ai-base-url") as HTMLInputElement | null;
+  if (baseUrlField) {
+    baseUrlField.value = PROVIDER_BASE_URLS[effectiveProvider] || "";
+  }
+  const apiKeyField = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
+  if (apiKeyField) {
+    apiKeyField.value = getCachedApiKey(effectiveProvider) ?? "";
+  }
+  updateApiKeyGroupVisibility();
+}
+
 /**
  * Wire all AI Provider tab listeners. Must be called during app bootstrap,
  * in the same position the listeners were originally attached in main.ts.
@@ -534,31 +576,7 @@ export function setupAIProviderTab(deps: AIProviderTabDeps): void {
     // listener suspended on an await before refreshing them, that generic
     // listener would read stale values (the previous provider's API key) and
     // persist them under the NEW provider's namespace.
-    updateApiKeyGroupVisibility();
-    const baseUrlField = document.getElementById("pref-ai-base-url") as HTMLInputElement | null;
-    const apiKeyField = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
-    const modelInput = document.getElementById("pref-ai-model") as HTMLInputElement | null;
-
-    if (newProviderName === MANUAL_PROVIDER) {
-      // Switching to "Manual": show the profile in use, exactly as stored.
-      renderManualProfiles(getActiveManualName());
-      loadManualProfileIntoForm(getManualProfile(getActiveManualName()));
-    } else {
-      if (apiKeyField) {
-        apiKeyField.value = getCachedApiKey(effectiveProvider) ?? "";
-      }
-      if (modelInput) {
-        // The local llama.cpp field holds a model path: no default name here
-        // (the shared table's placeholder entry only feeds the other branch).
-        const newDefault = effectiveProvider === "local-llamacpp" ? "" : defaultModelFor(effectiveProvider);
-        if (newDefault) {
-          modelInput.value = newDefault;
-        }
-      }
-      if (baseUrlField) {
-        baseUrlField.value = PROVIDER_BASE_URLS[effectiveProvider] || "";
-      }
-    }
+    applyProviderSwitchFields(newProviderName, effectiveProvider);
 
     // STEP 2: Save preferences SYNCHRONOUSLY so the refreshed fields above are
     // persisted before any async work can observe stale state.
@@ -581,15 +599,7 @@ export function setupAIProviderTab(deps: AIProviderTabDeps): void {
 
     // STEP 1: Update UI synchronously (same anti-race ordering as the provider
     // listener above).
-    const baseUrlField = document.getElementById("pref-ai-base-url") as HTMLInputElement | null;
-    if (baseUrlField) {
-      baseUrlField.value = PROVIDER_BASE_URLS[effectiveProvider] || "";
-    }
-    const apiKeyField = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
-    if (apiKeyField) {
-      apiKeyField.value = getCachedApiKey(effectiveProvider) ?? "";
-    }
-    updateApiKeyGroupVisibility();
+    applyOllamaModeSwitchFields(effectiveProvider);
 
     // STEP 2: Save synchronously.
     deps.savePreferencesFromModal();
