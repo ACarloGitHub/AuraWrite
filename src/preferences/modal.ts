@@ -438,25 +438,21 @@ function resetPrompt(promptType: string, deps: PreferencesModalDeps): void {
   }
 }
 
-export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
-  const el = (id: string) => document.getElementById(id);
-  const sel = (id: string) => (el(id) as HTMLSelectElement)?.value || "";
-  const inp = (id: string) => (el(id) as HTMLInputElement)?.value || "";
-  const chk = (id: string) => (el(id) as HTMLInputElement)?.checked ?? false;
-  const tarea = (id: string) => (el(id) as HTMLTextAreaElement)?.value || "";
+const fieldEl = (id: string) => document.getElementById(id);
+const fieldSelect = (id: string) => (fieldEl(id) as HTMLSelectElement)?.value || "";
+const fieldInput = (id: string) => (fieldEl(id) as HTMLInputElement)?.value || "";
+const fieldChecked = (id: string) => (fieldEl(id) as HTMLInputElement)?.checked ?? false;
+const fieldTextArea = (id: string) => (fieldEl(id) as HTMLTextAreaElement)?.value || "";
 
-  // The rail colour, the images and the per-zone looks are not fields of this
-  // form: they belong to the theme's own window and travel from the stored
-  // preferences untouched.
-  const storedTheme = getPreferences();
-
-  const prefs: Preferences = {
-    theme: sel("pref-theme") as ThemeMode,
-    toolbarDisplayMode: (sel("pref-toolbar-display") as Preferences["toolbarDisplayMode"]) || "icons",
-    customBg: inp("pref-custom-bg"),
-    customToolbar: inp("pref-custom-toolbar"),
-    customPaper: inp("pref-custom-paper"),
-    customPanel: inp("pref-custom-panel"),
+/** Reads the form into a Preferences object; the theme's own fields come from `storedTheme`. */
+function readPreferencesForm(storedTheme: Preferences): Preferences {
+  return {
+    theme: fieldSelect("pref-theme") as ThemeMode,
+    toolbarDisplayMode: (fieldSelect("pref-toolbar-display") as Preferences["toolbarDisplayMode"]) || "icons",
+    customBg: fieldInput("pref-custom-bg"),
+    customToolbar: fieldInput("pref-custom-toolbar"),
+    customPaper: fieldInput("pref-custom-paper"),
+    customPanel: fieldInput("pref-custom-panel"),
     customRail: storedTheme.customRail,
     customBgImage: storedTheme.customBgImage,
     customBgImageOpacity: storedTheme.customBgImageOpacity,
@@ -467,41 +463,48 @@ export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
     customBgImageSize: storedTheme.customBgImageSize,
     customPanelImageSize: storedTheme.customPanelImageSize,
     customZoneLooks: storedTheme.customZoneLooks,
-    customTextEditor: inp("pref-custom-text-editor"),
-    customAccent: inp("pref-custom-accent"),
-    incrementalEnabled: chk("pref-incremental-enabled"),
-    incrementalMax: parseInt(inp("pref-incremental-max"), 10) || 10,
-    aiProvider: sel("pref-ai-provider") as Preferences["aiProvider"] || "ollama",
-    aiOllamaMode: (sel("pref-ai-ollama-mode") as Preferences["aiOllamaMode"]) || "local",
-    aiModel: inp("pref-ai-model"),
-    aiApiKey: inp("pref-ai-api-key"),
-    aiBaseUrl: inp("pref-ai-base-url"),
+    customTextEditor: fieldInput("pref-custom-text-editor"),
+    customAccent: fieldInput("pref-custom-accent"),
+    incrementalEnabled: fieldChecked("pref-incremental-enabled"),
+    incrementalMax: parseInt(fieldInput("pref-incremental-max"), 10) || 10,
+    aiProvider: fieldSelect("pref-ai-provider") as Preferences["aiProvider"] || "ollama",
+    aiOllamaMode: (fieldSelect("pref-ai-ollama-mode") as Preferences["aiOllamaMode"]) || "local",
+    aiModel: fieldInput("pref-ai-model"),
+    aiApiKey: fieldInput("pref-ai-api-key"),
+    aiBaseUrl: fieldInput("pref-ai-base-url"),
     aiManualProfiles: getManualProfiles(),
     aiManualActive: getActiveManualName(),
-    aiSuggestionsInterval: parseInt(inp("pref-ai-suggestions-interval"), 10) || 30,
-    aiContextInterval: parseInt(inp("pref-ai-context-interval"), 10) || 30,
-    aiInterfaceLanguage: sel("pref-ai-interface-language") || "English",
-    aiWritingLanguage: sel("pref-ai-writing-language") || "English",
-    valuesLanguage: sel("pref-values-language") || SYSTEM_LANGUAGE,
-    aiAssistantName: inp("pref-ai-assistant-name"),
-    aiUserName: inp("pref-ai-user-name"),
-    suggestionsPrompt: tarea("pref-suggestions-prompt"),
-    aiAssistantPrompt: tarea("pref-ai-assistant-prompt"),
-    entityExtractionRole: inp("pref-entity-extraction-role"),
-    entityExtractionPrompt: tarea("pref-entity-extraction-prompt"),
-    toolCallingPrompt: tarea("pref-tool-calling-prompt"),
-    deselectOnDocumentClick: chk("pref-deselect-on-click"),
-    semanticSearchEnabled: chk("pref-semantic-search-enabled"),
-    selectionHighlightColor: inp("pref-selection-highlight") || "#ffff00",
-    updatesCheckEnabled: chk("pref-updates-check-enabled"),
-    fontsUseBundled: chk("pref-fonts-use-bundled"),
-    fontEditor: sel("pref-fonts-editor") || "Lora",
-    fontUi: sel("pref-fonts-ui") || "Inter",
-    plannerEnabled: chk("pref-agent-planner"),
-    webSearchEnabled: chk("pref-agent-web-search"),
-    fileSystemEnabled: chk("pref-agent-file-system"),
-    shellExecEnabled: chk("pref-agent-shell-exec"),
+    aiSuggestionsInterval: parseInt(fieldInput("pref-ai-suggestions-interval"), 10) || 30,
+    aiContextInterval: parseInt(fieldInput("pref-ai-context-interval"), 10) || 30,
+    aiInterfaceLanguage: fieldSelect("pref-ai-interface-language") || "English",
+    aiWritingLanguage: fieldSelect("pref-ai-writing-language") || "English",
+    valuesLanguage: fieldSelect("pref-values-language") || SYSTEM_LANGUAGE,
+    aiAssistantName: fieldInput("pref-ai-assistant-name"),
+    aiUserName: fieldInput("pref-ai-user-name"),
+    suggestionsPrompt: fieldTextArea("pref-suggestions-prompt"),
+    aiAssistantPrompt: fieldTextArea("pref-ai-assistant-prompt"),
+    entityExtractionRole: fieldInput("pref-entity-extraction-role"),
+    entityExtractionPrompt: fieldTextArea("pref-entity-extraction-prompt"),
+    toolCallingPrompt: fieldTextArea("pref-tool-calling-prompt"),
+    deselectOnDocumentClick: fieldChecked("pref-deselect-on-click"),
+    semanticSearchEnabled: fieldChecked("pref-semantic-search-enabled"),
+    selectionHighlightColor: fieldInput("pref-selection-highlight") || "#ffff00",
+    updatesCheckEnabled: fieldChecked("pref-updates-check-enabled"),
+    fontsUseBundled: fieldChecked("pref-fonts-use-bundled"),
+    fontEditor: fieldSelect("pref-fonts-editor") || "Lora",
+    fontUi: fieldSelect("pref-fonts-ui") || "Inter",
+    plannerEnabled: fieldChecked("pref-agent-planner"),
+    webSearchEnabled: fieldChecked("pref-agent-web-search"),
+    fileSystemEnabled: fieldChecked("pref-agent-file-system"),
+    shellExecEnabled: fieldChecked("pref-agent-shell-exec"),
   };
+}
+
+export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
+  // The rail colour, the images and the per-zone looks are not fields of this
+  // form: they belong to the theme's own window and travel from the stored
+  // preferences untouched.
+  const prefs = readPreferencesForm(getPreferences());
 
   // The contrast notice: it says what would be hard to read, and changes nothing.
   const note = document.getElementById("custom-contrast-note");
@@ -516,11 +519,11 @@ export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
   // is selected the list is preserved untouched.
   if (prefs.aiProvider === MANUAL_PROVIDER) {
     const folded = foldDraftIntoProfiles({
-      name: inp("pref-ai-manual-name"),
-      apiType: (sel("pref-ai-manual-type") as "openai" | "anthropic") || "openai",
+      name: fieldInput("pref-ai-manual-name"),
+      apiType: (fieldSelect("pref-ai-manual-type") as "openai" | "anthropic") || "openai",
       baseUrl: prefs.aiBaseUrl,
       model: prefs.aiModel,
-      contextSize: parseInt(inp("pref-ai-manual-ctx"), 10) || 0,
+      contextSize: parseInt(fieldInput("pref-ai-manual-ctx"), 10) || 0,
     });
     prefs.aiManualProfiles = folded.profiles;
     prefs.aiManualActive = folded.activeName;
