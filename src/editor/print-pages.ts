@@ -155,45 +155,17 @@ export function buildPrintPages(
       el.dataset.awPos = String(docStart);
       applyBlockTabs(el, node, cuts[i], docStart, contentWidth, tabCache);
       applyBlockOverlapStyle(el, node, contentWidth);
-      // La fascia MISURATA sulla pagina dell'editor ha la precedenza: stessi
-      // numeri, stesso punto, quindi stesso testo. Senza misura, la fascia del
-      // calcolo (strada di prima).
-      const mioInizio = docStart;
-      for (const m of fascePerInizio.get(mioInizio) ?? []) {
-        // The piece is already clipped to its page by the editor; the sheet's own
-        // content box is the last word, because a reserved area taller than the
-        // paper would push the rest of the text off the sheet.
-        const altezza = Math.min(m.heightPx, contentHeight - m.marginTop);
-        if (altezza <= 0) continue;
-        insertNodeAtOffset(
-          el,
-          wrapSpacerDom({ side: m.side, widthPx: m.widthPx } as FreeWrapBand, altezza, m.marginTop),
-          m.insertPos - mioInizio - 1,
-        );
-      }
-      // The float goes INSIDE the block's text, at the line the picture touches.
-      // In front of the block with a margin it would narrow the lines from its
-      // margin box, i.e. from the block's first line: a column of narrowed text
-      // above the picture, on paper as on screen.
-      for (const geo of bySpacerBlock.get(node) ?? []) {
-        placed.add(geo);
-        // Chi ha la fascia dell'editor e' gia' sistemata qui sopra: il conto del
-        // calcolo non deve aggiungere una seconda riserva nello stesso blocco.
-        if (fasceMisurate.has(geo.pos)) continue;
-        const band = geo.band!;
-        const start = startOfNode.get(node) ?? 0;
-        // The float starts at the line it must shorten, so no margin is needed;
-        // it is clipped at the sheet's own bottom edge, because a reserved area
-        // taller than the paper would push the rest of the text off the sheet.
-        const top = Math.max(band.y0, sheetTop);
-        const height = Math.min(band.y1, sheetBottom) - top;
-        insertFloatAtOffset(
-          el,
-          band,
-          band.insertPos === null ? 0 : band.insertPos - start - 1,
-          height,
-        );
-      }
+      insertMeasuredBands(el, docStart, fascePerInizio.get(docStart) ?? [], contentHeight);
+      insertCalculatedFloats(
+        el,
+        node,
+        bySpacerBlock.get(node) ?? [],
+        sheetTop,
+        sheetBottom,
+        startOfNode,
+        fasceMisurate,
+        placed,
+      );
       host.appendChild(el);
     });
     // E7: the drop cap is a decoration on the screen and markup has no
@@ -214,12 +186,7 @@ export function buildPrintPages(
     // next sheet is not reproduced there yet: a known limit, smaller than the
     // error it replaces.
     const carried = affecting.filter((g) => !placed.has(g) && !fasceMisurate.has(g.pos));
-    for (let k = carried.length - 1; k >= 0; k--) {
-      const band = carried[k].band!;
-      const el = wrapSpacerDom(band, Math.min(band.y1, sheetBottom) - sheetTop);
-      if (host.firstChild) host.insertBefore(el, host.firstChild);
-      else host.appendChild(el);
-    }
+    insertCarriedBands(host, carried, sheetTop, sheetBottom);
     sheets.push({
       html: host.innerHTML,
       pageNumber: i + 1,
@@ -440,6 +407,86 @@ function applyBlockOverlapStyle(el: HTMLElement, node: PMNode, contentWidth: num
   if (width > 0) el.style.width = `${width}px`;
   el.style.margin = "0";
   el.style.zIndex = String(stackDepthOf(zLevelOf(node)));
+}
+
+/**
+ * La fascia MISURATA sulla pagina dell'editor ha la precedenza: stessi numeri,
+ * stesso punto, quindi stesso testo. Senza misura, la fascia del calcolo
+ * (strada di prima).
+ */
+function insertMeasuredBands(
+  el: HTMLElement,
+  docStart: number,
+  pieces: BandPiece[],
+  contentHeight: number,
+): void {
+  for (const m of pieces) {
+    // The piece is already clipped to its page by the editor; the sheet's own
+    // content box is the last word, because a reserved area taller than the
+    // paper would push the rest of the text off the sheet.
+    const altezza = Math.min(m.heightPx, contentHeight - m.marginTop);
+    if (altezza <= 0) continue;
+    insertNodeAtOffset(
+      el,
+      wrapSpacerDom({ side: m.side, widthPx: m.widthPx } as FreeWrapBand, altezza, m.marginTop),
+      m.insertPos - docStart - 1,
+    );
+  }
+}
+
+/**
+ * I galleggianti del calcolo del blocco: dentro il testo, alla riga che
+ * l'immagine tocca (non davanti al blocco con un margine, che accorcerebbe le
+ * righe dalla prima).
+ */
+function insertCalculatedFloats(
+  el: HTMLElement,
+  node: PMNode,
+  geos: FreeGeometry[],
+  sheetTop: number,
+  sheetBottom: number,
+  startOfNode: Map<PMNode, number>,
+  misurate: Set<number>,
+  placed: Set<FreeGeometry>,
+): void {
+  // The float goes INSIDE the block's text, at the line the picture touches.
+  // In front of the block with a margin it would narrow the lines from its
+  // margin box, i.e. from the block's first line: a column of narrowed text
+  // above the picture, on paper as on screen.
+  for (const geo of geos) {
+    placed.add(geo);
+    // Chi ha la fascia dell'editor e' gia' sistemata qui sopra: il conto del
+    // calcolo non deve aggiungere una seconda riserva nello stesso blocco.
+    if (misurate.has(geo.pos)) continue;
+    const band = geo.band!;
+    const start = startOfNode.get(node) ?? 0;
+    // The float starts at the line it must shorten, so no margin is needed;
+    // it is clipped at the sheet's own bottom edge, because a reserved area
+    // taller than the paper would push the rest of the text off the sheet.
+    const top = Math.max(band.y0, sheetTop);
+    const height = Math.min(band.y1, sheetBottom) - top;
+    insertFloatAtOffset(
+      el,
+      band,
+      band.insertPos === null ? 0 : band.insertPos - start - 1,
+      height,
+    );
+  }
+}
+
+/** Le fasce del calcolo avanzate dal foglio prima, in cima a questo foglio. */
+function insertCarriedBands(
+  host: HTMLElement,
+  carried: FreeGeometry[],
+  sheetTop: number,
+  sheetBottom: number,
+): void {
+  for (let k = carried.length - 1; k >= 0; k--) {
+    const band = carried[k].band!;
+    const el = wrapSpacerDom(band, Math.min(band.y1, sheetBottom) - sheetTop);
+    if (host.firstChild) host.insertBefore(el, host.firstChild);
+    else host.appendChild(el);
+  }
 }
 
 /** The top-level block containing `pos`, with its start position. */
