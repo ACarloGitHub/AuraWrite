@@ -551,6 +551,50 @@ export function savePreferencesFromModal(deps: PreferencesModalDeps): void {
   window.dispatchEvent(new CustomEvent("aurawrite:preferences-changed"));
 }
 
+/** The click handler of "Reset all data": confirm, stop the server, delete the secrets, clear the data. */
+async function handleResetAllData(): Promise<void> {
+  const confirmed = await showConfirmDialog(
+    "Delete all data",
+    "This will permanently delete ALL user data:\n\n" +
+      "- All downloaded models and llama.cpp\n" +
+      "- The project database (all projects, documents, entities)\n" +
+      "- All preferences and AI settings\n" +
+      "- The AI setup wizard state\n\n" +
+      "The app will need to restart. Are you sure?",
+    "Delete everything",
+  );
+  if (!confirmed) return;
+  const btn = document.getElementById("pref-reset-all-data") as HTMLButtonElement | null;
+  const resultEl = document.getElementById("pref-reset-all-data-result");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Clearing...";
+  }
+  try {
+    await invoke("llamacpp_stop_server").catch(() => {});
+    const apiProviders = ["openai", "anthropic", "deepseek", "openrouter", "ollama", "ollama-cloud", "lmstudio", "minimax", "zai"];
+    for (const p of apiProviders) {
+      await invoke("secrets_delete", { key: `ai-api-key:${p}` }).catch(() => {});
+    }
+    // Manual profiles keep their keys under `manual:<name>`.
+    for (const profile of getManualProfiles()) {
+      await invoke("secrets_delete", { key: `ai-api-key:${manualSecretName(profile.name)}` }).catch(() => {});
+    }
+    await invoke("secrets_delete", { key: "ai-api-key" }).catch(() => {});
+    await preloadApiKey();
+    localStorage.clear();
+    const msg = await invoke("resources_clear_all_user_data");
+    if (resultEl) resultEl.textContent = String(msg);
+    if (btn) btn.textContent = "Done — restart app";
+  } catch (e) {
+    if (resultEl) resultEl.textContent = "Error: " + (e instanceof Error ? e.message : String(e));
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Reset all data";
+    }
+  }
+}
+
 /**
  * Wire the preferences modal: open/close buttons, drag, tab switching,
  * prompt reset buttons, generic change/input save, fonts tab, maintenance
@@ -645,48 +689,7 @@ export function setupPreferencesModal(deps: PreferencesModalDeps): void {
     window.dispatchEvent(new CustomEvent("aurawrite:values-language-changed"));
   });
 
-  document.getElementById("pref-reset-all-data")?.addEventListener("click", async () => {
-    const confirmed = await showConfirmDialog(
-      "Delete all data",
-      "This will permanently delete ALL user data:\n\n" +
-        "- All downloaded models and llama.cpp\n" +
-        "- The project database (all projects, documents, entities)\n" +
-        "- All preferences and AI settings\n" +
-        "- The AI setup wizard state\n\n" +
-        "The app will need to restart. Are you sure?",
-      "Delete everything",
-    );
-    if (!confirmed) return;
-    const btn = document.getElementById("pref-reset-all-data") as HTMLButtonElement | null;
-    const resultEl = document.getElementById("pref-reset-all-data-result");
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "Clearing...";
-    }
-    try {
-      await invoke("llamacpp_stop_server").catch(() => {});
-      const apiProviders = ["openai", "anthropic", "deepseek", "openrouter", "ollama", "ollama-cloud", "lmstudio", "minimax", "zai"];
-      for (const p of apiProviders) {
-        await invoke("secrets_delete", { key: `ai-api-key:${p}` }).catch(() => {});
-      }
-      // Manual profiles keep their keys under `manual:<name>`.
-      for (const profile of getManualProfiles()) {
-        await invoke("secrets_delete", { key: `ai-api-key:${manualSecretName(profile.name)}` }).catch(() => {});
-      }
-      await invoke("secrets_delete", { key: "ai-api-key" }).catch(() => {});
-      await preloadApiKey();
-      localStorage.clear();
-      const msg = await invoke("resources_clear_all_user_data");
-      if (resultEl) resultEl.textContent = String(msg);
-      if (btn) btn.textContent = "Done — restart app";
-    } catch (e) {
-      if (resultEl) resultEl.textContent = "Error: " + (e instanceof Error ? e.message : String(e));
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "Reset all data";
-      }
-    }
-  });
+  document.getElementById("pref-reset-all-data")?.addEventListener("click", handleResetAllData);
 
   // The AI's two choices are shown twice: in Language settings and in AI
   // Behavior. The two views are one datum, so whichever is changed, the other
