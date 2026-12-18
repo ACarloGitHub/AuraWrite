@@ -273,21 +273,8 @@ function updateProviderHints(
   }
 }
 
-export function updateApiKeyGroupVisibility(): void {
-  const provider = (document.getElementById("pref-ai-provider") as HTMLSelectElement)?.value;
-  const ollamaModeSelect = document.getElementById("pref-ai-ollama-mode") as HTMLSelectElement | null;
-  const ollamaMode = ollamaModeSelect?.value || "local";
-
-  const isOllamaCloud = provider === "ollama" && ollamaMode === "cloud";
-  const effectiveProvider = isOllamaCloud ? "ollama-cloud" : provider;
-
-  // Manual provider: its own fields (profile name + delete, wire dialect,
-  // context size). The API key and base URL groups stay visible: a manual
-  // service always needs an address, and its key is optional.
-  const isManual = provider === MANUAL_PROVIDER;
-  updateProviderGroupVisibility(provider, isManual);
-  updateProviderHints(provider, isManual, isOllamaCloud, effectiveProvider);
-
+/** Set the model field's placeholder, default value and choices for a provider. */
+function applyProviderModelField(provider: string, effectiveProvider: string, isManual: boolean): void {
   const modelInput = document.getElementById("pref-ai-model") as HTMLInputElement;
   const llamacppServerGroup = document.getElementById("llamacpp-server-group");
   if (provider === "local-llamacpp") {
@@ -321,7 +308,10 @@ export function updateApiKeyGroupVisibility(): void {
       if (select) select.innerHTML = '<option value="">— Refresh to load models —</option>';
     }
   }
+}
 
+/** Set the base URL field's placeholder and default value for a provider. */
+function applyProviderBaseUrlField(effectiveProvider: string, isManual: boolean): void {
   const baseUrlInput = document.getElementById("pref-ai-base-url") as HTMLInputElement;
   if (baseUrlInput && !isManual) {
     const defaultUrl = PROVIDER_BASE_URLS[effectiveProvider] || "";
@@ -332,6 +322,24 @@ export function updateApiKeyGroupVisibility(): void {
       baseUrlInput.value = defaultUrl;
     }
   }
+}
+
+export function updateApiKeyGroupVisibility(): void {
+  const provider = (document.getElementById("pref-ai-provider") as HTMLSelectElement)?.value;
+  const ollamaModeSelect = document.getElementById("pref-ai-ollama-mode") as HTMLSelectElement | null;
+  const ollamaMode = ollamaModeSelect?.value || "local";
+
+  const isOllamaCloud = provider === "ollama" && ollamaMode === "cloud";
+  const effectiveProvider = isOllamaCloud ? "ollama-cloud" : provider;
+
+  // Manual provider: its own fields (profile name + delete, wire dialect,
+  // context size). The API key and base URL groups stay visible: a manual
+  // service always needs an address, and its key is optional.
+  const isManual = provider === MANUAL_PROVIDER;
+  updateProviderGroupVisibility(provider, isManual);
+  updateProviderHints(provider, isManual, isOllamaCloud, effectiveProvider);
+  applyProviderModelField(provider, effectiveProvider, isManual);
+  applyProviderBaseUrlField(effectiveProvider, isManual);
 }
 
 function getEffectiveProvider(): string {
