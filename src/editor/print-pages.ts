@@ -145,7 +145,8 @@ export function buildPrintPages(
     const placed = new Set<FreeGeometry>();
     let indiceBlocco = 0;
     slice.content.forEach((node, offsetInSlice) => {
-      const docStart = delFoglio[indiceBlocco]?.pos ?? cuts[i] + offsetInSlice;
+      const block = delFoglio[indiceBlocco];
+      const docStart = block?.pos ?? cuts[i] + offsetInSlice;
       indiceBlocco++;
       if (!inFlow(node)) return;
       const el = serializer.serializeNode(node, {}) as HTMLElement;
@@ -156,7 +157,11 @@ export function buildPrintPages(
       // Il blocco porta la sua posizione nel documento: all'anteprima serve per
       // ritrovare il paragrafo a cui un elemento libero e' appeso.
       el.dataset.awPos = String(docStart);
-      applyBlockTabs(el, node, cuts[i], docStart, contentWidth, tabCache);
+      // E3: per i blocchi di testo gli avanzamenti e lo scarto si calcolano sul
+      // blocco INTERO del documento (una camminata sola); il frammento del foglio
+      // e' tagliato e non ha ne' i caratteri ne' le righe di prima. Tabelle ed
+      // elenchi restano sul nodo della fetta, che il ricalcolo lo regge gia'.
+      applyBlockTabs(el, block?.node?.isTextblock ? block.node : node, cuts[i], docStart, contentWidth, tabCache);
       applyBlockOverlapStyle(el, node, contentWidth);
       insertMeasuredBands(el, docStart, fascePerInizio.get(docStart) ?? [], contentHeight);
       insertCalculatedFloats(
@@ -203,14 +208,15 @@ export function buildPrintPages(
 interface DocumentBlock {
   pos: number;
   end: number;
+  node: PMNode;
 }
 
-/** I blocchi di primo livello del documento, con posizione e fine. */
+/** I blocchi di primo livello del documento, con posizione, fine e nodo. */
 function documentBlocks(doc: PMNode): DocumentBlock[] {
   const blocks: DocumentBlock[] = [];
   let p = 0;
   doc.forEach((n) => {
-    blocks.push({ pos: p, end: p + n.nodeSize });
+    blocks.push({ pos: p, end: p + n.nodeSize, node: n });
     p += n.nodeSize;
   });
   return blocks;
