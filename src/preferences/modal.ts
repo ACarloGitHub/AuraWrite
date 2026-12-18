@@ -635,6 +635,18 @@ function wireMaintenanceTab(): void {
   });
 }
 
+/** Every field of the form saves on change and on input. */
+function wirePreferenceFieldSaves(deps: PreferencesModalDeps): void {
+  document
+    .querySelectorAll(
+      "#pref-theme, #pref-toolbar-display, #pref-custom-bg, #pref-custom-toolbar, #pref-custom-paper, #pref-custom-panel, #pref-custom-text-editor, #pref-custom-accent, #pref-incremental-enabled, #pref-incremental-max, #pref-ai-model, #pref-ai-api-key, #pref-ai-base-url, #pref-ai-manual-type, #pref-ai-manual-ctx, #pref-ai-suggestions-interval, #pref-ai-context-interval, #pref-ai-interface-language, #pref-ai-interface-language-mirror, #pref-ai-writing-language, #pref-ai-writing-language-mirror, #pref-values-language, #pref-ai-assistant-name, #pref-ai-user-name, #pref-suggestions-prompt, #pref-ai-assistant-prompt, #pref-entity-extraction-role, #pref-entity-extraction-prompt, #pref-tool-calling-prompt, #pref-deselect-on-click, #pref-semantic-search-enabled, #pref-selection-highlight, #pref-updates-check-enabled, #pref-fonts-use-bundled, #pref-fonts-editor, #pref-fonts-ui, #pref-agent-planner, #pref-agent-web-search, #pref-agent-file-system, #pref-agent-shell-exec",
+    )
+    .forEach((el) => {
+      el.addEventListener("change", () => savePreferencesFromModal(deps));
+      el.addEventListener("input", () => savePreferencesFromModal(deps));
+    });
+}
+
 /**
  * Wire the preferences modal: open/close buttons, drag, tab switching,
  * prompt reset buttons, generic change/input save, fonts tab, maintenance
@@ -719,12 +731,5 @@ export function setupPreferencesModal(deps: PreferencesModalDeps): void {
     });
   }
 
-  document
-    .querySelectorAll(
-      "#pref-theme, #pref-toolbar-display, #pref-custom-bg, #pref-custom-toolbar, #pref-custom-paper, #pref-custom-panel, #pref-custom-text-editor, #pref-custom-accent, #pref-incremental-enabled, #pref-incremental-max, #pref-ai-model, #pref-ai-api-key, #pref-ai-base-url, #pref-ai-manual-type, #pref-ai-manual-ctx, #pref-ai-suggestions-interval, #pref-ai-context-interval, #pref-ai-interface-language, #pref-ai-interface-language-mirror, #pref-ai-writing-language, #pref-ai-writing-language-mirror, #pref-values-language, #pref-ai-assistant-name, #pref-ai-user-name, #pref-suggestions-prompt, #pref-ai-assistant-prompt, #pref-entity-extraction-role, #pref-entity-extraction-prompt, #pref-tool-calling-prompt, #pref-deselect-on-click, #pref-semantic-search-enabled, #pref-selection-highlight, #pref-updates-check-enabled, #pref-fonts-use-bundled, #pref-fonts-editor, #pref-fonts-ui, #pref-agent-planner, #pref-agent-web-search, #pref-agent-file-system, #pref-agent-shell-exec",
-    )
-    .forEach((el) => {
-      el.addEventListener("change", () => savePreferencesFromModal(deps));
-      el.addEventListener("input", () => savePreferencesFromModal(deps));
-    });
+  wirePreferenceFieldSaves(deps);
 }
