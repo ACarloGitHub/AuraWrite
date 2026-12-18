@@ -314,7 +314,6 @@ interface Preferences {
   webSearchEnabled: boolean;
   fileSystemEnabled: boolean;
   shellExecEnabled: boolean;
-  ragEnabled: boolean;
 }
 
 let messages: Message[] = [];
@@ -913,13 +912,12 @@ function showToolResultCard(
     wiki_write: "✏️",
     wiki_list: "📋",
     wiki_ingest: "📥",
+    wiki_delete: "🗑️",
+    wiki_semantic_search: "🔎",
     file_read: "📂",
     file_write: "💾",
     file_list: "📁",
     file_edit: "✏️",
-    rag_add: "🧠",
-    rag_search: "🔎",
-    rag_list: "📊",
     ui_command: "🎛️",
   };
 
@@ -1240,7 +1238,8 @@ async function runToolCallingLoop(
         webSearchEnabled: prefs.webSearchEnabled,
         fileSystemEnabled: prefs.fileSystemEnabled,
         shellExecEnabled: prefs.shellExecEnabled,
-        ragEnabled: prefs.ragEnabled,
+        projectId: context.projectId,
+        sessionId: getCurrentSessionId(),
         editorView: editorViewRef ?? undefined,
         selection: currentSelection ?? undefined,
       });

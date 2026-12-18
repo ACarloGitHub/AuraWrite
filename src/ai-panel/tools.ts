@@ -149,11 +149,11 @@ export const AVAILABLE_TOOLS = [
   // ---- Chat history ----
   {
     name: "chat_history",
-    description: "Browse past conversation: semantic search across sessions, list recent sessions, or read one session's messages.",
+    description: "Browse past conversation: semantic search across all stored sessions, list sessions, or read one session's messages.",
     parameters: {
       type: "object",
       properties: {
-        action: { type: "string", enum: ["search", "list_sessions", "get_messages"], description: "search: semantic search across recent sessions. list_sessions: list recent sessions. get_messages: read all messages of one session." },
+        action: { type: "string", enum: ["search", "list_sessions", "get_messages"], description: "search: semantic search across all stored sessions. list_sessions: list recent sessions. get_messages: read all messages of one session." },
         query: { type: "string", description: "search: natural-language query" },
         session_id: { type: "string", description: "get_messages: the session ID" },
         project_id: { type: "string", description: "search: optional project filter" },
@@ -209,14 +209,15 @@ export const AVAILABLE_TOOLS = [
   // ---- Wiki: read ----
   {
     name: "wiki_query",
-    description: "Read the memory wiki (workspace/memory/): search pages, read one by name, or list all.",
+    description: "Read the memory wiki (workspace/memory/): search by words or meaning, read one page, or list pages. Scopes: project, chat, user, general.",
     parameters: {
       type: "object",
       properties: {
-        action: { type: "string", enum: ["search", "read", "list"], description: "search: recursive case-insensitive search. read: one page by name. list: all pages." },
-        query: { type: "string", description: "search: query" },
-        name: { type: "string", description: "read: page name (e.g. 'worldbuilding')" },
-        limit: { type: "number", description: "search: max results (default 20, max 50)" }
+        action: { type: "string", enum: ["search", "semantic", "read", "list"], description: "search: exact words. semantic: by meaning across pages already written. read: one page by name. list: pages visible in the current context." },
+        query: { type: "string", description: "search / semantic: query" },
+        name: { type: "string", description: "read: page name (e.g. 'worldbuilding'); optionally prefix it with scope/" },
+        scope: { type: "string", enum: ["project", "chat", "user", "general"], description: "optional scope filter for search/semantic/list" },
+        limit: { type: "number", description: "search / semantic: max results (default 20 / 5)" }
       },
       required: ["action"]
     }
@@ -224,17 +225,19 @@ export const AVAILABLE_TOOLS = [
   // ---- Wiki: write ----
   {
     name: "wiki_write",
-    description: "Write to the memory wiki: one page, or ingest many pages at once.",
+    description: "Write to the memory wiki: create or update one page, ingest several pages, or delete one. Read the memory guide first (wiki_query read, name 'guida-memoria'). Scope: project (open project), chat (current conversation), user (stable facts about the person), general.",
     parameters: {
       type: "object",
       properties: {
-        action: { type: "string", enum: ["page", "ingest"], description: "page: create/update one page. ingest: create many pages at once." },
-        name: { type: "string", description: "page: the page name" },
+        action: { type: "string", enum: ["page", "ingest", "delete"], description: "page: create or update one page. ingest: create several pages in the same scope. delete: remove one page and its index." },
+        scope: { type: "string", enum: ["project", "chat", "user", "general"], description: "where the page belongs" },
+        name: { type: "string", description: "page / delete: the page name" },
         content: { type: "string", description: "page: the page content in markdown" },
-        frontmatter: { type: "object", description: "page: optional YAML frontmatter as JSON" },
+        frontmatter: { type: "object", description: "page: optional extra frontmatter as JSON" },
+        overwrite: { type: "boolean", description: "page / ingest: true to replace an existing page; read it first" },
         pages: { type: "array", description: "ingest: array of {name, content, frontmatter?} pages", items: { type: "object", properties: { name: { type: "string" }, content: { type: "string" }, frontmatter: { type: "object" } }, required: ["name", "content"] } }
       },
-      required: ["action"]
+      required: ["action", "scope"]
     }
   },
   // ---- Filesystem ----
@@ -250,24 +253,6 @@ export const AVAILABLE_TOOLS = [
         edits: { type: "array", description: "edit: array of {old_text, new_text}", items: { type: "object", properties: { old_text: { type: "string" }, new_text: { type: "string" } }, required: ["old_text", "new_text"] } }
       },
       required: ["action", "path"]
-    }
-  },
-  // ---- RAG vector memory ----
-  {
-    name: "rag",
-    description: "Index text into the RAG vector store, semantic-search it, list indexed entities, or delete one.",
-    parameters: {
-      type: "object",
-      properties: {
-        action: { type: "string", enum: ["add", "search", "list", "delete"], description: "add: index text. search: semantic search. list: indexed entities with chunk counts. delete: remove an entity's chunks." },
-        project_id: { type: "string", description: "the project ID" },
-        entity_type: { type: "string", description: "add / delete: type (e.g. 'wiki', 'note')" },
-        entity_id: { type: "string", description: "add / delete: unique id" },
-        content_text: { type: "string", description: "add: the text to index" },
-        query: { type: "string", description: "search: natural-language query" },
-        limit: { type: "number", description: "search: max results (default 10)" }
-      },
-      required: ["action", "project_id"]
     }
   },
   // ---- Shell: run a command ----
@@ -700,22 +685,9 @@ async function chatSearch(
       isQuery: true,
     });
 
-    // Get the current and recent session IDs for cross-session search
-    const sessions = await invoke<Array<{ session_id: string; message_count: number; last_timestamp: number }>>(
-      "chat_list_recent_sessions",
-      { limit: 10 }
-    );
-
-    if (sessions.length === 0) {
-      return [];
-    }
-
-    const sessionIds = sessions.map((s) => s.session_id);
-
     const results = await invoke<Array<{ message_id: string; session_id: string; role: string; message_timestamp: number; content_text: string; project_id: string | null; distance: number }>>(
       "embedding_search_chat_messages_cross_session",
       {
-        sessionIds,
         projectId: projectId || null,
         queryVector,
         limit,
@@ -1074,7 +1046,6 @@ export async function executeTool(
   const plannerEnabled = prefs.plannerEnabled !== false;
   const webSearchEnabled = prefs.webSearchEnabled !== false;
   const fileSystemEnabled = prefs.fileSystemEnabled !== false;
-  const ragEnabled = prefs.ragEnabled === true;
   const shellExecEnabled = prefs.shellExecEnabled === true;
 
   if (!plannerEnabled && name.startsWith("plan_")) {
@@ -1085,9 +1056,6 @@ export async function executeTool(
   }
   if (!fileSystemEnabled && name === "file") {
     return { tool: name, result: null, error: "File system tools are disabled. Enable them in Settings > Agent." };
-  }
-  if (!ragEnabled && name === "rag") {
-    return { tool: name, result: null, error: "RAG tools are disabled. Enable them in Settings > Agent." };
   }
   if (!shellExecEnabled && (name === "exec" || name === "exec_job")) {
     return { tool: name, result: null, error: "Shell execution is disabled. Enable it in Settings > Agent." };
@@ -1429,13 +1397,16 @@ export async function executeTool(
       // ====== Wiki read ======
       case "wiki_query": {
         const action = (args.action as string) || "";
+        const scope = (args.scope as string) || null;
         switch (action) {
           case "search":
-            result = await invoke<string>("wiki_search", { query: (args.query as string) || "", limit: (args.limit as number) || 20 }); tool = "wiki_search"; break;
+            result = await invoke<string>("wiki_search", { query: (args.query as string) || "", limit: (args.limit as number) || 20, scope, projectId: prefs.projectId ?? null }); tool = "wiki_search"; break;
+          case "semantic":
+            result = await invoke<string>("wiki_semantic_search", { query: (args.query as string) || "", scope, limit: (args.limit as number) || 5, projectId: prefs.projectId ?? null }); tool = "wiki_semantic_search"; break;
           case "read":
-            result = await invoke<string>("wiki_read", { name: (args.name as string) || "" }); tool = "wiki_read"; break;
+            result = await invoke<string>("wiki_read", { name: (args.name as string) || "", scope, scopeId: null, projectId: prefs.projectId ?? null }); tool = "wiki_read"; break;
           case "list":
-            result = await invoke<string>("wiki_list"); tool = "wiki_list"; break;
+            result = await invoke<string>("wiki_list", { scope, projectId: prefs.projectId ?? null }); tool = "wiki_list"; break;
           default:
             return { tool: name, result: null, error: `Unknown wiki_query action: "${action}"` };
         }
@@ -1445,11 +1416,20 @@ export async function executeTool(
       // ====== Wiki write ======
       case "wiki_write": {
         const action = (args.action as string) || "";
+        const scope = (args.scope as string) || "";
+        if (!scope) {
+          return { tool: name, result: null, error: "wiki_write needs a scope: project, chat, user or general." };
+        }
+        const projectId = prefs.projectId ?? null;
+        const sessionId = prefs.sessionId ?? null;
+        const overwrite = args.overwrite === true;
         switch (action) {
           case "page":
-            result = await invoke<string>("wiki_write", { name: (args.name as string) || "", content: (args.content as string) || "", frontmatter: args.frontmatter || null }); tool = "wiki_write"; break;
+            result = await invoke<string>("wiki_write", { name: (args.name as string) || "", content: (args.content as string) || "", frontmatter: args.frontmatter || null, scope, overwrite, projectId, sessionId }); tool = "wiki_write"; break;
           case "ingest":
-            result = await invoke<string>("wiki_ingest", { pages: args.pages as Array<{ name: string; content: string; frontmatter?: unknown }> || [] }); tool = "wiki_ingest"; break;
+            result = await invoke<string>("wiki_ingest", { pages: args.pages as Array<{ name: string; content: string; frontmatter?: unknown }> || [], scope, overwrite, projectId, sessionId }); tool = "wiki_ingest"; break;
+          case "delete":
+            result = await invoke<string>("wiki_delete", { name: (args.name as string) || "", scope, scopeId: null, projectId }); tool = "wiki_delete"; break;
           default:
             return { tool: name, result: null, error: `Unknown wiki_write action: "${action}"` };
         }
@@ -1492,25 +1472,6 @@ export async function executeTool(
           }
           default:
             return { tool: name, result: null, error: `Unknown file action: "${action}"` };
-        }
-        break;
-      }
-
-      // ====== RAG ======
-      case "rag": {
-        const action = (args.action as string) || "";
-        const projectId = (args.project_id as string) || "";
-        switch (action) {
-          case "add":
-            result = await invoke<string>("rag_add", { projectId, entityType: (args.entity_type as string) || "", entityId: (args.entity_id as string) || "", contentText: (args.content_text as string) || "" }); tool = "rag_add"; break;
-          case "search":
-            result = await invoke<string>("rag_search", { projectId, query: (args.query as string) || "", limit: (args.limit as number) || 10 }); tool = "rag_search"; break;
-          case "list":
-            result = await invoke<string>("rag_list", { projectId }); tool = "rag_list"; break;
-          case "delete":
-            result = await invoke<string>("rag_delete", { projectId, entityType: (args.entity_type as string) || "", entityId: (args.entity_id as string) || "" }); tool = "rag_delete"; break;
-          default:
-            return { tool: name, result: null, error: `Unknown rag action: "${action}"` };
         }
         break;
       }
@@ -1612,7 +1573,9 @@ export interface ToolPreferences {
   webSearchEnabled?: boolean;
   fileSystemEnabled?: boolean;
   shellExecEnabled?: boolean;
-  ragEnabled?: boolean;
+  /** Live context: filled by chat.ts, never by the model. */
+  projectId?: string;
+  sessionId?: string;
   editorView?: EditorView;
   selection?: { from: number; to: number; text: string };
 }
@@ -1622,7 +1585,6 @@ export function buildToolSystemPrompt(projectId?: string, prefs: ToolPreferences
   const webSearchEnabled = prefs.webSearchEnabled !== false;
   const fileSystemEnabled = prefs.fileSystemEnabled !== false;
   const shellExecEnabled = prefs.shellExecEnabled === true;
-  const ragEnabled = prefs.ragEnabled === true;
   const pid = projectId || "PROJECT_ID";
   const projectInfo = projectId
     ? `\nThe current project ID is: "${projectId}". Use it as the project_id parameter.`
@@ -1655,7 +1617,6 @@ ${AVAILABLE_TOOLS
       if (!plannerEnabled && tool.name.startsWith("plan_")) return false;
       if (!webSearchEnabled && tool.name === "web_query") return false;
       if (!fileSystemEnabled && tool.name === "file") return false;
-      if (!ragEnabled && tool.name === "rag") return false;
       if (!shellExecEnabled && (tool.name === "exec" || tool.name === "exec_job")) return false;
       return true;
     })
@@ -1683,8 +1644,8 @@ To call a tool, emit this tag with one-line JSON. Multiple tools per response ar
 ${plannerEnabled ? `- Planner: <tool name="plan_manage">{"action": "create", "name": "x", "content": "..."}</tool>, <tool name="plan_progress">{"action": "next", "name": "x"}</tool>` : ""}
 ${webSearchEnabled ? `- Web: <tool name="web_query">{"action": "search", "query": "...", "limit": 5}</tool>, <tool name="web_query">{"action": "fetch", "url": "..."}</tool>` : ""}
 ${fileSystemEnabled ? `- Files: <tool name="file">{"action": "read", "path": "notes/x.md"}</tool>, <tool name="file">{"action": "write", "path": "drafts/x.md", "content": "..."}</tool>` : ""}
-${ragEnabled ? `- RAG: <tool name="rag">{"action": "add", "project_id": "${pid}", "entity_type": "wiki", "entity_id": "x", "content_text": "..."}</tool>, <tool name="rag">{"action": "search", "project_id": "${pid}", "query": "..."}</tool>` : ""}
-- Wiki: <tool name="wiki_query">{"action": "search", "query": "..."}</tool>, <tool name="wiki_write">{"action": "page", "name": "page", "content": "..."}</tool>
+- Wiki: <tool name="wiki_query">{"action": "search", "query": "..."}</tool>, <tool name="wiki_write">{"action": "page", "scope": "project", "name": "page", "content": "..."}</tool>
+- Memory conventions (scopes, when to save, what to propose): read the guide <tool name="wiki_query">{"action": "read", "name": "guida-memoria"}</tool> before writing to the wiki.
 - Show where a control is, without pressing it: <tool name="ui_command">{"action": "indicate", "name": "btn-ebooks"}</tool>
 - Press a control: <tool name="ui_command">{"action": "click", "name": "theme-dark"}</tool>
 - Write a value into a control: <tool name="ui_command">{"action": "set", "name": "zoom-slider", "value": "130"}</tool>

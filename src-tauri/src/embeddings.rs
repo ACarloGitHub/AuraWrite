@@ -590,13 +590,10 @@ pub fn search_similar_chat_messages(
     Ok(results)
 }
 
-/// Cross-session search: runs one KNN query (no session filter on the
-/// virtual table — sqlite-vec doesn't allow it without a JOIN) and then
-/// filters/dedups by session_ids and project_id in Rust. Caller passes
-/// the session ids to consider (typically the N most recent sessions).
+/// Search every stored conversation: runs one KNN query over the chat table
+/// and then filters by project_id in Rust when the caller scopes it.
 pub fn search_similar_chat_messages_cross_session(
     conn: &Connection,
-    session_ids: &[String],
     project_id: Option<&str>,
     query_vector: &[f32],
     limit: i32,
@@ -609,21 +606,13 @@ pub fn search_similar_chat_messages_cross_session(
         )));
     }
 
-    if session_ids.is_empty() {
-        return Ok(Vec::new());
-    }
-
     let blob = vec_to_blob(query_vector);
     let candidates = knn_candidates_chat(conn, &blob)?;
     if candidates.is_empty() {
         return Ok(Vec::new());
     }
 
-    let allowed: std::collections::HashSet<&str> =
-        session_ids.iter().map(|s| s.as_str()).collect();
-
     let mut results = lookup_chat_metadata(conn, &candidates)?;
-    results.retain(|r| allowed.contains(r.session_id.as_str()));
     if let Some(pid) = project_id {
         results.retain(|r| r.project_id.as_deref() == Some(pid));
     }
@@ -799,6 +788,164 @@ pub fn count_chat_message_embeddings(conn: &Connection) -> SqliteResult<i64> {
     )
 }
 
+/// Delete every chat vector and its metadata row. Chat messages themselves
+/// live in chat_messages and are removed by the caller.
+pub fn delete_all_chat_embeddings(conn: &Connection) -> SqliteResult<usize> {
+    let rowids: Vec<i64> = conn
+        .prepare("SELECT rowid FROM chat_message_metadata")?
+        .query_map([], |row| row.get::<_, i64>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    for rowid in &rowids {
+        conn.execute(
+            "DELETE FROM vec_chat_embeddings WHERE rowid = ?1",
+            params![rowid],
+        )?;
+    }
+    conn.execute("DELETE FROM chat_message_metadata", [])
+}
+
+// ============================================================================
+// WIKI MEMORY VECTORS
+// ============================================================================
+// Wiki pages share `vec_embeddings` + `embedding_metadata` with the document
+// index. `entity_type` is "wiki" and the entity id carries the page identity
+// (`scope:scope_id:name`), so updating or deleting a page removes exactly its
+// chunks. Pages bound to a project live in that project's partition; personal,
+// general and chat pages without a project live in a shared global partition.
+
+/// Partition that holds wiki vectors with no project binding.
+pub const WIKI_GLOBAL_PARTITION: &str = "__global__";
+
+pub fn wiki_entity_id(scope: &str, scope_id: &str, name: &str) -> String {
+    format!("{}:{}:{}", scope, scope_id, name)
+}
+
+pub fn parse_wiki_entity_id(entity_id: &str) -> Option<(String, String, String)> {
+    let mut parts = entity_id.splitn(3, ':');
+    let scope = parts.next()?;
+    let scope_id = parts.next()?;
+    let name = parts.next()?;
+    if scope.is_empty() || name.is_empty() {
+        return None;
+    }
+    Some((scope.to_string(), scope_id.to_string(), name.to_string()))
+}
+
+/// Remove every vector row of one entity type (used when the wiki is reset).
+pub fn delete_embeddings_for_entity_type(
+    conn: &Connection,
+    entity_type: &str,
+) -> SqliteResult<usize> {
+    let rowids: Vec<i64> = {
+        let mut stmt = conn.prepare(
+            "SELECT rowid FROM embedding_metadata WHERE entity_type = ?1",
+        )?;
+        let rows = stmt.query_map(params![entity_type], |row| row.get::<_, i64>(0))?;
+        rows.collect::<Result<Vec<_>, _>>()?
+    };
+    for rowid in &rowids {
+        conn.execute(
+            "DELETE FROM vec_embeddings WHERE rowid = ?1",
+            params![rowid],
+        )?;
+    }
+    conn.execute(
+        "DELETE FROM embedding_metadata WHERE entity_type = ?1",
+        params![entity_type],
+    )
+}
+
+/// KNN over wiki chunks across the given partitions (project + global), with an
+/// optional scope prefix filter ("project", "chat", "user", "general").
+/// Two passes: sqlite-vec 0.1.9 requires a literal LIMIT and no JOIN for KNN
+/// queries, so the KNN returns (rowid, distance) and metadata is fetched after.
+pub fn search_similar_wiki(
+    conn: &Connection,
+    partitions: &[String],
+    query_vector: &[f32],
+    scope: Option<&str>,
+    limit: i32,
+) -> SqliteResult<Vec<SearchResult>> {
+    if query_vector.len() != DIM {
+        return Err(rusqlite::Error::InvalidParameterName(format!(
+            "Expected {} dimensions, got {}",
+            DIM,
+            query_vector.len()
+        )));
+    }
+    let blob = vec_to_blob(query_vector);
+    let scope_prefix = scope.map(|s| format!("{}:", s));
+    let mut all: Vec<SearchResult> = Vec::new();
+
+    for partition in partitions {
+        let candidates: Vec<(i64, f32)> = conn
+            .prepare(
+                "SELECT rowid, distance FROM vec_embeddings
+                 WHERE embedding MATCH ?1 AND project_id = ?2
+                 ORDER BY distance LIMIT 4096",
+            )?
+            .query_map(params![blob, partition], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, f32>(1)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        if candidates.is_empty() {
+            continue;
+        }
+
+        let placeholders = std::iter::repeat("?")
+            .take(candidates.len())
+            .collect::<Vec<_>>()
+            .join(",");
+        let sql = format!(
+            "SELECT rowid, entity_type, entity_id, chunk_index, content_text
+             FROM embedding_metadata WHERE rowid IN ({}) AND entity_type = 'wiki'",
+            placeholders
+        );
+        let rowids: Vec<i64> = candidates.iter().map(|(r, _)| *r).collect();
+        let params_iter: Vec<&dyn rusqlite::ToSql> =
+            rowids.iter().map(|r| r as &dyn rusqlite::ToSql).collect();
+        let mut meta = conn.prepare(&sql)?;
+        let mut by_rowid: std::collections::HashMap<i64, (String, String, Option<i32>, String)> =
+            std::collections::HashMap::new();
+        let rows = meta.query_map(params_iter.as_slice(), |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, Option<i32>>(3)?,
+                row.get::<_, String>(4)?,
+            ))
+        })?;
+        for row in rows {
+            let (rowid, entity_type, entity_id, chunk_index, content_text) = row?;
+            by_rowid.insert(rowid, (entity_type, entity_id, chunk_index, content_text));
+        }
+
+        for (rowid, l2_distance) in &candidates {
+            let Some((entity_type, entity_id, chunk_index, content_text)) = by_rowid.get(rowid) else {
+                continue;
+            };
+            if let Some(prefix) = &scope_prefix {
+                if !entity_id.starts_with(prefix.as_str()) {
+                    continue;
+                }
+            }
+            let cosine_distance = 1.0 - (1.0 - (l2_distance * l2_distance) / 2.0).max(0.0);
+            all.push(SearchResult {
+                entity_type: entity_type.clone(),
+                entity_id: entity_id.clone(),
+                chunk_index: *chunk_index,
+                content_text: content_text.clone(),
+                distance: cosine_distance as f64,
+            });
+        }
+    }
+
+    all.sort_by(|a, b| a.distance.partial_cmp(&b.distance).unwrap_or(std::cmp::Ordering::Equal));
+    all.truncate(limit.max(0) as usize);
+    Ok(all)
+}
+
 #[cfg(test)]
 mod chat_tests {
     use super::*;
@@ -924,10 +1071,8 @@ mod chat_tests {
             &make_vector(2),
         ).unwrap();
 
-        let sessions = vec!["s1".to_string(), "s2".to_string()];
         let results = search_similar_chat_messages_cross_session(
             &conn,
-            &sessions,
             None,
             &make_vector(2),
             10,
@@ -940,19 +1085,37 @@ mod chat_tests {
     }
 
     #[test]
-    fn test_search_similar_chat_messages_cross_session_with_unknown_id() {
+    fn test_search_similar_chat_messages_cross_session_empty() {
+        let conn = open_with_chat_tables();
+        let results = search_similar_chat_messages_cross_session(
+            &conn,
+            None,
+            &make_vector(1),
+            10,
+        )
+        .unwrap();
+        assert!(results.is_empty());
+    }
+
+    #[test]
+    fn test_delete_all_chat_embeddings() {
         let conn = open_with_chat_tables();
         save_chat_message_embedding(
             &conn,
             &sample_emb("m1", "s1", "user", 1000, "alpha"),
             &make_vector(1),
         ).unwrap();
+        save_chat_message_embedding(
+            &conn,
+            &sample_emb("m2", "s2", "assistant", 2000, "bravo"),
+            &make_vector(2),
+        ).unwrap();
 
-        // An unknown session id is just skipped — never an error.
-        let sessions = vec!["does-not-exist".to_string()];
+        let n = delete_all_chat_embeddings(&conn).unwrap();
+        assert_eq!(n, 2);
+        assert_eq!(count_chat_message_embeddings(&conn).unwrap(), 0);
         let results = search_similar_chat_messages_cross_session(
             &conn,
-            &sessions,
             None,
             &make_vector(1),
             10,
@@ -1101,11 +1264,8 @@ mod chat_tests {
         )
         .unwrap();
 
-        let sessions = vec!["s1".to_string(), "s2".to_string()];
-
         let a = search_similar_chat_messages_cross_session(
             &conn,
-            &sessions,
             Some("projA"),
             &make_vector(1),
             10,
@@ -1120,7 +1280,6 @@ mod chat_tests {
 
         let b = search_similar_chat_messages_cross_session(
             &conn,
-            &sessions,
             Some("projB"),
             &make_vector(2),
             10,
@@ -1312,5 +1471,125 @@ mod tests {
         let l2_self: f32 = 0.0;
         let cos_self = 1.0 - (1.0 - (l2_self * l2_self) / 2.0).max(0.0);
         assert!(cos_self.abs() < 0.001);
+    }
+}
+
+#[cfg(test)]
+mod wiki_vector_tests {
+    use super::*;
+
+    fn make_vector(seed: usize) -> Vec<f32> {
+        (0..DIM).map(|i| ((i + seed) % 17) as f32 / 17.0).collect()
+    }
+
+    fn open_with_embedding_tables() -> Connection {
+        register_vec_extension();
+        let conn = Connection::open_in_memory().unwrap();
+        init_embeddings_table(&conn).unwrap();
+        conn
+    }
+
+    fn save_wiki(
+        conn: &Connection,
+        partition: &str,
+        scope: &str,
+        scope_id: &str,
+        name: &str,
+        text: &str,
+        seed: usize,
+    ) {
+        let entity_id = wiki_entity_id(scope, scope_id, name);
+        let embedding = Embedding {
+            id: generate_embedding_id("wiki", &entity_id, Some(0)),
+            project_id: partition.to_string(),
+            entity_type: "wiki".to_string(),
+            entity_id,
+            chunk_index: Some(0),
+            content_text: text.to_string(),
+            created_at: 1,
+        };
+        save_embedding(conn, &embedding, &make_vector(seed)).unwrap();
+    }
+
+    #[test]
+    fn test_wiki_entity_id_roundtrip() {
+        assert_eq!(
+            parse_wiki_entity_id(&wiki_entity_id("project", "p1", "world")),
+            Some(("project".to_string(), "p1".to_string(), "world".to_string()))
+        );
+        assert_eq!(
+            parse_wiki_entity_id(&wiki_entity_id("user", "", "me")),
+            Some(("user".to_string(), "".to_string(), "me".to_string()))
+        );
+        assert_eq!(parse_wiki_entity_id("no-colons"), None);
+    }
+
+    #[test]
+    fn test_search_wiki_merges_project_and_global_partitions() {
+        let conn = open_with_embedding_tables();
+        save_wiki(&conn, "p1", "project", "p1", "world", "world rules", 1);
+        save_wiki(&conn, WIKI_GLOBAL_PARTITION, "user", "", "me", "user prefs", 2);
+        save_wiki(&conn, "p2", "project", "p2", "other", "other project", 3);
+
+        let partitions = vec!["p1".to_string(), WIKI_GLOBAL_PARTITION.to_string()];
+        let results = search_similar_wiki(&conn, &partitions, &make_vector(1), None, 10).unwrap();
+        assert_eq!(results.len(), 2);
+        assert!(results.iter().any(|r| r.entity_id == "project:p1:world"));
+        assert!(results.iter().any(|r| r.entity_id == "user::me"));
+        assert!(results.iter().all(|r| r.entity_id != "project:p2:other"));
+    }
+
+    #[test]
+    fn test_search_wiki_scope_filter() {
+        let conn = open_with_embedding_tables();
+        save_wiki(&conn, "p1", "project", "p1", "world", "world rules", 1);
+        save_wiki(&conn, "p1", "chat", "s1", "decisions", "we chose", 2);
+
+        let partitions = vec!["p1".to_string()];
+        let results = search_similar_wiki(
+            &conn,
+            &partitions,
+            &make_vector(1),
+            Some("project"),
+            10,
+        )
+        .unwrap();
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].entity_id, "project:p1:world");
+    }
+
+    #[test]
+    fn test_delete_embeddings_for_entity_type_leaves_documents() {
+        let conn = open_with_embedding_tables();
+        save_wiki(&conn, "p1", "project", "p1", "world", "world rules", 1);
+        let doc = Embedding {
+            id: generate_embedding_id("document", "d1", Some(0)),
+            project_id: "p1".to_string(),
+            entity_type: "document".to_string(),
+            entity_id: "d1".to_string(),
+            chunk_index: Some(0),
+            content_text: "document text".to_string(),
+            created_at: 1,
+        };
+        save_embedding(&conn, &doc, &make_vector(4)).unwrap();
+
+        let removed = delete_embeddings_for_entity_type(&conn, "wiki").unwrap();
+        assert_eq!(removed, 1);
+        let wiki_rows: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM embedding_metadata WHERE entity_type = 'wiki'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let doc_rows: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM embedding_metadata WHERE entity_type = 'document'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(wiki_rows, 0);
+        assert_eq!(doc_rows, 1);
     }
 }

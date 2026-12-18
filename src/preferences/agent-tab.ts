@@ -161,7 +161,7 @@ async function loadPrivacyStats(): Promise<void> {
     const plansCount = document.getElementById("pref-data-plans-count");
 
     if (chatCount) chatCount.textContent = `${stats.chat_sessions} sessions, ${stats.chat_messages} messages`;
-    if (ragCount) ragCount.textContent = `${stats.rag_entities} entities, ${stats.rag_chunks} chunks`;
+    if (ragCount) ragCount.textContent = `${stats.rag_entities} sources, ${stats.rag_chunks} chunks`;
     if (wikiCount) wikiCount.textContent = `${stats.wiki_pages} pages`;
     if (plansCount) plansCount.textContent = `${stats.plans} plans`;
   } catch (e) {
@@ -236,7 +236,7 @@ export function setupAgentAndDataTabs(): void {
   loadPrivacyStats();
 
   document.getElementById("pref-data-chat-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete all chat history", "This cannot be undone.", "Delete"))) return;
+    if (!(await showConfirmDialog("Delete all chat history", "Deletes all chat messages and their semantic vectors. This cannot be undone.", "Delete"))) return;
     try {
       const result = await invoke<string>("chat_reset_all");
       showErrorToast(result);
@@ -248,13 +248,13 @@ export function setupAgentAndDataTabs(): void {
   });
 
   document.getElementById("pref-data-rag-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete all RAG data", "This cannot be undone.", "Delete"))) return;
+    if (!(await showConfirmDialog("Delete memory index", "Removes the semantic index of documents and wiki pages. Documents and wiki pages stay; documents are indexed again when saved. This cannot be undone.", "Delete"))) return;
     try {
       const result = await invoke<string>("rag_reset_all");
       showErrorToast(result);
       loadPrivacyStats();
     } catch (e) {
-      console.error("[agent] rag reset failed:", e);
+      console.error("[agent] memory reset failed:", e);
       showErrorToast("Failed: " + (e as Error).message);
     }
   });
@@ -284,7 +284,7 @@ export function setupAgentAndDataTabs(): void {
   });
 
   document.getElementById("pref-data-delete-all")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete all AI data", "This includes chat history, the RAG index, wiki pages and plans. This cannot be undone.", "Delete everything"))) return;
+    if (!(await showConfirmDialog("Delete all AI data", "This includes chat history, the memory index, wiki pages and plans. This cannot be undone.", "Delete everything"))) return;
     try {
       const result = await invoke<string>("data_reset_all");
       showErrorToast(result);

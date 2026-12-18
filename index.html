@@ -1071,6 +1071,19 @@
 
             <div class="mcp-panel__section">
               <div class="mcp-panel__section-header">
+                <label class="mcp-panel__label">Memory</label>
+              </div>
+              <div class="mcp-panel__section-body">
+                <div id="mcp-memory-stats" class="mcp-data-privacy">
+                  <div class="mcp-data-row"><span class="mcp-data-label">Loading memory...</span></div>
+                </div>
+                <button class="toolbar__btn" id="mcp-memory-guide-toggle" title="How AuraWrite remembers" data-cmd-name="mcp-memory-guide-toggle" data-cmd-area="toolbar" data-cmd-what="Show how AuraWrite remembers">How memory works</button>
+                <div id="mcp-memory-guide" class="mcp-wiki-content" hidden></div>
+              </div>
+            </div>
+
+            <div class="mcp-panel__section">
+              <div class="mcp-panel__section-header">
                 <label class="mcp-panel__label">Data &amp; Privacy</label>
               </div>
               <div class="mcp-panel__section-body">
@@ -1081,9 +1094,9 @@
                     <button class="toolbar__btn-icon-only" id="mcp-data-chat-delete" title="Delete all chat history" data-cmd-name="mcp-data-chat-delete" data-cmd-area="toolbar" data-cmd-what="Delete all chat history"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>
                   </div>
                   <div class="mcp-data-row">
-                    <span class="mcp-data-label">RAG</span>
-                    <span class="mcp-data-count" id="mcp-data-rag-count">0 entities</span>
-                    <button class="toolbar__btn-icon-only" id="mcp-data-rag-delete" title="Delete all RAG data" data-cmd-name="mcp-data-rag-delete" data-cmd-area="toolbar" data-cmd-what="Delete all RAG data"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>
+                    <span class="mcp-data-label">Memory</span>
+                    <span class="mcp-data-count" id="mcp-data-rag-count">0 sources</span>
+                    <button class="toolbar__btn-icon-only" id="mcp-data-rag-delete" title="Delete the memory index" data-cmd-name="mcp-data-rag-delete" data-cmd-area="toolbar" data-cmd-what="Delete the memory index"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></button>
                   </div>
                   <div class="mcp-data-row">
                     <span class="mcp-data-label">Wiki</span>
@@ -1969,7 +1982,7 @@
                 <span class="preference-hint">
                   The workspace is a sandbox directory where the AI agent can read and
                   write operational files (plans, drafts, notes, attachments). It is
-                  created automatically on first launch. Persistent data (memory, RAG) is stored separately.
+                  created automatically on first launch. Persistent data (memory, wiki) is stored separately.
                 </span>
                 <div class="folder-row">
                   <input type="text" id="pref-agent-workspace-path" readonly class="pref-folder-path" aria-label="Agent workspace path" />
@@ -1987,7 +2000,6 @@
                   <label><input type="checkbox" id="pref-agent-file-system" /> File system access</label>
                   <label><input type="checkbox" id="pref-agent-shell-exec" /> Shell execution</label>
                   <label><input type="checkbox" id="pref-agent-planner" /> Planner</label>
-                  <label><input type="checkbox" id="pref-agent-rag" /> RAG (local)</label>
                 </div>
               </div>
               <div class="preference-group">
@@ -2020,7 +2032,7 @@
                 <label>AI Data &amp; Privacy</label>
                 <span class="preference-hint">
                   See how much data the AI has stored and delete it if needed.
-                  The agent memorizes conversations (chat), document indexes (RAG),
+                  The agent remembers conversations (chat), document and wiki indexes (memory),
                   wiki pages, and plans. You can delete individual categories or all data at once.
                 </span>
                 <div class="pref-data-privacy">
@@ -2030,7 +2042,7 @@
                     <button class="pref-data-delete" id="pref-data-chat-delete">Delete</button>
                   </div>
                   <div class="pref-data-row">
-                    <span class="pref-data-label">🔍 RAG Index</span>
+                    <span class="pref-data-label">🧠 Memory index</span>
                     <span class="pref-data-count" id="pref-data-rag-count">—</span>
                     <button class="pref-data-delete" id="pref-data-rag-delete">Delete</button>
                   </div>

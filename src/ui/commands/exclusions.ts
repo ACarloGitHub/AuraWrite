@@ -40,7 +40,6 @@ export const UI_EXCLUSIONS: readonly UiExclusion[] = [
   { name: "pref-agent-file-system", why: "Agent tab: the agent's own tools" },
   { name: "pref-agent-shell-exec", why: "Agent tab: the agent's own tools" },
   { name: "pref-agent-planner", why: "Agent tab: the agent's own tools" },
-  { name: "pref-agent-rag", why: "Agent tab: the agent's own tools" },
   { name: "pref-agent-add-folder", why: "Agent tab: authorized folders are a permission" },
   { name: "pref-agent-clear-session", why: "Agent tab: granted permissions for the session" },
   { name: "pref-agent-reset-workspace", why: "Agent tab: erases the agent's workspace" },

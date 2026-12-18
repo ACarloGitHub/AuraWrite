@@ -566,7 +566,7 @@ export function buildContextWithTools(context: AIContext): AIContext {
   const toolPrefs: ToolPreferences = toolFlagsFrom(prefs);
 
   const hasAnyTool = toolPrefs.plannerEnabled || toolPrefs.webSearchEnabled ||
-    toolPrefs.fileSystemEnabled || toolPrefs.ragEnabled || toolPrefs.shellExecEnabled;
+    toolPrefs.fileSystemEnabled || toolPrefs.shellExecEnabled;
 
   if (!hasAnyTool) {
     return context;

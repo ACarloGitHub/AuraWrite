@@ -100,7 +100,6 @@ export interface Preferences {
   webSearchEnabled: boolean;
   fileSystemEnabled: boolean;
   shellExecEnabled: boolean;
-  ragEnabled: boolean;
 }
 
 export const defaultSuggestionsPrompt = `You are an AI writing assistant analyzing a document for improvements.
@@ -228,7 +227,6 @@ export const defaultPreferences: Preferences = {
   webSearchEnabled: true,
   fileSystemEnabled: true,
   shellExecEnabled: false,
-  ragEnabled: false,
 };
 
 /**
@@ -246,13 +244,12 @@ export function toolFlagsFrom(
   prefs: Record<string, unknown>,
 ): Pick<
   Preferences,
-  "plannerEnabled" | "webSearchEnabled" | "fileSystemEnabled" | "shellExecEnabled" | "ragEnabled"
+  "plannerEnabled" | "webSearchEnabled" | "fileSystemEnabled" | "shellExecEnabled"
 > {
   return {
     plannerEnabled: (prefs.plannerEnabled ?? defaultPreferences.plannerEnabled) as boolean,
     webSearchEnabled: (prefs.webSearchEnabled ?? defaultPreferences.webSearchEnabled) as boolean,
     fileSystemEnabled: (prefs.fileSystemEnabled ?? defaultPreferences.fileSystemEnabled) as boolean,
     shellExecEnabled: (prefs.shellExecEnabled ?? defaultPreferences.shellExecEnabled) as boolean,
-    ragEnabled: (prefs.ragEnabled ?? defaultPreferences.ragEnabled) as boolean,
   };
 }

@@ -24,7 +24,6 @@ mod web_tools;
 mod ai_http;
 mod wiki;
 mod fs_tools;
-mod rag_tools;
 mod exec_tools;
 mod data_privacy;
 mod channel;
@@ -53,7 +52,6 @@ use web_tools::*;
 use ai_http::{ai_http_cancel, ai_http_request};
 use wiki::*;
 use fs_tools::*;
-use rag_tools::*;
 use exec_tools::*;
 use data_privacy::*;
 use channel::{channel_reply, channel_start, channel_status, channel_stop, ChannelState};
@@ -893,11 +891,10 @@ async fn embedding_check_service(base_url: Option<String>) -> Result<bool, Strin
     embeddings::check_embeddings_available(base_url.as_deref()).await.map_err(|e| e.to_string())
 }
 
-#[tauri::command]
 /// Make sure the built-in local embeddings service is reachable. No-op when
 /// the caller manages its own service via a custom base_url. Returns
 /// Err("service_unavailable") if it could not be brought up.
-async fn ensure_local_embeddings_service(
+pub(crate) async fn ensure_local_embeddings_service(
     app: tauri::AppHandle,
     base_url: Option<&str>,
 ) -> Result<(), String> {
@@ -1285,7 +1282,6 @@ fn embedding_search_chat_messages(
 #[tauri::command]
 fn embedding_search_chat_messages_cross_session(
     state: State<AppState>,
-    session_ids: Vec<String>,
     project_id: Option<String>,
     query_vector: Vec<f32>,
     limit: i32,
@@ -1293,7 +1289,6 @@ fn embedding_search_chat_messages_cross_session(
     let conn = state.db.lock().map_err(|_| "Database lock failed".to_string())?;
     embeddings::search_similar_chat_messages_cross_session(
         &*conn,
-        &session_ids,
         project_id.as_deref(),
         &query_vector,
         limit,
@@ -1436,6 +1431,13 @@ pub fn run() {
         .manage(channel_state)
         .setup(|app| {
             channel::forget_stale_file(app.handle());
+            if let Err(e) = wiki::ensure_memory_files(app.handle()) {
+                eprintln!("[Wiki] cannot prepare memory files: {}", e);
+            }
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                wiki::backfill_missing_vectors(handle).await;
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1640,15 +1642,14 @@ pub fn run() {
             wiki_write,
             wiki_list,
             wiki_ingest,
+            wiki_pages,
+            wiki_delete,
+            wiki_semantic_search,
             // File system tools (native MCP)
             file_read,
             file_write,
             file_list,
             file_edit,
-            // RAG tools (native MCP)
-            rag_add,
-            rag_search,
-            rag_list,
             // Shell exec tools (native MCP)
             exec,
             exec_poll,
@@ -1685,10 +1686,10 @@ pub fn run() {
             rag_stats,
             wiki_stats,
             plan_stats,
+            memory_stats,
             chat_reset_all,
             rag_reset_all,
             rag_reset_project,
-            rag_delete,
             wiki_reset_all,
             plan_reset_all,
             data_reset_all,

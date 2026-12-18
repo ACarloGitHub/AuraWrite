@@ -13,6 +13,7 @@ use tauri::AppHandle;
 use serde::Serialize;
 use rusqlite;
 use crate::AppState;
+use crate::embeddings;
 use crate::workspace::workspace_path;
 
 fn collect_rowids(conn: &rusqlite::Connection, sql: &str, params: &[&dyn rusqlite::types::ToSql]) -> Result<Vec<i64>, String> {
@@ -53,6 +54,24 @@ pub struct RagStats {
     pub total_chunks: usize,
 }
 
+#[derive(Debug, Serialize)]
+pub struct MemoryStats {
+    pub doc_documents: usize,
+    pub doc_chunks: usize,
+    pub wiki_sources: usize,
+    pub wiki_chunks: usize,
+    pub wiki_pages: usize,
+    pub wiki_pages_project: usize,
+    pub wiki_pages_chat: usize,
+    pub wiki_pages_user: usize,
+    pub wiki_pages_general: usize,
+    pub chat_sessions: usize,
+    pub chat_messages: usize,
+    pub chat_vectors: usize,
+    pub plans: usize,
+    pub last_updated: i64,
+}
+
 // ============================================================================
 // Stats commands
 // ============================================================================
@@ -80,16 +99,9 @@ pub fn data_stats(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<D
     drop(conn);
 
     let ws = workspace_path(&app)?;
-    let memory_dir = ws.join("memory");
     let plans_dir = ws.join("plans");
-
-    let wiki_pages = if memory_dir.exists() {
-        fs::read_dir(&memory_dir)
-            .map(|rd| rd.filter_map(|e| e.ok()).filter(|e| e.path().extension().map_or(false, |ext| ext == "md")).count())
-            .unwrap_or(0)
-    } else {
-        0
-    };
+    let (wp, wc, wu, wg) = crate::wiki::page_scope_counts(&app).unwrap_or((0, 0, 0, 0));
+    let wiki_pages = wp + wc + wu + wg;
 
     let plans = if plans_dir.exists() {
         fs::read_dir(&plans_dir)
@@ -147,14 +159,67 @@ pub fn rag_stats(state: tauri::State<'_, AppState>) -> Result<RagStats, String> 
 
 #[tauri::command]
 pub fn wiki_stats(app: AppHandle) -> Result<usize, String> {
-    let ws = workspace_path(&app)?;
-    let memory_dir = ws.join("memory");
-    if !memory_dir.exists() {
-        return Ok(0);
-    }
-    fs::read_dir(&memory_dir)
-        .map(|rd| rd.filter_map(|e| e.ok()).filter(|e| e.path().extension().map_or(false, |ext| ext == "md")).count())
-        .map_err(|e| format!("Failed to read memory dir: {}", e))
+    let (wp, wc, wu, wg) = crate::wiki::page_scope_counts(&app)?;
+    Ok(wp + wc + wu + wg)
+}
+
+#[tauri::command]
+pub fn memory_stats(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<MemoryStats, String> {
+    let conn = state.db.lock().map_err(|e| format!("Database lock failed: {}", e))?;
+
+    let doc_chunks: usize = conn
+        .query_row("SELECT COUNT(*) FROM embedding_metadata WHERE entity_type = 'document'", [], |row| row.get(0))
+        .unwrap_or(0);
+    let doc_documents: usize = conn
+        .query_row("SELECT COUNT(DISTINCT entity_id) FROM embedding_metadata WHERE entity_type = 'document'", [], |row| row.get(0))
+        .unwrap_or(0);
+    let wiki_chunks: usize = conn
+        .query_row("SELECT COUNT(*) FROM embedding_metadata WHERE entity_type = 'wiki'", [], |row| row.get(0))
+        .unwrap_or(0);
+    let wiki_sources: usize = conn
+        .query_row("SELECT COUNT(DISTINCT entity_id) FROM embedding_metadata WHERE entity_type = 'wiki'", [], |row| row.get(0))
+        .unwrap_or(0);
+    let chat_vectors: usize = conn
+        .query_row("SELECT COUNT(*) FROM chat_message_metadata", [], |row| row.get(0))
+        .unwrap_or(0);
+    let chat_messages: usize = conn
+        .query_row("SELECT COUNT(*) FROM chat_messages", [], |row| row.get(0))
+        .unwrap_or(0);
+    let chat_sessions: usize = conn
+        .query_row("SELECT COUNT(DISTINCT session_id) FROM chat_messages", [], |row| row.get(0))
+        .unwrap_or(0);
+    let last_updated: i64 = conn
+        .query_row("SELECT COALESCE(MAX(created_at), 0) FROM embedding_metadata", [], |row| row.get(0))
+        .unwrap_or(0);
+
+    drop(conn);
+
+    let (wp, wc, wu, wg) = crate::wiki::page_scope_counts(&app).unwrap_or((0, 0, 0, 0));
+    let plans_dir = workspace_path(&app)?.join("plans");
+    let plans = if plans_dir.exists() {
+        fs::read_dir(&plans_dir)
+            .map(|rd| rd.filter_map(|e| e.ok()).filter(|e| e.path().extension().map_or(false, |ext| ext == "md")).count())
+            .unwrap_or(0)
+    } else {
+        0
+    };
+
+    Ok(MemoryStats {
+        doc_documents,
+        doc_chunks,
+        wiki_sources,
+        wiki_chunks,
+        wiki_pages: wp + wc + wu + wg,
+        wiki_pages_project: wp,
+        wiki_pages_chat: wc,
+        wiki_pages_user: wu,
+        wiki_pages_general: wg,
+        chat_sessions,
+        chat_messages,
+        chat_vectors,
+        plans,
+        last_updated,
+    })
 }
 
 #[tauri::command]
@@ -183,8 +248,10 @@ pub fn chat_reset_all(state: tauri::State<'_, AppState>) -> Result<String, Strin
 
     conn.execute("DELETE FROM chat_messages", [])
         .map_err(|e| format!("Failed to delete chat messages: {}", e))?;
+    let vector_count = embeddings::delete_all_chat_embeddings(&conn)
+        .map_err(|e| format!("Failed to delete chat vectors: {}", e))?;
 
-    Ok(format!("Deleted {} chat messages.", msg_count))
+    Ok(format!("Deleted {} chat messages and {} chat vectors.", msg_count, vector_count))
 }
 
 #[tauri::command]
@@ -206,7 +273,11 @@ pub fn rag_reset_all(state: tauri::State<'_, AppState>) -> Result<String, String
     conn.execute("DELETE FROM embedding_metadata", [])
         .map_err(|e| format!("Failed to delete embedding metadata: {}", e))?;
 
-    Ok(format!("Deleted {} RAG chunks ({} entities).", chunk_count, rowids.len()))
+    Ok(format!(
+        "Deleted {} memory chunks ({} sources). Documents and wiki pages are kept; they are indexed again when saved or at the next start.",
+        chunk_count,
+        rowids.len()
+    ))
 }
 
 #[tauri::command]
@@ -228,64 +299,18 @@ pub fn rag_reset_project(project_id: String, state: tauri::State<'_, AppState>) 
     conn.execute("DELETE FROM embedding_metadata WHERE project_id = ?", [&project_id])
         .map_err(|e| format!("Failed to delete project embeddings: {}", e))?;
 
-    Ok(format!("Deleted {} RAG chunks for project {}.", chunk_count, project_id))
+    Ok(format!("Deleted {} memory chunks for project {}.", chunk_count, project_id))
 }
 
 #[tauri::command]
-pub fn rag_delete(
-    project_id: String,
-    entity_type: String,
-    entity_id: String,
-    state: tauri::State<'_, AppState>,
-) -> Result<String, String> {
-    let conn = state.db.lock().map_err(|e| format!("Database lock failed: {}", e))?;
-
-    // Find rowids for this entity
-    let rowids = collect_rowids(&conn, "SELECT rowid FROM embedding_metadata WHERE project_id = ? AND entity_type = ? AND entity_id = ?", &[&project_id as &dyn rusqlite::types::ToSql, &entity_type as &dyn rusqlite::types::ToSql, &entity_id as &dyn rusqlite::types::ToSql])?;
-
-    if rowids.is_empty() {
-        return Ok(format!("[INSTRUCTION: Tell the user no RAG data was found for this entity.]No RAG data found for entity '{}/{}' in project {}.", entity_type, entity_id, project_id));
-    }
-
-    // Delete from vec_embeddings
-    for rowid in &rowids {
-        let _ = conn.execute("DELETE FROM vec_embeddings WHERE rowid = ?", [rowid]);
-    }
-
-    // Delete from metadata
-    conn.execute("DELETE FROM embedding_metadata WHERE project_id = ? AND entity_type = ? AND entity_id = ?", [&project_id, &entity_type, &entity_id])
-        .map_err(|e| format!("Failed to delete entity embeddings: {}", e))?;
-
-    Ok(format!("[INSTRUCTION: Tell the user the entity was deleted from RAG.]Deleted {} chunks for entity '{}/{}' in project {}.", rowids.len(), entity_type, entity_id, project_id))
-}
-
-#[tauri::command]
-pub fn wiki_reset_all(app: AppHandle) -> Result<String, String> {
+pub fn wiki_reset_all(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<String, String> {
     let ws = workspace_path(&app)?;
     let memory_dir = ws.join("memory");
 
-    if !memory_dir.exists() {
-        return Ok("No wiki pages to delete.".to_string());
-    }
-
-    let count = fs::read_dir(&memory_dir)
-        .map(|rd| rd.filter_map(|e| e.ok()).filter(|e| e.path().extension().map_or(false, |ext| ext == "md")).count())
+    let count = crate::wiki::page_scope_counts(&app)
+        .map(|(a, b, c, d)| a + b + c + d)
         .unwrap_or(0);
 
-    // Delete all .md files in memory dir (but keep subdirs and their contents)
-    let entries = fs::read_dir(&memory_dir)
-        .map_err(|e| format!("Failed to read memory dir: {}", e))?;
-
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
-        let path = entry.path();
-        if path.extension().map_or(false, |ext| ext == "md") {
-            fs::remove_file(&path)
-                .map_err(|e| format!("Failed to delete {}: {}", path.display(), e))?;
-        }
-    }
-
-    // Also clean subdirectories (wiki_ingest creates subdirs)
     if memory_dir.exists() {
         let entries = fs::read_dir(&memory_dir)
             .map_err(|e| format!("Failed to read memory dir: {}", e))?;
@@ -294,11 +319,20 @@ pub fn wiki_reset_all(app: AppHandle) -> Result<String, String> {
             let path = entry.path();
             if path.is_dir() {
                 let _ = fs::remove_dir_all(&path);
+            } else {
+                let _ = fs::remove_file(&path);
             }
         }
     }
 
-    Ok(format!("Deleted {} wiki pages.", count))
+    {
+        let conn = state.db.lock().map_err(|e| format!("Database lock failed: {}", e))?;
+        embeddings::delete_embeddings_for_entity_type(&conn, "wiki")
+            .map_err(|e| format!("Failed to delete wiki vectors: {}", e))?;
+    }
+    crate::wiki::ensure_memory_files(&app)?;
+
+    Ok(format!("Deleted {} wiki pages and their memory index.", count))
 }
 
 #[tauri::command]
@@ -367,21 +401,24 @@ pub fn data_reset_all(app: AppHandle, state: tauri::State<'_, AppState>) -> Resu
     // Delete all wiki pages
     let ws = workspace_path(&app)?;
     let memory_dir = ws.join("memory");
-    let mut wiki_count = 0;
+    let wiki_count = crate::wiki::page_scope_counts(&app)
+        .map(|(a, b, c, d)| a + b + c + d)
+        .unwrap_or(0);
     if memory_dir.exists() {
         let entries = fs::read_dir(&memory_dir)
             .map_err(|e| format!("Failed to read memory dir: {}", e))?;
         for entry in entries {
             let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
             let path = entry.path();
-            if path.extension().map_or(false, |ext| ext == "md") {
-                wiki_count += 1;
-                let _ = fs::remove_file(&path);
-            } else if path.is_dir() {
+            if path.is_dir() {
                 let _ = fs::remove_dir_all(&path);
+            } else {
+                let _ = fs::remove_file(&path);
             }
         }
     }
+
+    crate::wiki::ensure_memory_files(&app)?;
 
     // Delete all plans
     let plans_dir = ws.join("plans");
@@ -400,7 +437,7 @@ pub fn data_reset_all(app: AppHandle, state: tauri::State<'_, AppState>) -> Resu
     }
 
     Ok(format!(
-        "All AI data deleted: {} chat messages, {} chat embeddings, {} RAG chunks, {} wiki pages, {} plans.",
+        "All AI data deleted: {} chat messages, {} chat vectors, {} memory chunks, {} wiki pages, {} plans.",
         msg_count, chat_emb_count, rag_count, wiki_count, plan_count
     ))
 }

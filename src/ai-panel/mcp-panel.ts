@@ -142,6 +142,7 @@ export function setupMCPPanel(): void {
 
   window.addEventListener("aurawrite:wiki-changed", (() => {
     loadWikiList();
+    loadMemoryStats();
     setPanelOpen("mcp", true);
   }) as EventListener);
 
@@ -151,15 +152,34 @@ export function setupMCPPanel(): void {
     setPanelOpen("mcp", true);
   }) as EventListener);
 
+  // Memory section
+  loadMemoryStats();
+  const memoryGuide = document.getElementById("mcp-memory-guide") as HTMLDivElement | null;
+  const memoryGuideToggle = document.getElementById("mcp-memory-guide-toggle");
+  memoryGuideToggle?.addEventListener("click", async () => {
+    if (!memoryGuide) return;
+    const opening = memoryGuide.hidden;
+    memoryGuide.hidden = !opening;
+    if (opening && !memoryGuide.textContent) {
+      try {
+        const guide = await invoke<string>("wiki_read", { name: "guida-memoria", scope: null, scopeId: null, projectId: null });
+        memoryGuide.textContent = guide.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
+      } catch (e) {
+        memoryGuide.textContent = "Memory guide not available: " + (e as Error).message;
+      }
+    }
+  });
+
   // Data & Privacy section
   loadDataPrivacyStats();
 
   document.getElementById("mcp-data-chat-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete chat history", "This cannot be undone."))) return;
+    if (!(await showConfirmDialog("Delete chat history", "This deletes all chat messages and their semantic vectors. This cannot be undone."))) return;
     try {
       const result = await invoke<string>("chat_reset_all");
       showErrorToast(result);
       loadDataPrivacyStats();
+      loadMemoryStats();
     } catch (e) {
       console.error("[mcp] chat reset failed:", e);
       showErrorToast("Failed to delete chat history: " + (e as Error).message);
@@ -167,23 +187,25 @@ export function setupMCPPanel(): void {
   });
 
   document.getElementById("mcp-data-rag-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete RAG data", "This cannot be undone."))) return;
+    if (!(await showConfirmDialog("Delete memory index", "This removes the semantic index of documents and wiki pages. Documents and wiki pages stay; documents are indexed again when saved. This cannot be undone."))) return;
     try {
       const result = await invoke<string>("rag_reset_all");
       showErrorToast(result);
       loadDataPrivacyStats();
+      loadMemoryStats();
     } catch (e) {
-      console.error("[mcp] rag reset failed:", e);
-      showErrorToast("Failed to delete RAG data: " + (e as Error).message);
+      console.error("[mcp] memory reset failed:", e);
+      showErrorToast("Failed to delete memory index: " + (e as Error).message);
     }
   });
 
   document.getElementById("mcp-data-wiki-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete wiki pages", "This cannot be undone."))) return;
+    if (!(await showConfirmDialog("Delete wiki pages", "This deletes every wiki page and their semantic index. The guide, index and log are recreated. This cannot be undone."))) return;
     try {
       const result = await invoke<string>("wiki_reset_all");
       showErrorToast(result);
       loadDataPrivacyStats();
+      loadMemoryStats();
       loadWikiList();
     } catch (e) {
       console.error("[mcp] wiki reset failed:", e);
@@ -197,6 +219,7 @@ export function setupMCPPanel(): void {
       const result = await invoke<string>("plan_reset_all");
       showErrorToast(result);
       loadDataPrivacyStats();
+      loadMemoryStats();
       loadPlanList();
     } catch (e) {
       console.error("[mcp] plans reset failed:", e);
@@ -206,12 +229,13 @@ export function setupMCPPanel(): void {
 
   document.getElementById("mcp-data-delete-all")?.addEventListener("click", async () => {
     const everything =
-      "This includes chat history, RAG index, wiki pages and plans. This CANNOT be undone.";
+      "This includes chat history, memory index, wiki pages and plans. This CANNOT be undone.";
     if (!(await showConfirmDialog("Delete ALL AI data", everything))) return;
     try {
       const result = await invoke<string>("data_reset_all");
       showErrorToast(result);
       loadDataPrivacyStats();
+      loadMemoryStats();
       loadPlanList();
       loadWikiList();
     } catch (e) {
@@ -387,33 +411,34 @@ async function updateTaskText(planName: string, lineIndex: number, newText: stri
 // Wiki Explorer
 // ============================================================================
 
+interface WikiPageSummary {
+  name: string;
+  scope: string;
+  scope_id: string;
+  binding: string | null;
+  lines: number;
+  rel_path: string;
+}
+
 async function loadWikiList(): Promise<void> {
   const wikiList = document.getElementById("mcp-wiki-list");
   if (!wikiList) return;
 
   try {
     wikiList.innerHTML = '<div class="mcp-plan-empty">Loading...</div>';
-    const result = await invoke<string>("wiki_list");
-    // Strip [INSTRUCTION: ...] prefix
-    const cleanResult = result.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
-    const lines = cleanResult.split("\n").filter(l => l.trim().startsWith("-"));
-
-    if (lines.length === 0) {
+    const pages = await invoke<WikiPageSummary[]>("wiki_pages");
+    if (pages.length === 0) {
       wikiList.innerHTML = '<div class="mcp-plan-empty">No wiki pages yet</div>';
       return;
     }
 
     wikiList.innerHTML = "";
-    for (const line of lines) {
-      // Parse "- pagename (N lines)"
-      const match = line.match(/^- (.+?) \((\d+) lines\)/);
-      if (!match) continue;
-      const [, pageName, lineCount] = match;
-
+    for (const page of pages) {
       const div = document.createElement("div");
       div.className = "mcp-plan-task";
-      div.innerHTML = `<span class="mcp-plan-task-text mcp-plan-task--clickable" title="Click to read"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${pageName} <small>(${lineCount} lines)</small></span>`;
-      div.addEventListener("click", () => readWikiPage(pageName));
+      const label = `${escapeHtml(page.name)} <small>[${escapeHtml(page.scope)}, ${page.lines} lines]</small>`;
+      div.innerHTML = `<span class="mcp-plan-task-text mcp-plan-task--clickable" title="Click to read"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${label}</span>`;
+      div.addEventListener("click", () => readWikiPage(page));
       wikiList.appendChild(div);
     }
   } catch (e) {
@@ -422,18 +447,21 @@ async function loadWikiList(): Promise<void> {
   }
 }
 
-async function readWikiPage(name: string): Promise<void> {
+async function readWikiPage(page: WikiPageSummary): Promise<void> {
   const wikiList = document.getElementById("mcp-wiki-list");
   if (!wikiList) return;
 
   try {
-    const result = await invoke<string>("wiki_read", { name });
-    // Strip [INSTRUCTION: ...] prefix
+    const result = await invoke<string>("wiki_read", {
+      name: page.name,
+      scope: page.scope,
+      scopeId: page.scope_id,
+      projectId: null,
+    });
     const cleanResult = result.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
-    // Show page content inline in the panel
     wikiList.innerHTML = `<div class="mcp-plan-empty mcp-wiki-header">
       <button class="toolbar__btn" id="mcp-wiki-back"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg><span class="toolbar__btn-text">Back</span></button>
-      <strong><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${name}</strong>
+      <strong><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${escapeHtml(page.name)} [${escapeHtml(page.scope)}]</strong>
     </div>`;
 
     const backBtn = document.getElementById("mcp-wiki-back");
@@ -441,7 +469,6 @@ async function readWikiPage(name: string): Promise<void> {
 
     const contentDiv = document.createElement("div");
     contentDiv.className = "mcp-wiki-content";
-    // Show first 2000 chars of the page content
     const displayContent = cleanResult.length > 2000 ? cleanResult.slice(0, 2000) + "..." : cleanResult;
     contentDiv.textContent = displayContent;
     wikiList.appendChild(contentDiv);
@@ -454,7 +481,15 @@ async function readWikiPage(name: string): Promise<void> {
 async function createWikiPage(name: string): Promise<void> {
   try {
     const content = `# ${name}\n\n`;
-    await invoke<string>("wiki_write", { name, content, frontmatter: null });
+    await invoke<string>("wiki_write", {
+      name,
+      content,
+      frontmatter: null,
+      scope: "general",
+      overwrite: false,
+      projectId: null,
+      sessionId: null,
+    });
     await loadWikiList();
   } catch (e) {
     console.error("[mcp] create wiki page failed:", e);
@@ -514,6 +549,47 @@ function renderWebActivity(): void {
   }
 }
 
+interface MemoryStats {
+  doc_documents: number;
+  doc_chunks: number;
+  wiki_sources: number;
+  wiki_chunks: number;
+  wiki_pages: number;
+  wiki_pages_project: number;
+  wiki_pages_chat: number;
+  wiki_pages_user: number;
+  wiki_pages_general: number;
+  chat_sessions: number;
+  chat_messages: number;
+  chat_vectors: number;
+  plans: number;
+  last_updated: number;
+}
+
+async function loadMemoryStats(): Promise<void> {
+  const container = document.getElementById("mcp-memory-stats");
+  if (!container) return;
+  try {
+    const stats = await invoke<MemoryStats>("memory_stats");
+    const updated = stats.last_updated > 0
+      ? new Date(stats.last_updated * 1000).toLocaleString()
+      : "never";
+    const rows: Array<[string, string]> = [
+      ["Documents", `${stats.doc_documents} indexed, ${stats.doc_chunks} chunks`],
+      ["Conversations", `${stats.chat_sessions} sessions, ${stats.chat_messages} messages, ${stats.chat_vectors} vectors`],
+      ["Wiki", `${stats.wiki_pages} pages (${stats.wiki_pages_project} project, ${stats.wiki_pages_chat} chat, ${stats.wiki_pages_user} user, ${stats.wiki_pages_general} general) · ${stats.wiki_chunks} chunks`],
+      ["Plans", `${stats.plans} plans`],
+      ["Last index update", updated],
+    ];
+    container.innerHTML = rows.map(([label, value]) =>
+      `<div class="mcp-data-row"><span class="mcp-data-label">${escapeHtml(label)}</span><span class="mcp-data-count">${escapeHtml(value)}</span></div>`
+    ).join("");
+  } catch (e) {
+    console.error("[mcp] failed to load memory stats:", e);
+    container.innerHTML = '<div class="mcp-plan-empty">Memory stats unavailable</div>';
+  }
+}
+
 async function loadDataPrivacyStats(): Promise<void> {
   try {
     const stats = await invoke<{
@@ -531,7 +607,7 @@ async function loadDataPrivacyStats(): Promise<void> {
     const plansCount = document.getElementById("mcp-data-plans-count");
 
     if (chatCount) chatCount.textContent = `${stats.chat_sessions} sessions, ${stats.chat_messages} messages`;
-    if (ragCount) ragCount.textContent = `${stats.rag_entities} entities, ${stats.rag_chunks} chunks`;
+    if (ragCount) ragCount.textContent = `${stats.rag_entities} sources, ${stats.rag_chunks} chunks`;
     if (wikiCount) wikiCount.textContent = `${stats.wiki_pages} pages`;
     if (plansCount) plansCount.textContent = `${stats.plans} plans`;
   } catch (e) {
