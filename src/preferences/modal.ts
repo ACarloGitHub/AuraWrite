@@ -48,9 +48,8 @@ async function savePreferences(prefs: Preferences, deps: PreferencesModalDeps): 
   deps.applyPreferences(prefs);
 }
 
-export function openPreferencesModal(): void {
-  const prefs = getPreferences();
-
+/** Scrive nel modulo i valori dello stato salvato (tutti i campi della finestra). */
+function fillPreferencesForm(prefs: Preferences): void {
   (document.getElementById("pref-theme") as HTMLSelectElement).value =
     prefs.theme;
   (document.getElementById("pref-toolbar-display") as HTMLSelectElement).value =
@@ -206,6 +205,12 @@ export function openPreferencesModal(): void {
   (
     document.getElementById("pref-agent-shell-exec") as HTMLInputElement
   ).checked = prefs.shellExecEnabled === true;
+}
+
+export function openPreferencesModal(): void {
+  const prefs = getPreferences();
+
+  fillPreferencesForm(prefs);
 
   updateCustomColorsVisibility();
   updateApiKeyGroupVisibility();
