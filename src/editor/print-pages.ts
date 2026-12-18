@@ -93,25 +93,7 @@ export function buildPrintPages(
   // (contract §7, one source: the calculator). `inFlow` keeps them out of the
   // slice, `free` collects their overlay markup per page.
   const inFlow = (node: PMNode): boolean => !isFreeNode(node);
-  // Quale foglio disegna un elemento libero. Il calcolo indica una pagina, ma il
-  // disegno del foglio parte dalla riga-ancora: se l'ancora sta in un foglio
-  // DIVERSO, in quella pagina non c'e' nulla a cui misurarsi, e il numero resta
-  // quello ipotizzato dal calcolo (e' cosi' che una copia finiva 1200 pixel piu'
-  // in basso). Il foglio dell'ancora e' quello che puo' ricostruire la pagina
-  // dell'editor: quando i due non coincidono, comanda l'ancora.
-  const anchorOfFree = new Map(freeLayoutMap(doc).map((e) => [e.pos, e.anchorPos]));
-  const sheetHolding = (pos: number): number => {
-    for (let k = cuts.length - 2; k >= 0; k--) if (pos >= cuts[k]) return k + 1;
-    return 1;
-  };
-  const freeByPage = new Map<number, FreeGeometry[]>();
-  for (const geo of freeGeometry) {
-    const anchorPos = anchorOfFree.get(geo.pos) ?? null;
-    const sheet = anchorPos === null ? geo.page : sheetHolding(anchorPos);
-    const list = freeByPage.get(sheet) ?? [];
-    list.push(geo);
-    freeByPage.set(sheet, list);
-  }
+  const freeByPage = groupFreeBySheet(doc, cuts, freeGeometry);
 
   for (let i = 0; i < cuts.length - 1; i++) {
     const slice = doc.slice(cuts[i], cuts[i + 1], true);
@@ -156,18 +138,7 @@ export function buildPrintPages(
     const affecting = freeGeometry.filter(
       (g) => g.band && g.band.y1 > sheetTop + 0.5 && g.band.y0 < sheetBottom - 0.5,
     );
-    const bySpacerBlock = new Map<PMNode, FreeGeometry[]>();
-    const startOfNode = new Map<PMNode, number>();
-    for (const geo of affecting) {
-      const insertPos = geo.band?.insertPos ?? null;
-      if (insertPos === null) continue;
-      const owner = blockStartOf(doc, insertPos);
-      if (!owner) continue;
-      startOfNode.set(owner.node, owner.start);
-      const list = bySpacerBlock.get(owner.node);
-      if (list) list.push(geo);
-      else bySpacerBlock.set(owner.node, [geo]);
-    }
+    const { bySpacerBlock, startOfNode } = slideBandsByOwner(doc, affecting);
     const placed = new Set<FreeGeometry>();
     let indiceBlocco = 0;
     slice.content.forEach((node, offsetInSlice) => {
@@ -390,6 +361,55 @@ function sheetMeasuredBands(
     }
   }
   return { perInizio, misurate };
+}
+
+/**
+ * Gli elementi liberi raggruppati per foglio: comanda il foglio dell'ancora.
+ * Il calcolo indica una pagina, ma il disegno del foglio parte dalla riga-ancora:
+ * se l'ancora sta in un foglio DIVERSO, in quella pagina non c'e' nulla a cui
+ * misurarsi, e quando i due non coincidono comanda l'ancora.
+ */
+function groupFreeBySheet(
+  doc: PMNode,
+  cuts: number[],
+  freeGeometry: FreeGeometry[],
+): Map<number, FreeGeometry[]> {
+  const anchorOfFree = new Map(freeLayoutMap(doc).map((e) => [e.pos, e.anchorPos]));
+  const sheetHolding = (pos: number): number => {
+    for (let k = cuts.length - 2; k >= 0; k--) if (pos >= cuts[k]) return k + 1;
+    return 1;
+  };
+  const freeByPage = new Map<number, FreeGeometry[]>();
+  for (const geo of freeGeometry) {
+    const anchorPos = anchorOfFree.get(geo.pos) ?? null;
+    const sheet = anchorPos === null ? geo.page : sheetHolding(anchorPos);
+    const list = freeByPage.get(sheet) ?? [];
+    list.push(geo);
+    freeByPage.set(sheet, list);
+  }
+  return freeByPage;
+}
+
+interface BandsByOwner {
+  bySpacerBlock: Map<PMNode, FreeGeometry[]>;
+  startOfNode: Map<PMNode, number>;
+}
+
+/** Le fasce del calcolo del foglio, riunite sotto il blocco che le porta. */
+function slideBandsByOwner(doc: PMNode, affecting: FreeGeometry[]): BandsByOwner {
+  const bySpacerBlock = new Map<PMNode, FreeGeometry[]>();
+  const startOfNode = new Map<PMNode, number>();
+  for (const geo of affecting) {
+    const insertPos = geo.band?.insertPos ?? null;
+    if (insertPos === null) continue;
+    const owner = blockStartOf(doc, insertPos);
+    if (!owner) continue;
+    startOfNode.set(owner.node, owner.start);
+    const list = bySpacerBlock.get(owner.node);
+    if (list) list.push(geo);
+    else bySpacerBlock.set(owner.node, [geo]);
+  }
+  return { bySpacerBlock, startOfNode };
 }
 
 /** The top-level block containing `pos`, with its start position. */
