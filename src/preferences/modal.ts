@@ -595,6 +595,46 @@ async function handleResetAllData(): Promise<void> {
   }
 }
 
+/** Fonts tab: open the folder in the file manager, reload the folder list and the app fonts. */
+function wireFontsTab(): void {
+  // Fonts tab: open in explorer / reload list (v0.4.0+)
+  const fontsOpenDir = document.getElementById("pref-fonts-open-dir");
+  fontsOpenDir?.addEventListener("click", async () => {
+    try {
+      const dir = await invoke<string>("get_user_fonts_dir");
+      await openLocalPath(dir);
+    } catch (e) {
+      showErrorToast(`Could not open folder: ${String(e)}`, 5000);
+    }
+  });
+  const fontsReload = document.getElementById("pref-fonts-reload");
+  fontsReload?.addEventListener("click", () => {
+    loadUserFonts(true);
+    reloadUserFonts();
+  });
+}
+
+/** Maintenance tab: clean the orphan links of the database. */
+function wireMaintenanceTab(): void {
+  // Maintenance tab: clean orphan links (v0.4.2+)
+  const btnCleanLinks = document.getElementById("pref-maintenance-clean-links");
+  btnCleanLinks?.addEventListener("click", async () => {
+    btnCleanLinks.setAttribute("disabled", "true");
+    try {
+      const removed = await invoke<number>("db_cleanup_orphan_links");
+      if (removed > 0) {
+        showErrorToast(`Cleaned ${removed} orphan link(s).`, 5000);
+      } else {
+        showErrorToast("No orphan links found. Database is clean.", 5000);
+      }
+    } catch (e) {
+      showErrorToast(`Cleanup failed: ${String(e)}`, 5000);
+    } finally {
+      btnCleanLinks.removeAttribute("disabled");
+    }
+  });
+}
+
 /**
  * Wire the preferences modal: open/close buttons, drag, tab switching,
  * prompt reset buttons, generic change/input save, fonts tab, maintenance
@@ -613,39 +653,9 @@ export function setupPreferencesModal(deps: PreferencesModalDeps): void {
   const modalOverlay = document.querySelector(".modal-overlay");
   modalOverlay?.addEventListener("click", closePreferencesModal);
 
-  // Fonts tab: open in explorer / reload list (v0.4.0+)
-  const fontsOpenDir = document.getElementById("pref-fonts-open-dir");
-  fontsOpenDir?.addEventListener("click", async () => {
-    try {
-      const dir = await invoke<string>("get_user_fonts_dir");
-      await openLocalPath(dir);
-    } catch (e) {
-      showErrorToast(`Could not open folder: ${String(e)}`, 5000);
-    }
-  });
-  const fontsReload = document.getElementById("pref-fonts-reload");
-  fontsReload?.addEventListener("click", () => {
-    loadUserFonts(true);
-    reloadUserFonts();
-  });
+  wireFontsTab();
 
-  // Maintenance tab: clean orphan links (v0.4.2+)
-  const btnCleanLinks = document.getElementById("pref-maintenance-clean-links");
-  btnCleanLinks?.addEventListener("click", async () => {
-    btnCleanLinks.setAttribute("disabled", "true");
-    try {
-      const removed = await invoke<number>("db_cleanup_orphan_links");
-      if (removed > 0) {
-        showErrorToast(`Cleaned ${removed} orphan link(s).`, 5000);
-      } else {
-        showErrorToast("No orphan links found. Database is clean.", 5000);
-      }
-    } catch (e) {
-      showErrorToast(`Cleanup failed: ${String(e)}`, 5000);
-    } finally {
-      btnCleanLinks.removeAttribute("disabled");
-    }
-  });
+  wireMaintenanceTab();
 
   makeModalDraggable();
 
