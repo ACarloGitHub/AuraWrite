@@ -397,25 +397,30 @@ function switchPreferencesTab(tabName: string): void {
   document.querySelectorAll(".pref-tab-content").forEach((content) => {
     content.classList.toggle("active", (content as HTMLElement).dataset.tab === tabName);
   });
-  // Diagnostic: log if the Fonts tab was requested but the content element is missing
   if (tabName === "fonts") {
-    const el = document.querySelector('.pref-tab-content[data-tab="fonts"]');
-    console.log("[prefs] Fonts content element:", el);
-    if (!el) {
-      console.error("[prefs] Fonts tab is in the tab bar but the content is missing from the DOM");
-    }
-
-    // This is the tab that looks at the folder: the folder list (which opens
-    // every file) and the two font selects are built now, not at startup.
-    const prefs = getPreferences();
-    const editorFont = document.getElementById("pref-fonts-editor") as HTMLSelectElement;
-    fillUserFontOptions(editorFont);
-    editorFont.value = prefs.fontEditor || "Lora";
-    const uiFont = document.getElementById("pref-fonts-ui") as HTMLSelectElement;
-    fillUserFontOptions(uiFont);
-    uiFont.value = prefs.fontUi || "Inter";
-    loadUserFonts();
+    prepareFontsTab();
   }
+}
+
+/** Builds the Fonts tab when it is opened: the folder list and the two font selects. */
+function prepareFontsTab(): void {
+  // Diagnostic: log if the Fonts tab was requested but the content element is missing
+  const el = document.querySelector('.pref-tab-content[data-tab="fonts"]');
+  console.log("[prefs] Fonts content element:", el);
+  if (!el) {
+    console.error("[prefs] Fonts tab is in the tab bar but the content is missing from the DOM");
+  }
+
+  // This is the tab that looks at the folder: the folder list (which opens
+  // every file) and the two font selects are built now, not at startup.
+  const prefs = getPreferences();
+  const editorFont = document.getElementById("pref-fonts-editor") as HTMLSelectElement;
+  fillUserFontOptions(editorFont);
+  editorFont.value = prefs.fontEditor || "Lora";
+  const uiFont = document.getElementById("pref-fonts-ui") as HTMLSelectElement;
+  fillUserFontOptions(uiFont);
+  uiFont.value = prefs.fontUi || "Inter";
+  loadUserFonts();
 }
 
 function resetPrompt(promptType: string, deps: PreferencesModalDeps): void {
