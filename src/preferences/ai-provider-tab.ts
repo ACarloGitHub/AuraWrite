@@ -71,6 +71,25 @@ function manualSelectField(): HTMLSelectElement | null {
 /** Value of the "create one" command inside the dropdown of profiles. */
 const NEW_PROFILE_COMMAND = "__new__";
 
+/** Default model name for each provider, shown in the model field. */
+const DEFAULT_MODELS: Record<string, string> = {
+  ollama: "kimi-k2.5:cloud",
+  "ollama-cloud": "gpt-oss:120b-cloud",
+  openai: "gpt-4o",
+  anthropic: "claude-sonnet-4-20250514",
+  deepseek: "deepseek-chat",
+  openrouter: "openai/gpt-4o",
+  lmstudio: "loaded-model",
+  minimax: "MiniMax-M3",
+  zai: "glm-5.1",
+  "local-llamacpp": "local-model",
+};
+
+/** The default model for a provider: empty when it has none. */
+function defaultModelFor(provider: string): string {
+  return DEFAULT_MODELS[provider] || "";
+}
+
 /**
  * Set while the form is showing a profile that has not been registered yet
  * (the user chose "New provider"). It decides whether a name that is not in
@@ -184,19 +203,6 @@ export function updateApiKeyGroupVisibility(): void {
   const isOllamaCloud = provider === "ollama" && ollamaMode === "cloud";
   const effectiveProvider = isOllamaCloud ? "ollama-cloud" : provider;
 
-  const defaultModels: Record<string, string> = {
-    ollama: "kimi-k2.5:cloud",
-    "ollama-cloud": "gpt-oss:120b-cloud",
-    openai: "gpt-4o",
-    anthropic: "claude-sonnet-4-20250514",
-    deepseek: "deepseek-chat",
-    openrouter: "openai/gpt-4o",
-    lmstudio: "loaded-model",
-    minimax: "MiniMax-M3",
-    zai: "glm-5.1",
-    "local-llamacpp": "local-model",
-  };
-
   if (ollamaModeGroup) {
     if (provider === "ollama") {
       ollamaModeGroup.classList.remove("hidden");
@@ -286,12 +292,12 @@ export function updateApiKeyGroupVisibility(): void {
     }
   } else {
     if (llamacppServerGroup) llamacppServerGroup.classList.add("hidden");
-    if (modelInput && defaultModels[effectiveProvider]) {
-      const newDefault = defaultModels[effectiveProvider];
+    const newDefault = defaultModelFor(effectiveProvider);
+    if (modelInput && newDefault) {
       modelInput.placeholder = newDefault;
       modelInput.readOnly = false;
       const currentValue = modelInput.value.trim();
-      const isKnownDefault = Object.values(defaultModels).includes(currentValue);
+      const isKnownDefault = Object.values(DEFAULT_MODELS).includes(currentValue);
       const isLocalPath = currentValue.includes("\\") || currentValue.startsWith("/") || currentValue.startsWith("%");
       if (currentValue === "" || isKnownDefault || isLocalPath) {
         modelInput.value = newDefault;
@@ -519,19 +525,9 @@ export function setupAIProviderTab(deps: AIProviderTabDeps): void {
         apiKeyField.value = getCachedApiKey(effectiveProvider) ?? "";
       }
       if (modelInput) {
-        const defaultModels: Record<string, string> = {
-          ollama: "kimi-k2.5:cloud",
-          "ollama-cloud": "gpt-oss:120b-cloud",
-          openai: "gpt-4o",
-          anthropic: "claude-sonnet-4-20250514",
-          deepseek: "deepseek-chat",
-          openrouter: "openai/gpt-4o",
-          lmstudio: "loaded-model",
-          minimax: "MiniMax-M3",
-          zai: "glm-5.1",
-          "local-llamacpp": "",
-        };
-        const newDefault = defaultModels[effectiveProvider] || "";
+        // The local llama.cpp field holds a model path: no default name here
+        // (the shared table's placeholder entry only feeds the other branch).
+        const newDefault = effectiveProvider === "local-llamacpp" ? "" : defaultModelFor(effectiveProvider);
         if (newDefault) {
           modelInput.value = newDefault;
         }
