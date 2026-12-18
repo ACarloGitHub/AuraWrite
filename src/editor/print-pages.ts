@@ -147,31 +147,12 @@ export function buildPrintPages(
       slice,
       inFlow,
     );
-    const fascePerInizio = new Map<number, BandPiece[]>();
-    // Due elementi liberi appesi allo stesso paragrafo (le due immagini
-    // affiancate, l'immagine e la nota sovrapposte): il blocco ha BISOGNO di
-    // tutte e due le fasce. Mapparne una sola per blocco lasciava il testo girare
-    // attorno a una immagine e passare sotto l'altra.
-    const fasceMisurate = new Set<number>();
-    for (const b of editorBands) {
-      // Chi ha una misura dell'editor non riceve niente dal calcolo, neppure in
-      // cima al foglio: i pezzi dicono gia' dove il calcolo doveva intervenire.
-      fasceMisurate.add(b.pos);
-      for (const pezzo of b.pieces) {
-        if (pezzo.page !== i) continue; // it belongs to another sheet's lines
-        let pz = pezzo;
-        if (!iniziDelFoglio.has(pz.insertPos - 1)) {
-          if (primoBlocco === null) continue;
-          // Il margine NON si azzera: per un pezzo che continua dal foglio prima
-          // e' gia' misurato dal bordo alto di questa pagina (bandPieces), ed e'
-          // quello che tiene la fascia all'altezza giusta.
-          pz = { ...pz, insertPos: primoBlocco + 1 };
-        }
-        const lista = fascePerInizio.get(pz.insertPos - 1);
-        if (lista) lista.push(pz);
-        else fascePerInizio.set(pz.insertPos - 1, [pz]);
-      }
-    }
+    const { perInizio: fascePerInizio, misurate: fasceMisurate } = sheetMeasuredBands(
+      editorBands,
+      i,
+      iniziDelFoglio,
+      primoBlocco,
+    );
     const affecting = freeGeometry.filter(
       (g) => g.band && g.band.y1 > sheetTop + 0.5 && g.band.y0 < sheetBottom - 0.5,
     );
@@ -365,6 +346,50 @@ function sheetBlocks(
   });
   const primoBlocco = iniziDelFoglio.size > 0 ? Math.min(...iniziDelFoglio) : null;
   return { delFoglio, iniziDelFoglio, primoBlocco };
+}
+
+interface MeasuredBands {
+  perInizio: Map<number, BandPiece[]>;
+  misurate: Set<number>;
+}
+
+/**
+ * Le fasce misurate dall'editor per il foglio `sheetIndex`: i pezzi raggruppati
+ * per blocco (`insertPos - 1`), riportati al primo blocco del foglio quando il
+ * blocco indicato non e' su questo foglio, e l'insieme delle posizioni misurate.
+ */
+function sheetMeasuredBands(
+  editorBands: DomBand[],
+  sheetIndex: number,
+  iniziDelFoglio: Set<number>,
+  primoBlocco: number | null,
+): MeasuredBands {
+  const perInizio = new Map<number, BandPiece[]>();
+  // Due elementi liberi appesi allo stesso paragrafo (le due immagini
+  // affiancate, l'immagine e la nota sovrapposte): il blocco ha BISOGNO di
+  // tutte e due le fasce. Mapparne una sola per blocco lasciava il testo girare
+  // attorno a una immagine e passare sotto l'altra.
+  const misurate = new Set<number>();
+  for (const b of editorBands) {
+    // Chi ha una misura dell'editor non riceve niente dal calcolo, neppure in
+    // cima al foglio: i pezzi dicono gia' dove il calcolo doveva intervenire.
+    misurate.add(b.pos);
+    for (const pezzo of b.pieces) {
+      if (pezzo.page !== sheetIndex) continue; // it belongs to another sheet's lines
+      let pz = pezzo;
+      if (!iniziDelFoglio.has(pz.insertPos - 1)) {
+        if (primoBlocco === null) continue;
+        // Il margine NON si azzera: per un pezzo che continua dal foglio prima
+        // e' gia' misurato dal bordo alto di questa pagina (bandPieces), ed e'
+        // quello che tiene la fascia all'altezza giusta.
+        pz = { ...pz, insertPos: primoBlocco + 1 };
+      }
+      const lista = perInizio.get(pz.insertPos - 1);
+      if (lista) lista.push(pz);
+      else perInizio.set(pz.insertPos - 1, [pz]);
+    }
+  }
+  return { perInizio, misurate };
 }
 
 /** The top-level block containing `pos`, with its start position. */
