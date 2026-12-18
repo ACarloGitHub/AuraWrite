@@ -666,6 +666,30 @@ export function setupAIProviderTab(deps: AIProviderTabDeps): void {
   });
 }
 
+/** Make a registered manual profile the one in the form, save and refresh. */
+function chooseManualProfile(profile: ManualProfile, deps: AIProviderTabDeps): void {
+  storeManualProfiles(getManualProfiles(), profile.name);
+  loadManualProfileIntoForm(profile);
+  renderManualProfiles(profile.name);
+  deps.savePreferencesFromModal();
+  void refreshModelList();
+}
+
+/** Rename the loaded profile to the typed name, moving its key and caches. */
+function renameManualProvider(loaded: ManualProfile, typed: string, deps: AIProviderTabDeps): boolean {
+  if (!renameManualProfile(loaded.name, typed)) {
+    setModelStatus(`A manual provider named "${typed}" already exists.`, true);
+    loadManualProfileIntoForm(loaded);
+    return false;
+  }
+  renameCachedApiKey(manualSecretName(loaded.name), manualSecretName(typed));
+  clearModelCacheFor(manualSecretName(loaded.name));
+  clearContextCacheFor(manualSecretName(loaded.name));
+  void migrateManualSecret(loaded.name, typed).then(() => deps.updateSecretsStatus());
+  setModelStatus(`Renamed to "${typed}" — its address, model and API key followed.`, false);
+  return true;
+}
+
 /**
  * Wire the manual provider controls.
  *
@@ -686,15 +710,6 @@ function setupManualProfileControls(deps: AIProviderTabDeps): void {
   const select = manualSelectField();
   const deleteBtn = document.getElementById("pref-ai-manual-delete") as HTMLButtonElement | null;
 
-  /** Make one registered profile the one in the form. */
-  const chooseProfile = (profile: ManualProfile) => {
-    storeManualProfiles(getManualProfiles(), profile.name);
-    loadManualProfileIntoForm(profile);
-    renderManualProfiles(profile.name);
-    deps.savePreferencesFromModal();
-    void refreshModelList();
-  };
-
   select?.addEventListener("change", () => {
     const value = select.value;
     if (value === NEW_PROFILE_COMMAND) {
@@ -711,7 +726,7 @@ function setupManualProfileControls(deps: AIProviderTabDeps): void {
     }
     if (!value) return;
     const profile = getManualProfile(value);
-    if (profile) chooseProfile(profile);
+    if (profile) chooseManualProfile(profile, deps);
   });
 
   nameInput?.addEventListener("change", () => {
@@ -733,23 +748,13 @@ function setupManualProfileControls(deps: AIProviderTabDeps): void {
         // a second one with the same identity.
         setModelStatus(`"${existing.name}" is already registered — its settings are shown.`, false);
       }
-      chooseProfile(existing);
+      chooseManualProfile(existing, deps);
       return;
     }
 
     if (!manualFormIsFresh && loaded && loaded.name.toLowerCase() !== typed.toLowerCase()) {
       // Renaming the provider in the form: identity moves with its key.
-      if (renameManualProfile(loaded.name, typed)) {
-        renameCachedApiKey(manualSecretName(loaded.name), manualSecretName(typed));
-        clearModelCacheFor(manualSecretName(loaded.name));
-        clearContextCacheFor(manualSecretName(loaded.name));
-        void migrateManualSecret(loaded.name, typed).then(() => deps.updateSecretsStatus());
-        setModelStatus(`Renamed to "${typed}" — its address, model and API key followed.`, false);
-      } else {
-        setModelStatus(`A manual provider named "${typed}" already exists.`, true);
-        loadManualProfileIntoForm(loaded);
-        return;
-      }
+      if (!renameManualProvider(loaded, typed, deps)) return;
     } else {
       // Creation (or the very first provider): remember the name; the fields
       // on screen become the profile at the next save.
