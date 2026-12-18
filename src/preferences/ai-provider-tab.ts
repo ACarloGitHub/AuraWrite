@@ -190,19 +190,9 @@ function manualProfileInForm(): ManualProfile | null {
   return getManualProfile(manualNameField()?.value || "");
 }
 
-export function updateApiKeyGroupVisibility(): void {
-  const provider = (document.getElementById("pref-ai-provider") as HTMLSelectElement)?.value;
+/** Show the field groups that belong to the chosen provider, hide the rest. */
+function updateProviderGroupVisibility(provider: string, isManual: boolean): void {
   const ollamaModeGroup = document.getElementById("ollama-mode-group");
-  const apiKeyGroup = document.getElementById("api-key-group");
-  const baseUrlGroup = document.getElementById("base-url-group");
-  const apiKeyHint = document.getElementById("api-key-hint");
-  const baseUrlHint = document.getElementById("base-url-hint");
-  const ollamaModeSelect = document.getElementById("pref-ai-ollama-mode") as HTMLSelectElement | null;
-  const ollamaMode = ollamaModeSelect?.value || "local";
-
-  const isOllamaCloud = provider === "ollama" && ollamaMode === "cloud";
-  const effectiveProvider = isOllamaCloud ? "ollama-cloud" : provider;
-
   if (ollamaModeGroup) {
     if (provider === "ollama") {
       ollamaModeGroup.classList.remove("hidden");
@@ -211,10 +201,6 @@ export function updateApiKeyGroupVisibility(): void {
     }
   }
 
-  // Manual provider: its own fields (profile name + delete, wire dialect,
-  // context size). The API key and base URL groups stay visible: a manual
-  // service always needs an address, and its key is optional.
-  const isManual = provider === MANUAL_PROVIDER;
   const manualProviderGroup = document.getElementById("manual-provider-group");
   const manualTypeGroup = document.getElementById("manual-type-group");
   const manualCtxGroup = document.getElementById("manual-ctx-group");
@@ -223,6 +209,7 @@ export function updateApiKeyGroupVisibility(): void {
     group.classList.toggle("hidden", !isManual);
   }
 
+  const apiKeyGroup = document.getElementById("api-key-group");
   if (apiKeyGroup) {
     if (provider === "local-llamacpp") {
       apiKeyGroup.classList.add("hidden");
@@ -230,6 +217,7 @@ export function updateApiKeyGroupVisibility(): void {
       apiKeyGroup.classList.remove("hidden");
     }
   }
+  const baseUrlGroup = document.getElementById("base-url-group");
   if (baseUrlGroup) {
     if (provider === "local-llamacpp") {
       baseUrlGroup.classList.add("hidden");
@@ -245,6 +233,17 @@ export function updateApiKeyGroupVisibility(): void {
       lmstudioCtxGroup.classList.add("hidden");
     }
   }
+}
+
+/** Update the two hint paragraphs under the API key and the base URL fields. */
+function updateProviderHints(
+  provider: string,
+  isManual: boolean,
+  isOllamaCloud: boolean,
+  effectiveProvider: string,
+): void {
+  const apiKeyHint = document.getElementById("api-key-hint");
+  const baseUrlHint = document.getElementById("base-url-hint");
   if (apiKeyHint) {
     if (isOllamaCloud) {
       apiKeyHint.textContent = "Required for Ollama Cloud. Use your OLLAMA_API_KEY from ollama.com.";
@@ -272,6 +271,22 @@ export function updateApiKeyGroupVisibility(): void {
       baseUrlHint.textContent = `Default: ${PROVIDER_BASE_URLS[effectiveProvider] || ""}. Leave empty to use default.`;
     }
   }
+}
+
+export function updateApiKeyGroupVisibility(): void {
+  const provider = (document.getElementById("pref-ai-provider") as HTMLSelectElement)?.value;
+  const ollamaModeSelect = document.getElementById("pref-ai-ollama-mode") as HTMLSelectElement | null;
+  const ollamaMode = ollamaModeSelect?.value || "local";
+
+  const isOllamaCloud = provider === "ollama" && ollamaMode === "cloud";
+  const effectiveProvider = isOllamaCloud ? "ollama-cloud" : provider;
+
+  // Manual provider: its own fields (profile name + delete, wire dialect,
+  // context size). The API key and base URL groups stay visible: a manual
+  // service always needs an address, and its key is optional.
+  const isManual = provider === MANUAL_PROVIDER;
+  updateProviderGroupVisibility(provider, isManual);
+  updateProviderHints(provider, isManual, isOllamaCloud, effectiveProvider);
 
   const modelInput = document.getElementById("pref-ai-model") as HTMLInputElement;
   const llamacppServerGroup = document.getElementById("llamacpp-server-group");
