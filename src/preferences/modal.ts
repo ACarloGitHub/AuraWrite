@@ -48,8 +48,18 @@ async function savePreferences(prefs: Preferences, deps: PreferencesModalDeps): 
   deps.applyPreferences(prefs);
 }
 
-/** Scrive nel modulo i valori dello stato salvato (tutti i campi della finestra). */
+/** Writes the stored state into every field of the Preferences form. */
 function fillPreferencesForm(prefs: Preferences): void {
+  fillAppearanceFields(prefs);
+  fillAiProviderFields(prefs);
+  fillLanguageFields(prefs);
+  fillAiBehaviorFields(prefs);
+  fillEditorFields(prefs);
+  fillAgentFields(prefs);
+}
+
+/** Theme, custom colours and the theme's own form. */
+function fillAppearanceFields(prefs: Preferences): void {
   (document.getElementById("pref-theme") as HTMLSelectElement).value =
     prefs.theme;
   (document.getElementById("pref-toolbar-display") as HTMLSelectElement).value =
@@ -69,6 +79,10 @@ function fillPreferencesForm(prefs: Preferences): void {
   // The theme's images and its per-zone looks are built here, from the stored
   // preferences: they are not fields this form saves field by field.
   renderCustomThemeForm(prefs);
+}
+
+/** Provider, model, key, base URL and the manual profiles. */
+function fillAiProviderFields(prefs: Preferences): void {
   (document.getElementById("pref-ai-provider") as HTMLSelectElement).value =
     prefs.aiProvider;
   (document.getElementById("pref-ai-ollama-mode") as HTMLSelectElement).value =
@@ -114,6 +128,10 @@ function fillPreferencesForm(prefs: Preferences): void {
     const manualNameInput = document.getElementById("pref-ai-manual-name") as HTMLInputElement | null;
     if (manualNameInput) manualNameInput.value = manualActiveName;
   }
+}
+
+/** AI interface/writing languages, their mirrors and the language of values. */
+function fillLanguageFields(prefs: Preferences): void {
   (
     document.getElementById("pref-ai-interface-language") as HTMLSelectElement
   ).value = prefs.aiInterfaceLanguage;
@@ -130,6 +148,19 @@ function fillPreferencesForm(prefs: Preferences): void {
     "pref-ai-writing-language-mirror",
   ) as HTMLSelectElement | null;
   if (writingMirror) writingMirror.value = prefs.aiWritingLanguage;
+  // The language of the values: the picker is built once, the first time the
+  // window opens, and shows the stored intention (the word "system" included),
+  // never the language the system resolved to.
+  const valuesLanguage = document.getElementById("pref-values-language") as HTMLSelectElement | null;
+  if (valuesLanguage) {
+    fillValuesLanguages(valuesLanguage);
+    valuesLanguage.value = prefs.valuesLanguage || SYSTEM_LANGUAGE;
+    if (!valuesLanguage.value) valuesLanguage.value = SYSTEM_LANGUAGE;
+  }
+}
+
+/** Assistant and user names, intervals and the prompts. */
+function fillAiBehaviorFields(prefs: Preferences): void {
   (
     document.getElementById("pref-ai-assistant-name") as HTMLInputElement
   ).value = prefs.aiAssistantName;
@@ -156,6 +187,10 @@ function fillPreferencesForm(prefs: Preferences): void {
   (
     document.getElementById("pref-tool-calling-prompt") as HTMLTextAreaElement
   ).value = prefs.toolCallingPrompt;
+}
+
+/** Editor flags, highlight colour, updates and fonts. */
+function fillEditorFields(prefs: Preferences): void {
   (
     document.getElementById("pref-incremental-enabled") as HTMLInputElement
   ).checked = prefs.incrementalEnabled;
@@ -184,15 +219,10 @@ function fillPreferencesForm(prefs: Preferences): void {
   const uiFont = document.getElementById("pref-fonts-ui") as HTMLSelectElement;
   ensureFontOption(uiFont, prefs.fontUi || "Inter");
   uiFont.value = prefs.fontUi || "Inter";
-  // The language of the values: the picker is built once, the first time the
-  // window opens, and shows the stored intention (the word "system" included),
-  // never the language the system resolved to.
-  const valuesLanguage = document.getElementById("pref-values-language") as HTMLSelectElement | null;
-  if (valuesLanguage) {
-    fillValuesLanguages(valuesLanguage);
-    valuesLanguage.value = prefs.valuesLanguage || SYSTEM_LANGUAGE;
-    if (!valuesLanguage.value) valuesLanguage.value = SYSTEM_LANGUAGE;
-  }
+}
+
+/** The agent switches. */
+function fillAgentFields(prefs: Preferences): void {
   (
     document.getElementById("pref-agent-planner") as HTMLInputElement
   ).checked = prefs.plannerEnabled !== false;
