@@ -249,102 +249,107 @@ function renderReaderList(container: HTMLElement): void {
       </div>`;
     return;
   }
-  for (const book of readerBooks) {
-    const el = document.createElement("div");
-    el.className = "ebook-item";
-    el.style.background = book.color ?? "#252525";
-    el.style.color = book.textColor ?? "#ffffff";
-    el.addEventListener("click", () => void openBookInViewer(book));
+  for (const book of readerBooks) createReaderRow(book, container);
+}
 
-    const main = document.createElement("div");
-    main.className = "ebook-item__main";
+function readerSummaryText(state: ReaderBookState | undefined): string {
+  if (state && state.chapterIndex > 0) {
+    const pct = state.scrollRatio > 0 ? ` · ${Math.round(state.scrollRatio * 100)}%` : "";
+    return `Chapter ${state.chapterIndex + 1}${pct}`;
+  }
+  if (state && state.scrollRatio > 0) {
+    return `Chapter 1 · ${Math.round(state.scrollRatio * 100)}%`;
+  }
+  return "Not started";
+}
 
-    const nameEl = document.createElement("span");
-    nameEl.className = "ebook-item__name";
-    nameEl.textContent = book.name;
-    nameEl.title = book.path;
-    nameEl.addEventListener("dblclick", (e) => {
-      e.stopPropagation();
-      startInlineRename(nameEl, book.name, async (newName) => {
+function createReaderRow(book: ReaderBook, container: HTMLElement): void {
+  const el = document.createElement("div");
+  el.className = "ebook-item";
+  el.style.background = book.color ?? "#252525";
+  el.style.color = book.textColor ?? "#ffffff";
+  el.addEventListener("click", () => void openBookInViewer(book));
+
+  const main = document.createElement("div");
+  main.className = "ebook-item__main";
+
+  const nameEl = document.createElement("span");
+  nameEl.className = "ebook-item__name";
+  nameEl.textContent = book.name;
+  nameEl.title = book.path;
+  nameEl.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    startInlineRename(nameEl, book.name, async (newName) => {
+      book.name = newName;
+      await readerBooksSave(readerBooks);
+      renderReaderList(container);
+    });
+  });
+  main.appendChild(nameEl);
+
+  const summaryEl = document.createElement("span");
+  summaryEl.className = "ebook-item__summary";
+  summaryEl.textContent = readerSummaryText(readerState[book.id]);
+  main.appendChild(summaryEl);
+
+  el.appendChild(main);
+
+  if (typeof book.path !== "string") {
+    summaryEl.textContent = "File not found";
+    summaryEl.classList.add("ebook-item__summary--missing");
+  } else {
+    void pathStatus(book.path)
+      .then((status) => {
+        if (status !== "file") {
+          summaryEl.textContent = "File not found";
+          summaryEl.classList.add("ebook-item__summary--missing");
+        }
+      })
+      .catch(() => {});
+  }
+
+  const colorBtn = createColorBtn("reader-customize");
+  colorBtn.dataset.cmdKey = book.name;
+  colorBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openColorPicker({
+      itemType: "reader",
+      itemId: book.id,
+      currentName: book.name,
+      currentBg: book.color,
+      currentText: book.textColor,
+      onSave: async (newName, bg, text) => {
         book.name = newName;
+        book.color = bg;
+        book.textColor = text;
         await readerBooksSave(readerBooks);
         renderReaderList(container);
-      });
+      },
+      onReset: async () => {
+        book.color = undefined;
+        book.textColor = undefined;
+        await readerBooksSave(readerBooks);
+        renderReaderList(container);
+      },
     });
-    main.appendChild(nameEl);
+  });
+  el.appendChild(colorBtn);
 
-    const summaryEl = document.createElement("span");
-    summaryEl.className = "ebook-item__summary";
-    const st = readerState[book.id];
-    if (st && st.chapterIndex > 0) {
-      const pct = st.scrollRatio > 0 ? ` · ${Math.round(st.scrollRatio * 100)}%` : "";
-      summaryEl.textContent = `Chapter ${st.chapterIndex + 1}${pct}`;
-    } else if (st && st.scrollRatio > 0) {
-      summaryEl.textContent = `Chapter 1 · ${Math.round(st.scrollRatio * 100)}%`;
-    } else {
-      summaryEl.textContent = "Not started";
-    }
-    main.appendChild(summaryEl);
+  const delBtn = document.createElement("button");
+  // Ruolo + la riga che cancella: senza chiave, sulla seconda riga non si sa
+  // quale si sta premendo.
+  delBtn.dataset.cmd = "ebook-delete";
+  delBtn.dataset.cmdKey = book.name;
+  delBtn.className = "delete-btn";
+  delBtn.textContent = "×";
+  delBtn.title = "Remove from Reader";
+  delBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    void handleReaderDelete(book);
+  });
+  el.appendChild(delBtn);
 
-    el.appendChild(main);
-
-    if (typeof book.path !== "string") {
-      summaryEl.textContent = "File not found";
-      summaryEl.classList.add("ebook-item__summary--missing");
-    } else {
-      void pathStatus(book.path)
-        .then((status) => {
-          if (status !== "file") {
-            summaryEl.textContent = "File not found";
-            summaryEl.classList.add("ebook-item__summary--missing");
-          }
-        })
-        .catch(() => {});
-    }
-
-    const colorBtn = createColorBtn("reader-customize");
-    colorBtn.dataset.cmdKey = book.name;
-    colorBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      openColorPicker({
-        itemType: "reader",
-        itemId: book.id,
-        currentName: book.name,
-        currentBg: book.color,
-        currentText: book.textColor,
-        onSave: async (newName, bg, text) => {
-          book.name = newName;
-          book.color = bg;
-          book.textColor = text;
-          await readerBooksSave(readerBooks);
-          renderReaderList(container);
-        },
-        onReset: async () => {
-          book.color = undefined;
-          book.textColor = undefined;
-          await readerBooksSave(readerBooks);
-          renderReaderList(container);
-        },
-      });
-    });
-    el.appendChild(colorBtn);
-
-    const delBtn = document.createElement("button");
-    // Ruolo + la riga che cancella: senza chiave, sulla seconda riga non si sa
-    // quale si sta premendo.
-    delBtn.dataset.cmd = "ebook-delete";
-    delBtn.dataset.cmdKey = book.name;
-    delBtn.className = "delete-btn";
-    delBtn.textContent = "×";
-    delBtn.title = "Remove from Reader";
-    delBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      void handleReaderDelete(book);
-    });
-    el.appendChild(delBtn);
-
-    container.appendChild(el);
-  }
+  container.appendChild(el);
 }
 
 /** Unpack the book (on the fly) and open it in the reader viewer. */
