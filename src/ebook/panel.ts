@@ -370,13 +370,23 @@ async function openBookInViewer(book: ReaderBook): Promise<void> {
   }
 }
 
-async function handleReaderImport(): Promise<void> {
+async function chooseEpubFile(): Promise<string | null> {
   const picked = await open({
     multiple: false,
     filters: [{ name: "EPUB", extensions: ["epub"] }],
   });
-  if (!picked || typeof picked !== "string") return;
-  const base = (picked.split(/[\\/]/).pop() ?? "ebook").replace(/\.epub$/i, "");
+  if (!picked || typeof picked !== "string") return null;
+  return picked;
+}
+
+function ebookBaseName(picked: string): string {
+  return (picked.split(/[\\/]/).pop() ?? "ebook").replace(/\.epub$/i, "");
+}
+
+async function handleReaderImport(): Promise<void> {
+  const picked = await chooseEpubFile();
+  if (!picked) return;
+  const base = ebookBaseName(picked);
   const book: ReaderBook = { id: `r${Date.now().toString(36)}`, path: picked, name: base || "ebook" };
   try {
     readerBooks.push(book);
@@ -548,15 +558,12 @@ async function openEntry(entry: EbookEntry): Promise<void> {
 }
 
 async function handleImport(): Promise<void> {
-  const picked = await open({
-    multiple: false,
-    filters: [{ name: "EPUB", extensions: ["epub"] }],
-  });
-  if (!picked || typeof picked !== "string") return;
+  const picked = await chooseEpubFile();
+  if (!picked) return;
   try {
     const data = await readFile(picked);
     const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
-    const base = (picked.split(/[\\/]/).pop() ?? "ebook").replace(/\.epub$/i, "");
+    const base = ebookBaseName(picked);
     const baseFolder = sanitizeFolderName(base) || "ebook";
 
     const existing = new Set(await ebookListAll());
@@ -592,6 +599,20 @@ async function handleExport(): Promise<void> {
   }
 }
 
+async function closeEditorsInWorkDir(workDir: string): Promise<void> {
+  const { isCodeMirrorActive, getCodeFilePath, closeCodeMirror } = await import(
+    "../editor/codemirror-editor"
+  );
+  if (isCodeMirrorActive()) {
+    const norm = (p: string) => p.replace(/\\/g, "/");
+    const codePath = getCodeFilePath();
+    if (codePath && norm(codePath).startsWith(norm(workDir))) {
+      closeCodeMirror();
+    }
+  }
+  await closeCurrentFileIfInside(workDir);
+}
+
 async function handleDelete(item: EbookItem): Promise<void> {
   const ok = await showConfirmDialog(
     `Delete ebook "${item.meta.name}"?`,
@@ -600,17 +621,7 @@ async function handleDelete(item: EbookItem): Promise<void> {
   if (!ok) return;
   try {
     const workDir = await ebookWorkDir(item.folder);
-    const { isCodeMirrorActive, getCodeFilePath, closeCodeMirror } = await import(
-      "../editor/codemirror-editor"
-    );
-    if (isCodeMirrorActive()) {
-      const norm = (p: string) => p.replace(/\\/g, "/");
-      const codePath = getCodeFilePath();
-      if (codePath && norm(codePath).startsWith(norm(workDir))) {
-        closeCodeMirror();
-      }
-    }
-    await closeCurrentFileIfInside(workDir);
+    await closeEditorsInWorkDir(workDir);
     await ebookWorkDelete(item.folder);
     if (selectedFolder === item.folder) {
       selectedFolder = null;
