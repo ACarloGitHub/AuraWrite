@@ -367,9 +367,7 @@ async function enrichHtml(arrayBuffer: ArrayBuffer, html: string): Promise<strin
   for (let i = 0; i < limit; i++) {
     const wP = wParagraphs[i];
     const el = htmlBlocks[i];
-    applyParagraphMeta(wP, el);
-    applyRunMeta(wP, el);
-    applyDrawingMeta(wP, el);
+    applyParagraphDetails(wP, el);
   }
 
   // Greedy fallback: for any wParagraphs not yet matched (i.e. when htmlBlocks
@@ -381,9 +379,7 @@ async function enrichHtml(arrayBuffer: ArrayBuffer, html: string): Promise<strin
     if (!wText) continue;
     const el = findHtmlBlockByText(container, wText, htmlBlocksConsumed);
     if (el) {
-      applyParagraphMeta(wP, el);
-        applyRunMeta(wP, el);
-      applyDrawingMeta(wP, el);
+      applyParagraphDetails(wP, el);
     }
   }
 
@@ -438,6 +434,56 @@ async function replaceMammothTables(container: any, arrayBuffer: ArrayBuffer): P
   }
 }
 
+function applyParagraphDetails(wP: any, el: any): void {
+  applyParagraphMeta(wP, el);
+  applyRunMeta(wP, el);
+  applyDrawingMeta(wP, el);
+}
+
+function flushCodeGroup(container: any, codeGroup: { wIdx: number; el: any }[], wParagraphs: any[]): void {
+  if (codeGroup.length < 1) return;
+  if (codeGroup.length >= 2 || isExplicitCodeBlock(wParagraphs[codeGroup[0].wIdx])) {
+    const ownerDoc = container.ownerDocument || container;
+    const wrapper = createWrapper(ownerDoc, "pre");
+    wrapper.setAttribute("class", "code-block");
+    const first = codeGroup[0].el;
+    const parent = first?.parentNode;
+    if (parent) {
+      parent.insertBefore(wrapper, first);
+      for (const g of codeGroup) {
+        stripCodeStyling(g.el);
+        wrapper.appendChild(g.el);
+      }
+      flattenPreChildren(wrapper, ownerDoc);
+    }
+  }
+  codeGroup.length = 0;
+}
+
+function wrapBlockquoteOrTitle(container: any, wP: any, el: any): void {
+  if (isBlockquoteParagraph(wP)) {
+    // mammoth styleMap may have already produced <blockquote>; only wrap if not.
+    if ((el.tagName || "").toUpperCase() !== "BLOCKQUOTE") {
+      wrapInContainer(el, container.ownerDocument || container, "blockquote", "blockquote");
+    }
+  } else if (isTitleParagraph(wP)) {
+    // mammoth styleMap may have already produced <h1 class="title">; only wrap if not.
+    const elTag = (el.tagName || "").toUpperCase();
+    const elClass = el.getAttribute?.("class") || "";
+    if (!(elTag === "H1" && elClass.includes("title"))) {
+      const ownerDoc = container.ownerDocument || container;
+      const h = createWrapper(ownerDoc, "h1");
+      h.setAttribute("class", "title");
+      const parent = el.parentNode;
+      if (parent) {
+        parent.insertBefore(h, el);
+        h.appendChild(el);
+        flattenPreChildren(h, ownerDoc);
+      }
+    }
+  }
+}
+
 function postProcessBlocks(container: any, wParagraphs: any[], htmlBlocks: any[]): void {
   const blockByWPara = new Map<number, any>();
   for (let i = 0; i < Math.min(wParagraphs.length, htmlBlocks.length); i++) {
@@ -452,25 +498,6 @@ function postProcessBlocks(container: any, wParagraphs: any[], htmlBlocks: any[]
 
   const codeMono = /Consolas|Courier|JetBrains|Menlo|Monaco|monospace/i;
   const codeGroup: { wIdx: number; el: any }[] = [];
-  const flushCode = () => {
-    if (codeGroup.length < 1) return;
-    if (codeGroup.length >= 2 || isExplicitCodeBlock(wParagraphs[codeGroup[0].wIdx])) {
-      const ownerDoc = container.ownerDocument || container;
-      const wrapper = createWrapper(ownerDoc, "pre");
-      wrapper.setAttribute("class", "code-block");
-      const first = codeGroup[0].el;
-      const parent = first?.parentNode;
-      if (parent) {
-        parent.insertBefore(wrapper, first);
-        for (const g of codeGroup) {
-          stripCodeStyling(g.el);
-          wrapper.appendChild(g.el);
-        }
-        flattenPreChildren(wrapper, ownerDoc);
-      }
-    }
-    codeGroup.length = 0;
-  };
 
   for (let i = 0; i < wParagraphs.length; i++) {
     const wP = wParagraphs[i];
@@ -480,34 +507,14 @@ function postProcessBlocks(container: any, wParagraphs: any[], htmlBlocks: any[]
     if (isCodeBlockParagraph(wP, codeMono)) {
       codeGroup.push({ wIdx: i, el });
     } else {
-      flushCode();
-      if (isBlockquoteParagraph(wP)) {
-        // mammoth styleMap may have already produced <blockquote>; only wrap if not.
-        if ((el.tagName || "").toUpperCase() !== "BLOCKQUOTE") {
-          wrapInContainer(el, container.ownerDocument || container, "blockquote", "blockquote");
-        }
-      } else if (isTitleParagraph(wP)) {
-        // mammoth styleMap may have already produced <h1 class="title">; only wrap if not.
-        const elTag = (el.tagName || "").toUpperCase();
-        const elClass = el.getAttribute?.("class") || "";
-        if (!(elTag === "H1" && elClass.includes("title"))) {
-          const ownerDoc = container.ownerDocument || container;
-          const h = createWrapper(ownerDoc, "h1");
-          h.setAttribute("class", "title");
-          const parent = el.parentNode;
-          if (parent) {
-            parent.insertBefore(h, el);
-            h.appendChild(el);
-            flattenPreChildren(h, ownerDoc);
-          }
-        }
-      }
+      flushCodeGroup(container, codeGroup, wParagraphs);
+      wrapBlockquoteOrTitle(container, wP, el);
       if (hasPageBreak(wP)) {
         addClass(el, "page-break-before");
       }
     }
   }
-  flushCode();
+  flushCodeGroup(container, codeGroup, wParagraphs);
 }
 
 function isCodeBlockParagraph(wP: any, monoRe: RegExp): boolean {
