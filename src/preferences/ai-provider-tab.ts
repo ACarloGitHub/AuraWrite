@@ -812,8 +812,8 @@ function setupManualProfileControls(deps: AIProviderTabDeps): void {
       manualFormIsFresh = false;
     }
 
-    renderManualProfiles(typed);
     deps.savePreferencesFromModal();
+    renderManualProfiles(typed);
     void refreshModelList();
   });
 
