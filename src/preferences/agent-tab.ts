@@ -207,13 +207,7 @@ function wireAgentWorkspaceControls(): void {
   });
 }
 
-export function setupAgentAndDataTabs(): void {
-  updateSecretsStatus();
-
-  setupAgentChannel();
-  updateAgentWorkspaceInfo();
-  wireAgentWorkspaceControls();
-
+function wireAgentPermissionControls(): void {
   document.getElementById("pref-agent-add-folder")?.addEventListener("click", async () => {
     const { open } = await import("@tauri-apps/plugin-dialog");
     let selected: string | null = null;
@@ -242,6 +236,15 @@ export function setupAgentAndDataTabs(): void {
       console.error("[agent] clear session permissions failed:", e);
     }
   });
+}
+
+export function setupAgentAndDataTabs(): void {
+  updateSecretsStatus();
+
+  setupAgentChannel();
+  updateAgentWorkspaceInfo();
+  wireAgentWorkspaceControls();
+  wireAgentPermissionControls();
 
   loadPermissionsList();
 
