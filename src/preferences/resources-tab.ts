@@ -53,10 +53,7 @@ async function refreshEmbeddingsStatus(): Promise<ResourcesStatus | null> {
   }
 }
 
-export async function setupEmbeddingsTab(): Promise<void> {
-  const status = await refreshEmbeddingsStatus();
-  if (!status) return;
-
+function applyEmbeddingsStatus(status: ResourcesStatus): void {
   const llamaStatus = document.getElementById("embed-llamacpp-status");
   const llamaMeta = document.getElementById("embed-llamacpp-meta");
   const llamaDownload = document.getElementById("embed-llamacpp-download") as HTMLButtonElement | null;
@@ -65,8 +62,6 @@ export async function setupEmbeddingsTab(): Promise<void> {
   const nomicMeta = document.getElementById("embed-nomic-meta");
   const nomicDownload = document.getElementById("embed-nomic-download") as HTMLButtonElement | null;
   const nomicRemove = document.getElementById("embed-nomic-remove") as HTMLButtonElement | null;
-  const removeAll = document.getElementById("embed-remove-all") as HTMLButtonElement | null;
-  const reshowOnboarding = document.getElementById("embed-reshow-onboarding") as HTMLButtonElement | null;
 
   if (llamaStatus) llamaStatus.textContent = `Status: ${status.llamacpp_embeddings.present ? "installed" : "not installed"} (${status.platform}/${status.arch})`;
   if (llamaMeta) llamaMeta.textContent = status.llamacpp_embeddings.present ? `Version: ${status.llamacpp_embeddings.version} · Size: ${formatBytes(status.llamacpp_embeddings.size_bytes)}` : `Will download: ${status.llamacpp_embeddings.download_url}`;
@@ -77,7 +72,15 @@ export async function setupEmbeddingsTab(): Promise<void> {
   if (nomicMeta) nomicMeta.textContent = status.nomic.present ? `Version: ${status.nomic.version} · Size: ${formatBytes(status.nomic.size_bytes)}` : `Will download: ${status.nomic.download_url}`;
   if (nomicDownload) nomicDownload.style.display = status.nomic.present ? "none" : "";
   if (nomicRemove) nomicRemove.style.display = status.nomic.present ? "" : "none";
+}
 
+export async function setupEmbeddingsTab(): Promise<void> {
+  const status = await refreshEmbeddingsStatus();
+  if (!status) return;
+
+  const removeAll = document.getElementById("embed-remove-all") as HTMLButtonElement | null;
+  const reshowOnboarding = document.getElementById("embed-reshow-onboarding") as HTMLButtonElement | null;
+  applyEmbeddingsStatus(status);
   installEmbeddingsButtonHandlers();
   removeAll?.addEventListener("click", async () => {
     if (!window.confirm("Remove all local AI resources (llama.cpp, embeddings, nomic)? You can re-download at any time.")) return;
@@ -90,6 +93,30 @@ export async function setupEmbeddingsTab(): Promise<void> {
   });
 }
 
+function wireEmbeddingsDownload(
+  button: HTMLButtonElement,
+  command: string,
+  retryKey: string,
+  idleLabel: string,
+): void {
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    setDownloadRetryHandler(retryKey, () => {
+      button.click();
+    });
+    try {
+      await invoke(command);
+      await setupEmbeddingsTab();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.warn(`[${retryKey}] download failed:`, msg);
+    } finally {
+      button.disabled = false;
+      button.textContent = idleLabel;
+    }
+  });
+}
+
 let embeddingsButtonHandlersInstalled = false;
 function installEmbeddingsButtonHandlers(): void {
   if (embeddingsButtonHandlersInstalled) return;
@@ -99,48 +126,45 @@ function installEmbeddingsButtonHandlers(): void {
   const nomicDownload = document.getElementById("embed-nomic-download") as HTMLButtonElement | null;
   const nomicRemove = document.getElementById("embed-nomic-remove") as HTMLButtonElement | null;
 
-  llamaDownload?.addEventListener("click", async () => {
-    llamaDownload.disabled = true;
-    setDownloadRetryHandler("llamacpp", () => {
-      llamaDownload.click();
-    });
-    try {
-      await invoke("resources_download_llamacpp");
-      await setupEmbeddingsTab();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.warn("[llamacpp] download failed:", msg);
-    } finally {
-      llamaDownload.disabled = false;
-      llamaDownload.textContent = "Download llama.cpp (embeddings)";
-    }
-  });
+  if (llamaDownload) {
+    wireEmbeddingsDownload(
+      llamaDownload,
+      "resources_download_llamacpp",
+      "llamacpp",
+      "Download llama.cpp (embeddings)",
+    );
+  }
   llamaRemove?.addEventListener("click", async () => {
     if (!window.confirm("Remove llama.cpp (embeddings)? You can re-download it at any time.")) return;
     await invoke("resources_remove_llamacpp_embeddings");
     await setupEmbeddingsTab();
   });
-  nomicDownload?.addEventListener("click", async () => {
-    nomicDownload.disabled = true;
-    setDownloadRetryHandler("nomic", () => {
-      nomicDownload.click();
-    });
-    try {
-      await invoke("resources_download_nomic");
-      await setupEmbeddingsTab();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.warn("[nomic] download failed:", msg);
-    } finally {
-      nomicDownload.disabled = false;
-      nomicDownload.textContent = "Download nomic";
-    }
-  });
+  if (nomicDownload) {
+    wireEmbeddingsDownload(nomicDownload, "resources_download_nomic", "nomic", "Download nomic");
+  }
   nomicRemove?.addEventListener("click", async () => {
     if (!window.confirm("Remove nomic? You can re-download it at any time.")) return;
     await invoke("resources_remove_all");
     await setupEmbeddingsTab();
   });
+}
+
+function dismissEmbeddingsOnboarding(download: boolean): void {
+  localStorage.setItem(EMBED_ONBOARDING_KEY, "1");
+  const modal = document.getElementById("embeddings-onboarding-modal")!;
+  modal.classList.add("hidden");
+  if (download) {
+    Promise.allSettled([
+      invoke("resources_download_llamacpp"),
+      invoke("resources_download_nomic"),
+    ])
+      .then(() => setupEmbeddingsTab())
+      .catch((e) => console.warn("[embeddings onboarding] download failed:", e));
+  }
+  // After embeddings wizard is dismissed, show AI wizard if needed
+  if (shouldShowWizard()) {
+    showAIWizard();
+  }
 }
 
 export function maybeShowEmbeddingsOnboarding(): void {
@@ -149,26 +173,9 @@ export function maybeShowEmbeddingsOnboarding(): void {
   if (!modal) return;
   modal.classList.remove("hidden");
 
-  const close = (download: boolean) => {
-    localStorage.setItem(EMBED_ONBOARDING_KEY, "1");
-    modal.classList.add("hidden");
-    if (download) {
-      Promise.allSettled([
-        invoke("resources_download_llamacpp"),
-        invoke("resources_download_nomic"),
-      ])
-        .then(() => setupEmbeddingsTab())
-        .catch((e) => console.warn("[embeddings onboarding] download failed:", e));
-    }
-    // After embeddings wizard is dismissed, show AI wizard if needed
-    if (shouldShowWizard()) {
-      showAIWizard();
-    }
-  };
-
-  document.getElementById("embeddings-onboarding-close")?.addEventListener("click", () => close(false));
-  document.getElementById("embeddings-onboarding-skip")?.addEventListener("click", () => close(false));
-  document.getElementById("embeddings-onboarding-download")?.addEventListener("click", () => close(true));
+  document.getElementById("embeddings-onboarding-close")?.addEventListener("click", () => dismissEmbeddingsOnboarding(false));
+  document.getElementById("embeddings-onboarding-skip")?.addEventListener("click", () => dismissEmbeddingsOnboarding(false));
+  document.getElementById("embeddings-onboarding-download")?.addEventListener("click", () => dismissEmbeddingsOnboarding(true));
 }
 
 export async function setupLocalModelsTab(): Promise<void> {
