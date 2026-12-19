@@ -46,7 +46,30 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 // Tool Definitions (consolidated, 14 domain tools)
 // ============================================================================
 
-export const AVAILABLE_TOOLS = [
+interface ToolParameter {
+  type: string;
+  description?: string;
+  enum?: string[];
+  items?: {
+    type: string;
+    properties?: Record<string, ToolParameter>;
+    required?: string[];
+  };
+}
+
+interface ToolParameters {
+  type: "object";
+  properties: Record<string, ToolParameter>;
+  required?: string[];
+}
+
+interface ToolDefinition {
+  name: string;
+  description: string;
+  parameters: ToolParameters;
+}
+
+export const AVAILABLE_TOOLS: ToolDefinition[] = [
   // ---- Editor (writes into the open document) ----
   {
     name: "editor_edit",
@@ -1618,6 +1641,10 @@ export interface ToolPreferences {
   selection?: { from: number; to: number; text: string };
 }
 
+function toolPromptLine(tool: ToolDefinition): string {
+  return `- ${tool.name}: ${tool.description} Params: ${Object.keys(tool.parameters.properties).join(", ")}`;
+}
+
 export function buildToolSystemPrompt(projectId?: string, prefs: ToolPreferences = {}): string {
   const flags = resolveToolFlags(prefs);
   const { plannerEnabled, webSearchEnabled, fileSystemEnabled } = flags;
@@ -1650,7 +1677,7 @@ When the user asks you to add, insert, append, rewrite, replace, rephrase, delet
 Available tools (each takes an "action" parameter):
 ${AVAILABLE_TOOLS
     .filter((tool) => isToolEnabled(tool.name, flags))
-    .map((tool) => `- ${tool.name}: ${tool.description} Params: ${Object.keys(tool.parameters.properties).join(", ")}`)
+    .map(toolPromptLine)
     .join("\n")}
 
 To call a tool, emit this tag with one-line JSON. Multiple tools per response are allowed:
