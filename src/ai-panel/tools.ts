@@ -1037,28 +1037,56 @@ async function insertImageIntoDocument(
   }
 }
 
+interface ToolFlags {
+  plannerEnabled: boolean;
+  webSearchEnabled: boolean;
+  fileSystemEnabled: boolean;
+  shellExecEnabled: boolean;
+}
+
+function resolveToolFlags(prefs: ToolPreferences): ToolFlags {
+  return {
+    plannerEnabled: prefs.plannerEnabled !== false,
+    webSearchEnabled: prefs.webSearchEnabled !== false,
+    fileSystemEnabled: prefs.fileSystemEnabled !== false,
+    shellExecEnabled: prefs.shellExecEnabled === true,
+  };
+}
+
+function isToolEnabled(name: string, flags: ToolFlags): boolean {
+  if (!flags.plannerEnabled && name.startsWith("plan_")) return false;
+  if (!flags.webSearchEnabled && name === "web_query") return false;
+  if (!flags.fileSystemEnabled && name === "file") return false;
+  if (!flags.shellExecEnabled && (name === "exec" || name === "exec_job")) return false;
+  return true;
+}
+
+function disabledToolError(name: string, flags: ToolFlags): string | null {
+  if (!flags.plannerEnabled && name.startsWith("plan_")) {
+    return "Planner tool is disabled. Enable it in Settings > Agent.";
+  }
+  if (!flags.webSearchEnabled && name === "web_query") {
+    return "Web search tools are disabled. Enable them in Settings > Agent.";
+  }
+  if (!flags.fileSystemEnabled && name === "file") {
+    return "File system tools are disabled. Enable them in Settings > Agent.";
+  }
+  if (!flags.shellExecEnabled && (name === "exec" || name === "exec_job")) {
+    return "Shell execution is disabled. Enable it in Settings > Agent.";
+  }
+  return null;
+}
+
 export async function executeTool(
   toolCall: ToolCall,
   prefs: ToolPreferences = {}
 ): Promise<ToolResult> {
   const { name, arguments: args } = toolCall;
 
-  const plannerEnabled = prefs.plannerEnabled !== false;
-  const webSearchEnabled = prefs.webSearchEnabled !== false;
-  const fileSystemEnabled = prefs.fileSystemEnabled !== false;
-  const shellExecEnabled = prefs.shellExecEnabled === true;
-
-  if (!plannerEnabled && name.startsWith("plan_")) {
-    return { tool: name, result: null, error: "Planner tool is disabled. Enable it in Settings > Agent." };
-  }
-  if (!webSearchEnabled && name === "web_query") {
-    return { tool: name, result: null, error: "Web search tools are disabled. Enable them in Settings > Agent." };
-  }
-  if (!fileSystemEnabled && name === "file") {
-    return { tool: name, result: null, error: "File system tools are disabled. Enable them in Settings > Agent." };
-  }
-  if (!shellExecEnabled && (name === "exec" || name === "exec_job")) {
-    return { tool: name, result: null, error: "Shell execution is disabled. Enable it in Settings > Agent." };
+  const flags = resolveToolFlags(prefs);
+  const disabled = disabledToolError(name, flags);
+  if (disabled) {
+    return { tool: name, result: null, error: disabled };
   }
 
   try {
@@ -1581,10 +1609,8 @@ export interface ToolPreferences {
 }
 
 export function buildToolSystemPrompt(projectId?: string, prefs: ToolPreferences = {}): string {
-  const plannerEnabled = prefs.plannerEnabled !== false;
-  const webSearchEnabled = prefs.webSearchEnabled !== false;
-  const fileSystemEnabled = prefs.fileSystemEnabled !== false;
-  const shellExecEnabled = prefs.shellExecEnabled === true;
+  const flags = resolveToolFlags(prefs);
+  const { plannerEnabled, webSearchEnabled, fileSystemEnabled } = flags;
   const pid = projectId || "PROJECT_ID";
   const projectInfo = projectId
     ? `\nThe current project ID is: "${projectId}". Use it as the project_id parameter.`
@@ -1613,13 +1639,7 @@ When the user asks you to add, insert, append, rewrite, replace, rephrase, delet
 
 Available tools (each takes an "action" parameter):
 ${AVAILABLE_TOOLS
-    .filter((tool) => {
-      if (!plannerEnabled && tool.name.startsWith("plan_")) return false;
-      if (!webSearchEnabled && tool.name === "web_query") return false;
-      if (!fileSystemEnabled && tool.name === "file") return false;
-      if (!shellExecEnabled && (tool.name === "exec" || tool.name === "exec_job")) return false;
-      return true;
-    })
+    .filter((tool) => isToolEnabled(tool.name, flags))
     .map((tool) => `- ${tool.name}: ${tool.description} Params: ${Object.keys(tool.parameters.properties).join(", ")}`)
     .join("\n")}
 
