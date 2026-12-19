@@ -1077,6 +1077,111 @@ function disabledToolError(name: string, flags: ToolFlags): string | null {
   return null;
 }
 
+function uiCommandList(args: Record<string, unknown>): ToolResult {
+  // A catalogue of every name is what filled the context before (25.000
+  // characters on every request). Filtered, capped, and counts when nobody
+  // asks for anything in particular.
+  const area = String(args.area ?? "").trim();
+  const search = String(args.search ?? "").trim();
+  if (!area && !search) {
+    const counts = uiCommandCountsByArea();
+    const total = counts.reduce((sum, group) => sum + group.count, 0);
+    return {
+      tool: "ui_command",
+      result: `${total} interface commands in ${counts.length} areas: ${counts
+        .map((group) => `${group.area} ${group.count}`)
+        .join(", ")}. Ask list again with an area or a search word to see the names.`,
+    };
+  }
+  const found = findUiCommands({ area, search });
+  const LIMIT = 40;
+  const shown = found.slice(0, LIMIT);
+  const rest = found.length - shown.length;
+  const head = `${found.length} command${found.length === 1 ? "" : "s"}${area ? ` in ${area}` : ""}${search ? ` matching "${search}"` : ""}${rest > 0 ? `, the first ${LIMIT}` : ""}:`;
+  const lines = shown.map(
+    (c) => `${c.name} — ${c.area} — ${c.what}${c.takesValue ? " — takes a value" : ""}`,
+  );
+  return {
+    tool: "ui_command",
+    result: `${head}\n${lines.join("\n")}${rest > 0 ? `\n…and ${rest} more: narrow the search.` : ""}`,
+  };
+}
+
+async function uiCommandMove(args: Record<string, unknown>): Promise<ToolResult> {
+  // A project, a section or a document by name, not a control: the doors are
+  // the writers the drag of the rows already calls (persistMove for a
+  // section; moveDocumentTo for a document; updateProjectsOrder for a
+  // project). `kind` says what `name` names; without it, a section, so the
+  // earliest calls still work.
+  const name = String(args.name ?? "").trim();
+  const kind = String(args.kind ?? "section").trim().toLowerCase();
+  if (!name) {
+    return { tool: "ui_command", result: null, error: `move needs the ${kind}'s name in \`name\`.` };
+  }
+  const position = Number(args.position ?? 0);
+  if (!Number.isFinite(position) || position < 1) {
+    return { tool: "ui_command", result: null, error: `move needs a position from 1 up, not "${args.position}".` };
+  }
+  const to = String(args.to ?? "").trim() || null;
+  const from = String(args.from ?? "").trim() || null;
+  if (kind === "document") {
+    const { moveDocument } = await import("../editor/document-move");
+    const moved = await moveDocument(name, Math.round(position), to, from);
+    return moved.ok
+      ? { tool: "ui_command", result: moved.text }
+      : { tool: "ui_command", result: null, error: moved.text };
+  }
+  if (kind === "project") {
+    const { moveProject } = await import("../editor/project-move");
+    const moved = await moveProject(name, Math.round(position));
+    return moved.ok
+      ? { tool: "ui_command", result: moved.text }
+      : { tool: "ui_command", result: null, error: moved.text };
+  }
+  if (kind !== "section") {
+    return { tool: "ui_command", result: null, error: `move: kind is section, document or project, not "${kind}".` };
+  }
+  const { moveSection } = await import("../editor/section-move");
+  const moved = await moveSection(name, Math.round(position), to);
+  return moved.ok
+    ? { tool: "ui_command", result: moved.text }
+    : { tool: "ui_command", result: null, error: moved.text };
+}
+
+function imageMeasureValidationError(name: string, value: string | undefined): string | null {
+  const asNumber = Number(String(value).trim());
+  const current = (getUiCommand(name)?.state?.() ?? "").trim();
+  if (!Number.isFinite(asNumber)) {
+    return `"${name}" takes a number of PIXELS (it is now ${current || "unknown"}). Convert cm, inches or a percentage yourself and send the number.`;
+  }
+  if (asNumber < MEASURE_MIN_PX) {
+    return `"${name}" cannot be smaller than ${MEASURE_MIN_PX} px (it is now ${current || "unknown"}).`;
+  }
+  return null;
+}
+
+async function verifyImageMeasure(
+  name: string,
+  value: string | undefined,
+  view: EditorView | undefined,
+): Promise<string | null> {
+  const wanted = Math.round(Number(String(value).trim()));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  if (!view) {
+    return `"${name}": no document is open.`;
+  }
+  const info = await getSelectedImage(view);
+  const chiave = name === "img-width" ? "width" : "height";
+  const actual = info ? Number(info.node.attrs[chiave]) : NaN;
+  if (!info) {
+    return `"${name}" did not take ${wanted}: no image is selected. Select the image first, or insert one.`;
+  }
+  if (!Number.isFinite(actual) || actual !== wanted) {
+    return `"${name}" did not take ${wanted}: the image is still ${Number.isFinite(actual) ? actual : "without a measure"} px.`;
+  }
+  return null;
+}
+
 async function executeUiCommand(
   args: Record<string, unknown>,
   prefs: ToolPreferences,
@@ -1087,33 +1192,7 @@ async function executeUiCommand(
   // nothing to check and reported work it had not done.
   const action = String(args.action ?? "");
   if (action === "list") {
-    // A catalogue of every name is what filled the context before (25.000
-    // characters on every request). Filtered, capped, and counts when nobody
-    // asks for anything in particular.
-    const area = String(args.area ?? "").trim();
-    const search = String(args.search ?? "").trim();
-    if (!area && !search) {
-      const counts = uiCommandCountsByArea();
-      const total = counts.reduce((sum, group) => sum + group.count, 0);
-      return {
-        tool: "ui_command",
-        result: `${total} interface commands in ${counts.length} areas: ${counts
-          .map((group) => `${group.area} ${group.count}`)
-          .join(", ")}. Ask list again with an area or a search word to see the names.`,
-      };
-    }
-    const found = findUiCommands({ area, search });
-    const LIMIT = 40;
-    const shown = found.slice(0, LIMIT);
-    const rest = found.length - shown.length;
-    const head = `${found.length} command${found.length === 1 ? "" : "s"}${area ? ` in ${area}` : ""}${search ? ` matching "${search}"` : ""}${rest > 0 ? `, the first ${LIMIT}` : ""}:`;
-    const lines = shown.map(
-      (c) => `${c.name} — ${c.area} — ${c.what}${c.takesValue ? " — takes a value" : ""}`,
-    );
-    return {
-      tool: "ui_command",
-      result: `${head}\n${lines.join("\n")}${rest > 0 ? `\n…and ${rest} more: narrow the search.` : ""}`,
-    };
+    return uiCommandList(args);
   }
   if (action === "wait") {
     const asked = Number(args.value ?? 0);
@@ -1144,44 +1223,7 @@ async function executeUiCommand(
       : { tool: "ui_command", result: null, error: moved.text };
   }
   if (action === "move") {
-    // A project, a section or a document by name, not a control: the doors are
-    // the writers the drag of the rows already calls (persistMove for a
-    // section; moveDocumentTo for a document; updateProjectsOrder for a
-    // project). `kind` says what `name` names; without it, a section, so the
-    // earliest calls still work.
-    const name = String(args.name ?? "").trim();
-    const kind = String(args.kind ?? "section").trim().toLowerCase();
-    if (!name) {
-      return { tool: "ui_command", result: null, error: `move needs the ${kind}'s name in \`name\`.` };
-    }
-    const position = Number(args.position ?? 0);
-    if (!Number.isFinite(position) || position < 1) {
-      return { tool: "ui_command", result: null, error: `move needs a position from 1 up, not "${args.position}".` };
-    }
-    const to = String(args.to ?? "").trim() || null;
-    const from = String(args.from ?? "").trim() || null;
-    if (kind === "document") {
-      const { moveDocument } = await import("../editor/document-move");
-      const moved = await moveDocument(name, Math.round(position), to, from);
-      return moved.ok
-        ? { tool: "ui_command", result: moved.text }
-        : { tool: "ui_command", result: null, error: moved.text };
-    }
-    if (kind === "project") {
-      const { moveProject } = await import("../editor/project-move");
-      const moved = await moveProject(name, Math.round(position));
-      return moved.ok
-        ? { tool: "ui_command", result: moved.text }
-        : { tool: "ui_command", result: null, error: moved.text };
-    }
-    if (kind !== "section") {
-      return { tool: "ui_command", result: null, error: `move: kind is section, document or project, not "${kind}".` };
-    }
-    const { moveSection } = await import("../editor/section-move");
-    const moved = await moveSection(name, Math.round(position), to);
-    return moved.ok
-      ? { tool: "ui_command", result: moved.text }
-      : { tool: "ui_command", result: null, error: moved.text };
+    return await uiCommandMove(args);
   }
   const name = String(args.name ?? "").trim();
   if (!name) {
@@ -1217,21 +1259,9 @@ async function executeUiCommand(
     // not a plain number used to be dropped by the field's own listener without
     // a word: "8 cm" became 8, was thrown away, and looked like a broken command.
     if (action === "set" && (name === "img-width" || name === "img-height")) {
-      const asNumber = Number(String(value).trim());
-      const current = (getUiCommand(name)?.state?.() ?? "").trim();
-      if (!Number.isFinite(asNumber)) {
-        return {
-          tool: "ui_command",
-          result: null,
-          error: `"${name}" takes a number of PIXELS (it is now ${current || "unknown"}). Convert cm, inches or a percentage yourself and send the number.`,
-        };
-      }
-      if (asNumber < MEASURE_MIN_PX) {
-        return {
-          tool: "ui_command",
-          result: null,
-          error: `"${name}" cannot be smaller than ${MEASURE_MIN_PX} px (it is now ${current || "unknown"}).`,
-        };
+      const invalid = imageMeasureValidationError(name, value);
+      if (invalid) {
+        return { tool: "ui_command", result: null, error: invalid };
       }
     }
     const outcome = runUiCommand(name, action, value);
@@ -1243,28 +1273,9 @@ async function executeUiCommand(
     // se l'attributo non è quello chiesto, la risposta lo dice invece di
     // annunciare un successo che non c'è stato.
     if (action === "set" && (name === "img-width" || name === "img-height")) {
-      const wanted = Math.round(Number(String(value).trim()));
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      const view = prefs.editorView;
-      if (!view) {
-        return { tool: "ui_command", result: null, error: `"${name}": no document is open.` };
-      }
-      const info = await getSelectedImage(view);
-      const chiave = name === "img-width" ? "width" : "height";
-      const actual = info ? Number(info.node.attrs[chiave]) : NaN;
-      if (!info) {
-        return {
-          tool: "ui_command",
-          result: null,
-          error: `"${name}" did not take ${wanted}: no image is selected. Select the image first, or insert one.`,
-        };
-      }
-      if (!Number.isFinite(actual) || actual !== wanted) {
-        return {
-          tool: "ui_command",
-          result: null,
-          error: `"${name}" did not take ${wanted}: the image is still ${Number.isFinite(actual) ? actual : "without a measure"} px.`,
-        };
+      const wrong = await verifyImageMeasure(name, value, prefs.editorView);
+      if (wrong) {
+        return { tool: "ui_command", result: null, error: wrong };
       }
     }
     const state = outcome.state ? ` Its state is now "${outcome.state}".` : "";
