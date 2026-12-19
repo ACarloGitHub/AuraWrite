@@ -178,8 +178,7 @@ export function maybeShowEmbeddingsOnboarding(): void {
   document.getElementById("embeddings-onboarding-download")?.addEventListener("click", () => dismissEmbeddingsOnboarding(true));
 }
 
-export async function setupLocalModelsTab(): Promise<void> {
-  // Models directory
+async function loadModelsDirectory(): Promise<void> {
   try {
     const currentDir = await invoke<string>("resources_get_models_dir");
     const dirInput = document.getElementById("local-models-dir") as HTMLInputElement;
@@ -187,7 +186,9 @@ export async function setupLocalModelsTab(): Promise<void> {
   } catch (e) {
     console.warn("[models-dir] failed to get models dir:", e);
   }
+}
 
+function wireModelsDirectoryControls(): void {
   document.getElementById("local-models-dir-browse")?.addEventListener("click", async () => {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const selected = await open({ directory: true, multiple: false });
@@ -212,6 +213,11 @@ export async function setupLocalModelsTab(): Promise<void> {
       showErrorToast("Failed to reset models directory: " + (e instanceof Error ? e.message : String(e)));
     }
   });
+}
+
+export async function setupLocalModelsTab(): Promise<void> {
+  await loadModelsDirectory();
+  wireModelsDirectoryControls();
 
   await refreshHardwareInfo();
   await refreshLocalModelList();
