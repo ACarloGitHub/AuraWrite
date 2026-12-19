@@ -526,9 +526,10 @@ function saveLlamacppParams(): void {
   localStorage.setItem("aurawrite-llamacpp-batch-size", val("llamacpp-batch-size"));
 }
 
-export function setupLlamacppParamsTab(): void {
-  const nglSelect = document.getElementById("llamacpp-ngl") as HTMLSelectElement;
-  const nglCustom = document.getElementById("llamacpp-ngl-custom") as HTMLInputElement;
+function wireLlamacppParamSaves(
+  nglSelect: HTMLSelectElement,
+  nglCustom: HTMLInputElement,
+): void {
   if (nglSelect && nglCustom) {
     nglSelect.addEventListener("change", () => {
       nglCustom.style.display = nglSelect.value === "custom" ? "" : "none";
@@ -543,54 +544,67 @@ export function setupLlamacppParamsTab(): void {
     el.addEventListener("change", saveLlamacppParams);
     el.addEventListener("input", saveLlamacppParams);
   });
+}
 
-  document.getElementById("llamacpp-start-server")?.addEventListener("click", async () => {
-    const startBtn = document.getElementById("llamacpp-start-server") as HTMLButtonElement | null;
-    if (startBtn) {
-      startBtn.disabled = true;
-      startBtn.textContent = "Starting...";
+async function startLlamacppServer(
+  nglSelect: HTMLSelectElement,
+  nglCustom: HTMLInputElement,
+): Promise<void> {
+  const startBtn = document.getElementById("llamacpp-start-server") as HTMLButtonElement | null;
+  if (startBtn) {
+    startBtn.disabled = true;
+    startBtn.textContent = "Starting...";
+  }
+  try {
+    const modelPath = (document.getElementById("pref-ai-model") as HTMLInputElement | null)?.value?.trim();
+    if (!modelPath) {
+      showErrorToast("No model selected. Please select a model in the AI Provider tab first.");
+      return;
     }
+    const nglValue = nglSelect?.value === "custom" ? nglCustom?.value : nglSelect?.value;
+    let mmprojPath: string | null = null;
     try {
-      const modelPath = (document.getElementById("pref-ai-model") as HTMLInputElement | null)?.value?.trim();
-      if (!modelPath) {
-        showErrorToast("No model selected. Please select a model in the AI Provider tab first.");
-        return;
-      }
-      const nglValue = nglSelect?.value === "custom" ? nglCustom?.value : nglSelect?.value;
-      let mmprojPath: string | null = null;
-      try {
-        const models = await invoke("resources_list_chat_models") as Array<{ path: string; mmproj_path: string | null }>;
-        const matched = models.find((m) => m.path === modelPath);
-        mmprojPath = matched?.mmproj_path || null;
-      } catch {
-        // ignore
-      }
-      const result = await invoke("llamacpp_spawn_server", {
-        modelPath,
-        port: parseInt(localStorage.getItem("aurawrite-llamacpp-port") || "11435"),
-        ctxSize: parseInt(localStorage.getItem("aurawrite-llamacpp-ctx-size") || "4096"),
-        ngl: nglValue || "all",
-        flashAttn: localStorage.getItem("aurawrite-llamacpp-flash-attn") || "auto",
-        cacheTypeK: localStorage.getItem("aurawrite-llamacpp-cache-type-k") || "f16",
-        cacheTypeV: localStorage.getItem("aurawrite-llamacpp-cache-type-v") || "f16",
-        threads: parseInt(localStorage.getItem("aurawrite-llamacpp-threads") || "0") || null,
-        mmprojPath,
-        noMmprojOffload: false,
-        fitTarget: parseInt(localStorage.getItem("aurawrite-llamacpp-fit-target") || "1024") || 1024,
-      });
-      const status = result as { running: boolean; pid: number | null; port: number | null; model_path: string | null };
-      updateLlamacppServerStatus(status);
-      if (!status.running) {
-        showErrorToast("Server failed to start. Check the server status and try again.");
-      }
-    } catch (e) {
-      showErrorToast("Failed to start server: " + (e instanceof Error ? e.message : String(e)));
-    } finally {
-      if (startBtn) {
-        startBtn.disabled = false;
-        startBtn.textContent = "Start server";
-      }
+      const models = await invoke("resources_list_chat_models") as Array<{ path: string; mmproj_path: string | null }>;
+      const matched = models.find((m) => m.path === modelPath);
+      mmprojPath = matched?.mmproj_path || null;
+    } catch {
+      // ignore
     }
+    const result = await invoke("llamacpp_spawn_server", {
+      modelPath,
+      port: parseInt(localStorage.getItem("aurawrite-llamacpp-port") || "11435"),
+      ctxSize: parseInt(localStorage.getItem("aurawrite-llamacpp-ctx-size") || "4096"),
+      ngl: nglValue || "all",
+      flashAttn: localStorage.getItem("aurawrite-llamacpp-flash-attn") || "auto",
+      cacheTypeK: localStorage.getItem("aurawrite-llamacpp-cache-type-k") || "f16",
+      cacheTypeV: localStorage.getItem("aurawrite-llamacpp-cache-type-v") || "f16",
+      threads: parseInt(localStorage.getItem("aurawrite-llamacpp-threads") || "0") || null,
+      mmprojPath,
+      noMmprojOffload: false,
+      fitTarget: parseInt(localStorage.getItem("aurawrite-llamacpp-fit-target") || "1024") || 1024,
+    });
+    const status = result as { running: boolean; pid: number | null; port: number | null; model_path: string | null };
+    updateLlamacppServerStatus(status);
+    if (!status.running) {
+      showErrorToast("Server failed to start. Check the server status and try again.");
+    }
+  } catch (e) {
+    showErrorToast("Failed to start server: " + (e instanceof Error ? e.message : String(e)));
+  } finally {
+    if (startBtn) {
+      startBtn.disabled = false;
+      startBtn.textContent = "Start server";
+    }
+  }
+}
+
+export function setupLlamacppParamsTab(): void {
+  const nglSelect = document.getElementById("llamacpp-ngl") as HTMLSelectElement;
+  const nglCustom = document.getElementById("llamacpp-ngl-custom") as HTMLInputElement;
+  wireLlamacppParamSaves(nglSelect, nglCustom);
+
+  document.getElementById("llamacpp-start-server")?.addEventListener("click", () => {
+    void startLlamacppServer(nglSelect, nglCustom);
   });
 
   document.getElementById("llamacpp-stop-server")?.addEventListener("click", async () => {
