@@ -406,6 +406,76 @@ function renderLocalModelCatalog(
   }).join("");
 }
 
+function showCatalogQuantConfirm(btn: HTMLElement): void {
+  const modelId = btn.dataset.modelId || "";
+  const url = btn.dataset.url || "";
+  const filename = btn.dataset.filename || "";
+  const quantName = btn.dataset.quantName || "";
+  const modelName = btn.dataset.modelName || "";
+  const sizeBytes = parseInt(btn.dataset.size || "0");
+
+  // Deselect all quant buttons in this model card
+  const card = btn.closest(".catalog-model-card");
+  card?.querySelectorAll(".catalog-quant-btn").forEach((b) => b.classList.remove("pref-btn-primary"));
+  btn.classList.add("pref-btn-primary");
+
+  // Show confirmation area
+  const confirmArea = document.getElementById(`catalog-confirm-${modelId}`);
+  if (confirmArea) {
+    confirmArea.style.display = "block";
+    confirmArea.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <strong>Download ${modelName} (${quantName})?</strong><br>
+                <span class="preference-hint">${formatBytes(sizeBytes)} — ${url.split('/').pop()}</span>
+              </div>
+              <button class="pref-btn pref-btn-primary catalog-confirm-download" data-model-id="${modelId}" data-url="${url}" data-filename="${filename}" data-quant-name="${quantName}">Download</button>
+            </div>
+          `;
+    const confirmBtn = confirmArea.querySelector(".catalog-confirm-download");
+    if (confirmBtn) {
+      (confirmBtn as HTMLButtonElement).addEventListener("click", () => {
+        void downloadCatalogModel(confirmBtn as HTMLButtonElement, modelId, url, filename);
+      });
+    }
+  }
+}
+
+async function downloadCatalogModel(
+  confirmBtn: HTMLButtonElement,
+  modelId: string,
+  url: string,
+  filename: string,
+): Promise<void> {
+  const model = MODEL_CATALOG.find((m) => m.id === modelId);
+  const mmprojUrl = model?.mmproj_url || null;
+  const mmprojFilename = model?.mmproj_filename || null;
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = "Downloading...";
+  setDownloadRetryHandler(modelId, () => {
+    confirmBtn.click();
+  });
+  try {
+    await invoke("resources_download_chat_model", {
+      modelId,
+      url,
+      filename,
+      mmprojUrl,
+      mmprojFilename,
+    });
+    confirmBtn.textContent = "✓ Done";
+    await refreshLocalModelList();
+    await refreshLocalModelCatalog();
+  } catch (e) {
+    confirmBtn.textContent = "Failed";
+    showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
+    setTimeout(() => {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "Download";
+    }, 2000);
+  }
+}
+
 async function refreshLocalModelCatalog(): Promise<void> {
   const container = document.getElementById("local-model-catalog");
   if (!container) return;
@@ -420,67 +490,8 @@ async function refreshLocalModelCatalog(): Promise<void> {
     renderLocalModelCatalog(container, vram, ram, recommended, downloadedIds);
 
     container.querySelectorAll(".catalog-quant-btn").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const el = btn as HTMLElement;
-        const modelId = el.dataset.modelId || "";
-        const url = el.dataset.url || "";
-        const filename = el.dataset.filename || "";
-        const quantName = el.dataset.quantName || "";
-        const modelName = el.dataset.modelName || "";
-        const sizeBytes = parseInt(el.dataset.size || "0");
-
-        // Deselect all quant buttons in this model card
-        const card = el.closest(".catalog-model-card");
-        card?.querySelectorAll(".catalog-quant-btn").forEach((b) => b.classList.remove("pref-btn-primary"));
-        el.classList.add("pref-btn-primary");
-
-        // Show confirmation area
-        const confirmArea = document.getElementById(`catalog-confirm-${modelId}`);
-        if (confirmArea) {
-          confirmArea.style.display = "block";
-          confirmArea.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div>
-                <strong>Download ${modelName} (${quantName})?</strong><br>
-                <span class="preference-hint">${formatBytes(sizeBytes)} — ${url.split('/').pop()}</span>
-              </div>
-              <button class="pref-btn pref-btn-primary catalog-confirm-download" data-model-id="${modelId}" data-url="${url}" data-filename="${filename}" data-quant-name="${quantName}">Download</button>
-            </div>
-          `;
-          const confirmBtn = confirmArea.querySelector(".catalog-confirm-download");
-          if (confirmBtn) {
-            (confirmBtn as HTMLButtonElement).addEventListener("click", async () => {
-              const model = MODEL_CATALOG.find((m) => m.id === modelId);
-              const mmprojUrl = model?.mmproj_url || null;
-              const mmprojFilename = model?.mmproj_filename || null;
-              (confirmBtn as HTMLButtonElement).disabled = true;
-              (confirmBtn as HTMLButtonElement).textContent = "Downloading...";
-              setDownloadRetryHandler(modelId, () => {
-                (confirmBtn as HTMLButtonElement).click();
-              });
-              try {
-                await invoke("resources_download_chat_model", {
-                  modelId,
-                  url,
-                  filename,
-                  mmprojUrl,
-                  mmprojFilename,
-                });
-                (confirmBtn as HTMLButtonElement).textContent = "✓ Done";
-                await refreshLocalModelList();
-                await refreshLocalModelCatalog();
-              } catch (e) {
-                (confirmBtn as HTMLButtonElement).textContent = "Failed";
-                showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
-                setTimeout(() => {
-                  (confirmBtn as HTMLButtonElement).disabled = false;
-                  (confirmBtn as HTMLButtonElement).textContent = "Download";
-                }, 2000);
-              }
-
-            });
-          }
-        }
+      btn.addEventListener("click", () => {
+        showCatalogQuantConfirm(btn as HTMLElement);
       });
     });
   } catch (e) {
