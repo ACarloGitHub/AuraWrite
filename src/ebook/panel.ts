@@ -405,73 +405,75 @@ function renderList(container: HTMLElement): void {
       </div>`;
     return;
   }
-  for (const item of ebooks) {
-    const el = document.createElement("div");
-    el.className = "ebook-item";
-    el.style.background = item.meta.color ?? "#252525";
-    el.style.color = item.meta.textColor ?? "#ffffff";
-    el.addEventListener("click", () => void selectEbook(item.folder));
+  for (const item of ebooks) createEbookRow(item, container);
+}
 
-    const nameEl = document.createElement("span");
-    nameEl.className = "ebook-item__name";
-    nameEl.textContent = item.meta.name;
-    nameEl.addEventListener("dblclick", (e) => {
-      e.stopPropagation();
-      startInlineRename(nameEl, item.meta.name, async (newName) => {
-        await writeEbookMeta(item.folder, { ...item.meta, name: newName });
+function createEbookRow(item: EbookItem, container: HTMLElement): void {
+  const el = document.createElement("div");
+  el.className = "ebook-item";
+  el.style.background = item.meta.color ?? "#252525";
+  el.style.color = item.meta.textColor ?? "#ffffff";
+  el.addEventListener("click", () => void selectEbook(item.folder));
+
+  const nameEl = document.createElement("span");
+  nameEl.className = "ebook-item__name";
+  nameEl.textContent = item.meta.name;
+  nameEl.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    startInlineRename(nameEl, item.meta.name, async (newName) => {
+      await writeEbookMeta(item.folder, { ...item.meta, name: newName });
+      item.meta.name = newName;
+      renderList(container);
+    });
+  });
+  el.appendChild(nameEl);
+
+  const colorBtn = createColorBtn("ebook-customize");
+  colorBtn.dataset.cmdKey = item.meta.name;
+  colorBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openColorPicker({
+      itemType: "ebook",
+      itemId: item.folder,
+      currentName: item.meta.name,
+      currentBg: item.meta.color,
+      currentText: item.meta.textColor,
+      onSave: async (newName, bg, text) => {
+        await writeEbookMeta(item.folder, { name: newName, color: bg, textColor: text });
         item.meta.name = newName;
+        item.meta.color = bg;
+        item.meta.textColor = text;
         renderList(container);
-      });
+      },
+      onReset: async () => {
+        await writeEbookMeta(item.folder, {
+          name: item.meta.name,
+          color: undefined,
+          textColor: undefined,
+        });
+        item.meta.color = undefined;
+        item.meta.textColor = undefined;
+        renderList(container);
+      },
     });
-    el.appendChild(nameEl);
+  });
+  el.appendChild(colorBtn);
 
-    const colorBtn = createColorBtn("ebook-customize");
-    colorBtn.dataset.cmdKey = item.meta.name;
-    colorBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      openColorPicker({
-        itemType: "ebook",
-        itemId: item.folder,
-        currentName: item.meta.name,
-        currentBg: item.meta.color,
-        currentText: item.meta.textColor,
-        onSave: async (newName, bg, text) => {
-          await writeEbookMeta(item.folder, { name: newName, color: bg, textColor: text });
-          item.meta.name = newName;
-          item.meta.color = bg;
-          item.meta.textColor = text;
-          renderList(container);
-        },
-        onReset: async () => {
-          await writeEbookMeta(item.folder, {
-            name: item.meta.name,
-            color: undefined,
-            textColor: undefined,
-          });
-          item.meta.color = undefined;
-          item.meta.textColor = undefined;
-          renderList(container);
-        },
-      });
-    });
-    el.appendChild(colorBtn);
+  const delBtn = document.createElement("button");
+  // Ruolo + la riga che cancella: senza chiave, sulla seconda riga non si sa
+  // quale si sta premendo.
+  delBtn.dataset.cmd = "ebook-delete";
+  delBtn.dataset.cmdKey = item.meta.name;
+  delBtn.className = "delete-btn";
+  delBtn.textContent = "×";
+  delBtn.title = "Delete ebook";
+  delBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    void handleDelete(item);
+  });
+  el.appendChild(delBtn);
 
-    const delBtn = document.createElement("button");
-    // Ruolo + la riga che cancella: senza chiave, sulla seconda riga non si sa
-    // quale si sta premendo.
-    delBtn.dataset.cmd = "ebook-delete";
-    delBtn.dataset.cmdKey = item.meta.name;
-    delBtn.className = "delete-btn";
-    delBtn.textContent = "×";
-    delBtn.title = "Delete ebook";
-    delBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      void handleDelete(item);
-    });
-    el.appendChild(delBtn);
-
-    container.appendChild(el);
-  }
+  container.appendChild(el);
 }
 
 async function selectEbook(folder: string): Promise<void> {
@@ -494,7 +496,13 @@ function renderTree(container: HTMLElement): void {
   container.appendChild(ul);
 }
 
-function renderEntry(entry: EbookEntry, parent: HTMLElement, depth: number): void {
+function isActiveEntry(entry: EbookEntry): boolean {
+  if (!selectedWorkDir || !openEntryAbsPath) return false;
+  const norm = (p: string) => p.replace(/\\/g, "/");
+  return norm(openEntryAbsPath) === norm(`${selectedWorkDir}/${entry.relative_path}`);
+}
+
+function createEntryRow(entry: EbookEntry, depth: number): HTMLElement {
   const row = document.createElement("div");
   row.className = entry.is_dir
     ? "ebook-tree__row ebook-tree__row--dir"
@@ -508,16 +516,12 @@ function renderEntry(entry: EbookEntry, parent: HTMLElement, depth: number): voi
   }
 
   // Highlight the row of the file currently open in CodeMirror.
-  const norm = (p: string) => p.replace(/\\/g, "/");
-  if (
-    selectedWorkDir &&
-    openEntryAbsPath &&
-    norm(openEntryAbsPath) === norm(`${selectedWorkDir}/${entry.relative_path}`)
-  ) {
-    row.classList.add("ebook-tree__row--active");
-  }
+  if (isActiveEntry(entry)) row.classList.add("ebook-tree__row--active");
+  return row;
+}
 
-  parent.appendChild(row);
+function renderEntry(entry: EbookEntry, parent: HTMLElement, depth: number): void {
+  parent.appendChild(createEntryRow(entry, depth));
   if (entry.is_dir) {
     for (const child of entry.children) renderEntry(child, parent, depth + 1);
   }
