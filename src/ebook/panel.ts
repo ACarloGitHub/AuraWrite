@@ -183,9 +183,7 @@ async function loadEbooks(): Promise<void> {
   render();
 }
 
-function render(): void {
-  const container = document.getElementById("ebook-content");
-  if (!container) return;
+function paintEbookHeader(): void {
   const btnBack = document.getElementById("btn-ebook-back") as HTMLButtonElement | null;
   const btnExport = document.getElementById("btn-ebook-export") as HTMLButtonElement | null;
   const btnImport = document.getElementById("btn-ebook-import") as HTMLButtonElement | null;
@@ -196,15 +194,12 @@ function render(): void {
   if (tabEditor) tabEditor.classList.toggle("ebook-tab--active", activeTab === "editor");
   if (tabReader) tabReader.classList.toggle("ebook-tab--active", activeTab === "reader");
 
-  container.innerHTML = "";
-
   if (activeTab === "reader") {
     if (btnImport) btnImport.style.display = "none";
     if (btnReaderImport) btnReaderImport.style.display = "inline-flex";
     if (btnExport) btnExport.style.display = "none";
     if (btnBack) btnBack.style.display = "none";
     if (btnAudiobook) btnAudiobook.style.display = "none";
-    renderReaderList(container);
     return;
   }
 
@@ -213,6 +208,17 @@ function render(): void {
   if (btnExport) btnExport.style.display = selectedFolder ? "inline-flex" : "none";
   if (btnBack) btnBack.style.display = selectedFolder ? "inline-flex" : "none";
   if (btnAudiobook) btnAudiobook.style.display = selectedFolder ? "inline-flex" : "none";
+}
+
+function render(): void {
+  const container = document.getElementById("ebook-content");
+  if (!container) return;
+  paintEbookHeader();
+  container.innerHTML = "";
+  if (activeTab === "reader") {
+    renderReaderList(container);
+    return;
+  }
   if (!selectedFolder) renderList(container);
   else renderTree(container);
 }
