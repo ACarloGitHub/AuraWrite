@@ -55,7 +55,7 @@ let activeTab: EbookTab = "editor";
 let readerBooks: ReaderBook[] = [];
 let readerState: Record<string, ReaderBookState> = {};
 
-export function initEbookPanel(): void {
+function wireEbookPanelControls(): void {
   const btnEbooks = document.getElementById("btn-ebooks");
   btnEbooks?.addEventListener("click", () => {
     if (togglePanel("ebooks")) maybeShowEbookInfo();
@@ -74,7 +74,9 @@ export function initEbookPanel(): void {
   document.getElementById("btn-ebook-back")?.addEventListener("click", handleBack);
   document.getElementById("ebook-tab-editor")?.addEventListener("click", () => setActiveTab("editor"));
   document.getElementById("ebook-tab-reader")?.addEventListener("click", () => setActiveTab("reader"));
+}
 
+function wireEbookPanelEvents(): void {
   // Keep the active-file highlight in sync with the CodeMirror editor state.
   document.addEventListener("aurawrite:codemirror-changed", () => {
     void (async () => {
@@ -91,7 +93,11 @@ export function initEbookPanel(): void {
       render();
     })();
   });
+}
 
+export function initEbookPanel(): void {
+  wireEbookPanelControls();
+  wireEbookPanelEvents();
   void loadEbooks();
   void loadReaderBooks();
 }
