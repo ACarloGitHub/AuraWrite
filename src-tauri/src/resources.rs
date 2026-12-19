@@ -226,60 +226,43 @@ pub struct ResourcesStatus {
     pub arch: String,
 }
 
+/// Presence, binary path, size and installed version of a llama.cpp runtime dir.
+fn runtime_presence(dir: &Path) -> (bool, String, u64, String) {
+    let bin = find_binary_in_dir(dir, llamacpp_binary_name())
+        .ok()
+        .filter(|p| p.exists());
+    let present = bin.is_some();
+    let (path, size) = match &bin {
+        Some(p) => (p.to_string_lossy().to_string(), file_size(p)),
+        None => (dir.join(llamacpp_binary_name()).to_string_lossy().to_string(), 0),
+    };
+    let version = if present {
+        read_runtime_version(dir).unwrap_or_else(|| "unknown".to_string())
+    } else {
+        String::new()
+    };
+    (present, path, size, version)
+}
+
 #[tauri::command]
 pub fn resources_get_status(app: AppHandle) -> Result<ResourcesStatus, String> {
     let dir = resources_dir(&app)?;
 
+    let ai_pinned = llamacpp_pinned_version().to_string();
+
     // AI llama.cpp (in llama.cpp/)
     let ai_dir = llamacpp_ai_dir(&dir);
-    let ai_bin = find_binary_in_dir(&ai_dir, llamacpp_binary_name())
-        .ok()
-        .filter(|p| p.exists());
-    let ai_present = ai_bin.is_some();
-    let (ai_path, ai_size) = match &ai_bin {
-        Some(p) => (p.to_string_lossy().to_string(), file_size(p)),
-        None => (ai_dir.join(llamacpp_binary_name()).to_string_lossy().to_string(), 0),
-    };
-    let ai_pinned = llamacpp_pinned_version().to_string();
-    let ai_version = if ai_present {
-        read_runtime_version(&ai_dir).unwrap_or_else(|| "unknown".to_string())
-    } else {
-        String::new()
-    };
+    let (ai_present, ai_path, ai_size, ai_version) = runtime_presence(&ai_dir);
     let ai_update_available = ai_present && ai_version != ai_pinned;
 
     // Embeddings llama.cpp (in llama.cpp-embeddings/)
     let emb_dir = llamacpp_embeddings_dir(&dir);
-    let emb_bin = find_binary_in_dir(&emb_dir, llamacpp_binary_name())
-        .ok()
-        .filter(|p| p.exists());
-    let emb_present = emb_bin.is_some();
-    let (emb_path, emb_size) = match &emb_bin {
-        Some(p) => (p.to_string_lossy().to_string(), file_size(p)),
-        None => (emb_dir.join(llamacpp_binary_name()).to_string_lossy().to_string(), 0),
-    };
-    let emb_version = if emb_present {
-        read_runtime_version(&emb_dir).unwrap_or_else(|| "unknown".to_string())
-    } else {
-        String::new()
-    };
+    let (emb_present, emb_path, emb_size, emb_version) = runtime_presence(&emb_dir);
     let emb_update_available = emb_present && emb_version != ai_pinned;
 
     // OCR llama.cpp (in llama.cpp-ocr/)
     let ocr_dir = llamacpp_ocr_dir(&dir);
-    let ocr_bin = find_binary_in_dir(&ocr_dir, llamacpp_binary_name())
-        .ok()
-        .filter(|p| p.exists());
-    let ocr_present = ocr_bin.is_some();
-    let (ocr_path, ocr_size) = match &ocr_bin {
-        Some(p) => (p.to_string_lossy().to_string(), file_size(p)),
-        None => (ocr_dir.join(llamacpp_binary_name()).to_string_lossy().to_string(), 0),
-    };
-    let ocr_version = if ocr_present {
-        read_runtime_version(&ocr_dir).unwrap_or_else(|| "unknown".to_string())
-    } else {
-        String::new()
-    };
+    let (ocr_present, ocr_path, ocr_size, ocr_version) = runtime_presence(&ocr_dir);
     let ocr_update_available = ocr_present && ocr_version != ai_pinned;
 
     let model_path = dir.join("nomic").join(NOMIC_MODEL_FILENAME);
