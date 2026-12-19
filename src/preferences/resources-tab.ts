@@ -354,27 +354,20 @@ async function refreshLocalModelList(): Promise<void> {
   }
 }
 
-async function refreshLocalModelCatalog(): Promise<void> {
-  const container = document.getElementById("local-model-catalog");
-  if (!container) return;
-  try {
-    const hw = await getHardwareInfo();
-    const vram = hw.gpus.length > 0 ? hw.gpus[0].vram_bytes : 0;
-    const ram = hw.ram_total_bytes;
-    const recommended = recommendModelsForHardware(vram, ram);
-    const downloaded = await listChatModels();
-    const downloadedIds = new Set(downloaded.map((m) => m.id));
+function catalogCardHtml(
+  model: (typeof MODEL_CATALOG)[number],
+  isRecommended: boolean,
+  isDownloaded: boolean,
+  bestQuant: ReturnType<typeof getRecommendedQuantization>,
+  vram: number,
+  ram: number,
+): string {
+  const canFit = model.quantizations.some((q) =>
+    q.recommended_vram_bytes <= vram || (vram === 0 && q.recommended_ram_bytes <= ram)
+  );
+  if (!canFit && vram > 0) return "";
 
-    container.innerHTML = MODEL_CATALOG.map((model) => {
-      const isRecommended = recommended.some((r) => r.id === model.id);
-      const isDownloaded = downloadedIds.has(model.id);
-      const bestQuant = getRecommendedQuantization(model, vram, ram);
-      const canFit = model.quantizations.some((q) =>
-        q.recommended_vram_bytes <= vram || (vram === 0 && q.recommended_ram_bytes <= ram)
-      );
-      if (!canFit && vram > 0) return "";
-
-      return `
+  return `
         <div class="catalog-model-card" data-model-id="${model.id}" style="margin-bottom:12px;padding:10px;border:1px solid var(--border-color);border-radius:6px;${isRecommended ? 'border-color:#4caf50;' : ''}${isDownloaded ? 'background:rgba(76,175,80,0.08);' : ''}">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
@@ -396,7 +389,35 @@ async function refreshLocalModelCatalog(): Promise<void> {
           <div class="catalog-confirm-area" id="catalog-confirm-${model.id}" style="display:none;margin-top:8px;padding:8px;background:var(--color-surface,rgba(0,0,0,0.05));border-radius:4px;"></div>
         </div>
       `;
-    }).join("");
+}
+
+function renderLocalModelCatalog(
+  container: HTMLElement,
+  vram: number,
+  ram: number,
+  recommended: ReturnType<typeof recommendModelsForHardware>,
+  downloadedIds: Set<string>,
+): void {
+  container.innerHTML = MODEL_CATALOG.map((model) => {
+    const isRecommended = recommended.some((r) => r.id === model.id);
+    const isDownloaded = downloadedIds.has(model.id);
+    const bestQuant = getRecommendedQuantization(model, vram, ram);
+    return catalogCardHtml(model, isRecommended, isDownloaded, bestQuant, vram, ram);
+  }).join("");
+}
+
+async function refreshLocalModelCatalog(): Promise<void> {
+  const container = document.getElementById("local-model-catalog");
+  if (!container) return;
+  try {
+    const hw = await getHardwareInfo();
+    const vram = hw.gpus.length > 0 ? hw.gpus[0].vram_bytes : 0;
+    const ram = hw.ram_total_bytes;
+    const recommended = recommendModelsForHardware(vram, ram);
+    const downloaded = await listChatModels();
+    const downloadedIds = new Set(downloaded.map((m) => m.id));
+
+    renderLocalModelCatalog(container, vram, ram, recommended, downloadedIds);
 
     container.querySelectorAll(".catalog-quant-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
