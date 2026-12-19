@@ -598,6 +598,15 @@ async function startLlamacppServer(
   }
 }
 
+async function refreshLlamacppServerStatus(): Promise<void> {
+  try {
+    const status = await getLlamaServerStatus();
+    updateLlamacppServerStatus(status);
+  } catch {
+    // Server not started yet, that's fine
+  }
+}
+
 export function setupLlamacppParamsTab(): void {
   const nglSelect = document.getElementById("llamacpp-ngl") as HTMLSelectElement;
   const nglCustom = document.getElementById("llamacpp-ngl-custom") as HTMLInputElement;
@@ -617,26 +626,14 @@ export function setupLlamacppParamsTab(): void {
   });
 
   // Initial status check
-  (async () => {
-    try {
-      const status = await getLlamaServerStatus();
-      updateLlamacppServerStatus(status);
-    } catch {
-      // Server not started yet, that's fine
-    }
-  })();
+  void refreshLlamacppServerStatus();
 
   // Periodic status polling every 5 seconds.
   // FIX (refactoring plan step 1.5): guard against multiple intervals if this
   // setup function is ever called more than once.
   if (!llamacppStatusTimer) {
-    llamacppStatusTimer = setInterval(async () => {
-      try {
-        const status = await getLlamaServerStatus();
-        updateLlamacppServerStatus(status);
-      } catch {
-        // ignore
-      }
+    llamacppStatusTimer = setInterval(() => {
+      void refreshLlamacppServerStatus();
     }, 5000);
   }
 }
