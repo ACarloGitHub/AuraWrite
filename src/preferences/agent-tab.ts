@@ -183,11 +183,7 @@ async function loadPrivacyStats(): Promise<void> {
  * initial loads. Called once during app bootstrap, in the same position the
  * listeners were originally attached in main.ts.
  */
-export function setupAgentAndDataTabs(): void {
-  updateSecretsStatus();
-
-  setupAgentChannel();
-  updateAgentWorkspaceInfo();
+function wireAgentWorkspaceControls(): void {
   document.getElementById("pref-agent-workspace-open")?.addEventListener("click", async () => {
     try {
       await invoke("workspace_open");
@@ -209,6 +205,14 @@ export function setupAgentAndDataTabs(): void {
       console.error("[agent] workspace reset failed:", e);
     }
   });
+}
+
+export function setupAgentAndDataTabs(): void {
+  updateSecretsStatus();
+
+  setupAgentChannel();
+  updateAgentWorkspaceInfo();
+  wireAgentWorkspaceControls();
 
   document.getElementById("pref-agent-add-folder")?.addEventListener("click", async () => {
     const { open } = await import("@tauri-apps/plugin-dialog");
