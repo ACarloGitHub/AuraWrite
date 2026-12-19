@@ -52,34 +52,37 @@ async function refreshChannel(): Promise<void> {
  * tab because it is the agent's own door, and the tab is deliberately not
  * commandable — an agent must not be able to open the way for itself.
  */
+async function startAgentChannel(): Promise<void> {
+  const approved = await showConfirmDialog(
+    "Open the channel?",
+    "An agent outside AuraWrite will be able to command this interface and change the open " +
+      "document until you close the channel.\n\n" +
+      "It will not be able to run commands, read files or use the network.",
+    "Open the channel",
+  );
+  if (!approved) return;
+  try {
+    const info = await invoke<ChannelInfo>("channel_start");
+    paintChannel(info);
+  } catch (e) {
+    showErrorToast("Could not open the channel: " + (e instanceof Error ? e.message : String(e)));
+  }
+}
+
+async function stopAgentChannel(): Promise<void> {
+  try {
+    await invoke("channel_stop");
+  } catch (e) {
+    console.error("[agent] channel stop failed:", e);
+  }
+  paintChannel(null);
+}
+
 function setupAgentChannel(): void {
   void refreshChannel();
 
-  document.getElementById("pref-agent-channel-start")?.addEventListener("click", async () => {
-    const approved = await showConfirmDialog(
-      "Open the channel?",
-      "An agent outside AuraWrite will be able to command this interface and change the open " +
-        "document until you close the channel.\n\n" +
-        "It will not be able to run commands, read files or use the network.",
-      "Open the channel",
-    );
-    if (!approved) return;
-    try {
-      const info = await invoke<ChannelInfo>("channel_start");
-      paintChannel(info);
-    } catch (e) {
-      showErrorToast("Could not open the channel: " + (e instanceof Error ? e.message : String(e)));
-    }
-  });
-
-  document.getElementById("pref-agent-channel-stop")?.addEventListener("click", async () => {
-    try {
-      await invoke("channel_stop");
-    } catch (e) {
-      console.error("[agent] channel stop failed:", e);
-    }
-    paintChannel(null);
-  });
+  document.getElementById("pref-agent-channel-start")?.addEventListener("click", startAgentChannel);
+  document.getElementById("pref-agent-channel-stop")?.addEventListener("click", stopAgentChannel);
 }
 
 export async function updateSecretsStatus(): Promise<void> {
