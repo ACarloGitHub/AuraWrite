@@ -1213,6 +1213,77 @@ function pageBordersOption(): any {
   };
 }
 
+function pxToTwip(px: number): number {
+  return px * 15;
+}
+
+function pageSectionProperties(borders?: any): any {
+  const margins = getMargins();
+  const page = getPageFormat();
+  return {
+    page: {
+      size: {
+        width: pxToTwip(page.widthPx),
+        height: pxToTwip(page.heightPx),
+      },
+      margin: {
+        top: pxToTwip(margins.top),
+        bottom: pxToTwip(margins.bottom),
+        left: pxToTwip(margins.left),
+        right: pxToTwip(margins.right),
+        header: pxToTwip(page.headerPx),
+        footer: pxToTwip(page.footerPx),
+      },
+      ...(borders ? { borders } : {}),
+    },
+  };
+}
+
+function documentParagraphStyles(): any[] {
+  return [
+    {
+      id: "IntenseQuote",
+      name: "Intense Quote",
+      basedOn: "Normal",
+      next: "Normal",
+      paragraph: {
+        indent: { left: 720 },
+        border: {
+          left: { color: "2E74B5", size: 24, space: 4, style: "single" },
+          bottom: { color: "2E74B5", size: 8, space: 1, style: "single" },
+        },
+        spacing: { before: 200, after: 200 },
+      },
+      run: { color: "2E74B5", bold: true, italics: true },
+    },
+    {
+      id: "Title",
+      name: "Title",
+      basedOn: "Normal",
+      next: "Normal",
+      paragraph: {
+        alignment: AlignmentType.CENTER,
+        border: {
+          bottom: { color: "2E74B5", size: 8, space: 4, style: "single" },
+        },
+        spacing: { after: 240 },
+      },
+      run: { bold: true, size: 56, color: "2E74B5" },
+    },
+    {
+      id: "Caption",
+      name: "Caption",
+      basedOn: "Normal",
+      next: "Normal",
+      paragraph: {
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 40, after: 120 },
+      },
+      run: { italics: true, size: 18, color: "666666" },
+    },
+  ];
+}
+
 export async function toDocx(doc: any): Promise<Document> {
   const sources = new Set<string>();
   await collectImageSources(doc, sources);
@@ -1238,9 +1309,6 @@ export async function toDocx(doc: any): Promise<Document> {
   });
   await Promise.all(rasterTasks);
 
-  const margins = getMargins();
-  const page = getPageFormat();
-
   resetListInstances();
   const children: any[] = [];
   for (const node of contentToArray(doc.content)) {
@@ -1255,7 +1323,6 @@ export async function toDocx(doc: any): Promise<Document> {
     children.push(...nodeChildren);
   }
 
-  const pxToTwip = (px: number) => px * 15;
   // E8: the border is a property of the section in Word, not of the text: it
   // is `w:pgBorders` with all four sides and the distance from the text. The
   // watermark has no faithful Word channel in this round and is deliberately
@@ -1265,70 +1332,11 @@ export async function toDocx(doc: any): Promise<Document> {
   return new Document({
     sections: [
       {
-        properties: {
-          page: {
-            size: {
-              width: pxToTwip(page.widthPx),
-              height: pxToTwip(page.heightPx),
-            },
-            margin: {
-              top: pxToTwip(margins.top),
-              bottom: pxToTwip(margins.bottom),
-              left: pxToTwip(margins.left),
-              right: pxToTwip(margins.right),
-              header: pxToTwip(page.headerPx),
-              footer: pxToTwip(page.footerPx),
-            },
-            ...(borders ? { borders } : {}),
-          },
-        },
+        properties: pageSectionProperties(borders),
         children,
       },
     ],
-    styles: {
-      paragraphStyles: [
-        {
-          id: "IntenseQuote",
-          name: "Intense Quote",
-          basedOn: "Normal",
-          next: "Normal",
-          paragraph: {
-            indent: { left: 720 },
-            border: {
-              left: { color: "2E74B5", size: 24, space: 4, style: "single" },
-              bottom: { color: "2E74B5", size: 8, space: 1, style: "single" },
-            },
-            spacing: { before: 200, after: 200 },
-          },
-          run: { color: "2E74B5", bold: true, italics: true },
-        },
-        {
-          id: "Title",
-          name: "Title",
-          basedOn: "Normal",
-          next: "Normal",
-          paragraph: {
-            alignment: AlignmentType.CENTER,
-            border: {
-              bottom: { color: "2E74B5", size: 8, space: 4, style: "single" },
-            },
-            spacing: { after: 240 },
-          },
-          run: { bold: true, size: 56, color: "2E74B5" },
-        },
-        {
-          id: "Caption",
-          name: "Caption",
-          basedOn: "Normal",
-          next: "Normal",
-          paragraph: {
-            alignment: AlignmentType.CENTER,
-            spacing: { before: 40, after: 120 },
-          },
-          run: { italics: true, size: 18, color: "666666" },
-        },
-      ],
-    },
+    styles: { paragraphStyles: documentParagraphStyles() },
     numbering: { config: numberingConfigFor(doc) },
   });
 }
@@ -2322,25 +2330,9 @@ export function fromMarkdownToDocx(markdown: string): Document {
     children.push(new Paragraph({ children: [new TextRun("")] }));
   }
 
-  const margins = getMargins();
-  const page = getPageFormat();
-  const pxToTwip = (px: number) => px * 15;
-
   return new Document({
     sections: [{
-      properties: {
-        page: {
-          size: { width: pxToTwip(page.widthPx), height: pxToTwip(page.heightPx) },
-          margin: {
-            top: pxToTwip(margins.top),
-            bottom: pxToTwip(margins.bottom),
-            left: pxToTwip(margins.left),
-            right: pxToTwip(margins.right),
-            header: pxToTwip(page.headerPx),
-            footer: pxToTwip(page.footerPx),
-          },
-        },
-      },
+      properties: pageSectionProperties(),
       children,
     }],
   });
