@@ -647,7 +647,22 @@ function parseTableRow(line: string): string[] {
   let trimmed = line.trim();
   if (trimmed.startsWith("|")) trimmed = trimmed.substring(1);
   if (trimmed.endsWith("|")) trimmed = trimmed.substring(0, trimmed.length - 1);
-  return trimmed.split("|").map((c) => c.trim());
+  const cells: string[] = [];
+  let current = "";
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "\\" && trimmed[i + 1] === "|") {
+      current += "|";
+      i++;
+    } else if (ch === "|") {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
 }
 
 function parseInlineMarkdown(text: string): any[] {
