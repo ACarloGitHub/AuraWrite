@@ -115,6 +115,28 @@ async function updateAgentWorkspaceInfo(): Promise<void> {
   }
 }
 
+function permissionRowHtml(p: { path: string; scope: string; tool: string; granted_at: number }): string {
+  return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--color-border);">
+        <span style="flex:1;font-size:12px;font-family:monospace;word-break:break-all;">${p.path}</span>
+        <span style="font-size:11px;color:var(--color-text-muted);padding:2px 6px;border:1px solid var(--color-border);border-radius:3px;">${p.scope}</span>
+        <button class="btn-small permission-remove-btn" data-path="${p.path}" style="color:var(--color-danger, #e53e3e);">Remove</button>
+      </div>`;
+}
+
+function wirePermissionRemoveButtons(listEl: HTMLElement): void {
+  listEl.querySelectorAll(".permission-remove-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const path = (btn as HTMLElement).dataset.path || "";
+      try {
+        await invoke("permissions_revoke", { path });
+        await loadPermissionsList();
+      } catch (e) {
+        console.error("[agent] revoke permission failed:", e);
+      }
+    });
+  });
+}
+
 export async function loadPermissionsList(): Promise<void> {
   const listEl = document.getElementById("agent-permissions-list");
   if (!listEl) return;
@@ -124,24 +146,8 @@ export async function loadPermissionsList(): Promise<void> {
       listEl.innerHTML = '<div style="color:var(--color-text-muted);font-size:12px;">No authorized folders yet.</div>';
       return;
     }
-    listEl.innerHTML = permissions.map((p) =>
-      `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--color-border);">
-        <span style="flex:1;font-size:12px;font-family:monospace;word-break:break-all;">${p.path}</span>
-        <span style="font-size:11px;color:var(--color-text-muted);padding:2px 6px;border:1px solid var(--color-border);border-radius:3px;">${p.scope}</span>
-        <button class="btn-small permission-remove-btn" data-path="${p.path}" style="color:var(--color-danger, #e53e3e);">Remove</button>
-      </div>`
-    ).join("");
-    listEl.querySelectorAll(".permission-remove-btn").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const path = (btn as HTMLElement).dataset.path || "";
-        try {
-          await invoke("permissions_revoke", { path });
-          await loadPermissionsList();
-        } catch (e) {
-          console.error("[agent] revoke permission failed:", e);
-        }
-      });
-    });
+    listEl.innerHTML = permissions.map((p) => permissionRowHtml(p)).join("");
+    wirePermissionRemoveButtons(listEl);
   } catch {
     listEl.innerHTML = '<div style="color:var(--color-danger);font-size:12px;">Could not load permissions.</div>';
   }
