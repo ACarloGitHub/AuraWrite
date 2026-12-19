@@ -1940,62 +1940,66 @@ function paragraphFromNode(node: any, extras: ParagraphExtras = {}, imageCache?:
   return new Paragraph(opts);
 }
 
+function applyMarkToRunOptions(opts: any, mark: any): void {
+  switch (mark.type.name) {
+    case "strong":
+      opts.bold = true;
+      break;
+    case "em":
+      opts.italics = true;
+      break;
+    case "underline":
+      opts.underline = { type: "single" };
+      break;
+    case "strikethrough":
+      opts.strike = true;
+      break;
+    case "textColor":
+      if (mark.attrs?.color) {
+        const c = normalizeColor(mark.attrs.color);
+        if (c) opts.color = c;
+      }
+      break;
+    case "highlight":
+      if (mark.attrs?.color) {
+        const c = normalizeColor(mark.attrs.color);
+        if (!c) break;
+        const name = hexToHighlightName(c);
+        if (name) {
+          opts.highlight = name;
+        } else {
+          opts.shading = { fill: c };
+        }
+      }
+      break;
+    case "fontSize":
+      if (mark.attrs?.size) {
+        const halfPt = fontSizeFromPx(mark.attrs.size);
+        if (halfPt) opts.size = halfPt;
+      }
+      break;
+    case "fontFamily":
+      if (mark.attrs?.font) {
+        opts.font = mark.attrs.font;
+      }
+      break;
+    case "code":
+      opts.font = "Courier New";
+      opts.shading = { fill: "F5F5F5" };
+      break;
+    case "link":
+      if (mark.attrs?.href) {
+        opts.hyperlink = mark.attrs.href;
+      }
+      break;
+  }
+}
+
 function makeRun(text: string, marks: any[]): TextRun {
   const opts: any = { text };
 
   for (const mark of marks) {
-    switch (mark.type.name) {
-      case "strong":
-        opts.bold = true;
-        break;
-      case "em":
-        opts.italics = true;
-        break;
-      case "underline":
-        opts.underline = { type: "single" };
-        break;
-      case "strikethrough":
-        opts.strike = true;
-        break;
-      case "textColor":
-        if (mark.attrs?.color) {
-          const c = normalizeColor(mark.attrs.color);
-          if (c) opts.color = c;
-        }
-        break;
-      case "highlight":
-        if (mark.attrs?.color) {
-          const c = normalizeColor(mark.attrs.color);
-          if (!c) break;
-          const name = hexToHighlightName(c);
-          if (name) {
-            opts.highlight = name;
-          } else {
-            opts.shading = { fill: c };
-          }
-        }
-        break;
-      case "fontSize":
-        if (mark.attrs?.size) {
-          const halfPt = fontSizeFromPx(mark.attrs.size);
-          if (halfPt) opts.size = halfPt;
-        }
-        break;
-      case "fontFamily":
-        if (mark.attrs?.font) {
-          opts.font = mark.attrs.font;
-        }
-        break;
-      case "code":
-        opts.font = "Courier New";
-        opts.shading = { fill: "F5F5F5" };
-        break;
-      case "link":
-        if (mark.attrs?.href) {
-          opts.hyperlink = mark.attrs.href;
-        }
-        break;
-    }
+    applyMarkToRunOptions(opts, mark);
   }
 
   // E3: a tabulation is not a character in Word — it is a `<w:tab/>` element of
@@ -2018,6 +2022,26 @@ function makeRun(text: string, marks: any[]): TextRun {
 
 type RunOrLink = TextRun | ExternalHyperlink;
 type RunOrLinkOrImage = RunOrLink | ImageRun;
+
+function hyperlinkRun(innerRun: TextRun, fallbackText: string, href: string): ExternalHyperlink {
+  const innerText = (innerRun as any).options?.text ?? fallbackText ?? "";
+  const run = new TextRun({
+    text: innerText,
+    color: "0563C1",
+    underline: { type: "single" },
+    bold: (innerRun as any).options?.bold,
+    italics: (innerRun as any).options?.italics,
+    size: (innerRun as any).options?.size,
+    font: (innerRun as any).options?.font,
+    shading: (innerRun as any).options?.shading,
+    highlight: (innerRun as any).options?.highlight,
+    strike: (innerRun as any).options?.strike,
+  });
+  return new ExternalHyperlink({
+    link: href,
+    children: [run],
+  });
+}
 
 function nodeContentToRuns(node: any, imageCache?: Map<string, Uint8Array>): RunOrLinkOrImage[] {
   if (!node.content) {
@@ -2048,23 +2072,7 @@ function nodeContentToRuns(node: any, imageCache?: Map<string, Uint8Array>): Run
     const linkMark = marks.find((m: any) => m.type.name === "link");
     if (linkMark && linkMark.attrs?.href) {
       const innerRun = makeRun(child.text || "", marks.filter((m: any) => m.type.name !== "link"));
-      const innerText = (innerRun as any).options?.text ?? child.text ?? "";
-      const run = new TextRun({
-        text: innerText,
-        color: "0563C1",
-        underline: { type: "single" },
-        bold: (innerRun as any).options?.bold,
-        italics: (innerRun as any).options?.italics,
-        size: (innerRun as any).options?.size,
-        font: (innerRun as any).options?.font,
-        shading: (innerRun as any).options?.shading,
-        highlight: (innerRun as any).options?.highlight,
-        strike: (innerRun as any).options?.strike,
-      });
-      return new ExternalHyperlink({
-        link: linkMark.attrs.href,
-        children: [run],
-      });
+      return hyperlinkRun(innerRun, child.text ?? "", linkMark.attrs.href);
     }
     return makeRun(child.text || "", marks);
   });
@@ -2120,15 +2128,7 @@ function dropCapParagraphs(node: any, imageCache?: Map<string, Uint8Array>): Par
     if (/\S/.test(child.text ?? "")) letterMarks = child.marks ?? [];
   });
   const letterRun = makeRun(letter, letterMarks);
-  const frame = {
-    dropCap: DropCapType.DROP,
-    lines,
-    wrap: FrameWrap.AROUND,
-    width: Math.round(gapTwips + 360),
-    height: lines * 240,
-    space: { horizontal: gapTwips, vertical: 0 },
-    anchor: { horizontal: FrameAnchorType.MARGIN, vertical: FrameAnchorType.TEXT },
-  } as any;
+  const frame = dropCapFrame(lines, gapTwips);
   const letterParagraph = new Paragraph({
     children: [letterRun],
     frame,
@@ -2143,6 +2143,18 @@ function dropCapParagraphs(node: any, imageCache?: Map<string, Uint8Array>): Par
     indent: { left: 0 },
   });
   return [letterParagraph, restParagraph];
+}
+
+function dropCapFrame(lines: number, gapTwips: number): any {
+  return {
+    dropCap: DropCapType.DROP,
+    lines,
+    wrap: FrameWrap.AROUND,
+    width: Math.round(gapTwips + 360),
+    height: lines * 240,
+    space: { horizontal: gapTwips, vertical: 0 },
+    anchor: { horizontal: FrameAnchorType.MARGIN, vertical: FrameAnchorType.TEXT },
+  };
 }
 
 /** E7: the runs of a paragraph, minus the first visible character. */
