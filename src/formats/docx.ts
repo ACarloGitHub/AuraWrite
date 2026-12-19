@@ -70,6 +70,19 @@ function contentToArray(content: any): any[] {
   return result;
 }
 
+/** Il pacchetto DOCX letto una volta: lo zip per riscrivere, l'XML del documento. */
+async function readDocumentXml(arrayBuffer: ArrayBuffer): Promise<{ zip: any; xml: string } | null> {
+  try {
+    const zip = await JSZip.loadAsync(arrayBuffer);
+    const file = zip.file("word/document.xml");
+    if (!file) return null;
+    const xml = await file.async("text");
+    return { zip, xml };
+  } catch {
+    return null;
+  }
+}
+
 function normalizeColor(color: string | undefined | null): string | undefined {
   if (!color) return undefined;
   const s = String(color).trim();
@@ -216,16 +229,9 @@ function makeSentinelRun(doc: any, text: string): any {
 async function instrumentFields(arrayBuffer: ArrayBuffer): Promise<ArrayBuffer | null> {
   const parser = getDOMParser();
   if (!parser) return null;
-  let zip: any;
-  let xml: string;
-  try {
-    zip = await JSZip.loadAsync(arrayBuffer);
-    const file = zip.file("word/document.xml");
-    if (!file) return null;
-    xml = await file.async("text");
-  } catch {
-    return null;
-  }
+  const pkg = await readDocumentXml(arrayBuffer);
+  if (!pkg) return null;
+  const { zip, xml } = pkg;
   let xmlDoc: any;
   try {
     xmlDoc = parser.parseFromString(xml, "application/xml");
@@ -308,13 +314,18 @@ async function instrumentFields(arrayBuffer: ArrayBuffer): Promise<ArrayBuffer |
   }
 }
 
+/** Il payload delle sentinelle: base64 di JSON codificato. Può lanciare. */
+function decodeFieldPayload(payload: string): { k?: string; f?: string; a?: boolean } {
+  return JSON.parse(decodeURIComponent(escape(atob(payload))));
+}
+
 /** Sentinel-marked text → the `span[data-aw-field]` the schema reads back. */
 function restoreFields(html: string): string {
   const re = new RegExp(FIELD_START + "([A-Za-z0-9+/=]+)" + FIELD_MARK + "([^]*?)" + FIELD_END, "g");
   return html.replace(re, (_all: string, payload: string, shown: string) => {
     let field: { k?: string; f?: string; a?: boolean } = {};
     try {
-      field = JSON.parse(decodeURIComponent(escape(atob(payload))));
+      field = decodeFieldPayload(payload);
     } catch {
       return shown;
     }
@@ -326,15 +337,9 @@ function restoreFields(html: string): string {
 }
 
 async function enrichHtml(arrayBuffer: ArrayBuffer, html: string): Promise<string> {
-  let docXml: string;
-  try {
-    const zip = await JSZip.loadAsync(arrayBuffer);
-    const file = zip.file("word/document.xml");
-    if (!file) return html;
-    docXml = await file.async("text");
-  } catch {
-    return html;
-  }
+  const pkg = await readDocumentXml(arrayBuffer);
+  if (!pkg) return html;
+  const docXml = pkg.xml;
 
   const parser = getDOMParser();
   if (!parser) return html;
