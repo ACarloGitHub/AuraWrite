@@ -1878,7 +1878,12 @@ function tabStopsOption(node: any): any[] | undefined {
 }
 
 function paragraphFromNode(node: any, extras: ParagraphExtras = {}, imageCache?: Map<string, Uint8Array>): Paragraph {
-  const runs = nodeContentToRuns(node, imageCache);
+  const runStyle: RunStyle | undefined = node.attrs?.tableCaption
+    ? { italics: true, size: 18 }
+    : extras.italic
+      ? { italics: true }
+      : undefined;
+  const runs = nodeContentToRuns(node, imageCache, runStyle);
   const opts: any = { children: runs };
 
   if (extras.heading) opts.heading = extras.heading;
@@ -1895,24 +1900,6 @@ function paragraphFromNode(node: any, extras: ParagraphExtras = {}, imageCache?:
   // character we keep) simply travels without its leader.
   const tabStops = tabStopsOption(node);
   if (tabStops) opts.tabStops = tabStops;
-  if (extras.italic) {
-    runs.forEach((r: RunOrLinkOrImage) => {
-      const o: any = (r as any).options;
-      if (o && (o.text != null || o.children)) o.italics = true;
-    });
-  }
-
-  // A table's title and note are small italic captions in the editor (12px); in
-  // Word they go out as Word's own caption size, 9pt in half-points, italic.
-  if (node.attrs?.tableCaption) {
-    runs.forEach((r: RunOrLinkOrImage) => {
-      const o: any = (r as any).options;
-      if (o && (o.text != null || o.children)) {
-        o.italics = true;
-        o.size = 18;
-      }
-    });
-  }
 
   const align = alignToDocx(node.attrs?.align) ?? extras.align;
   if (align) opts.alignment = align;
@@ -1946,6 +1933,17 @@ function paragraphFromNode(node: any, extras: ParagraphExtras = {}, imageCache?:
   }
 
   return new Paragraph(opts);
+}
+
+interface RunStyle {
+  italics?: boolean;
+  size?: number;
+}
+
+function applyRunStyle(opts: any, style?: RunStyle): void {
+  if (!style) return;
+  if (style.italics) opts.italics = true;
+  if (style.size != null) opts.size = style.size;
 }
 
 function applyMarkToRunOptions(opts: any, mark: any): void {
@@ -2003,12 +2001,13 @@ function applyMarkToRunOptions(opts: any, mark: any): void {
   }
 }
 
-function makeRun(text: string, marks: any[]): TextRun {
+function makeRun(text: string, marks: any[], style?: RunStyle): TextRun {
   const opts: any = { text };
 
   for (const mark of marks) {
     applyMarkToRunOptions(opts, mark);
   }
+  applyRunStyle(opts, style);
 
   // E3: a tabulation is not a character in Word — it is a `<w:tab/>` element of
   // its own. The text is split around every `\t` and a Tab goes between the
@@ -2051,10 +2050,10 @@ function hyperlinkRun(innerRun: TextRun, fallbackText: string, href: string): Ex
   });
 }
 
-function nodeContentToRuns(node: any, imageCache?: Map<string, Uint8Array>): RunOrLinkOrImage[] {
+function nodeContentToRuns(node: any, imageCache?: Map<string, Uint8Array>, style?: RunStyle): RunOrLinkOrImage[] {
   if (!node.content) {
     const text = node.text || "";
-    return text ? [makeRun(text, [])] : [];
+    return text ? [makeRun(text, [], style)] : [];
   }
 
   return contentToArray(node.content).map((child: any) => {
@@ -2066,7 +2065,9 @@ function nodeContentToRuns(node: any, imageCache?: Map<string, Uint8Array>): Run
     }
     if (child.type.name === "hard_break") {
       // Shift+Enter break -> Word line break (w:br) at this point of the run sequence
-      return new TextRun({ text: "", break: 1 });
+      const opts: any = { text: "", break: 1 };
+      applyRunStyle(opts, style);
+      return new TextRun(opts);
     }
     // E5: a field is a REAL field in Word — DATE, TIME or AUTHOR with the cached
     // text this document shows — not the string frozen into a run.
@@ -2074,15 +2075,17 @@ function nodeContentToRuns(node: any, imageCache?: Map<string, Uint8Array>): Run
       return fieldRun(child);
     }
     if (child.type.name !== "text") {
-      return new TextRun({ text: getTextContent(child) });
+      const opts: any = { text: getTextContent(child) };
+      applyRunStyle(opts, style);
+      return new TextRun(opts);
     }
     const marks = child.marks || [];
     const linkMark = marks.find((m: any) => m.type.name === "link");
     if (linkMark && linkMark.attrs?.href) {
-      const innerRun = makeRun(child.text || "", marks.filter((m: any) => m.type.name !== "link"));
+      const innerRun = makeRun(child.text || "", marks.filter((m: any) => m.type.name !== "link"), style);
       return hyperlinkRun(innerRun, child.text ?? "", linkMark.attrs.href);
     }
-    return makeRun(child.text || "", marks);
+    return makeRun(child.text || "", marks, style);
   });
 }
 
