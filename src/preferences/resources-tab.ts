@@ -297,6 +297,7 @@ export async function setupLocalModelsTab(): Promise<void> {
   await refreshHardwareInfo();
   await refreshLocalModelList();
   await refreshLocalModelCatalog();
+  await refreshLlamacppVariant();
 
   document.getElementById("local-hardware-refresh")?.addEventListener("click", async () => {
     await refreshHardwareInfo();
