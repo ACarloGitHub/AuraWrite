@@ -160,7 +160,7 @@ function nodeToMarkdown(node: any, opts: MarkdownRewriteOptions = {}): string {
       return pageBreak + text + "\n\n";
     }
     case "heading": {
-      const level = node.attrs.level || 1;
+      const level = node.attrs?.level || 1;
       const hText = inlineTextOf(node, opts);
       const hPageBreak = node.attrs?.pageBreakBefore ? "---\n\n" : "";
       return hPageBreak + "#".repeat(level) + " " + hText + "\n\n";
