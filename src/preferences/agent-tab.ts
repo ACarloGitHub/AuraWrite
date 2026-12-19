@@ -238,6 +238,27 @@ function wireAgentPermissionControls(): void {
   });
 }
 
+function wireDataDeleteButton(
+  buttonId: string,
+  dialogTitle: string,
+  dialogMessage: string,
+  confirmLabel: string,
+  command: string,
+  logLabel: string,
+): void {
+  document.getElementById(buttonId)?.addEventListener("click", async () => {
+    if (!(await showConfirmDialog(dialogTitle, dialogMessage, confirmLabel))) return;
+    try {
+      const result = await invoke<string>(command);
+      showErrorToast(result);
+      loadPrivacyStats();
+    } catch (e) {
+      console.error(logLabel, e);
+      showErrorToast("Failed: " + (e as Error).message);
+    }
+  });
+}
+
 export function setupAgentAndDataTabs(): void {
   updateSecretsStatus();
 
@@ -250,64 +271,44 @@ export function setupAgentAndDataTabs(): void {
 
   // Data & Privacy buttons in Preferences
   loadPrivacyStats();
-
-  document.getElementById("pref-data-chat-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete all chat history", "Deletes all chat messages and their semantic vectors. This cannot be undone.", "Delete"))) return;
-    try {
-      const result = await invoke<string>("chat_reset_all");
-      showErrorToast(result);
-      loadPrivacyStats();
-    } catch (e) {
-      console.error("[agent] chat reset failed:", e);
-      showErrorToast("Failed: " + (e as Error).message);
-    }
-  });
-
-  document.getElementById("pref-data-rag-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete memory index", "Removes the semantic index of documents and wiki pages. Documents and wiki pages stay; documents are indexed again when saved. This cannot be undone.", "Delete"))) return;
-    try {
-      const result = await invoke<string>("rag_reset_all");
-      showErrorToast(result);
-      loadPrivacyStats();
-    } catch (e) {
-      console.error("[agent] memory reset failed:", e);
-      showErrorToast("Failed: " + (e as Error).message);
-    }
-  });
-
-  document.getElementById("pref-data-wiki-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete all wiki pages", "This cannot be undone.", "Delete"))) return;
-    try {
-      const result = await invoke<string>("wiki_reset_all");
-      showErrorToast(result);
-      loadPrivacyStats();
-    } catch (e) {
-      console.error("[agent] wiki reset failed:", e);
-      showErrorToast("Failed: " + (e as Error).message);
-    }
-  });
-
-  document.getElementById("pref-data-plans-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete all plans", "This cannot be undone.", "Delete"))) return;
-    try {
-      const result = await invoke<string>("plan_reset_all");
-      showErrorToast(result);
-      loadPrivacyStats();
-    } catch (e) {
-      console.error("[agent] plans reset failed:", e);
-      showErrorToast("Failed: " + (e as Error).message);
-    }
-  });
-
-  document.getElementById("pref-data-delete-all")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete all AI data", "This includes chat history, the memory index, wiki pages and plans. This cannot be undone.", "Delete everything"))) return;
-    try {
-      const result = await invoke<string>("data_reset_all");
-      showErrorToast(result);
-      loadPrivacyStats();
-    } catch (e) {
-      console.error("[agent] data reset all failed:", e);
-      showErrorToast("Failed: " + (e as Error).message);
-    }
-  });
+  wireDataDeleteButton(
+    "pref-data-chat-delete",
+    "Delete all chat history",
+    "Deletes all chat messages and their semantic vectors. This cannot be undone.",
+    "Delete",
+    "chat_reset_all",
+    "[agent] chat reset failed:",
+  );
+  wireDataDeleteButton(
+    "pref-data-rag-delete",
+    "Delete memory index",
+    "Removes the semantic index of documents and wiki pages. Documents and wiki pages stay; documents are indexed again when saved. This cannot be undone.",
+    "Delete",
+    "rag_reset_all",
+    "[agent] memory reset failed:",
+  );
+  wireDataDeleteButton(
+    "pref-data-wiki-delete",
+    "Delete all wiki pages",
+    "This cannot be undone.",
+    "Delete",
+    "wiki_reset_all",
+    "[agent] wiki reset failed:",
+  );
+  wireDataDeleteButton(
+    "pref-data-plans-delete",
+    "Delete all plans",
+    "This cannot be undone.",
+    "Delete",
+    "plan_reset_all",
+    "[agent] plans reset failed:",
+  );
+  wireDataDeleteButton(
+    "pref-data-delete-all",
+    "Delete all AI data",
+    "This includes chat history, the memory index, wiki pages and plans. This cannot be undone.",
+    "Delete everything",
+    "data_reset_all",
+    "[agent] data reset all failed:",
+  );
 }
