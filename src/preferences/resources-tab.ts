@@ -215,6 +215,81 @@ function wireModelsDirectoryControls(): void {
   });
 }
 
+async function downloadModelFromUrl(): Promise<void> {
+  const urlInput = document.getElementById("local-model-url") as HTMLInputElement;
+  const idInput = document.getElementById("local-model-url-id") as HTMLInputElement;
+  const url = urlInput.value.trim();
+  const id = idInput.value.trim();
+  if (!url || !id) {
+    showErrorToast("Please provide both a URL and a Model ID.");
+    return;
+  }
+  if (!url.toLowerCase().endsWith(".gguf")) {
+    showErrorToast("The URL must point to a .gguf file.");
+    return;
+  }
+  const filename = url.split("/").pop() || `${id}.gguf`;
+  setDownloadRetryHandler(id, () => {
+    (document.getElementById("local-model-url-download") as HTMLButtonElement)?.click();
+  });
+  try {
+    await invoke("resources_download_chat_model", { modelId: id, url, filename, mmprojUrl: null, mmprojFilename: null });
+    urlInput.value = "";
+    idInput.value = "";
+    await refreshLocalModelList();
+  } catch (e) {
+    showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
+  }
+}
+
+async function registerModelFromPath(): Promise<void> {
+  const pathInput = document.getElementById("local-model-path") as HTMLInputElement;
+  const idInput = document.getElementById("local-model-path-id") as HTMLInputElement;
+  const filePath = pathInput.value.trim();
+  const id = idInput.value.trim();
+  if (!filePath || !id) {
+    showErrorToast("Please provide both a file path and a Model ID.");
+    return;
+  }
+  try {
+    const valid = await invoke("resources_verify_model", { filePath }) as boolean;
+    if (!valid) {
+      showErrorToast("The file does not appear to be a valid GGUF model.");
+      return;
+    }
+    await invoke("resources_register_local_model", { modelId: id, filePath });
+    pathInput.value = "";
+    idInput.value = "";
+    await refreshLocalModelList();
+  } catch (e) {
+    showErrorToast("Registration failed: " + (e instanceof Error ? e.message : String(e)));
+  }
+}
+
+async function downloadLlamacppVariant(): Promise<void> {
+  const select = document.getElementById("local-llamacpp-variant-select") as HTMLSelectElement;
+  let variant = select.value;
+  if (variant === "auto") {
+    const hw = await getHardwareInfo();
+    variant = hw.recommended_llamacpp_variant || "cpu";
+  }
+  const btn = document.getElementById("local-llamacpp-download-variant") as HTMLButtonElement;
+  btn.disabled = true;
+  btn.textContent = "Downloading...";
+  setDownloadRetryHandler("llamacpp-" + variant, () => {
+    btn?.click();
+  });
+  try {
+    await invoke("resources_download_llamacpp_variant", { variant });
+    await refreshLlamacppVariant();
+  } catch (e) {
+    showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Download llama.cpp variant";
+  }
+}
+
 export async function setupLocalModelsTab(): Promise<void> {
   await loadModelsDirectory();
   wireModelsDirectoryControls();
@@ -227,81 +302,9 @@ export async function setupLocalModelsTab(): Promise<void> {
     await refreshHardwareInfo();
     await refreshLocalModelCatalog();
   });
-
-  document.getElementById("local-model-url-download")?.addEventListener("click", async () => {
-    const urlInput = document.getElementById("local-model-url") as HTMLInputElement;
-    const idInput = document.getElementById("local-model-url-id") as HTMLInputElement;
-    const url = urlInput.value.trim();
-    const id = idInput.value.trim();
-    if (!url || !id) {
-      showErrorToast("Please provide both a URL and a Model ID.");
-      return;
-    }
-    if (!url.toLowerCase().endsWith(".gguf")) {
-      showErrorToast("The URL must point to a .gguf file.");
-      return;
-    }
-    const filename = url.split("/").pop() || `${id}.gguf`;
-    setDownloadRetryHandler(id, () => {
-      (document.getElementById("local-model-url-download") as HTMLButtonElement)?.click();
-    });
-    try {
-      await invoke("resources_download_chat_model", { modelId: id, url, filename, mmprojUrl: null, mmprojFilename: null });
-      urlInput.value = "";
-      idInput.value = "";
-      await refreshLocalModelList();
-    } catch (e) {
-      showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
-    }
-  });
-
-  document.getElementById("local-model-path-register")?.addEventListener("click", async () => {
-    const pathInput = document.getElementById("local-model-path") as HTMLInputElement;
-    const idInput = document.getElementById("local-model-path-id") as HTMLInputElement;
-    const filePath = pathInput.value.trim();
-    const id = idInput.value.trim();
-    if (!filePath || !id) {
-      showErrorToast("Please provide both a file path and a Model ID.");
-      return;
-    }
-    try {
-      const valid = await invoke("resources_verify_model", { filePath }) as boolean;
-      if (!valid) {
-        showErrorToast("The file does not appear to be a valid GGUF model.");
-        return;
-      }
-      await invoke("resources_register_local_model", { modelId: id, filePath });
-      pathInput.value = "";
-      idInput.value = "";
-      await refreshLocalModelList();
-    } catch (e) {
-      showErrorToast("Registration failed: " + (e instanceof Error ? e.message : String(e)));
-    }
-  });
-
-  document.getElementById("local-llamacpp-download-variant")?.addEventListener("click", async () => {
-    const select = document.getElementById("local-llamacpp-variant-select") as HTMLSelectElement;
-    let variant = select.value;
-    if (variant === "auto") {
-      const hw = await getHardwareInfo();
-      variant = hw.recommended_llamacpp_variant || "cpu";
-    }
-    const btn = document.getElementById("local-llamacpp-download-variant") as HTMLButtonElement;
-    btn.disabled = true;
-    btn.textContent = "Downloading...";
-    setDownloadRetryHandler("llamacpp-" + variant, () => {
-      btn?.click();
-    });
-    try {
-      await invoke("resources_download_llamacpp_variant", { variant });
-      await refreshLlamacppVariant();
-    } catch (e) {
-      showErrorToast("Download failed: " + (e instanceof Error ? e.message : String(e)));
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Download llama.cpp variant";
-    }
-  });
+  document.getElementById("local-model-url-download")?.addEventListener("click", downloadModelFromUrl);
+  document.getElementById("local-model-path-register")?.addEventListener("click", registerModelFromPath);
+  document.getElementById("local-llamacpp-download-variant")?.addEventListener("click", downloadLlamacppVariant);
 }
 
 async function refreshHardwareInfo(): Promise<void> {
