@@ -485,7 +485,22 @@ function preprocessOcrAiOutput(text: string): string {
 
   result = result.replace(/<[^>]+>/g, "");
 
-  result = result.replace(/^[-*_]{3,}$/gm, "");
+  // Le righe separatore non sono tutte da buttare: `---` e `***` sono i
+  // salti di pagina dell'import, e dentro un blocco di codice vanno lasciate
+  // stare tutte. Le altre (per esempio `----` o `___`) restano rimosse.
+  const righe = result.split("\n");
+  const filtrate: string[] = [];
+  let inCodeFence = false;
+  for (const riga of righe) {
+    if (riga.startsWith("```")) {
+      inCodeFence = !inCodeFence;
+      filtrate.push(riga);
+      continue;
+    }
+    if (!inCodeFence && /^[-*_]{3,}$/.test(riga) && riga !== "---" && riga !== "***") continue;
+    filtrate.push(riga);
+  }
+  result = filtrate.join("\n");
 
   result = result.replace(/\n{3,}/g, "\n\n");
 
