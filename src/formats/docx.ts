@@ -1408,6 +1408,24 @@ function orderedReferenceFor(listNode: any): string {
  * keep their parent's numbering so the levels stay one list. Before this, only
  * the first paragraph of every item was exported and nesting was flattened.
  */
+function listItemParagraph(
+  child: any,
+  numbered: boolean,
+  reference: string,
+  level: number,
+  instance: number,
+): Paragraph {
+  const lh = lineHeightToTwips(child.attrs?.lineHeight) ?? defaultRhythmTwips();
+  const spacing: any = lh ? { line: lh, lineRule: "auto" } : undefined;
+  return new Paragraph({
+    children: nodeContentToRuns(child),
+    ...(numbered
+      ? {}
+      : { numbering: { reference, level: Math.min(LIST_LEVELS - 1, level), instance } }),
+    ...(spacing ? { spacing } : {}),
+  });
+}
+
 function listToParagraphs(
   listNode: any,
   level: number,
@@ -1424,17 +1442,7 @@ function listToParagraphs(
         out.push(...listToParagraphs(child, Math.min(LIST_LEVELS - 1, level + 1), reference, instance));
         continue;
       }
-      const lh = lineHeightToTwips(child.attrs?.lineHeight) ?? defaultRhythmTwips();
-      const spacing: any = lh ? { line: lh, lineRule: "auto" } : undefined;
-      out.push(
-        new Paragraph({
-          children: nodeContentToRuns(child),
-          ...(numbered
-            ? {}
-            : { numbering: { reference, level: Math.min(LIST_LEVELS - 1, level), instance } }),
-          ...(spacing ? { spacing } : {}),
-        }),
-      );
+      out.push(listItemParagraph(child, numbered, reference, level, instance));
       numbered = true;
     }
     // An item with no block at all still occupies its bullet in Word.
@@ -1811,15 +1819,7 @@ interface ParagraphExtras {
   pageBreakBefore?: boolean;
 }
 
-function paragraphFromNode(node: any, extras: ParagraphExtras = {}, imageCache?: Map<string, Uint8Array>): Paragraph {
-  const runs = nodeContentToRuns(node, imageCache);
-  const opts: any = { children: runs };
-
-  if (extras.heading) opts.heading = extras.heading;
-  if (extras.style) opts.style = extras.style;
-  if (extras.indent) opts.indent = extras.indent;
-  // E2: the chosen indent trio is direct formatting (cm -> twips). A negative
-  // first line is Word's hanging; the two never travel together.
+function chosenIndentOptions(node: any): { left?: number; right?: number; firstLine?: number; hanging?: number } {
   const indLeft = node.attrs?.indentLeft;
   const indRight = node.attrs?.indentRight;
   const indFirst = node.attrs?.indentFirst;
@@ -1830,34 +1830,51 @@ function paragraphFromNode(node: any, extras: ParagraphExtras = {}, imageCache?:
     if (indFirst > 0) chosenIndent.firstLine = Math.round(indFirst * CM_TO_TWIP);
     else chosenIndent.hanging = Math.round(-indFirst * CM_TO_TWIP);
   }
+  return chosenIndent;
+}
+
+function tabStopsOption(node: any): any[] | undefined {
+  const stops = parseTabStops(node.attrs?.tabStops);
+  if (!stops.length) return undefined;
+  const leaderOf = (ch: string | null): (typeof LeaderType)[keyof typeof LeaderType] | undefined => {
+    switch (ch) {
+      case ".":
+        return LeaderType.DOT;
+      case "-":
+        return LeaderType.HYPHEN;
+      case "_":
+        return LeaderType.UNDERSCORE;
+      case "·":
+        return LeaderType.MIDDLE_DOT;
+      default:
+        return undefined;
+    }
+  };
+  return stops.map((s) => ({
+    type: TabStopType[(s.align === "left" ? "LEFT" : s.align === "center" ? "CENTER" : s.align === "right" ? "RIGHT" : "DECIMAL") as keyof typeof TabStopType],
+    position: Math.round(s.pos * CM_TO_TWIP),
+    leader: leaderOf(s.leader),
+  }));
+}
+
+function paragraphFromNode(node: any, extras: ParagraphExtras = {}, imageCache?: Map<string, Uint8Array>): Paragraph {
+  const runs = nodeContentToRuns(node, imageCache);
+  const opts: any = { children: runs };
+
+  if (extras.heading) opts.heading = extras.heading;
+  if (extras.style) opts.style = extras.style;
+  if (extras.indent) opts.indent = extras.indent;
+  // E2: the chosen indent trio is direct formatting (cm -> twips). A negative
+  // first line is Word's hanging; the two never travel together.
+  const chosenIndent = chosenIndentOptions(node);
   if (Object.keys(chosenIndent).length > 0) {
     opts.indent = { ...(opts.indent || {}), ...chosenIndent };
   }
   // E3: the tab stops as Word's own `w:pPr/w:tabs` (twips from the text margin,
   // the origin both programs count from). A stop Word does not know (a fill
   // character we keep) simply travels without its leader.
-  const stops = parseTabStops(node.attrs?.tabStops);
-  if (stops.length) {
-    const leaderOf = (ch: string | null): (typeof LeaderType)[keyof typeof LeaderType] | undefined => {
-      switch (ch) {
-        case ".":
-          return LeaderType.DOT;
-        case "-":
-          return LeaderType.HYPHEN;
-        case "_":
-          return LeaderType.UNDERSCORE;
-        case "·":
-          return LeaderType.MIDDLE_DOT;
-        default:
-          return undefined;
-      }
-    };
-    opts.tabStops = stops.map((s) => ({
-      type: TabStopType[(s.align === "left" ? "LEFT" : s.align === "center" ? "CENTER" : s.align === "right" ? "RIGHT" : "DECIMAL") as keyof typeof TabStopType],
-      position: Math.round(s.pos * CM_TO_TWIP),
-      leader: leaderOf(s.leader),
-    }));
-  }
+  const tabStops = tabStopsOption(node);
+  if (tabStops) opts.tabStops = tabStops;
   if (extras.italic) {
     runs.forEach((r: RunOrLinkOrImage) => {
       const o: any = (r as any).options;
