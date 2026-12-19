@@ -2001,7 +2001,7 @@ function applyMarkToRunOptions(opts: any, mark: any): void {
   }
 }
 
-function makeRun(text: string, marks: any[], style?: RunStyle): TextRun {
+function runOptionsFor(text: string, marks: any[], style?: RunStyle): any {
   const opts: any = { text };
 
   for (const mark of marks) {
@@ -2024,25 +2024,29 @@ function makeRun(text: string, marks: any[], style?: RunStyle): TextRun {
     opts.text = text;
   }
 
-  return new TextRun(opts);
+  return opts;
+}
+
+function makeRun(text: string, marks: any[], style?: RunStyle): TextRun {
+  return new TextRun(runOptionsFor(text, marks, style));
 }
 
 type RunOrLink = TextRun | ExternalHyperlink;
 type RunOrLinkOrImage = RunOrLink | ImageRun;
 
-function hyperlinkRun(innerRun: TextRun, fallbackText: string, href: string): ExternalHyperlink {
-  const innerText = (innerRun as any).options?.text ?? fallbackText ?? "";
+function hyperlinkRun(innerOpts: any, fallbackText: string, href: string): ExternalHyperlink {
+  const innerText = innerOpts?.text ?? fallbackText ?? "";
   const run = new TextRun({
     text: innerText,
     color: "0563C1",
     underline: { type: "single" },
-    bold: (innerRun as any).options?.bold,
-    italics: (innerRun as any).options?.italics,
-    size: (innerRun as any).options?.size,
-    font: (innerRun as any).options?.font,
-    shading: (innerRun as any).options?.shading,
-    highlight: (innerRun as any).options?.highlight,
-    strike: (innerRun as any).options?.strike,
+    bold: innerOpts?.bold,
+    italics: innerOpts?.italics,
+    size: innerOpts?.size,
+    font: innerOpts?.font,
+    shading: innerOpts?.shading,
+    highlight: innerOpts?.highlight,
+    strike: innerOpts?.strike,
   });
   return new ExternalHyperlink({
     link: href,
@@ -2082,8 +2086,8 @@ function nodeContentToRuns(node: any, imageCache?: Map<string, Uint8Array>, styl
     const marks = child.marks || [];
     const linkMark = marks.find((m: any) => m.type.name === "link");
     if (linkMark && linkMark.attrs?.href) {
-      const innerRun = makeRun(child.text || "", marks.filter((m: any) => m.type.name !== "link"), style);
-      return hyperlinkRun(innerRun, child.text ?? "", linkMark.attrs.href);
+      const innerOpts = runOptionsFor(child.text || "", marks.filter((m: any) => m.type.name !== "link"), style);
+      return hyperlinkRun(innerOpts, child.text ?? "", linkMark.attrs.href);
     }
     return makeRun(child.text || "", marks, style);
   });
