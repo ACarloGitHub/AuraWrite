@@ -23,6 +23,7 @@ export interface ModelCatalogEntry {
   mmproj_filename?: string;
   mmproj_url?: string;
   mmproj_size_bytes?: number;
+  mmproj_sha256?: string;
   quantizations: ModelQuantization[];
   tags: string[];
 }

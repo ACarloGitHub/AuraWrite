@@ -264,6 +264,8 @@ function renderStep(): void {
               filename: quant.filename,
               mmprojUrl: model.mmproj_url || null,
               mmprojFilename: model.mmproj_filename || null,
+              sha256: quant.sha256 || null,
+              mmprojSha256: model.mmproj_sha256 || null,
             });
 
             if (statusEl) statusEl.innerHTML = `<p style="color:#4caf50;">✓ All downloads complete!</p>`;

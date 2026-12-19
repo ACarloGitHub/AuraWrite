@@ -11,6 +11,16 @@ import { showInfoToast } from "./error-boundary";
 
 const LAST_CHECK_KEY = "aurawrite-last-update-check";
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24h
+const LAST_LLAMACPP_CHECK_KEY = "aurawrite-last-llamacpp-update-check";
+const LLAMACPP_UPDATE_INFO_KEY = "aurawrite-llamacpp-update-info";
+
+export interface LlamaCppUpdateInfo {
+  latest_tag: string;
+  url: string;
+  published_at: string;
+  pinned_version: string;
+  newer: boolean;
+}
 
 export interface ReleaseInfo {
   version: string;
@@ -95,6 +105,47 @@ export async function checkForUpdatesOnStartup(): Promise<void> {
   } catch (error) {
     // Silent failure: no toast, no error boundary
     console.warn("[updates] check failed (network offline?):", error);
+  }
+}
+
+/**
+ * Daily check of upstream llama.cpp releases (same opt-out and 24h cadence as
+ * the app update check). The result is cached for the Local Models tab; no
+ * toast is shown for this internal runtime.
+ */
+export async function checkLlamaCppUpdateOnStartup(): Promise<void> {
+  if (!isUpdateCheckEnabled()) return;
+
+  const last = Number(localStorage.getItem(LAST_LLAMACPP_CHECK_KEY) ?? "0");
+  if (last && Date.now() - last < CHECK_INTERVAL_MS) return;
+
+  // Stagger after the app update check so they do not hit GitHub together.
+  await new Promise((resolve) => setTimeout(resolve, 6500));
+
+  try {
+    const info = await invoke<LlamaCppUpdateInfo | null>("check_llamacpp_update");
+    localStorage.setItem(LAST_LLAMACPP_CHECK_KEY, String(Date.now()));
+    if (info && info.newer) {
+      localStorage.setItem(LLAMACPP_UPDATE_INFO_KEY, JSON.stringify(info));
+      console.log(
+        `[updates] newer llama.cpp available upstream: ${info.latest_tag} (pinned ${info.pinned_version})`
+      );
+    } else {
+      localStorage.removeItem(LLAMACPP_UPDATE_INFO_KEY);
+    }
+  } catch (error) {
+    console.warn("[updates] llama.cpp check failed:", error);
+  }
+}
+
+export function getCachedLlamaCppUpdate(): LlamaCppUpdateInfo | null {
+  try {
+    const raw = localStorage.getItem(LLAMACPP_UPDATE_INFO_KEY);
+    if (!raw) return null;
+    const info = JSON.parse(raw) as LlamaCppUpdateInfo;
+    return info && info.newer ? info : null;
+  } catch {
+    return null;
   }
 }
 

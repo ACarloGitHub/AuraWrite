@@ -12,15 +12,16 @@
     "is_multimodal": true,
     "mmproj_filename": "mmproj-F16.gguf",
     "mmproj_url": "https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/mmproj-F16.gguf",
-    "mmproj_size_bytes": 987000000,
+    "mmproj_size_bytes": 985654080,
+    "mmproj_sha256": "140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa",
     "quantizations": [
       {
         "id": "gemma-4-e2b-it-q4-k-m",
         "name": "Q4_K_M (3.1 GB)",
         "filename": "gemma-4-E2B-it-Q4_K_M.gguf",
         "url": "https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_K_M.gguf",
-        "size_bytes": 3100000000,
-        "sha256": "",
+        "size_bytes": 3106738272,
+        "sha256": "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
         "recommended_vram_bytes": 4294967296,
         "recommended_ram_bytes": 8589934592
       },
@@ -29,8 +30,8 @@
         "name": "QAT UD-Q4_K_XL (2.6 GB)",
         "filename": "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
         "url": "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF/resolve/main/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
-        "size_bytes": 2620000000,
-        "sha256": "",
+        "size_bytes": 2620370976,
+        "sha256": "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889",
         "recommended_vram_bytes": 4294967296,
         "recommended_ram_bytes": 8589934592
       },
@@ -39,13 +40,50 @@
         "name": "Q6_K (4.5 GB)",
         "filename": "gemma-4-E2B-it-Q6_K.gguf",
         "url": "https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q6_K.gguf",
-        "size_bytes": 4500000000,
-        "sha256": "",
+        "size_bytes": 4501721184,
+        "sha256": "f7b8980ecc1c115898fd8d9a3d421d90becbac984194a44b478669c26815843d",
         "recommended_vram_bytes": 6442450944,
         "recommended_ram_bytes": 8589934592
       }
     ],
-    "tags": ["small", "multimodal", "recommended-4gb"]
+    "tags": [
+      "small",
+      "multimodal",
+      "recommended-4gb"
+    ]
+  },
+  {
+    "id": "ternary-bonsai-2-9b",
+    "name": "Ternary Bonsai 2 9B",
+    "description": "Ternary 9B model (Q2_0) with vision, 262K context. Requires llama.cpp b11556+ for Q2_0.",
+    "architecture": "dense",
+    "total_params": "9.4B",
+    "effective_params": "9.4B",
+    "context_length": 262144,
+    "license": "Apache-2.0",
+    "hf_repo": "prism-ml/Ternary-Bonsai-2-9B-gguf",
+    "is_multimodal": true,
+    "mmproj_filename": "Ternary-Bonsai-2-9B-mmproj-Q8_0.gguf",
+    "mmproj_url": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf/resolve/main/Ternary-Bonsai-2-9B-mmproj-Q8_0.gguf",
+    "mmproj_size_bytes": 624229664,
+    "mmproj_sha256": "e0cb6f6988cea323ef798cd77d019bbb819af75582f034eaab0e7232314953db",
+    "quantizations": [
+      {
+        "id": "ternary-bonsai-2-9b-q2-0",
+        "name": "Q2_0 (2.6 GB)",
+        "filename": "Ternary-Bonsai-2-9B-Q2_0.gguf",
+        "url": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf/resolve/main/Ternary-Bonsai-2-9B-Q2_0.gguf",
+        "size_bytes": 2556640128,
+        "sha256": "1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d",
+        "recommended_vram_bytes": 4294967296,
+        "recommended_ram_bytes": 8589934592
+      }
+    ],
+    "tags": [
+      "small",
+      "multimodal",
+      "recommended-4gb"
+    ]
   },
   {
     "id": "gemma-4-e4b-it",
@@ -60,15 +98,16 @@
     "is_multimodal": true,
     "mmproj_filename": "mmproj-F16.gguf",
     "mmproj_url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/mmproj-F16.gguf",
-    "mmproj_size_bytes": 990000000,
+    "mmproj_size_bytes": 990372672,
+    "mmproj_sha256": "ddf46c21d7078e95338cfc22306b19b276a29a5ad089023449dd54d4b6170a51",
     "quantizations": [
       {
         "id": "gemma-4-e4b-it-q4-k-m",
         "name": "Q4_K_M (5.0 GB)",
         "filename": "gemma-4-E4B-it-Q4_K_M.gguf",
         "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf",
-        "size_bytes": 4980000000,
-        "sha256": "",
+        "size_bytes": 4977171584,
+        "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
         "recommended_vram_bytes": 6442450944,
         "recommended_ram_bytes": 8589934592
       },
@@ -77,8 +116,8 @@
         "name": "Q6_K (7.1 GB)",
         "filename": "gemma-4-E4B-it-Q6_K.gguf",
         "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q6_K.gguf",
-        "size_bytes": 7070000000,
-        "sha256": "",
+        "size_bytes": 7074929792,
+        "sha256": "fd83f3ef44d22e00ff0f638753dde9a66a83e8ccf79c11024f47d383c489531b",
         "recommended_vram_bytes": 8589934592,
         "recommended_ram_bytes": 12884901888
       },
@@ -87,13 +126,45 @@
         "name": "QAT UD-Q4_K_XL (4.2 GB)",
         "filename": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
         "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
-        "size_bytes": 4220000000,
-        "sha256": "",
+        "size_bytes": 4215695776,
+        "sha256": "df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3",
         "recommended_vram_bytes": 6442450944,
         "recommended_ram_bytes": 8589934592
       }
     ],
-    "tags": ["medium", "multimodal", "recommended-6gb"]
+    "tags": [
+      "medium",
+      "multimodal",
+      "recommended-6gb"
+    ]
+  },
+  {
+    "id": "nemotron-3.5-bolt-e4b-4gb",
+    "name": "Nemotron 3.5 Bolt E4B",
+    "description": "8B model (4B effective) post-trained from Gemma 4 E4B for tool use and grounding. Text only, 64K context.",
+    "architecture": "dense_ple",
+    "total_params": "8B",
+    "effective_params": "4B",
+    "context_length": 65536,
+    "license": "OpenMDW-1.1",
+    "hf_repo": "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB",
+    "is_multimodal": false,
+    "quantizations": [
+      {
+        "id": "nemotron-3.5-bolt-e4b-q4-k-m",
+        "name": "Q4_K_M (6.2 GB)",
+        "filename": "Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
+        "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/resolve/main/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
+        "size_bytes": 6180446624,
+        "sha256": "813360d24b7a366bd376f6ad479d4064d33c00568a9ca69eee514832f31f6514",
+        "recommended_vram_bytes": 8589934592,
+        "recommended_ram_bytes": 17179869184
+      }
+    ],
+    "tags": [
+      "medium",
+      "recommended-8gb"
+    ]
   },
   {
     "id": "gemma-4-12b-it",
@@ -108,15 +179,16 @@
     "is_multimodal": true,
     "mmproj_filename": "mmproj-F16.gguf",
     "mmproj_url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/mmproj-F16.gguf",
-    "mmproj_size_bytes": 175000000,
+    "mmproj_size_bytes": 175115840,
+    "mmproj_sha256": "91f086971e56d7a7d8d39e271873fccdb49541bd259d6e02c401a4f1cb7a219e",
     "quantizations": [
       {
         "id": "gemma-4-12b-it-q4-k-m",
         "name": "Q4_K_M (7.1 GB)",
         "filename": "gemma-4-12b-it-Q4_K_M.gguf",
         "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/gemma-4-12b-it-Q4_K_M.gguf",
-        "size_bytes": 7120000000,
-        "sha256": "",
+        "size_bytes": 7121861440,
+        "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42",
         "recommended_vram_bytes": 12884901888,
         "recommended_ram_bytes": 17179869184
       },
@@ -124,9 +196,9 @@
         "id": "gemma-4-12b-it-qat-ud-q4-k-xl",
         "name": "QAT UD-Q4_K_XL (6.7 GB)",
         "filename": "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
-        "url": "https://huggingface.co/unsloth/gemma-4-12B-it-qat-GGUF/resolve/main/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
-        "size_bytes": 6720000000,
-        "sha256": "",
+        "url": "https://huggingface.co/unsloth/gemma-4-12b-it-qat-GGUF/resolve/main/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+        "size_bytes": 6716356800,
+        "sha256": "90fd44e29e0d7cffeb0fd00dc73cfdab9ed0b0e95306ecf7821ea634c940c370",
         "recommended_vram_bytes": 12884901888,
         "recommended_ram_bytes": 17179869184
       },
@@ -135,48 +207,83 @@
         "name": "Q6_K (9.8 GB)",
         "filename": "gemma-4-12b-it-Q6_K.gguf",
         "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/gemma-4-12b-it-Q6_K.gguf",
-        "size_bytes": 9790000000,
-        "sha256": "",
+        "size_bytes": 9786022720,
+        "sha256": "6f394336500bb5409bd68c31aa9d75097b5e6104f6cf30c82a09a7b64df41faf",
         "recommended_vram_bytes": 17179869184,
         "recommended_ram_bytes": 17179869184
       }
     ],
-    "tags": ["large", "multimodal", "recommended-12gb"]
+    "tags": [
+      "large",
+      "multimodal",
+      "recommended-12gb"
+    ]
   },
   {
-    "id": "qwen3.6-27b",
-    "name": "Qwen 3.6 27B",
-    "description": "Dense 27B model. Barely fits in 24 GB VRAM with Q4_K_M.",
+    "id": "ternary-bonsai-2.5-27b",
+    "name": "Ternary Bonsai 2.5 27B",
+    "description": "Ternary 27B model (Q2_0) with vision, 262K context. Strong agentic and tool calling in 12 GB. Requires llama.cpp b11556+.",
+    "architecture": "dense",
+    "total_params": "27.4B",
+    "effective_params": "27.4B",
+    "context_length": 262144,
+    "license": "Apache-2.0",
+    "hf_repo": "prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+    "is_multimodal": true,
+    "mmproj_filename": "Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf",
+    "mmproj_url": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf",
+    "mmproj_size_bytes": 629246976,
+    "mmproj_sha256": "6807ede61d570bb86ba34b756a0fa109edc33668604de867c6ea6d8f1d631903",
+    "quantizations": [
+      {
+        "id": "ternary-bonsai-2.5-27b-q2-0",
+        "name": "Q2_0 (7.7 GB)",
+        "filename": "Ternary-Bonsai-2.5-27B-Q2_0.gguf",
+        "url": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-Q2_0.gguf",
+        "size_bytes": 7673194848,
+        "sha256": "84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa",
+        "recommended_vram_bytes": 12884901888,
+        "recommended_ram_bytes": 17179869184
+      }
+    ],
+    "tags": [
+      "large",
+      "multimodal",
+      "recommended-12gb"
+    ]
+  },
+  {
+    "id": "qwen3.8-27b",
+    "name": "Qwen 3.8 27B",
+    "description": "Dense 27B multimodal model, 262K context. Successor of Qwen 3.6 27B.",
     "architecture": "dense",
     "total_params": "27B",
     "effective_params": "27B",
-    "context_length": 131072,
+    "context_length": 262144,
     "license": "Apache-2.0",
-    "hf_repo": "lmstudio-community/Qwen3.6-27B-GGUF",
-    "is_multimodal": false,
+    "hf_repo": "unsloth/Qwen3.8-27B-GGUF",
+    "is_multimodal": true,
+    "mmproj_filename": "mmproj-F16.gguf",
+    "mmproj_url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/main/mmproj-F16.gguf",
+    "mmproj_size_bytes": 927607488,
+    "mmproj_sha256": "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e",
     "quantizations": [
       {
-        "id": "qwen3.6-27b-q4-k-m",
-        "name": "Q4_K_M (16.5 GB)",
-        "filename": "Qwen3.6-27B-Q4_K_M.gguf",
-        "url": "https://huggingface.co/lmstudio-community/Qwen3.6-27B-GGUF/resolve/main/Qwen3.6-27B-Q4_K_M.gguf",
-        "size_bytes": 16500000000,
-        "sha256": "",
-        "recommended_vram_bytes": 25769803776,
-        "recommended_ram_bytes": 34359738368
-      },
-      {
-        "id": "qwen3.6-27b-q6-k",
-        "name": "Q6_K (22.1 GB)",
-        "filename": "Qwen3.6-27B-Q6_K.gguf",
-        "url": "https://huggingface.co/lmstudio-community/Qwen3.6-27B-GGUF/resolve/main/Qwen3.6-27B-Q6_K.gguf",
-        "size_bytes": 22100000000,
-        "sha256": "",
+        "id": "qwen3.8-27b-ud-q4-k-m",
+        "name": "UD-Q4_K_M (16.6 GB)",
+        "filename": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+        "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/main/Qwen3.8-27B-UD-Q4_K_M.gguf",
+        "size_bytes": 16564259744,
+        "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529",
         "recommended_vram_bytes": 25769803776,
         "recommended_ram_bytes": 34359738368
       }
     ],
-    "tags": ["large", "recommended-24gb"]
+    "tags": [
+      "large",
+      "multimodal",
+      "recommended-24gb"
+    ]
   },
   {
     "id": "qwen3.6-35b-a3b",
@@ -195,8 +302,8 @@
         "name": "Q4_K_M (21.2 GB)",
         "filename": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
         "url": "https://huggingface.co/lmstudio-community/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-Q4_K_M.gguf",
-        "size_bytes": 21200000000,
-        "sha256": "",
+        "size_bytes": 21166757728,
+        "sha256": "4ac6a06bce551257267f49ad2226f8671a22519ccc1a4dde9d5b433d1f2a410d",
         "recommended_vram_bytes": 25769803776,
         "recommended_ram_bytes": 34359738368
       },
@@ -205,13 +312,147 @@
         "name": "Q6_K (28.5 GB)",
         "filename": "Qwen3.6-35B-A3B-Q6_K.gguf",
         "url": "https://huggingface.co/lmstudio-community/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-Q6_K.gguf",
-        "size_bytes": 28500000000,
-        "sha256": "",
+        "size_bytes": 28514152288,
+        "sha256": "a9708027db6e4f1ea44790e4e650068935384b71f2af46dbee213da3e060e0f3",
         "recommended_vram_bytes": 34359738368,
         "recommended_ram_bytes": 51539607552
       }
     ],
-    "tags": ["large", "moe", "recommended-24gb"]
+    "tags": [
+      "large",
+      "moe",
+      "recommended-24gb"
+    ]
+  },
+  {
+    "id": "muse-glimmer-1.5-30b",
+    "name": "Muse Glimmer 1.5 30B",
+    "description": "Dense 29.6B multimodal model (text, image, video), 1M+ context, QAT 4-bit.",
+    "architecture": "dense",
+    "total_params": "29.6B",
+    "effective_params": "29.6B",
+    "context_length": 1048576,
+    "license": "Apache-2.0",
+    "hf_repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+    "is_multimodal": true,
+    "mmproj_filename": "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf",
+    "mmproj_url": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf",
+    "mmproj_size_bytes": 2055298080,
+    "mmproj_sha256": "c4710bf65bd1434e801932207a8912944b0b00153c748949fd76b266f7e5eb48",
+    "quantizations": [
+      {
+        "id": "muse-glimmer-1.5-30b-ud-q4-k-xl",
+        "name": "UD-Q4_K_XL (15.7 GB)",
+        "filename": "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+        "url": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+        "size_bytes": 15686273120,
+        "sha256": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa",
+        "recommended_vram_bytes": 25769803776,
+        "recommended_ram_bytes": 34359738368
+      }
+    ],
+    "tags": [
+      "large",
+      "multimodal",
+      "recommended-24gb"
+    ]
+  },
+  {
+    "id": "inkling-2-mini",
+    "name": "Inkling 2 Mini",
+    "description": "MoE 26.4B (3.4B active) multimodal model, 1M context; strong agentic coding.",
+    "architecture": "moe",
+    "total_params": "26.4B",
+    "effective_params": "3.4B",
+    "context_length": 1048576,
+    "license": "Apache-2.0",
+    "hf_repo": "unsloth/Inkling-2-Mini-GGUF",
+    "is_multimodal": true,
+    "mmproj_filename": "mmproj-BF16.gguf",
+    "mmproj_url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/mmproj-BF16.gguf",
+    "mmproj_size_bytes": 641805760,
+    "mmproj_sha256": "2c165c78790e78a3f45a2d1e9e931083e52ee69d45ff2a0dc9c281fdf1a666e7",
+    "quantizations": [
+      {
+        "id": "inkling-2-mini-ud-q4-k-m",
+        "name": "UD-Q4_K_M (16.6 GB)",
+        "filename": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+        "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/Inkling-2-Mini-UD-Q4_K_M.gguf",
+        "size_bytes": 16610544608,
+        "sha256": "78fcedcf93c5d1bfe83e225513b71392bb52259be0eaa5f8899c856a2e5834ae",
+        "recommended_vram_bytes": 25769803776,
+        "recommended_ram_bytes": 34359738368
+      }
+    ],
+    "tags": [
+      "large",
+      "moe",
+      "multimodal",
+      "recommended-24gb"
+    ]
+  },
+  {
+    "id": "ornith-1.5-35b-a3b",
+    "name": "Ornith 1.5 35B-A3B",
+    "description": "MoE 35B (3B active), agentic/coding, multimodal, 262K context, MIT license. Q4 fits 24 GB tightly.",
+    "architecture": "moe",
+    "total_params": "35.9B",
+    "effective_params": "3B",
+    "context_length": 262144,
+    "license": "MIT",
+    "hf_repo": "ornith-ai/Ornith-1.5-35B-A3B-GGUF",
+    "is_multimodal": true,
+    "mmproj_filename": "mmproj-Ornith-1.5-35B-BF16.gguf",
+    "mmproj_url": "https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF/resolve/main/mmproj-Ornith-1.5-35B-BF16.gguf",
+    "mmproj_size_bytes": 902822240,
+    "mmproj_sha256": "1921a36a85aee56cd2abd27f46701802c9d85a33474792e600df6c3b282a135d",
+    "quantizations": [
+      {
+        "id": "ornith-1.5-35b-a3b-q4-k-m",
+        "name": "Q4_K_M (21.7 GB)",
+        "filename": "Ornith-1.5-35B-Q4_K_M.gguf",
+        "url": "https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF/resolve/main/Ornith-1.5-35B-Q4_K_M.gguf",
+        "size_bytes": 21713463040,
+        "sha256": "42739874cc2ccfdb8523b23fbe52e29b2a7555c8176737ca9ca0b5d59859d41f",
+        "recommended_vram_bytes": 25769803776,
+        "recommended_ram_bytes": 34359738368
+      }
+    ],
+    "tags": [
+      "large",
+      "moe",
+      "multimodal",
+      "recommended-24gb"
+    ]
+  },
+  {
+    "id": "flint-1.1",
+    "name": "Flint 1.1",
+    "description": "MoE 39.8B (2.5B active), coding agent and multi-turn tool use, 262K context, text only.",
+    "architecture": "moe",
+    "total_params": "39.8B",
+    "effective_params": "2.5B",
+    "context_length": 262144,
+    "license": "Apache-2.0",
+    "hf_repo": "unsloth/flint-v1.1-GGUF",
+    "is_multimodal": false,
+    "quantizations": [
+      {
+        "id": "flint-1.1-ud-q3-k-xl",
+        "name": "UD-Q3_K_XL (18.5 GB)",
+        "filename": "flint-v1.1-UD-Q3_K_XL.gguf",
+        "url": "https://huggingface.co/unsloth/flint-v1.1-GGUF/resolve/main/flint-v1.1-UD-Q3_K_XL.gguf",
+        "size_bytes": 18544260864,
+        "sha256": "33a03fc567d6eacfa94445c7f2b6cdd6f08c982e5a653b494b9f72b0647381a3",
+        "recommended_vram_bytes": 25769803776,
+        "recommended_ram_bytes": 34359738368
+      }
+    ],
+    "tags": [
+      "large",
+      "moe",
+      "recommended-24gb"
+    ]
   },
   {
     "id": "qwen3.6-35b-a3b-uncensored",
@@ -226,15 +467,16 @@
     "is_multimodal": true,
     "mmproj_filename": "mmproj-Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-f16.gguf",
     "mmproj_url": "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-f16.gguf",
-    "mmproj_size_bytes": 899000000,
+    "mmproj_size_bytes": 899283072,
+    "mmproj_sha256": "c8e702344a81f8c226a914aa980ed6e1f604bce9374f1fed8e65c896908af414",
     "quantizations": [
       {
         "id": "qwen3.6-35b-a3b-uncensored-q4-k-m",
         "name": "Q4_K_M (21 GB)",
         "filename": "Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf",
         "url": "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf",
-        "size_bytes": 21000000000,
-        "sha256": "",
+        "size_bytes": 21166758016,
+        "sha256": "bbef58c37ce88820be9d98b6437f1cf4bac890c947bd55fc7b68e22098574231",
         "recommended_vram_bytes": 25769803776,
         "recommended_ram_bytes": 34359738368
       },
@@ -243,12 +485,120 @@
         "name": "Q4_K_P (23 GB)",
         "filename": "Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q4_K_P.gguf",
         "url": "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q4_K_P.gguf",
-        "size_bytes": 23000000000,
-        "sha256": "",
+        "size_bytes": 23424536704,
+        "sha256": "8d344a4336d8ea7da0cbfc12792d1471e568be7abe8930c52260698bfd01d731",
         "recommended_vram_bytes": 25769803776,
         "recommended_ram_bytes": 34359738368
       }
     ],
-    "tags": ["large", "moe", "uncensored", "multimodal", "recommended-24gb"]
+    "tags": [
+      "large",
+      "moe",
+      "uncensored",
+      "multimodal",
+      "recommended-24gb"
+    ]
+  },
+  {
+    "id": "nemotron-3.5-bolt-74b-a9b",
+    "name": "Nemotron 3.5 Bolt 74B-A9B",
+    "description": "MoE 74B (9B active) vision-language model, 256K context, IQ2 QAD. Fits 32 GB comfortably; tight on 24 GB.",
+    "architecture": "moe",
+    "total_params": "74B",
+    "effective_params": "9B",
+    "context_length": 262144,
+    "license": "OpenMDW-1.1",
+    "hf_repo": "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF",
+    "is_multimodal": true,
+    "mmproj_filename": "mmproj-NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf",
+    "mmproj_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/resolve/main/mmproj-NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf",
+    "mmproj_size_bytes": 1733692736,
+    "mmproj_sha256": "0ee891eadc7bf0cae6289b249c74eb1ef420534351f6ef8b64d49f0ca6a926b0",
+    "quantizations": [
+      {
+        "id": "nemotron-3.5-bolt-74b-a9b-iq2",
+        "name": "IQ2 (22.0 GB)",
+        "filename": "NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf",
+        "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/resolve/main/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf",
+        "size_bytes": 22018326528,
+        "sha256": "91d63363e782c8a3d5f4be42816eba8e0d42dd2530bd07a7d0d2dc440599af75",
+        "recommended_vram_bytes": 34359738368,
+        "recommended_ram_bytes": 34359738368
+      }
+    ],
+    "tags": [
+      "large",
+      "moe",
+      "multimodal",
+      "recommended-32gb"
+    ]
+  },
+  {
+    "id": "nemochonk-nano-95b-a7b-preview",
+    "name": "Mistral 5 Nano (Preview)",
+    "description": "MoE 95B (6.7B active), 1M context, multimodal. 2-bit quant; Preview with Mistral 5 Ecosystem Open-Weight License.",
+    "architecture": "moe",
+    "total_params": "95B",
+    "effective_params": "6.7B",
+    "context_length": 1048576,
+    "license": "Mistral 5 Ecosystem Open-Weight License (Preview)",
+    "hf_repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+    "is_multimodal": true,
+    "mmproj_filename": "mmproj-F16.gguf",
+    "mmproj_url": "https://huggingface.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF/resolve/main/mmproj-F16.gguf",
+    "mmproj_size_bytes": 3339516384,
+    "mmproj_sha256": "35d858593cc3a0e5a235e830a02a1aa01956e7f9ffc515475902eef2ae8776c0",
+    "quantizations": [
+      {
+        "id": "nemochonk-nano-95b-a7b-preview-ud-iq2-xxs",
+        "name": "UD-IQ2_XXS (26.8 GB)",
+        "filename": "NemoChonk-Nano-95B-A7B-Preview-UD-IQ2_XXS.gguf",
+        "url": "https://huggingface.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF/resolve/main/NemoChonk-Nano-95B-A7B-Preview-UD-IQ2_XXS.gguf",
+        "size_bytes": 26760020512,
+        "sha256": "72a642e0b534291b6af359d08813d31d674d33cd0c5312ee035c0dc081b55839",
+        "recommended_vram_bytes": 34359738368,
+        "recommended_ram_bytes": 68719476736
+      }
+    ],
+    "tags": [
+      "large",
+      "moe",
+      "multimodal",
+      "recommended-32gb"
+    ]
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "name": "Qwen4 35B-A3B",
+    "description": "MoE 35B (3B active) with Engram and MTP; multimodal, 1M context. Single-file 4-bit needs 48 GB; 24 GB needs sharded low-bit with Engram flags.",
+    "architecture": "moe",
+    "total_params": "35B (+23B Engram/MTP)",
+    "effective_params": "3B",
+    "context_length": 1048576,
+    "license": "Apache-2.0",
+    "hf_repo": "lmstudio-community/Qwen4-35B-A3B-GGUF",
+    "is_multimodal": true,
+    "mmproj_filename": "mmproj-Qwen4-35B-A3B-BF16.gguf",
+    "mmproj_url": "https://huggingface.co/lmstudio-community/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-Qwen4-35B-A3B-BF16.gguf",
+    "mmproj_size_bytes": 902821984,
+    "mmproj_sha256": "af28c20c2a8a0f2f1779f0bef109178724cac9c6c257e17d2e178c217c55e26a",
+    "quantizations": [
+      {
+        "id": "qwen4-35b-a3b-q4-k-m",
+        "name": "Q4_K_M (36.1 GB)",
+        "filename": "Qwen4-35B-A3B-Q4_K_M.gguf",
+        "url": "https://huggingface.co/lmstudio-community/Qwen4-35B-A3B-GGUF/resolve/main/Qwen4-35B-A3B-Q4_K_M.gguf",
+        "size_bytes": 36078191840,
+        "sha256": "f471cd0986419792f35f7f8459f710490375c91eec7960a3a72bbde8fd50b88b",
+        "recommended_vram_bytes": 51539607552,
+        "recommended_ram_bytes": 68719476736
+      }
+    ],
+    "tags": [
+      "large",
+      "moe",
+      "multimodal",
+      "recommended-48gb"
+    ]
   }
 ]

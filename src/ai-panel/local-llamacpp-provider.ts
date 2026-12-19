@@ -366,6 +366,8 @@ export async function downloadChatModel(
   filename: string,
   mmprojUrl?: string,
   mmprojFilename?: string,
+  sha256?: string,
+  mmprojSha256?: string,
 ): Promise<DownloadedChatModel> {
   return invoke("resources_download_chat_model", {
     modelId,
@@ -373,6 +375,8 @@ export async function downloadChatModel(
     filename,
     mmprojUrl: mmprojUrl || null,
     mmprojFilename: mmprojFilename || null,
+    sha256: sha256 || null,
+    mmprojSha256: mmprojSha256 || null,
   });
 }
 

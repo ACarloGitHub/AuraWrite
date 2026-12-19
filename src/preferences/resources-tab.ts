@@ -22,6 +22,7 @@ import {
 } from "../ai-panel/local-llamacpp-provider";
 import { MODEL_CATALOG, recommendModelsForHardware, getRecommendedQuantization } from "../ai-panel/model-catalog";
 import { showErrorToast } from "../error-boundary";
+import { getCachedLlamaCppUpdate } from "../updates";
 
 export const EMBED_ONBOARDING_KEY = "aurawrite-embeddings-onboarding-dismissed";
 
@@ -30,12 +31,15 @@ interface ResourceInfo {
   path: string;
   size_bytes: number;
   version: string;
+  pinned_version?: string;
+  update_available?: boolean;
   license: string;
   download_url: string;
 }
 interface ResourcesStatus {
   llamacpp: ResourceInfo;
   llamacpp_embeddings: ResourceInfo;
+  llamacpp_ocr?: ResourceInfo;
   nomic: ResourceInfo;
   ollama_installed: boolean;
   ollama_path: string;
@@ -64,8 +68,21 @@ function applyEmbeddingsStatus(status: ResourcesStatus): void {
   const nomicRemove = document.getElementById("embed-nomic-remove") as HTMLButtonElement | null;
 
   if (llamaStatus) llamaStatus.textContent = `Status: ${status.llamacpp_embeddings.present ? "installed" : "not installed"} (${status.platform}/${status.arch})`;
-  if (llamaMeta) llamaMeta.textContent = status.llamacpp_embeddings.present ? `Version: ${status.llamacpp_embeddings.version} · Size: ${formatBytes(status.llamacpp_embeddings.size_bytes)}` : `Will download: ${status.llamacpp_embeddings.download_url}`;
-  if (llamaDownload) llamaDownload.style.display = status.llamacpp_embeddings.present ? "none" : "";
+  if (llamaMeta) {
+    const emb = status.llamacpp_embeddings;
+    if (!emb.present) {
+      llamaMeta.textContent = `Will download: ${emb.download_url}`;
+    } else if (emb.update_available) {
+      llamaMeta.textContent = `Installed: ${emb.version || "unknown"} · Update available: ${emb.pinned_version || "?"} · Size: ${formatBytes(emb.size_bytes)}`;
+    } else {
+      llamaMeta.textContent = `Version: ${emb.version} · Size: ${formatBytes(emb.size_bytes)}`;
+    }
+  }
+  if (llamaDownload) {
+    const emb = status.llamacpp_embeddings;
+    llamaDownload.style.display = !emb.present || emb.update_available ? "" : "none";
+    llamaDownload.textContent = emb.update_available ? "Update llama.cpp (embeddings)" : "Download llama.cpp (embeddings)";
+  }
   if (llamaRemove) llamaRemove.style.display = status.llamacpp_embeddings.present ? "" : "none";
 
   if (nomicStatus) nomicStatus.textContent = `Status: ${status.nomic.present ? "installed" : "not installed"}`;
@@ -105,6 +122,9 @@ function wireEmbeddingsDownload(
       button.click();
     });
     try {
+      if (command === "resources_download_llamacpp") {
+        await invoke("llamacpp_stop_embeddings_server").catch(() => {});
+      }
       await invoke(command);
       await setupEmbeddingsTab();
     } catch (e) {
@@ -233,7 +253,7 @@ async function downloadModelFromUrl(): Promise<void> {
     (document.getElementById("local-model-url-download") as HTMLButtonElement)?.click();
   });
   try {
-    await invoke("resources_download_chat_model", { modelId: id, url, filename, mmprojUrl: null, mmprojFilename: null });
+    await invoke("resources_download_chat_model", { modelId: id, url, filename, mmprojUrl: null, mmprojFilename: null, sha256: null, mmprojSha256: null });
     urlInput.value = "";
     idInput.value = "";
     await refreshLocalModelList();
@@ -280,6 +300,12 @@ async function downloadLlamacppVariant(): Promise<void> {
     btn?.click();
   });
   try {
+    try {
+      const status = await getLlamaServerStatus();
+      if (status.running) await invoke("llamacpp_stop_server");
+    } catch {
+      // Server not running or status unavailable: nothing to stop.
+    }
     await invoke("resources_download_llamacpp_variant", { variant });
     await refreshLlamacppVariant();
   } catch (e) {
@@ -451,6 +477,9 @@ async function downloadCatalogModel(
   const model = MODEL_CATALOG.find((m) => m.id === modelId);
   const mmprojUrl = model?.mmproj_url || null;
   const mmprojFilename = model?.mmproj_filename || null;
+  const mmprojSha256 = model?.mmproj_sha256 || null;
+  const quant = model?.quantizations.find((q) => q.url === url);
+  const sha256 = quant?.sha256 || null;
   confirmBtn.disabled = true;
   confirmBtn.textContent = "Downloading...";
   setDownloadRetryHandler(modelId, () => {
@@ -463,6 +492,8 @@ async function downloadCatalogModel(
       filename,
       mmprojUrl,
       mmprojFilename,
+      sha256,
+      mmprojSha256,
     });
     confirmBtn.textContent = "✓ Done";
     await refreshLocalModelList();
@@ -505,9 +536,28 @@ async function refreshLlamacppVariant(): Promise<void> {
   if (!el) return;
   try {
     const variant = await invoke("resources_llamacpp_variant") as string;
-    el.textContent = `llama.cpp variant installed: ${variant}`;
+    let line = `llama.cpp variant installed: ${variant}`;
+    try {
+      const status = await invoke("resources_get_status") as ResourcesStatus;
+      const ai = status.llamacpp;
+      if (ai.update_available) {
+        line = `llama.cpp ${ai.version || "unknown"} installed · Update available: ${ai.pinned_version || "?"}`;
+      } else if (ai.present && ai.version && ai.pinned_version) {
+        line = `llama.cpp variant installed: ${variant} · ${ai.version}`;
+      }
+    } catch {
+      // Version info unavailable: keep the variant-only label.
+    }
+    el.textContent = line;
   } catch {
     el.textContent = "llama.cpp not installed yet";
+  }
+  const upstream = document.getElementById("local-llamacpp-upstream");
+  if (upstream) {
+    const info = getCachedLlamaCppUpdate();
+    upstream.textContent = info
+      ? `Upstream llama.cpp ${info.latest_tag} is available (this app pins ${info.pinned_version}); it arrives with an AuraWrite release.`
+      : "";
   }
 }
 

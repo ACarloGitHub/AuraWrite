@@ -9,10 +9,9 @@
 // - llama.cpp-embeddings/ → Embeddings server for nomic (always CPU)
 // This prevents the AI variant download from overwriting the embeddings runtime.
 //
-// All assets are pinned by default to llama.cpp b9680 and
-// nomic-embed-text-v2-moe Q8_0. The URLs can be overridden by the
-// frontend in case a future release needs to be re-pinned without a
-// Rust change.
+// All assets are pinned to a llama.cpp release (`LLAMACPP_PINNED_VERSION`)
+// and nomic-embed-text-v2-moe Q8_0. macOS Intel uses a separate pin because
+// upstream no longer publishes x64 macOS builds from December 2026.
 
 use std::fs::{self, File};
 use std::io::{self};
@@ -42,7 +41,8 @@ pub fn silent_command(program: &str) -> Command {
     cmd
 }
 
-const LLAMACPP_PINNED_VERSION: &str = "b9680";
+const LLAMACPP_PINNED_VERSION: &str = "b13521";
+const LLAMACPP_PINNED_VERSION_MACOS_X64: &str = "b13171";
 const NOMIC_MODEL_FILENAME: &str = "nomic-embed-text-v2-moe.Q8_0.gguf";
 const NOMIC_DEFAULT_URL: &str = "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe-GGUF/resolve/main/nomic-embed-text-v2-moe.Q8_0.gguf";
 const NOMIC_LICENSE: &str = "Apache-2.0";
@@ -103,10 +103,18 @@ pub fn llamacpp_ocr_dir(resources: &Path) -> PathBuf {
     resources.join("llama.cpp-ocr")
 }
 
+pub fn llamacpp_pinned_version() -> &'static str {
+    if cfg!(all(target_os = "macos", target_arch = "x86_64")) {
+        LLAMACPP_PINNED_VERSION_MACOS_X64
+    } else {
+        LLAMACPP_PINNED_VERSION
+    }
+}
+
 fn llamacpp_url_for_variant(variant: &str) -> String {
     let platform = platform_string();
     let arch = arch_string();
-    let ver = LLAMACPP_PINNED_VERSION;
+    let ver = llamacpp_pinned_version();
     let asset = match (platform, arch, variant) {
         // Windows: CPU, CUDA 12.4, Vulkan
         ("windows", "x64", "cpu") => format!("llama-{}-bin-win-cpu-x64.zip", ver),
@@ -134,7 +142,7 @@ fn llamacpp_url_for_variant(variant: &str) -> String {
 /// Without these, the CUDA binary starts but cannot load models.
 fn llamacpp_cudart_url() -> Option<String> {
     if cfg!(target_os = "windows") && cfg!(target_arch = "x86_64") {
-        let ver = LLAMACPP_PINNED_VERSION;
+        let ver = llamacpp_pinned_version();
         let asset = format!("cudart-llama-bin-win-cuda-12.4-x64.zip");
         Some(format!(
             "https://github.com/ggml-org/llama.cpp/releases/download/{}/{}",
@@ -181,12 +189,26 @@ fn sha256_string(path: &Path) -> Option<String> {
     Some(format!("{:X}", hasher.finalize()))
 }
 
+fn read_runtime_version(dir: &Path) -> Option<String> {
+    fs::read_to_string(dir.join("version.txt"))
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+fn write_runtime_version(dir: &Path, version: &str) -> Result<(), String> {
+    fs::write(dir.join("version.txt"), version)
+        .map_err(|e| format!("write runtime version: {}", e))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResourceInfo {
     pub present: bool,
     pub path: String,
     pub size_bytes: u64,
     pub version: String,
+    pub pinned_version: String,
+    pub update_available: bool,
     pub license: String,
     pub download_url: String,
 }
@@ -195,6 +217,7 @@ pub struct ResourceInfo {
 pub struct ResourcesStatus {
     pub llamacpp: ResourceInfo,
     pub llamacpp_embeddings: ResourceInfo,
+    pub llamacpp_ocr: ResourceInfo,
     pub nomic: ResourceInfo,
     pub ollama_installed: bool,
     pub ollama_path: String,
@@ -217,6 +240,13 @@ pub fn resources_get_status(app: AppHandle) -> Result<ResourcesStatus, String> {
         Some(p) => (p.to_string_lossy().to_string(), file_size(p)),
         None => (ai_dir.join(llamacpp_binary_name()).to_string_lossy().to_string(), 0),
     };
+    let ai_pinned = llamacpp_pinned_version().to_string();
+    let ai_version = if ai_present {
+        read_runtime_version(&ai_dir).unwrap_or_else(|| "unknown".to_string())
+    } else {
+        String::new()
+    };
+    let ai_update_available = ai_present && ai_version != ai_pinned;
 
     // Embeddings llama.cpp (in llama.cpp-embeddings/)
     let emb_dir = llamacpp_embeddings_dir(&dir);
@@ -228,6 +258,29 @@ pub fn resources_get_status(app: AppHandle) -> Result<ResourcesStatus, String> {
         Some(p) => (p.to_string_lossy().to_string(), file_size(p)),
         None => (emb_dir.join(llamacpp_binary_name()).to_string_lossy().to_string(), 0),
     };
+    let emb_version = if emb_present {
+        read_runtime_version(&emb_dir).unwrap_or_else(|| "unknown".to_string())
+    } else {
+        String::new()
+    };
+    let emb_update_available = emb_present && emb_version != ai_pinned;
+
+    // OCR llama.cpp (in llama.cpp-ocr/)
+    let ocr_dir = llamacpp_ocr_dir(&dir);
+    let ocr_bin = find_binary_in_dir(&ocr_dir, llamacpp_binary_name())
+        .ok()
+        .filter(|p| p.exists());
+    let ocr_present = ocr_bin.is_some();
+    let (ocr_path, ocr_size) = match &ocr_bin {
+        Some(p) => (p.to_string_lossy().to_string(), file_size(p)),
+        None => (ocr_dir.join(llamacpp_binary_name()).to_string_lossy().to_string(), 0),
+    };
+    let ocr_version = if ocr_present {
+        read_runtime_version(&ocr_dir).unwrap_or_else(|| "unknown".to_string())
+    } else {
+        String::new()
+    };
+    let ocr_update_available = ocr_present && ocr_version != ai_pinned;
 
     let model_path = dir.join("nomic").join(NOMIC_MODEL_FILENAME);
     let nomic_present = model_path.exists();
@@ -240,7 +293,9 @@ pub fn resources_get_status(app: AppHandle) -> Result<ResourcesStatus, String> {
             present: ai_present,
             path: ai_path,
             size_bytes: ai_size,
-            version: LLAMACPP_PINNED_VERSION.to_string(),
+            version: ai_version,
+            pinned_version: ai_pinned.clone(),
+            update_available: ai_update_available,
             license: LLAMACPP_LICENSE.to_string(),
             download_url: llamacpp_url_for_variant("cpu"),
         },
@@ -248,15 +303,29 @@ pub fn resources_get_status(app: AppHandle) -> Result<ResourcesStatus, String> {
             present: emb_present,
             path: emb_path,
             size_bytes: emb_size,
-            version: LLAMACPP_PINNED_VERSION.to_string(),
+            version: emb_version,
+            pinned_version: ai_pinned.clone(),
+            update_available: emb_update_available,
             license: LLAMACPP_LICENSE.to_string(),
             download_url: default_llamacpp_url(),
+        },
+        llamacpp_ocr: ResourceInfo {
+            present: ocr_present,
+            path: ocr_path,
+            size_bytes: ocr_size,
+            version: ocr_version,
+            pinned_version: ai_pinned,
+            update_available: ocr_update_available,
+            license: LLAMACPP_LICENSE.to_string(),
+            download_url: llamacpp_url_for_variant("cpu"),
         },
         nomic: ResourceInfo {
             present: nomic_present,
             path: model_path.to_string_lossy().to_string(),
             size_bytes: if nomic_present { file_size(&model_path) } else { 0 },
             version: "v2-moe".to_string(),
+            pinned_version: "v2-moe".to_string(),
+            update_available: false,
             license: NOMIC_LICENSE.to_string(),
             download_url: NOMIC_DEFAULT_URL.to_string(),
         },
@@ -738,11 +807,14 @@ pub async fn resources_download_llamacpp(app: AppHandle) -> Result<ResourceInfo,
     // Write variant metadata
     let meta_path = target_dir.join("variant.txt");
     fs::write(&meta_path, "cpu").map_err(|e| format!("write variant: {}", e))?;
+    write_runtime_version(&target_dir, llamacpp_pinned_version())?;
     Ok(ResourceInfo {
         present: true,
         path: bin.to_string_lossy().to_string(),
         size_bytes: file_size(&bin),
-        version: LLAMACPP_PINNED_VERSION.to_string(),
+        version: llamacpp_pinned_version().to_string(),
+        pinned_version: llamacpp_pinned_version().to_string(),
+        update_available: false,
         license: LLAMACPP_LICENSE.to_string(),
         download_url: url.to_string(),
     })
@@ -779,13 +851,15 @@ pub async fn resources_download_llamacpp_variant(
             .to_string();
         if installed_variant == effective_variant {
             if let Ok(bin) = find_binary_in_dir(&target_dir, llamacpp_binary_name()) {
-                if bin.exists() {
-                    // Same variant and binary already present — nothing to do
+                if bin.exists() && read_runtime_version(&target_dir).as_deref() == Some(llamacpp_pinned_version()) {
+                    // Same variant, same version and binary already present — nothing to do
                     return Ok(ResourceInfo {
                         present: true,
                         path: bin.to_string_lossy().to_string(),
                         size_bytes: file_size(&bin),
-                        version: LLAMACPP_PINNED_VERSION.to_string(),
+                        version: llamacpp_pinned_version().to_string(),
+                        pinned_version: llamacpp_pinned_version().to_string(),
+                        update_available: false,
                         license: LLAMACPP_LICENSE.to_string(),
                         download_url: llamacpp_url_for_variant(&variant),
                     });
@@ -861,12 +935,15 @@ pub async fn resources_download_llamacpp_variant(
     // Write a metadata file with the variant
     let meta_path = target_dir.join("variant.txt");
     fs::write(&meta_path, effective_variant).map_err(|e| format!("write variant: {}", e))?;
+    write_runtime_version(&target_dir, llamacpp_pinned_version())?;
 
     Ok(ResourceInfo {
         present: true,
         path: bin.to_string_lossy().to_string(),
         size_bytes: file_size(&bin),
-        version: LLAMACPP_PINNED_VERSION.to_string(),
+        version: llamacpp_pinned_version().to_string(),
+        pinned_version: llamacpp_pinned_version().to_string(),
+        update_available: false,
         license: LLAMACPP_LICENSE.to_string(),
         download_url: url.to_string(),
     })
@@ -931,12 +1008,14 @@ pub async fn resources_download_llamacpp_ocr_variant(
             .to_string();
         if installed_variant == effective_variant {
             if let Ok(bin) = find_binary_in_dir(&target_dir, llamacpp_binary_name()) {
-                if bin.exists() {
+                if bin.exists() && read_runtime_version(&target_dir).as_deref() == Some(llamacpp_pinned_version()) {
                     return Ok(ResourceInfo {
                         present: true,
                         path: bin.to_string_lossy().to_string(),
                         size_bytes: file_size(&bin),
-                        version: LLAMACPP_PINNED_VERSION.to_string(),
+                        version: llamacpp_pinned_version().to_string(),
+                        pinned_version: llamacpp_pinned_version().to_string(),
+                        update_available: false,
                         license: LLAMACPP_LICENSE.to_string(),
                         download_url: llamacpp_url_for_variant(&variant),
                     });
@@ -1003,12 +1082,15 @@ pub async fn resources_download_llamacpp_ocr_variant(
 
     let meta_path = target_dir.join("variant.txt");
     fs::write(&meta_path, effective_variant).map_err(|e| format!("write OCR variant: {}", e))?;
+    write_runtime_version(&target_dir, llamacpp_pinned_version())?;
 
     Ok(ResourceInfo {
         present: true,
         path: bin.to_string_lossy().to_string(),
         size_bytes: file_size(&bin),
-        version: LLAMACPP_PINNED_VERSION.to_string(),
+        version: llamacpp_pinned_version().to_string(),
+        pinned_version: llamacpp_pinned_version().to_string(),
+        update_available: false,
         license: LLAMACPP_LICENSE.to_string(),
         download_url: url,
     })
@@ -1065,6 +1147,8 @@ pub async fn resources_download_nomic(app: AppHandle) -> Result<ResourceInfo, St
         path: target.to_string_lossy().to_string(),
         size_bytes: file_size(&target),
         version: "v2-moe".to_string(),
+        pinned_version: "v2-moe".to_string(),
+        update_available: false,
         license: NOMIC_LICENSE.to_string(),
         download_url: url.to_string(),
     })
@@ -1339,6 +1423,8 @@ pub async fn resources_download_chat_model(
     filename: String,
     mmproj_url: Option<String>,
     mmproj_filename: Option<String>,
+    sha256: Option<String>,
+    mmproj_sha256: Option<String>,
 ) -> Result<ModelInfo, String> {
     let dir = models_dir(&app)?;
     let model_subdir = dir.join(&model_id);
@@ -1348,6 +1434,15 @@ pub async fn resources_download_chat_model(
 
     let dest = model_subdir.join(&filename);
     download_to_file_async(&app, &model_id, &filename, &url, &dest).await?;
+    if let Some(expected) = sha256.as_deref().filter(|s| !s.is_empty()) {
+        if !verify_sha256(&dest, expected) {
+            let _ = fs::remove_file(&dest);
+            return Err(format!(
+                "checksum mismatch for {} (expected {})",
+                filename, expected
+            ));
+        }
+    }
 
     let model_path = dest.to_string_lossy().to_string();
     let model_size = file_size(&dest);
@@ -1360,9 +1455,18 @@ pub async fn resources_download_chat_model(
         let mp_dest = model_subdir.join(mp_filename);
         match download_to_file_async(&app, &format!("{}-mmproj", model_id), mp_filename, mp_url, &mp_dest).await {
             Ok(_) => {
-                mmproj_present = true;
-                mmproj_path_val = Some(mp_dest.to_string_lossy().to_string());
-                mmproj_size_val = Some(file_size(&mp_dest));
+                let mmproj_ok = match mmproj_sha256.as_deref().filter(|s| !s.is_empty()) {
+                    Some(expected) => verify_sha256(&mp_dest, expected),
+                    None => true,
+                };
+                if !mmproj_ok {
+                    let _ = fs::remove_file(&mp_dest);
+                    eprintln!("[model download] mmproj checksum mismatch for {}: removed", mp_filename);
+                } else {
+                    mmproj_present = true;
+                    mmproj_path_val = Some(mp_dest.to_string_lossy().to_string());
+                    mmproj_size_val = Some(file_size(&mp_dest));
+                }
             }
             Err(e) => {
                 eprintln!("[model download] mmproj download failed for {}: {}", model_id, e);

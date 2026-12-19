@@ -18,7 +18,7 @@ import { initErrorBoundaries } from "./error-boundary";
 import { applyCloseIcon } from "./ui/close-icon";
 import { setPressed } from "./ui/pressed";
 import { setupCommandTooltips } from "./ui/tooltip";
-import { checkForUpdatesOnStartup } from "./updates";
+import { checkForUpdatesOnStartup, checkLlamaCppUpdateOnStartup } from "./updates";
 import { invoke } from "@tauri-apps/api/core";
 import { listen as tauriListen } from "@tauri-apps/api/event";
 import { updateDownloadProgress } from "./download-toast";
@@ -621,6 +621,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Check for new releases at startup (silent if disabled or offline)
   void checkForUpdatesOnStartup();
+  void checkLlamaCppUpdateOnStartup();
 });
 
 // ---------------------------------------------------------------------------

@@ -115,8 +115,8 @@ pub async fn generate_embedding(
     let client = reqwest::Client::new();
 
     // The built-in llama.cpp embeddings server speaks the OpenAI dialect
-    // (/v1/embeddings). Verified empirically on pinned build b9680 (P0 test,
-    // 2026-08-23): Ollama-style /api/* routes return 404.
+    // (/v1/embeddings). Verified empirically on the pinned llama.cpp build
+    // (P0 test, 2026-08-23): Ollama-style /api/* routes return 404.
     let url = match base_url {
         Some(url) => format!("{}/v1/embeddings", url.trim_end_matches('/')),
         None => format!(

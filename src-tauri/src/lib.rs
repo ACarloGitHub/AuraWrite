@@ -1522,6 +1522,7 @@ pub fn run() {
             embedding_delete_for_project,
             // Update notification (v0.4.0+)
             check_for_updates,
+            check_llamacpp_update,
             // Fonts (v0.4.0+)
             get_user_fonts_dir,
             list_user_font_files,

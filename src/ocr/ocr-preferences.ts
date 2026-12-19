@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { ocrAiListModels, ocrAiDownloadModel, ocrAiRemoveModel, ocrAiCheckVram, ocrAiDownloadResources, ocrAiRemoveResources, ocrAiLlamacppVariant } from "./ocr-ai-engine";
+import { ocrAiListModels, ocrAiDownloadModel, ocrAiRemoveModel, ocrAiCheckVram, ocrAiDownloadResources, ocrAiRemoveResources, ocrAiLlamacppVariant, ocrAiStopServer } from "./ocr-ai-engine";
 import { showErrorToast } from "../error-boundary";
 
 interface OcrLanguageInfo {
@@ -10,6 +10,13 @@ interface OcrLanguageInfo {
   has_best: boolean;
   has_medium: boolean;
   has_fast: boolean;
+}
+
+interface OcrRuntimeInfo {
+  present: boolean;
+  version: string;
+  pinned_version?: string;
+  update_available?: boolean;
 }
 
 interface OcrAiModelInfo {
@@ -147,6 +154,7 @@ export async function setupOcrPreferencesTab(): Promise<void> {
       runtimeDownloadBtn.disabled = true;
       runtimeDownloadBtn.textContent = "Downloading...";
       try {
+        await ocrAiStopServer().catch(() => {});
         await ocrAiDownloadResources();
       } catch (e) {
         showErrorToast("Failed to download OCR AI runtime: " + (e instanceof Error ? e.message : String(e)));
@@ -358,16 +366,38 @@ async function refreshOcrRuntimeStatus(): Promise<void> {
 
   try {
     const variant = await ocrAiLlamacppVariant();
+    let runtimeInfo: OcrRuntimeInfo | null = null;
+    try {
+      const resources = await invoke<{ llamacpp_ocr?: OcrRuntimeInfo }>("resources_get_status");
+      runtimeInfo = resources.llamacpp_ocr ?? null;
+    } catch {
+      runtimeInfo = null;
+    }
     if (variant) {
       const label = variant === "cuda" ? "CUDA (NVIDIA)" : variant === "vulkan" ? "Vulkan" : variant === "metal" ? "Metal (Apple)" : variant;
-      statusEl.textContent = `OCR AI runtime installed: ${label}`;
-      statusEl.style.color = "#4caf50";
-      if (downloadBtn) downloadBtn.style.display = "none";
+      if (runtimeInfo?.update_available) {
+        statusEl.textContent = `OCR AI runtime ${runtimeInfo.version || "unknown"} installed (${label}) · Update available: ${runtimeInfo.pinned_version || "?"}`;
+        statusEl.style.color = "#ff9800";
+        if (downloadBtn) {
+          downloadBtn.style.display = "";
+          downloadBtn.textContent = "Update Runtime";
+        }
+      } else {
+        statusEl.textContent = `OCR AI runtime installed: ${label}${runtimeInfo?.version && runtimeInfo.pinned_version ? ` · ${runtimeInfo.version}` : ""}`;
+        statusEl.style.color = "#4caf50";
+        if (downloadBtn) {
+          downloadBtn.style.display = "none";
+          downloadBtn.textContent = "Download Runtime";
+        }
+      }
       if (removeBtn) removeBtn.style.display = "";
     } else {
       statusEl.textContent = "OCR AI runtime not installed. Download it to enable AI-powered OCR.";
       statusEl.style.color = "";
-      if (downloadBtn) downloadBtn.style.display = "";
+      if (downloadBtn) {
+        downloadBtn.style.display = "";
+        downloadBtn.textContent = "Download Runtime";
+      }
       if (removeBtn) removeBtn.style.display = "none";
     }
   } catch {
