@@ -1160,6 +1160,16 @@ pub fn resources_remove_llamacpp_embeddings(app: AppHandle) -> Result<(), String
     Ok(())
 }
 
+#[tauri::command]
+pub fn resources_remove_nomic(app: AppHandle) -> Result<(), String> {
+    let dir = resources_dir(&app)?;
+    let nomic = dir.join("nomic");
+    if nomic.exists() {
+        fs::remove_dir_all(&nomic).map_err(|e| format!("remove nomic: {}", e))?;
+    }
+    Ok(())
+}
+
 fn find_ollama_binary() -> Option<String> {
     let cmd = if cfg!(target_os = "windows") { "ollama.exe" } else { "ollama" };
     let paths = if cfg!(target_os = "windows") {

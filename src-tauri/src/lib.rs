@@ -1541,6 +1541,7 @@ pub fn run() {
             resources_clear_all_user_data,
             resources_remove_llamacpp_ai,
             resources_remove_llamacpp_embeddings,
+            resources_remove_nomic,
             ollama_check,
             ollama_pull_model,
             ollama_pull_nomic,

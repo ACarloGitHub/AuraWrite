@@ -144,7 +144,7 @@ function installEmbeddingsButtonHandlers(): void {
   }
   nomicRemove?.addEventListener("click", async () => {
     if (!window.confirm("Remove nomic? You can re-download it at any time.")) return;
-    await invoke("resources_remove_all");
+    await invoke("resources_remove_nomic");
     await setupEmbeddingsTab();
   });
 }
