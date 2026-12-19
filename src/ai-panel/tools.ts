@@ -324,6 +324,11 @@ interface Section {
   order_index: number;
 }
 
+function entityTypeMatches(name: string, wantedLower: string): boolean {
+  const n = name.toLowerCase().trim();
+  return n === wantedLower || n.includes(wantedLower) || wantedLower.includes(n);
+}
+
 // Tool: search_entities
 async function searchEntities(
   projectId: string,
@@ -350,10 +355,7 @@ async function searchEntities(
   // Non si applica se l'AI ha già passato esplicitamente entity_type.
   if (!entityTypeName) {
     const queryWord = queryLower.split(/\s+/)[0];
-    const matchingType = entityTypes.find((et) => {
-      const n = et.name.toLowerCase().trim();
-      return n === queryWord || n.includes(queryWord) || queryWord.includes(n);
-    });
+    const matchingType = entityTypes.find((et) => entityTypeMatches(et.name, queryWord));
     if (matchingType) {
       return entities
         .filter((e) => e.entity_type_id === matchingType.id)
@@ -373,10 +375,7 @@ async function searchEntities(
   if (entityTypeName) {
     const typeLower = entityTypeName.toLowerCase().trim();
     // Fuzzy match: esatto, contiene, o è contenuto (gestisce plurali/varianti).
-    const matchingTypes = entityTypes.filter((et) => {
-      const n = et.name.toLowerCase().trim();
-      return n === typeLower || n.includes(typeLower) || typeLower.includes(n);
-    });
+    const matchingTypes = entityTypes.filter((et) => entityTypeMatches(et.name, typeLower));
     const typeIds = matchingTypes.map((t) => t.id);
     results = results.filter((e) =>
       typeIds.includes(e.entity_type_id || "")
@@ -408,10 +407,7 @@ async function listEntitiesByType(
   const typeLower = entityType.toLowerCase().trim();
   // Fuzzy match: esatto, contiene, o è contenuto (gestisce plurali, varianti,
   // e casi come "Place" vs "Places", "Location" vs "Locations").
-  const matchingType = entityTypes.find((et) => {
-    const n = et.name.toLowerCase().trim();
-    return n === typeLower || n.includes(typeLower) || typeLower.includes(n);
-  });
+  const matchingType = entityTypes.find((et) => entityTypeMatches(et.name, typeLower));
 
   if (!matchingType) {
     return [];
@@ -600,27 +596,7 @@ async function readProject(
   const result = await Promise.all(sections.map(async (section) => {
     const docs: Document[] = await invoke("db_get_documents", { sectionId: section.id });
 
-    const documents = docs.map((doc) => {
-      let text: string;
-      let truncated = false;
-      try {
-        const content = JSON.parse(doc.content_json);
-        text = extractTextFromContent(content);
-      } catch {
-        text = doc.content_json || "";
-      }
-      if (maxLength > 0 && text.length > maxLength) {
-        text = text.substring(0, maxLength) + `\n[... truncated, ${doc.word_count} total words]`;
-        truncated = true;
-      }
-      return {
-        document_id: doc.id,
-        title: doc.title,
-        text,
-        word_count: doc.word_count,
-        truncated,
-      };
-    });
+    const documents = docs.map((doc) => documentForModel(doc, maxLength));
 
     return {
       section_id: section.id,
@@ -648,27 +624,7 @@ async function readSection(
 }> {
   const docs: Document[] = await invoke("db_get_documents", { sectionId });
 
-  const documents = docs.map((doc) => {
-    let text: string;
-    let truncated = false;
-    try {
-      const content = JSON.parse(doc.content_json);
-      text = extractTextFromContent(content);
-    } catch {
-      text = doc.content_json || "";
-    }
-    if (maxLength > 0 && text.length > maxLength) {
-      text = text.substring(0, maxLength) + `\n[... truncated, ${doc.word_count} total words]`;
-      truncated = true;
-    }
-    return {
-      document_id: doc.id,
-      title: doc.title,
-      text,
-      word_count: doc.word_count,
-      truncated,
-    };
-  });
+  const documents = docs.map((doc) => documentForModel(doc, maxLength));
 
   return { section_id: sectionId, documents };
 }
@@ -760,6 +716,34 @@ function extractTextFromNode(node: unknown): string {
   }
 
   return "";
+}
+
+function documentForModel(doc: Document, maxLength: number): {
+  document_id: string;
+  title: string;
+  text: string;
+  word_count: number;
+  truncated: boolean;
+} {
+  let text: string;
+  let truncated = false;
+  try {
+    const content = JSON.parse(doc.content_json);
+    text = extractTextFromContent(content);
+  } catch {
+    text = doc.content_json || "";
+  }
+  if (maxLength > 0 && text.length > maxLength) {
+    text = text.substring(0, maxLength) + `\n[... truncated, ${doc.word_count} total words]`;
+    truncated = true;
+  }
+  return {
+    document_id: doc.id,
+    title: doc.title,
+    text,
+    word_count: doc.word_count,
+    truncated,
+  };
 }
 
 // ============================================================================
@@ -1290,6 +1274,21 @@ async function executeUiCommand(
   };
 }
 
+async function filePermissionDenied(
+  tool: string,
+  action: string,
+  path: string,
+): Promise<ToolResult | null> {
+  if (!isAbsolutePath(path)) return null;
+  const allowed = await requestPermission(action, path);
+  if (allowed) return null;
+  return {
+    tool,
+    result: null,
+    error: `Permission denied: user did not grant access to '${path}'.`,
+  };
+}
+
 export async function executeTool(
   toolCall: ToolCall,
   prefs: ToolPreferences = {}
@@ -1487,32 +1486,24 @@ export async function executeTool(
         const filePath = (args.path as string) || "";
         switch (action) {
           case "read": {
-            if (isAbsolutePath(filePath)) {
-              const allowed = await requestPermission("file_read", filePath);
-              if (!allowed) return { tool: "file_read", result: null, error: `Permission denied: user did not grant access to '${filePath}'.` };
-            }
+            const denied = await filePermissionDenied("file_read", "file_read", filePath);
+            if (denied) return denied;
             result = await invoke<string>("file_read", { path: filePath }); tool = "file_read"; break;
           }
           case "write": {
-            if (isAbsolutePath(filePath)) {
-              const allowed = await requestPermission("file_write", filePath);
-              if (!allowed) return { tool: "file_write", result: null, error: `Permission denied: user did not grant access to '${filePath}'.` };
-            }
+            const denied = await filePermissionDenied("file_write", "file_write", filePath);
+            if (denied) return denied;
             result = await invoke<string>("file_write", { path: filePath, content: (args.content as string) || "" }); tool = "file_write"; break;
           }
           case "list": {
             const dirPath = filePath || ".";
-            if (isAbsolutePath(dirPath)) {
-              const allowed = await requestPermission("file_list", dirPath);
-              if (!allowed) return { tool: "file_list", result: null, error: `Permission denied: user did not grant access to '${dirPath}'.` };
-            }
+            const denied = await filePermissionDenied("file_list", "file_list", dirPath);
+            if (denied) return denied;
             result = await invoke<string>("file_list", { path: dirPath }); tool = "file_list"; break;
           }
           case "edit": {
-            if (isAbsolutePath(filePath)) {
-              const allowed = await requestPermission("file_edit", filePath);
-              if (!allowed) return { tool: "file_edit", result: null, error: `Permission denied: user did not grant access to '${filePath}'.` };
-            }
+            const denied = await filePermissionDenied("file_edit", "file_edit", filePath);
+            if (denied) return denied;
             result = await invoke<string>("file_edit", { path: filePath, edits: args.edits as Array<{ old_text: string; new_text: string }> || [] }); tool = "file_edit"; break;
           }
           default:
@@ -1568,6 +1559,20 @@ export async function executeTool(
 // Tool Calling Parser
 // ============================================================================
 
+function findJsonObjectEnd(text: string, start: number): number {
+  let braceCount = 0;
+  for (let i = start; i < text.length; i++) {
+    if (text[i] === "{") braceCount++;
+    else if (text[i] === "}") {
+      braceCount--;
+      if (braceCount === 0) {
+        return i + 1;
+      }
+    }
+  }
+  return -1;
+}
+
 /**
  * Parse tool calls from AI response
  * Supports format: <tool name="search_entities">{"project_id": "...", "query": "..."}</tool>
@@ -1583,19 +1588,7 @@ export function parseToolCalls(response: string): ToolCall[] {
 
     if (response[startIndex] !== "{") continue;
 
-    let braceCount = 0;
-    let jsonEnd = -1;
-    for (let i = startIndex; i < response.length; i++) {
-      if (response[i] === "{") braceCount++;
-      else if (response[i] === "}") {
-        braceCount--;
-        if (braceCount === 0) {
-          jsonEnd = i + 1;
-          break;
-        }
-      }
-    }
-
+    const jsonEnd = findJsonObjectEnd(response, startIndex);
     if (jsonEnd === -1) continue;
 
     const jsonStr = response.slice(startIndex, jsonEnd);
