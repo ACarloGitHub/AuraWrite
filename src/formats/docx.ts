@@ -1698,6 +1698,37 @@ function cellBorderForDocx(
   };
 }
 
+function cellBordersFor(cell: any, defaultBorder: typeof DEFAULT_CELL_BORDER | typeof NO_CELL_BORDER) {
+  return {
+    top: cellBorderForDocx(cell.attrs?.borderTop, defaultBorder),
+    bottom: cellBorderForDocx(cell.attrs?.borderBottom, defaultBorder),
+    left: cellBorderForDocx(cell.attrs?.borderLeft, defaultBorder),
+    right: cellBorderForDocx(cell.attrs?.borderRight, defaultBorder),
+  };
+}
+
+function cellShadingFor(cell: any, banded: boolean, bodyRow: number): { fill: string } | undefined {
+  // The cell's fill. Three states, as on screen: a colour, "no fill" (the empty
+  // string the × leaves), or nothing at all — and a header cell with nothing at
+  // all carries the stylesheet's default tint, so the file gets the same colour.
+  const rawFill = cell.attrs?.backgroundColor;
+  const cellFill = normalizeColor(rawFill);
+  if (cellFill) return { fill: cellFill };
+  if (rawFill !== "" && cell.type.name === "table_header") return { fill: "F1F6FC" };
+  if (rawFill !== "" && banded && bodyRow > 0 && bodyRow % 2 === 0) return { fill: TABLE_BAND_FILL };
+  return undefined;
+}
+
+function rowHeightOption(row: any): { value: number; rule: typeof HeightRule.ATLEAST } | undefined {
+  // A row's height is a minimum (w:trHeight with the "at least" rule): the row
+  // grows when its cells need more, which is what the editor draws.
+  const rowHeight = Number(row.attrs?.rowHeight);
+  if (Number.isFinite(rowHeight) && rowHeight > 0) {
+    return { value: Math.round(rowHeight * 15), rule: HeightRule.ATLEAST };
+  }
+  return undefined;
+}
+
 function tableNodeToDocx(tableNode: any): Table {
   const rows: TableRow[] = [];
 
@@ -1751,25 +1782,10 @@ function tableNodeToDocx(tableNode: any): Table {
         // One line per side: the cell's own border, the default, or "no line".
         // A boundary between two cells is drawn by Word out of both sides, the
         // same rule the editor's panel writes both sides for.
-        borders: {
-          top: cellBorderForDocx(cell.attrs?.borderTop, defaultBorder),
-          bottom: cellBorderForDocx(cell.attrs?.borderBottom, defaultBorder),
-          left: cellBorderForDocx(cell.attrs?.borderLeft, defaultBorder),
-          right: cellBorderForDocx(cell.attrs?.borderRight, defaultBorder),
-        },
+        borders: cellBordersFor(cell, defaultBorder),
       };
-      // The cell's fill. Three states, as on screen: a colour, "no fill" (the empty
-      // string the × leaves), or nothing at all — and a header cell with nothing at
-      // all carries the stylesheet's default tint, so the file gets the same colour.
-      const rawFill = cell.attrs?.backgroundColor;
-      const cellFill = normalizeColor(rawFill);
-      if (cellFill) {
-        cellOpts.shading = { fill: cellFill };
-      } else if (rawFill !== "" && cell.type.name === "table_header") {
-        cellOpts.shading = { fill: "F1F6FC" };
-      } else if (rawFill !== "" && banded && bodyRow > 0 && bodyRow % 2 === 0) {
-        cellOpts.shading = { fill: TABLE_BAND_FILL };
-      }
+      const shading = cellShadingFor(cell, banded, bodyRow);
+      if (shading) cellOpts.shading = shading;
       // Where the text sits in the cell (Word's w:vAlign). `top` is the default of
       // both formats and is left out.
       if (cell.attrs?.verticalAlign === "middle") cellOpts.verticalAlign = VerticalAlign.CENTER;
@@ -1785,12 +1801,8 @@ function tableNodeToDocx(tableNode: any): Table {
     // on: `w:tblHeader` is Word's way of saying the same thing the screen draws
     // (pagination-cassie-plugin.ts, `headCopy`).
     if (rowIndex === 0 && isHeaderRow(row)) rowOpts.tableHeader = true;
-    // A row's height is a minimum (w:trHeight with the "at least" rule): the row
-    // grows when its cells need more, which is what the editor draws.
-    const rowHeight = Number(row.attrs?.rowHeight);
-    if (Number.isFinite(rowHeight) && rowHeight > 0) {
-      rowOpts.height = { value: Math.round(rowHeight * 15), rule: HeightRule.ATLEAST };
-    }
+    const height = rowHeightOption(row);
+    if (height) rowOpts.height = height;
     rows.push(new TableRow(rowOpts));
   });
 
