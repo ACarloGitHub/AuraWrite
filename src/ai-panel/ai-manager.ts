@@ -442,6 +442,27 @@ async function resolveAndCacheContextWindow(provider: string, model: string): Pr
   }
 }
 
+const PROVIDERS_REQUIRING_KEY: Array<PreferencesAI["aiProvider"]> = ["openai", "anthropic", "deepseek", "openrouter", "ollama-cloud", "minimax", "zai"];
+
+function missingApiKeyMessage(provider: string): string {
+  return `Missing API key for ${provider}. Please add your API key in Preferences > AI Provider.`;
+}
+
+function missingModelMessage(settings: PreferencesAI): string {
+  return settings.aiProvider === MANUAL_PROVIDER
+    ? `No model set for the manual provider "${settings.aiManualName || "unnamed"}". Load the model list (the first model is picked automatically) or type the model name in Preferences > AI Provider.`
+    : `No AI model selected for ${settings.aiProvider}. Please add a model name in Preferences > AI Provider.`;
+}
+
+function preflightError(msg: string): AIResponse {
+  console.error("[AI]", msg);
+  return {
+    content: "",
+    done: false,
+    error: msg,
+  };
+}
+
 export async function sendToAI(
   prompt: string,
   context?: AIContext,
@@ -461,29 +482,13 @@ export async function sendToAI(
   await alignActiveProvider(settings, false);
   const active = currentProvider!;
 
-  const providersRequiringKey: Array<PreferencesAI["aiProvider"]> = ["openai", "anthropic", "deepseek", "openrouter", "ollama-cloud", "minimax", "zai"];
-  if (providersRequiringKey.includes(settings.aiProvider) && !settings.aiApiKey.trim()) {
-    const msg =
-      `Missing API key for ${settings.aiProvider}. Please add your API key in Preferences > AI Provider.`;
-    console.error("[AI]", msg);
-    return {
-      content: "",
-      done: false,
-      error: msg,
-    };
+  if (PROVIDERS_REQUIRING_KEY.includes(settings.aiProvider) && !settings.aiApiKey.trim()) {
+    return preflightError(missingApiKeyMessage(settings.aiProvider));
   }
 
   // Also warn if no model is set
   if (!settings.aiModel.trim()) {
-    const msg = settings.aiProvider === MANUAL_PROVIDER
-      ? `No model set for the manual provider "${settings.aiManualName || "unnamed"}". Load the model list (the first model is picked automatically) or type the model name in Preferences > AI Provider.`
-      : `No AI model selected for ${settings.aiProvider}. Please add a model name in Preferences > AI Provider.`;
-    console.error("[AI]", msg);
-    return {
-      content: "",
-      done: false,
-      error: msg,
-    };
+    return preflightError(missingModelMessage(settings));
   }
 
   try {
@@ -539,6 +544,31 @@ export function extractJson(content: string): string | null {
   return null;
 }
 
+async function requestJsonAnswer<T>(
+  prompt: string,
+  context: AIContext | undefined,
+  read: (parsed: Record<string, unknown>) => T,
+  fallback: T,
+): Promise<T> {
+  const response = await sendToAI(prompt, context);
+
+  if (response.error || !response.content) {
+    return fallback;
+  }
+
+  try {
+    const jsonStr = extractJson(response.content);
+    if (jsonStr) {
+      const parsed = JSON.parse(jsonStr);
+      return read(parsed);
+    }
+  } catch {
+    // Failed to parse JSON answer
+  }
+
+  return fallback;
+}
+
 export async function getSynonyms(
   word: string,
   context?: AIContext,
@@ -551,23 +581,12 @@ DO NOT output any thinking, reasoning, explanation, or <thought>/<thinking> tags
 }
 Only include common, usable synonyms. If none found, return empty arrays.`;
 
-  const response = await sendToAI(prompt, context);
-
-  if (response.error || !response.content) {
-    return [];
-  }
-
-  try {
-    const jsonStr = extractJson(response.content);
-    if (jsonStr) {
-      const parsed = JSON.parse(jsonStr);
-      return [...(parsed.synonyms || []), ...(parsed.antonyms || [])];
-    }
-  } catch {
-    // Failed to parse synonyms/antonyms
-  }
-
-  return [];
+  return requestJsonAnswer(
+    prompt,
+    context,
+    (parsed) => [...((parsed.synonyms as string[]) || []), ...((parsed.antonyms as string[]) || [])],
+    [] as string[],
+  );
 }
 
 export async function improveText(
@@ -605,38 +624,35 @@ DO NOT output any thinking, reasoning, explanation, or <thought>/<thinking> tags
 
 Original: "${text}"`;
 
-  const response = await sendToAI(prompt, context);
-
-  if (response.error || !response.content) {
-    return [];
-  }
-
-  try {
-    const jsonStr = extractJson(response.content);
-    if (jsonStr) {
-      const parsed = JSON.parse(jsonStr);
-      return parsed.alternatives || [];
-    }
-  } catch {
-    // Failed to parse alternatives
-  }
-
-  return [];
+  return requestJsonAnswer(
+    prompt,
+    context,
+    (parsed) => (parsed.alternatives || []) as string[],
+    [] as string[],
+  );
 }
 
 export function getCurrentProvider(): AIProvider | null {
   return currentProvider;
 }
 
-export function buildContextWithTools(context: AIContext): AIContext {
-  const saved = localStorage.getItem("aurawrite-preferences");
+function savedToolPreferences(): ToolPreferences {
+  const saved = localStorage.getItem(PREFERENCES_KEY);
   const prefs = saved ? JSON.parse(saved) : {};
-  const toolPrefs: ToolPreferences = toolFlagsFrom(prefs);
+  return toolFlagsFrom(prefs);
+}
 
-  const hasAnyTool = toolPrefs.plannerEnabled || toolPrefs.webSearchEnabled ||
-    toolPrefs.fileSystemEnabled || toolPrefs.shellExecEnabled;
+function anyToolEnabled(toolPrefs: ToolPreferences): boolean {
+  return Boolean(
+    toolPrefs.plannerEnabled || toolPrefs.webSearchEnabled ||
+    toolPrefs.fileSystemEnabled || toolPrefs.shellExecEnabled,
+  );
+}
 
-  if (!hasAnyTool) {
+export function buildContextWithTools(context: AIContext): AIContext {
+  const toolPrefs = savedToolPreferences();
+
+  if (!anyToolEnabled(toolPrefs)) {
     return context;
   }
 
