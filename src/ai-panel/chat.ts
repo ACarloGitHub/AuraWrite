@@ -43,6 +43,17 @@ function updateStopButton(): void {
   (aiSend as HTMLElement).style.display = processing ? "none" : "flex";
 }
 
+function finishProcessing(): void {
+  setProcessing(false);
+  updateStopButton();
+}
+
+function showPlaceholderError(placeholder: HTMLDivElement | null, text: string): void {
+  if (!placeholder) return;
+  placeholder.textContent = text;
+  placeholder.classList.add("ai-message--error");
+}
+
 interface Message {
   role: "user" | "assistant" | "system" | "tool_result";
   content: string;
@@ -1152,6 +1163,17 @@ interface ToolLoopOutcome {
   contentToPersist: string | null;
 }
 
+function failToolLoop(
+  placeholder: HTMLDivElement | null,
+  message: string,
+  aiContent: string,
+  contentToPersist: string,
+): ToolLoopOutcome {
+  showPlaceholderError(placeholder, message);
+  finishProcessing();
+  return { aiContent, exitEarly: true, hadError: true, contentToPersist };
+}
+
 /**
  * Remove the command blocks (`<tool name="...">{...}</tool>`) from an answer:
  * they are the program's own request, not something the chat or the stored
@@ -1361,34 +1383,31 @@ async function runToolCallingLoop(
     const { response: followUpResponse, timedOut: followUpTimedOut } = await sendWithTimeoutGuard(followUpPrompt, followUpContext);
 
     if (followUpTimedOut) {
-      if (placeholder) {
-        placeholder.textContent = `${cleanResponse}\n\n[Request timed out during tool follow-up. The AI provider did not respond in time.]`;
-        placeholder.classList.add("ai-message--error");
-      }
-      setProcessing(false);
-      updateStopButton();
-      return { aiContent, exitEarly: true, hadError: true, contentToPersist: cleanResponse || aiContent };
+      return failToolLoop(
+        placeholder,
+        `${cleanResponse}\n\n[Request timed out during tool follow-up. The AI provider did not respond in time.]`,
+        aiContent,
+        cleanResponse || aiContent,
+      );
     }
 
     if (wasStoppedByUser()) {
-      if (placeholder) {
-        const stoppedContent = stripToolTags(aiContent);
-        placeholder.textContent = stoppedContent || "Stopped by user.";
-        placeholder.classList.add("ai-message--error");
-      }
-      setProcessing(false);
-      updateStopButton();
-      return { aiContent, exitEarly: true, hadError: true, contentToPersist: cleanResponse || aiContent };
+      const stoppedContent = stripToolTags(aiContent);
+      return failToolLoop(
+        placeholder,
+        stoppedContent || "Stopped by user.",
+        aiContent,
+        cleanResponse || aiContent,
+      );
     }
 
     if (followUpResponse.error) {
-      if (placeholder) {
-        placeholder.textContent = `${cleanResponse}\n\n[Tool error: ${followUpResponse.error}]`;
-        placeholder.classList.add("ai-message--error");
-      }
-      setProcessing(false);
-      updateStopButton();
-      return { aiContent, exitEarly: true, hadError: true, contentToPersist: cleanResponse || aiContent };
+      return failToolLoop(
+        placeholder,
+        `${cleanResponse}\n\n[Tool error: ${followUpResponse.error}]`,
+        aiContent,
+        cleanResponse || aiContent,
+      );
     }
 
     aiContent = followUpResponse.content;
@@ -1397,38 +1416,46 @@ async function runToolCallingLoop(
   return { aiContent, exitEarly: false, hadError, contentToPersist: null };
 }
 
-function renderFinalAssistantContent(aiContent: string, placeholder: HTMLDivElement | null): string | null {
-  let persistedAssistantContent: string | null = null;
-  if (placeholder) {
-    if (aiContent) {
-      // The answer we show and the answer we store are the answer WITHOUT the
-      // command blocks: computed once here, the three branches below only
-      // choose what goes on screen.
-      const cleanedContent = stripToolTags(aiContent);
-      const editResult = applyAuraEdit(
-        aiContent,
-        editorViewRef!,
-        currentSelection,
-      );
+function renderWithAuraEdit(aiContent: string, cleanedContent: string, placeholder: HTMLDivElement): string {
+  const editResult = applyAuraEdit(
+    aiContent,
+    editorViewRef!,
+    currentSelection,
+  );
 
-      if (editResult.operationsApplied > 0) {
-        placeholder.textContent = `✓ ${editResult.operationsApplied} edit(s) applied`;
-        if (editResult.operationsFailed > 0) {
-          placeholder.textContent += `, ${editResult.operationsFailed} failed`;
-        }
-        // For edit operations the full AI content (stripped of tool tags)
-        // is what the user cares about for future RAG, not the summary line.
-        persistedAssistantContent = cleanedContent || aiContent;
-      } else if (editResult.error) {
-        placeholder.textContent = aiContent;
-        persistedAssistantContent = cleanedContent || aiContent;
-      } else {
-        placeholder.textContent = cleanedContent || aiContent;
-        persistedAssistantContent = cleanedContent || aiContent;
-      }
+  if (editResult.operationsApplied > 0) {
+    placeholder.textContent = `✓ ${editResult.operationsApplied} edit(s) applied`;
+    if (editResult.operationsFailed > 0) {
+      placeholder.textContent += `, ${editResult.operationsFailed} failed`;
     }
+    // For edit operations the full AI content (stripped of tool tags)
+    // is what the user cares about for future RAG, not the summary line.
+    return cleanedContent || aiContent;
   }
-  return persistedAssistantContent;
+  if (editResult.error) {
+    placeholder.textContent = aiContent;
+    return cleanedContent || aiContent;
+  }
+  placeholder.textContent = cleanedContent || aiContent;
+  return cleanedContent || aiContent;
+}
+
+function renderFinalAssistantContent(aiContent: string, placeholder: HTMLDivElement | null): string | null {
+  if (!placeholder || !aiContent) return null;
+  // The answer we show and the answer we store are the answer WITHOUT the
+  // command blocks: computed once here, the three branches below only
+  // choose what goes on screen.
+  const cleanedContent = stripToolTags(aiContent);
+  return renderWithAuraEdit(aiContent, cleanedContent, placeholder);
+}
+
+function persistAssistantTurn(content: string): void {
+  void saveChatMessage(
+    "assistant",
+    content,
+    undefined,
+    currentProject?.id,
+  );
 }
 
 async function sendMessage(text: string, attachments?: Attachment[]): Promise<void> {
@@ -1466,34 +1493,27 @@ async function sendMessage(text: string, attachments?: Attachment[]): Promise<vo
     const { response, timedOut } = await sendWithTimeoutGuard(text, contextWithImage);
 
     if (timedOut) {
-      if (placeholder) {
-        placeholder.textContent = "Request timed out after 3 minutes. The AI provider did not respond in time.";
-        placeholder.classList.add("ai-message--error");
-      }
+      showPlaceholderError(
+        placeholder,
+        "Request timed out after 3 minutes. The AI provider did not respond in time.",
+      );
       hadError = true;
-      setProcessing(false);
-      updateStopButton();
+      finishProcessing();
       return;
     }
 
     if (wasStoppedByUser()) {
-      if (placeholder) {
-        placeholder.textContent = "Stopped by user.";
-        placeholder.classList.add("ai-message--error");
-      }
+      showPlaceholderError(placeholder, "Stopped by user.");
       hadError = true;
-      setProcessing(false);
-      updateStopButton();
+      finishProcessing();
       return;
     }
 
     if (placeholder) {
       if (response.error) {
-        placeholder.textContent = `Error: ${response.error}`;
-        placeholder.classList.add("ai-message--error");
+        showPlaceholderError(placeholder, `Error: ${response.error}`);
         hadError = true;
-        setProcessing(false);
-        updateStopButton();
+        finishProcessing();
         return;
       }
     }
@@ -1519,8 +1539,7 @@ async function sendMessage(text: string, attachments?: Attachment[]): Promise<vo
       }}
   } catch (error) {
     if (placeholder) {
-      placeholder.textContent = `Error: ${error instanceof Error ? error.message : "Unknown error"}`;
-      placeholder.classList.add("ai-message--error");
+      showPlaceholderError(placeholder, `Error: ${error instanceof Error ? error.message : "Unknown error"}`);
       hadError = true;
     }
   } finally {
@@ -1532,20 +1551,14 @@ async function sendMessage(text: string, attachments?: Attachment[]): Promise<vo
     if (placeholder && historyEl && placeholder.parentElement === historyEl) {
       historyEl.appendChild(placeholder);
     }
-    setProcessing(false);
-    updateStopButton();
+    finishProcessing();
     updateContextFooter();
     // Persist the assistant turn using the actual AI content (stripped of
     // tool tags), NOT the display text. The placeholder may show a summary
     // like "✓ 2 edits applied" but the DB must store the real content for
     // future RAG search. Errors are NOT persisted — they are ephemeral.
     if (persistedAssistantContent && !hadError) {
-      void saveChatMessage(
-        "assistant",
-        persistedAssistantContent,
-        undefined,
-        currentProject?.id,
-      );
+      persistAssistantTurn(persistedAssistantContent);
     }
 
     // Compaction now runs BEFORE context construction at the top of sendMessage,
