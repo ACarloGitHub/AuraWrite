@@ -180,6 +180,38 @@ function llamaCppHttpErrorResponse(status: number, errorText: string): AIRespons
   };
 }
 
+function llamacppSpawnArgs(config: LlamaServerConfig, mmprojPath: string | undefined) {
+  return {
+    modelPath: config.modelPath,
+    port: config.port || DEFAULT_PORT,
+    ctxSize: config.ctxSize,
+    ngl: config.ngl,
+    flashAttn: config.flashAttn,
+    cacheTypeK: config.cacheTypeK,
+    cacheTypeV: config.cacheTypeV,
+    threads: config.threads,
+    mmprojPath,
+    noMmprojOffload: config.noMmprojOffload,
+    fitTarget: config.fitTarget,
+  };
+}
+
+function llamaCppBaseUrl(port?: number): string {
+  return `http://${DEFAULT_HOST}:${port || DEFAULT_PORT}`;
+}
+
+function llamaCppModelAlias(modelPath: string): string {
+  const filename = modelPath.split("/").pop()?.split("\\").pop() || "model";
+  return filename.replace(/\.gguf$/i, "");
+}
+
+function mmprojPathFromChatModels(
+  models: Array<{ path: string; mmproj_path: string | null }>,
+  modelPath: string,
+): string | undefined {
+  return models.find((m) => m.path === modelPath)?.mmproj_path || undefined;
+}
+
 export class LocalLlamacppProvider implements AIProvider {
   name = "local-llamacpp";
   displayName = "Local (llama.cpp)";
@@ -197,8 +229,7 @@ export class LocalLlamacppProvider implements AIProvider {
   }
 
   private getBaseUrl(): string {
-    const port = this.config.port || DEFAULT_PORT;
-    return `http://${DEFAULT_HOST}:${port}`;
+    return llamaCppBaseUrl(this.config.port);
   }
 
   getConfig(): LlamaServerConfig {
@@ -213,7 +244,7 @@ export class LocalLlamacppProvider implements AIProvider {
     let path: string | undefined;
     try {
       const models = await invoke<Array<{ path: string; mmproj_path: string | null }>>("resources_list_chat_models");
-      path = models.find((m) => m.path === this.config.modelPath)?.mmproj_path || undefined;
+      path = mmprojPathFromChatModels(models, this.config.modelPath);
     } catch {
       path = undefined;
     }
@@ -254,19 +285,10 @@ export class LocalLlamacppProvider implements AIProvider {
     mmprojPath: string | undefined,
   ): Promise<boolean> {
     try {
-      const result: LlamaServerStatus = await invoke("llamacpp_spawn_server", {
-        modelPath: this.config.modelPath,
-        port: this.config.port || DEFAULT_PORT,
-        ctxSize: this.config.ctxSize,
-        ngl: this.config.ngl,
-        flashAttn: this.config.flashAttn,
-        cacheTypeK: this.config.cacheTypeK,
-        cacheTypeV: this.config.cacheTypeV,
-        threads: this.config.threads,
-        mmprojPath,
-        noMmprojOffload: this.config.noMmprojOffload,
-        fitTarget: this.config.fitTarget,
-      });
+      const result: LlamaServerStatus = await invoke(
+        "llamacpp_spawn_server",
+        llamacppSpawnArgs(this.config, mmprojPath),
+      );
       this.serverRunning = result.running;
       if (result.running) {
         this.currentModelPath = newModelPath;
@@ -327,7 +349,7 @@ export class LocalLlamacppProvider implements AIProvider {
     const signal = this.abortController.signal;
 
     const messages = buildLlamaCppMessages(prompt, context);
-    const modelAlias = this.extractModelName();
+    const modelAlias = llamaCppModelAlias(this.config.modelPath);
 
     try {
       const response = await fetchWithTimeout(`${this.getBaseUrl()}/v1/chat/completions`, {
@@ -382,11 +404,6 @@ export class LocalLlamacppProvider implements AIProvider {
     this.resolvedMmproj = null;
   }
 
-  private extractModelName(): string {
-    const path = this.config.modelPath;
-    const filename = path.split("/").pop()?.split("\\").pop() || "model";
-    return filename.replace(/\.gguf$/i, "");
-  }
 }
 
 function extractLlamaCppThinking(data: unknown): string | undefined {
@@ -474,15 +491,7 @@ export async function removeChatModel(modelId: string): Promise<void> {
 export async function registerLocalModel(
   modelId: string,
   filePath: string,
-): Promise<{
-  id: string;
-  filename: string;
-  path: string;
-  size_bytes: number;
-  mmproj_present: boolean;
-  mmproj_path: string | null;
-  mmproj_size_bytes: number | null;
-}> {
+): Promise<DownloadedChatModel> {
   return invoke("resources_register_local_model", { modelId, filePath });
 }
 
