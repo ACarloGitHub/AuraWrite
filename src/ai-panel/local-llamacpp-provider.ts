@@ -137,6 +137,49 @@ function buildLlamaCppSystemPrompt(context?: AIContext): string {
   return parts.join("\n\n");
 }
 
+const LLAMA_CPP_SERVER_START_ERROR =
+  "Local llama.cpp server failed to start. Try starting it manually from Preferences > Local Models > Server Status, or check that a model is selected in the AI Provider tab.";
+
+type LlamaCppMessage = { role: string; content: string | ContentPart[] };
+
+function buildLlamaCppChatRequest(modelAlias: string, messages: LlamaCppMessage[]): {
+  model: string;
+  messages: LlamaCppMessage[];
+  temperature: number;
+  top_p: number;
+  stream: boolean;
+} {
+  return {
+    model: modelAlias,
+    messages,
+    temperature: 0.7,
+    top_p: 0.95,
+    stream: false,
+  };
+}
+
+function llamaCppSuccessResponse(data: { choices?: Array<{ message?: { content?: string } }> }): AIResponse {
+  const choice = data.choices?.[0];
+  const content = choice?.message?.content || "";
+  const thinking = extractLlamaCppThinking(data);
+  const usage = extractLlamaCppUsage(data);
+
+  return {
+    content,
+    done: true,
+    ...(thinking ? { thinking } : {}),
+    ...(usage ? { usage } : {}),
+  };
+}
+
+function llamaCppHttpErrorResponse(status: number, errorText: string): AIResponse {
+  return {
+    content: "",
+    done: false,
+    error: `llama.cpp error: ${status} - ${errorText}`,
+  };
+}
+
 export class LocalLlamacppProvider implements AIProvider {
   name = "local-llamacpp";
   displayName = "Local (llama.cpp)";
@@ -250,11 +293,7 @@ export class LocalLlamacppProvider implements AIProvider {
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     const running = await this.ensureServerRunning();
     if (!running) {
-      return {
-        content: "",
-        done: false,
-        error: "Local llama.cpp server failed to start. Try starting it manually from Preferences > Local Models > Server Status, or check that a model is selected in the AI Provider tab.",
-      };
+      return { content: "", done: false, error: LLAMA_CPP_SERVER_START_ERROR };
     }
 
     this.abortController = new AbortController();
@@ -267,37 +306,17 @@ export class LocalLlamacppProvider implements AIProvider {
       const response = await fetchWithTimeout(`${this.getBaseUrl()}/v1/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: modelAlias,
-          messages,
-          temperature: 0.7,
-          top_p: 0.95,
-          stream: false,
-        }),
+        body: JSON.stringify(buildLlamaCppChatRequest(modelAlias, messages)),
         signal,
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        return {
-          content: "",
-          done: false,
-          error: `llama.cpp error: ${response.status} - ${errorText}`,
-        };
+        return llamaCppHttpErrorResponse(response.status, errorText);
       }
 
       const data = await response.json();
-      const choice = data.choices?.[0];
-      const content = choice?.message?.content || "";
-      const thinking = extractLlamaCppThinking(data);
-      const usage = extractLlamaCppUsage(data);
-
-      return {
-        content,
-        done: true,
-        ...(thinking ? { thinking } : {}),
-        ...(usage ? { usage } : {}),
-      };
+      return llamaCppSuccessResponse(data);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         return { content: "", done: true, error: "Request cancelled" };
