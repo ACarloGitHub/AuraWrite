@@ -22,6 +22,24 @@ function streamFailure(logLabel: string, error: unknown): AIResponse {
   };
 }
 
+function postAiRequest(
+  url: string,
+  headers: Record<string, string>,
+  body: () => unknown,
+  signal: AbortSignal,
+): Promise<Response> {
+  return withRetry(
+    () =>
+      fetchWithTimeout(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body()),
+        signal,
+      }),
+    { signal },
+  );
+}
+
 export function extractOpenAIStyleReasoning(data: unknown): string | undefined {
   const message = (data as { choices?: Array<{ message?: { reasoning?: string; reasoning_content?: string } }> })?.choices?.[0]?.message;
   if (!message || typeof message !== "object") return undefined;
@@ -178,21 +196,18 @@ export class OpenAIProvider implements AIProvider {
     const signal = this.abortController.signal;
 
     try {
-      const response = await withRetry(
-        () => fetchWithTimeout(`${this.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.apiKey}`,
-          },
-          body: JSON.stringify({
-            model: this.model,
-            messages: buildOpenAICompatibleMessages(prompt, context),
-            stream: false,
-          }),
-          signal,
+      const response = await postAiRequest(
+        `${this.baseUrl}/chat/completions`,
+        {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        () => ({
+          model: this.model,
+          messages: buildOpenAICompatibleMessages(prompt, context),
+          stream: false,
         }),
-        { signal },
+        signal,
       );
 
       if (!response.ok) {
@@ -421,21 +436,18 @@ export class DeepSeekProvider implements AIProvider {
     const signal = this.abortController.signal;
 
     try {
-      const response = await withRetry(
-        () => fetchWithTimeout(`${this.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.apiKey}`,
-          },
-          body: JSON.stringify({
-            model: this.model,
-            messages: buildOpenAICompatibleMessages(prompt, context),
-            stream: false,
-          }),
-          signal,
+      const response = await postAiRequest(
+        `${this.baseUrl}/chat/completions`,
+        {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        () => ({
+          model: this.model,
+          messages: buildOpenAICompatibleMessages(prompt, context),
+          stream: false,
         }),
-        { signal },
+        signal,
       );
 
       if (!response.ok) {
@@ -489,22 +501,19 @@ export class OpenRouterProvider implements AIProvider {
     const signal = this.abortController.signal;
 
     try {
-      const response = await withRetry(
-        () => fetchWithTimeout(`${this.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.apiKey}`,
-            "HTTP-Referer": "https://aurawrite.app",
-          },
-          body: JSON.stringify({
-            model: this.model,
-            messages: buildOpenAICompatibleMessages(prompt, context),
-            stream: false,
-          }),
-          signal,
+      const response = await postAiRequest(
+        `${this.baseUrl}/chat/completions`,
+        {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
+          "HTTP-Referer": "https://aurawrite.app",
+        },
+        () => ({
+          model: this.model,
+          messages: buildOpenAICompatibleMessages(prompt, context),
+          stream: false,
         }),
-        { signal },
+        signal,
       );
 
       if (!response.ok) {
@@ -569,14 +578,11 @@ export class LMStudioProvider implements AIProvider {
         model: this.model || "local-model",
       };
 
-      const response = await withRetry(
-        () => fetchWithTimeout(`${this.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          signal,
-        }),
-        { signal },
+      const response = await postAiRequest(
+        `${this.baseUrl}/chat/completions`,
+        { "Content-Type": "application/json" },
+        () => body,
+        signal,
       );
 
       const data = await response.json().catch(() => null);
@@ -662,17 +668,14 @@ export class MiniMaxProvider implements AIProvider {
         model: this.model,
       };
 
-      const response = await withRetry(
-        () => fetchWithTimeout(`${this.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${this.apiKey}`,
-          },
-          body: JSON.stringify(body),
-          signal,
-        }),
-        { signal },
+      const response = await postAiRequest(
+        `${this.baseUrl}/chat/completions`,
+        {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${this.apiKey}`,
+        },
+        () => body,
+        signal,
       );
 
       const data = await response.json().catch(() => null);
@@ -751,17 +754,14 @@ export class ZAIProvider implements AIProvider {
         model: this.model,
       };
 
-      const response = await withRetry(
-        () => fetchWithTimeout(`${this.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${this.apiKey}`,
-          },
-          body: JSON.stringify(body),
-          signal,
-        }),
-        { signal },
+      const response = await postAiRequest(
+        `${this.baseUrl}/chat/completions`,
+        {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${this.apiKey}`,
+        },
+        () => body,
+        signal,
       );
 
       const data = await response.json().catch(() => null);
