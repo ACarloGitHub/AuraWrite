@@ -1453,7 +1453,11 @@ function renderWithAuraEdit(aiContent: string, cleanedContent: string, placehold
 }
 
 function renderFinalAssistantContent(aiContent: string, placeholder: HTMLDivElement | null): string | null {
-  if (!placeholder || !aiContent) return null;
+  if (!placeholder) return null;
+  if (!aiContent) {
+    placeholder.textContent = "The AI returned an empty response. Try rephrasing the question.";
+    return null;
+  }
   // The answer we show and the answer we store are the answer WITHOUT the
   // command blocks: computed once here, the three branches below only
   // choose what goes on screen.
