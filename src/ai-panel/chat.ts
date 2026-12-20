@@ -844,22 +844,26 @@ function getSelectedChunkText(): string | null {
   return chunk?.content || null;
 }
 
-function showToolCallIndicator(): HTMLDivElement | null {
-  const historyEl = document.querySelector(".ai-panel__history");
-  if (!historyEl) return null;
-
-  const indicator = document.createElement("div");
-  indicator.className = "ai-message ai-message--tool-call";
-  indicator.innerHTML = `
+function toolCallIndicatorHtml(label: string): string {
+  return `
     <span class="tool-call-indicator">
       <span class="tool-call-dots">
         <span class="dot"></span>
         <span class="dot"></span>
         <span class="dot"></span>
       </span>
-      Searching database...
+      ${label}
     </span>
   `;
+}
+
+function showToolCallIndicator(): HTMLDivElement | null {
+  const historyEl = document.querySelector(".ai-panel__history");
+  if (!historyEl) return null;
+
+  const indicator = document.createElement("div");
+  indicator.className = "ai-message ai-message--tool-call";
+  indicator.innerHTML = toolCallIndicatorHtml("Searching database...");
   historyEl.appendChild(indicator);
   historyEl.scrollTop = historyEl.scrollHeight;
   return indicator;
@@ -871,21 +875,46 @@ function updateToolCallIndicator(
   iteration: number = 1,
 ): void {
   const iterationLabel = iteration > 1 ? ` (step ${iteration})` : "";
-  indicator.innerHTML = `
-    <span class="tool-call-indicator">
-      <span class="tool-call-dots">
-        <span class="dot"></span>
-        <span class="dot"></span>
-        <span class="dot"></span>
-      </span>
-      Querying: ${toolNames.join(", ")}${iterationLabel}
-    </span>
-  `;
+  indicator.innerHTML = toolCallIndicatorHtml(`Querying: ${toolNames.join(", ")}${iterationLabel}`);
 }
 
 function removeToolCallIndicator(indicator: HTMLDivElement): void {
   indicator.remove();
 }
+const TOOL_RESULT_ICONS: Record<string, string> = {
+  plan_create: "📄",
+  plan_read: "📖",
+  plan_update: "✏️",
+  plan_delete: "🗑️",
+  plan_next: "✅",
+  plan_status: "📊",
+  plan_list: "📋",
+  web_search: "🔍",
+  web_fetch: "🌐",
+  web_search_images: "🖼️",
+  wiki_search: "📝",
+  wiki_read: "📖",
+  wiki_write: "✏️",
+  wiki_list: "📋",
+  wiki_ingest: "📥",
+  wiki_delete: "🗑️",
+  wiki_semantic_search: "🔎",
+  file_read: "📂",
+  file_write: "💾",
+  file_list: "📁",
+  file_edit: "✏️",
+  ui_command: "🎛️",
+};
+
+function toolResultIcon(toolName: string): string {
+  return TOOL_RESULT_ICONS[toolName] || "🧩";
+}
+
+function toolResultCardText(result: string): string {
+  const cleanResult = result.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
+  return cleanResult.length > 120 ? cleanResult.slice(0, 117) + "..." : cleanResult;
+}
+
 function showToolResultCard(
   toolName: string,
   result: string,
@@ -896,34 +925,8 @@ function showToolResultCard(
   const card = document.createElement("div");
   card.className = "ai-message ai-message--planner-card";
 
-  const icons: Record<string, string> = {
-    plan_create: "📄",
-    plan_read: "📖",
-    plan_update: "✏️",
-    plan_delete: "🗑️",
-    plan_next: "✅",
-    plan_status: "📊",
-    plan_list: "📋",
-    web_search: "🔍",
-    web_fetch: "🌐",
-    web_search_images: "🖼️",
-    wiki_search: "📝",
-    wiki_read: "📖",
-    wiki_write: "✏️",
-    wiki_list: "📋",
-    wiki_ingest: "📥",
-    wiki_delete: "🗑️",
-    wiki_semantic_search: "🔎",
-    file_read: "📂",
-    file_write: "💾",
-    file_list: "📁",
-    file_edit: "✏️",
-    ui_command: "🎛️",
-  };
-
-  const icon = icons[toolName] || "🧩";
-  const cleanResult = result.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
-  const displayResult = cleanResult.length > 120 ? cleanResult.slice(0, 117) + "..." : cleanResult;
+  const icon = toolResultIcon(toolName);
+  const displayResult = toolResultCardText(result);
 
   card.innerHTML = `
     <span class="planner-tool-card">
@@ -1209,6 +1212,60 @@ function toolCallProjectError(call: ToolCall, projectId: string | undefined): st
   return null;
 }
 
+function dispatchToolResultEvents(result: ToolResult, call: ToolCall): void {
+  if (result.tool && result.tool.startsWith("plan_") && !result.error) {
+    const planName = (call.arguments as Record<string, unknown>)?.name as string | undefined;
+    window.dispatchEvent(new CustomEvent("aurawrite:plan-changed", { detail: { planName } }));
+  }
+  if (result.tool && result.tool.startsWith("wiki_") && !result.error) {
+    window.dispatchEvent(new CustomEvent("aurawrite:wiki-changed", { detail: { tool: result.tool } }));
+  }
+  if (result.tool && result.tool.startsWith("web_") && !result.error) {
+    const query = (call.arguments as Record<string, unknown>)?.query as string || (call.arguments as Record<string, unknown>)?.url as string || "";
+    window.dispatchEvent(new CustomEvent("aurawrite:web-activity", { detail: { type: result.tool === "web_search" ? "search" : result.tool === "web_search_images" ? "images" : "fetch", query } }));
+  }
+}
+
+function formatToolResultEntry(result: ToolResult): string {
+  if (result.error) {
+    return `\n[Error with ${result.tool}: ${result.error}]\n`;
+  }
+  if (typeof result.result === "string" && result.result.startsWith("[INSTRUCTION:")) {
+    // Tool Result Injection pattern: pass the full result including instructions
+    return `\n[Result from ${result.tool}: ${result.result}]\n`;
+  }
+  if (result.tool && result.tool.startsWith("plan_")) {
+    return `\n[Result from ${result.tool}: ${result.result}]\n`;
+  }
+  return `\n[Result from ${result.tool}: ${JSON.stringify(result.result, null, 2)}]\n`;
+}
+
+function buildFollowUpPrompt(input: {
+  userText: string;
+  toolNames: string[];
+  toolResults: ToolResult[];
+  hasPlannerTools: boolean;
+  hasDocumentContent: boolean;
+}): string {
+  if (input.hasPlannerTools && input.toolResults.every((r) => r.tool && r.tool.startsWith("plan_"))) {
+    return `The user asked: "${input.userText}"
+
+You called planner tool(s): ${input.toolNames.join(", ")}
+
+The tool results are shown to the user in the MCP panel. Your text response must be exactly ONE brief sentence confirming what was done. Do NOT repeat any plan content, task lists, or status details. The user can see everything in the MCP panel.`;
+  }
+  const toolResultsText = input.toolResults.map(formatToolResultEntry).join("");
+  return `The user originally asked: "${input.userText}"
+
+You called the following tool(s):
+${input.toolNames.map((n) => `- ${n}`).join("\n")}
+
+Here are the results:
+${toolResultsText}
+
+Based on these results, provide your final response to the user's question. ${input.hasDocumentContent ? "You may also reference the document text that was provided." : ""}`;
+}
+
 async function runToolCallingLoop(
   text: string,
   context: AIContext,
@@ -1278,17 +1335,7 @@ async function runToolCallingLoop(
       if (result.tool && !result.error) {
         showToolResultCard(result.tool, String(result.result));
       }
-      if (result.tool && result.tool.startsWith("plan_") && !result.error) {
-        const planName = (call.arguments as Record<string, unknown>)?.name as string | undefined;
-        window.dispatchEvent(new CustomEvent("aurawrite:plan-changed", { detail: { planName } }));
-      }
-      if (result.tool && result.tool.startsWith("wiki_") && !result.error) {
-        window.dispatchEvent(new CustomEvent("aurawrite:wiki-changed", { detail: { tool: result.tool } }));
-      }
-      if (result.tool && result.tool.startsWith("web_") && !result.error) {
-        const query = (call.arguments as Record<string, unknown>)?.query as string || (call.arguments as Record<string, unknown>)?.url as string || "";
-        window.dispatchEvent(new CustomEvent("aurawrite:web-activity", { detail: { type: result.tool === "web_search" ? "search" : result.tool === "web_search_images" ? "images" : "fetch", query } }));
-      }
+      dispatchToolResultEvents(result, call);
     }
 
     const hasPlannerTools = toolResults.some((r) => r.tool && r.tool.startsWith("plan_"));
@@ -1296,40 +1343,14 @@ async function runToolCallingLoop(
       removeToolCallIndicator(indicator);
     }
 
-    let toolResultsText = "";
-    for (const result of toolResults) {
-      if (result.error) {
-        toolResultsText += `\n[Error with ${result.tool}: ${result.error}]\n`;
-      } else if (typeof result.result === "string" && result.result.startsWith("[INSTRUCTION:")) {
-        // Tool Result Injection pattern: pass the full result including instructions
-        toolResultsText += `\n[Result from ${result.tool}: ${result.result}]\n`;
-      } else if (result.tool && result.tool.startsWith("plan_")) {
-        toolResultsText += `\n[Result from ${result.tool}: ${result.result}]\n`;
-      } else {
-        toolResultsText += `\n[Result from ${result.tool}: ${JSON.stringify(result.result, null, 2)}]\n`;
-      }
-    }
-
     const cleanResponse = stripToolTags(aiContent);
-
-    let followUpPrompt: string;
-    if (hasPlannerTools && toolResults.every((r) => r.tool && r.tool.startsWith("plan_"))) {
-      followUpPrompt = `The user asked: "${text}"
-
-You called planner tool(s): ${toolNames.join(", ")}
-
-The tool results are shown to the user in the MCP panel. Your text response must be exactly ONE brief sentence confirming what was done. Do NOT repeat any plan content, task lists, or status details. The user can see everything in the MCP panel.`;
-    } else {
-      followUpPrompt = `The user originally asked: "${text}"
-
-You called the following tool(s):
-${toolNames.map((n) => `- ${n}`).join("\n")}
-
-Here are the results:
-${toolResultsText}
-
-Based on these results, provide your final response to the user's question. ${hasDocumentContent ? "You may also reference the document text that was provided." : ""}`;
-    }
+    const followUpPrompt = buildFollowUpPrompt({
+      userText: text,
+      toolNames,
+      toolResults,
+      hasPlannerTools,
+      hasDocumentContent,
+    });
 
     iteration++;
 
