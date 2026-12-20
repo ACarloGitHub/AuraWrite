@@ -61,8 +61,10 @@ export async function preloadApiKey(): Promise<void> {
   for (const profile of getManualProfiles()) {
     await loadSecretIntoCache(manualSecretName(profile.name));
   }
-  await migrateOllamaCloudKey();
+  // Legacy first: in Ollama Cloud mode the cloud migration can then pick the
+  // key up in the same start instead of waiting for the next one.
   await migrateLegacyApiKey();
+  await migrateOllamaCloudKey();
 }
 
 async function loadSecretIntoCache(namespace: string): Promise<void> {
