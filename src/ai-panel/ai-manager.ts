@@ -126,16 +126,18 @@ async function migrateLegacyApiKey(): Promise<void> {
   try {
     const legacyKey = parsed.aiApiKey;
     const provider = parsed.aiProvider;
+    let keepLegacyKey = false;
     if (legacyKey && legacyKey.trim() && provider && API_KEY_PROVIDERS.includes(provider)) {
       if (!cachedApiKeys[provider]) {
         try {
           await persistApiKeySecret(provider, legacyKey);
         } catch {
           // Encryption storage failed — keep legacy key in localStorage
+          keepLegacyKey = true;
         }
       }
     }
-    if (parsed.aiApiKey) {
+    if (parsed.aiApiKey && !keepLegacyKey) {
       parsed.aiApiKey = "";
       localStorage.setItem(PREFERENCES_KEY, JSON.stringify(parsed));
     }
