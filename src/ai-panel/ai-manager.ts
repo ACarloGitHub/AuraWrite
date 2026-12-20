@@ -334,34 +334,20 @@ export function getAISettings(): PreferencesAI {
  * counter is reset only where the conversation really changes: clear chat
  * (chat.ts:1576) and compaction (chat.ts:1025).
  */
-async function alignActiveProvider(settings: PreferencesAI, rebuildAlways: boolean): Promise<void> {
-  const current = currentProvider;
-  if (!current) {
-    currentProvider = createProvider(settings);
-    return;
-  }
-  if (current.name !== settings.aiProvider) {
-    if (current.name === "local-llamacpp") {
-      await (current as LocalLlamacppProvider).shutdownServer();
-    }
-    currentProvider = createProvider(settings);
-    return;
-  }
-  if (rebuildAlways) {
-    currentProvider = createProvider(settings);
-    return;
-  }
+type SettableProvider = AIProvider & {
+  model?: string;
+  setModel?: (model: string) => void;
+  setApiKey?: (apiKey: string) => void;
+  setBaseUrl?: (baseUrl: string) => void;
+  setApiType?: (apiType: ManualApiType) => void;
+  setProfileName?: (name: string) => void;
+};
+
+function applySettableSettings(current: AIProvider, settings: PreferencesAI): void {
   // Same provider: settings a provider already in place can take, instead of
   // rebuilding it. Declared as an optional-method shape: the runtime checks
   // stay (not every provider has every setter) but nothing is untyped here.
-  const settable = current as typeof current & {
-    model?: string;
-    setModel?: (model: string) => void;
-    setApiKey?: (apiKey: string) => void;
-    setBaseUrl?: (baseUrl: string) => void;
-    setApiType?: (apiType: ManualApiType) => void;
-    setProfileName?: (name: string) => void;
-  };
+  const settable = current as SettableProvider;
   if (current.name === "local-llamacpp" && settings.aiModel) {
     const llamacppProv = current as LocalLlamacppProvider;
     const newMmproj = localStorage.getItem("aurawrite-llamacpp-mmproj") || undefined;
@@ -386,6 +372,32 @@ async function alignActiveProvider(settings: PreferencesAI, rebuildAlways: boole
   }
 }
 
+function contextWindowNamespace(provider: string, settings: PreferencesAI): string {
+  return provider === MANUAL_PROVIDER
+    ? (settings.aiManualName ? manualSecretName(settings.aiManualName) : MANUAL_PROVIDER)
+    : provider;
+}
+
+async function alignActiveProvider(settings: PreferencesAI, rebuildAlways: boolean): Promise<void> {
+  const current = currentProvider;
+  if (!current) {
+    currentProvider = createProvider(settings);
+    return;
+  }
+  if (current.name !== settings.aiProvider) {
+    if (current.name === "local-llamacpp") {
+      await (current as LocalLlamacppProvider).shutdownServer();
+    }
+    currentProvider = createProvider(settings);
+    return;
+  }
+  if (rebuildAlways) {
+    currentProvider = createProvider(settings);
+    return;
+  }
+  applySettableSettings(current, settings);
+}
+
 export async function updateAISettings(): Promise<void> {
   const settings = loadAIFromPreferences();
   await alignActiveProvider(settings, true);
@@ -405,9 +417,7 @@ async function resolveAndCacheContextWindow(provider: string, model: string): Pr
   if (provider === "local-llamacpp" || provider === "ollama") return;
   const settings = loadAIFromPreferences();
   // Manual profiles cache and authenticate per profile, not per provider.
-  const namespace = provider === MANUAL_PROVIDER
-    ? (settings.aiManualName ? manualSecretName(settings.aiManualName) : MANUAL_PROVIDER)
-    : provider;
+  const namespace = contextWindowNamespace(provider, settings);
   const cached = getCachedContextWindow(namespace, model);
   if (cached !== null) return;
   const apiKey = getCachedApiKey(namespace) || "";
