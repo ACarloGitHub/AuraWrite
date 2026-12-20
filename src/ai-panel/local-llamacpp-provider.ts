@@ -56,7 +56,7 @@ function buildLlamaCppMessages(
   return messages;
 }
 
-function buildLlamaCppSystemPrompt(context?: AIContext): string {
+function llamaCppPersonaParts(context?: AIContext): string[] {
   const parts: string[] = [];
 
   if (context?.customAssistantPrompt) {
@@ -83,29 +83,34 @@ function buildLlamaCppSystemPrompt(context?: AIContext): string {
     parts.push(context.toolInstructions);
   }
 
-  if (context) {
-    const contextParts: string[] = [];
-    if (context.documentText) {
-      contextParts.push(`DOCUMENT:\n"""\n${context.documentText}\n"""`);
-    }
-    if (context.selectedText) {
-      contextParts.push(`SELECTED TEXT:\n"${context.selectedText}" (you may ONLY modify this)`);
-    }
-    if (context.documentTitle) {
-      contextParts.push(`Document: ${context.documentTitle}`);
-    }
-    if (context.writingStyleFragment) {
-      contextParts.push(`WRITING STYLE:\n${context.writingStyleFragment}`);
-    }
-    if (context.projectType) {
-      contextParts.push(`Project type: ${context.projectType}`);
-    }
-    if (contextParts.length > 0) {
-      parts.push(`[Context]\n${contextParts.join("\n\n")}`);
-    }
-  }
+  return parts;
+}
 
-  parts.push(`
+function llamaCppContextSection(context?: AIContext): string | null {
+  if (!context) return null;
+
+  const contextParts: string[] = [];
+  if (context.documentText) {
+    contextParts.push(`DOCUMENT:\n"""\n${context.documentText}\n"""`);
+  }
+  if (context.selectedText) {
+    contextParts.push(`SELECTED TEXT:\n"${context.selectedText}" (you may ONLY modify this)`);
+  }
+  if (context.documentTitle) {
+    contextParts.push(`Document: ${context.documentTitle}`);
+  }
+  if (context.writingStyleFragment) {
+    contextParts.push(`WRITING STYLE:\n${context.writingStyleFragment}`);
+  }
+  if (context.projectType) {
+    contextParts.push(`Project type: ${context.projectType}`);
+  }
+  if (contextParts.length === 0) return null;
+
+  return `[Context]\n${contextParts.join("\n\n")}`;
+}
+
+const LLAMA_CPP_EDIT_INSTRUCTIONS = `
 IMPORTANT: When the user asks you to modify the document, you MUST use the AURA_EDIT format.
 
 When you need to make an edit, respond with EXACTLY this format:
@@ -120,8 +125,15 @@ Supported operations:
 - delete: {"op": "delete", "find": "text to remove"}
 
 You may ONLY modify the SELECTED TEXT if text is selected. Otherwise you may modify the document.
-Do NOT use this format for normal conversation - only for document edits.`);
+Do NOT use this format for normal conversation - only for document edits.`;
 
+function buildLlamaCppSystemPrompt(context?: AIContext): string {
+  const parts = llamaCppPersonaParts(context);
+  const contextSection = llamaCppContextSection(context);
+  if (contextSection) {
+    parts.push(contextSection);
+  }
+  parts.push(LLAMA_CPP_EDIT_INSTRUCTIONS);
   return parts.join("\n\n");
 }
 
