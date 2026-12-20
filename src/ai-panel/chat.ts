@@ -21,7 +21,7 @@ import { getEditorContent } from "../editor/editor";
 import { IMAGE_EXTENSIONS, getImageMimeType, isImageFilename } from "../editor/image-uploader";
 import { toolFlagsFrom } from "../preferences/types";
 import { applyAuraEdit } from "./edit-executor";
-import { parseToolCalls, executeTool, type ToolResult } from "./tools";
+import { parseToolCalls, executeTool, type ToolCall, type ToolResult } from "./tools";
 import { currentProject, currentSection, currentDocument } from "../editor/project-panel";
 import { resolveWritingStyleFragment } from "../templates/apply";
 import { updateContextFooter } from "./context-footer";
@@ -1164,6 +1164,51 @@ function stripToolTags(text: string): string {
   return text.replace(/<tool[^>]*>.*?<\/tool>/gs, "").trim();
 }
 
+function toolCallStatusText(toolNames: string[]): string {
+  const hasWebTool = toolNames.some((n) => n.startsWith("web_"));
+  const hasDbTool = toolNames.some((n) => n.startsWith("search_") || n.startsWith("get_") || n.startsWith("list_") || n === "semantic_search");
+  const hasPlanTool = toolNames.some((n) => n.startsWith("plan_"));
+  const hasFileTool = toolNames.some((n) => n.startsWith("file_"));
+  if (hasWebTool) return "Searching the web...";
+  if (hasDbTool) return "Reading project data...";
+  if (hasPlanTool) return "Updating plan...";
+  if (hasFileTool) return "Reading files...";
+  return "Using tools...";
+}
+
+function enrichToolCallsForProject(toolCalls: ToolCall[], projectId: string | undefined): ToolCall[] {
+  return toolCalls.map((call) => {
+    // Planner and editor tools are not project-scoped; do not inject project_id.
+    if (call.name.startsWith("plan_") || call.name.startsWith("editor_") || call.name.startsWith("ui_")) {
+      return call;
+    }
+    return {
+      ...call,
+      arguments: {
+        project_id: projectId,
+        ...call.arguments,
+      },
+    };
+  });
+}
+
+function toolCallProjectError(call: ToolCall, projectId: string | undefined): string | null {
+  const args = call.arguments as Record<string, unknown>;
+  const isGlobalTool = call.name.startsWith("plan_");
+  if (isGlobalTool || args.project_id === undefined) return null;
+  if (
+    typeof args.project_id !== "string" ||
+    args.project_id.trim() === "" ||
+    (projectId && args.project_id !== projectId)
+  ) {
+    return (
+      "Tool call refused: project_id is missing, empty, or does not match the currently open project. " +
+      "This prevents leaking entities from other projects."
+    );
+  }
+  return null;
+}
+
 async function runToolCallingLoop(
   text: string,
   context: AIContext,
@@ -1198,53 +1243,25 @@ async function runToolCallingLoop(
       updateToolCallIndicator(indicator, toolNames, iteration + 1);
     }
     if (placeholder) {
-      const hasWebTool = toolNames.some((n) => n.startsWith("web_"));
-      const hasDbTool = toolNames.some((n) => n.startsWith("search_") || n.startsWith("get_") || n.startsWith("list_") || n === "semantic_search");
-      const hasPlanTool = toolNames.some((n) => n.startsWith("plan_"));
-      const hasFileTool = toolNames.some((n) => n.startsWith("file_"));
-      if (hasWebTool) placeholder.textContent = "Searching the web...";
-      else if (hasDbTool) placeholder.textContent = "Reading project data...";
-      else if (hasPlanTool) placeholder.textContent = "Updating plan...";
-      else if (hasFileTool) placeholder.textContent = "Reading files...";
-      else placeholder.textContent = "Using tools...";
+      placeholder.textContent = toolCallStatusText(toolNames);
     }
 
-    const enrichedToolCalls = toolCalls.map((call) => {
-      // Planner and editor tools are not project-scoped; do not inject project_id.
-      if (call.name.startsWith("plan_") || call.name.startsWith("editor_") || call.name.startsWith("ui_")) {
-        return call;
-      }
-      return {
-        ...call,
-        arguments: {
-          project_id: context.projectId,
-          ...call.arguments,
-        },
-      };
-    });
+    const enrichedToolCalls = enrichToolCallsForProject(toolCalls, context.projectId);
 
     const toolResults: ToolResult[] = [];
     for (const call of enrichedToolCalls) {
       const args = call.arguments as Record<string, unknown>;
-      const isGlobalTool = call.name.startsWith("plan_");
-      if (!isGlobalTool && args.project_id !== undefined) {
-        if (
-          typeof args.project_id !== "string" ||
-          args.project_id.trim() === "" ||
-          (context.projectId && args.project_id !== context.projectId)
-        ) {
-          console.warn(
-            `[tools] refused call '${call.name}' with project_id=${JSON.stringify(args.project_id)} (expected ${context.projectId})`
-          );
-          toolResults.push({
-            tool: call.name,
-            result: "",
-            error:
-              "Tool call refused: project_id is missing, empty, or does not match the currently open project. " +
-              "This prevents leaking entities from other projects.",
-          });
-          continue;
-        }
+      const projectError = toolCallProjectError(call, context.projectId);
+      if (projectError) {
+        console.warn(
+          `[tools] refused call '${call.name}' with project_id=${JSON.stringify(args.project_id)} (expected ${context.projectId})`
+        );
+        toolResults.push({
+          tool: call.name,
+          result: "",
+          error: projectError,
+        });
+        continue;
       }
       const result = await executeTool(call, {
         plannerEnabled: prefs.plannerEnabled,
