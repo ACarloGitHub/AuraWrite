@@ -1032,10 +1032,21 @@ async function compactConversationIfNeeded(): Promise<void> {
   }
 }
 
-function buildChatContext(prefs: Preferences): { context: AIContext; hasDocumentContent: boolean } {
-  const chunkText = getSelectedChunkText();
-  const documentText = getDocumentText();
+function historyForModel(allMessages: Message[]): NonNullable<AIContext["messageHistory"]> {
+  return allMessages
+    .filter((m) => m.role === "user" || m.role === "assistant")
+    .slice(0, -1)
+    .map((m) => ({
+      role: m.role as "user" | "assistant",
+      content: m.content,
+      ...(m.attachments ? { attachments: m.attachments } : {}),
+    }));
+}
 
+function documentContextText(
+  chunkText: string | null,
+  documentText: string,
+): { hasDocumentContent: boolean; effectiveDocumentText: string | undefined } {
   // Se l'editor è vuoto, NON passiamo documentText: l'AI tenderebbe a
   // rispondere attingendo dalla history della chat, replicando la risposta
   // precedente. Passando undefined, l'AI sa che non c'è contesto testo
@@ -1046,6 +1057,26 @@ function buildChatContext(prefs: Preferences): { context: AIContext; hasDocument
     : hasDocumentContent
     ? documentText
     : undefined;
+  return { hasDocumentContent, effectiveDocumentText };
+}
+
+function prependCompactionContext(context: AIContext): AIContext {
+  const compactionContext = getCompactionSystemContext();
+  if (!compactionContext) return context;
+  const existingHistory = context.messageHistory || [];
+  return {
+    ...context,
+    messageHistory: [
+      { role: "user" as const, content: compactionContext },
+      ...existingHistory,
+    ],
+  };
+}
+
+function buildChatContext(prefs: Preferences): { context: AIContext; hasDocumentContent: boolean } {
+  const chunkText = getSelectedChunkText();
+  const documentText = getDocumentText();
+  const { hasDocumentContent, effectiveDocumentText } = documentContextText(chunkText, documentText);
 
   let context: AIContext = {
     selectedText: currentSelection?.text || undefined,
@@ -1063,29 +1094,11 @@ function buildChatContext(prefs: Preferences): { context: AIContext; hasDocument
     writingStyleFragment: currentProject && currentSection
       ? resolveWritingStyleFragment(currentSection, currentProject, currentDocument)
       : undefined,
-    messageHistory: messages
-      .filter((m) => m.role === "user" || m.role === "assistant")
-      .slice(0, -1)
-      .map((m) => ({
-        role: m.role as "user" | "assistant",
-        content: m.content,
-        ...(m.attachments ? { attachments: m.attachments } : {}),
-      })),
+    messageHistory: historyForModel(messages),
   };
 
   context = buildContextWithTools(context);
-
-  const compactionContext = getCompactionSystemContext();
-  if (compactionContext) {
-    const existingHistory = context.messageHistory || [];
-    context = {
-      ...context,
-      messageHistory: [
-        { role: "user" as const, content: compactionContext },
-        ...existingHistory,
-      ],
-    };
-  }
+  context = prependCompactionContext(context);
 
   return { context, hasDocumentContent };
 }
@@ -1532,6 +1545,16 @@ function appendMessage(
     );
   }
 
+  const msgEl = messageElement(role, content, attachments);
+  historyEl.appendChild(msgEl);
+  return msgEl;
+}
+
+function messageElement(
+  role: "user" | "assistant" | "system" | "tool_result",
+  content: string,
+  attachments?: Attachment[],
+): HTMLDivElement {
   const msgEl = document.createElement("div");
   msgEl.className = `ai-message ai-message--${role === "tool_result" ? "system" : role}`;
 
@@ -1561,7 +1584,6 @@ function appendMessage(
     msgEl.textContent = content;
   }
 
-  historyEl.appendChild(msgEl);
   return msgEl;
 }
 
