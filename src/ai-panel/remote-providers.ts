@@ -74,6 +74,76 @@ function lenientErrorDetail(error: unknown): string {
   return typeof error === "string" ? error : (error as { message?: string }).message || JSON.stringify(error);
 }
 
+interface OpenAICompatibleStreamOptions {
+  label: string;
+  logLabel: string;
+  baseUrl: string;
+  endpoint: string;
+  headers: Record<string, string>;
+  body: () => unknown;
+  bodyOnce?: boolean;
+  strict: boolean;
+  apiKey?: { value: string; error: string };
+  model?: { value: string; error: string };
+  specialError?: (errMsg: string, baseUrl: string) => string | null;
+  attachController: (controller: AbortController) => void;
+}
+
+async function runOpenAICompatibleStream(options: OpenAICompatibleStreamOptions): Promise<AIResponse> {
+  if (!isValidHttpUrl(options.baseUrl)) {
+    return invalidBaseUrlError(options.label, options.baseUrl);
+  }
+  if (options.apiKey && !options.apiKey.value.trim()) {
+    return { content: "", done: false, error: options.apiKey.error };
+  }
+  if (options.model && !options.model.value.trim()) {
+    return { content: "", done: false, error: options.model.error };
+  }
+  const abortController = new AbortController();
+  options.attachController(abortController);
+  const signal = abortController.signal;
+
+  try {
+    let getBody = options.body;
+    if (options.bodyOnce) {
+      const fixedBody = options.body();
+      getBody = () => fixedBody;
+    }
+    const response = await postAiRequest(
+      `${options.baseUrl}${options.endpoint}`,
+      options.headers,
+      getBody,
+      signal,
+    );
+
+    if (options.strict) {
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        return openAICompatibleErrorResponse(options.label, response, errorData);
+      }
+      const data = await response.json();
+      return openAICompatibleSuccessResponse(data);
+    }
+
+    const data = await response.json().catch(() => null);
+    if (!data) {
+      return lenientErrorResponse(options.label, `empty response (status ${response.status})`);
+    }
+    if (data.error) {
+      const errMsg = lenientErrorDetail(data.error);
+      const special = options.specialError?.(errMsg, options.baseUrl) ?? null;
+      if (special) return { content: "", done: false, error: special };
+      return lenientErrorResponse(options.label, errMsg);
+    }
+    if (!response.ok) {
+      return lenientErrorResponse(options.label, `HTTP ${response.status} ${response.statusText}`);
+    }
+    return openAICompatibleSuccessResponse(data);
+  } catch (error) {
+    return streamFailure(options.logLabel, error);
+  }
+}
+
 export function extractOpenAIStyleReasoning(data: unknown): string | undefined {
   const message = (data as { choices?: Array<{ message?: { reasoning?: string; reasoning_content?: string } }> })?.choices?.[0]?.message;
   if (!message || typeof message !== "object") return undefined;
@@ -220,40 +290,26 @@ export class OpenAIProvider implements AIProvider {
   }
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
-    if (!isValidHttpUrl(this.baseUrl)) {
-      return invalidBaseUrlError("OpenAI", this.baseUrl);
-    }
-    if (!this.apiKey.trim()) {
-      return { content: "", done: false, error: "OpenAI: missing API key." };
-    }
-    this.abortController = new AbortController();
-    const signal = this.abortController.signal;
-
-    try {
-      const response = await postAiRequest(
-        `${this.baseUrl}/chat/completions`,
-        {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        () => ({
-          model: this.model,
-          messages: buildOpenAICompatibleMessages(prompt, context),
-          stream: false,
-        }),
-        signal,
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        return openAICompatibleErrorResponse("OpenAI", response, errorData);
-      }
-
-      const data = await response.json();
-      return openAICompatibleSuccessResponse(data);
-    } catch (error) {
-      return streamFailure("OpenAI", error);
-    }
+    return runOpenAICompatibleStream({
+      label: "OpenAI",
+      logLabel: "OpenAI",
+      baseUrl: this.baseUrl,
+      endpoint: "/chat/completions",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      apiKey: { value: this.apiKey, error: "OpenAI: missing API key." },
+      body: () => ({
+        model: this.model,
+        messages: buildOpenAICompatibleMessages(prompt, context),
+        stream: false,
+      }),
+      strict: true,
+      attachController: (controller) => {
+        this.abortController = controller;
+      },
+    });
   }
 
   stop(): void {
@@ -431,40 +487,26 @@ export class DeepSeekProvider implements AIProvider {
   }
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
-    if (!isValidHttpUrl(this.baseUrl)) {
-      return invalidBaseUrlError("DeepSeek", this.baseUrl);
-    }
-    if (!this.apiKey.trim()) {
-      return { content: "", done: false, error: "DeepSeek: missing API key." };
-    }
-    this.abortController = new AbortController();
-    const signal = this.abortController.signal;
-
-    try {
-      const response = await postAiRequest(
-        `${this.baseUrl}/chat/completions`,
-        {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        () => ({
-          model: this.model,
-          messages: buildOpenAICompatibleMessages(prompt, context),
-          stream: false,
-        }),
-        signal,
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        return openAICompatibleErrorResponse("DeepSeek", response, errorData);
-      }
-
-      const data = await response.json();
-      return openAICompatibleSuccessResponse(data);
-    } catch (error) {
-      return streamFailure("DeepSeek", error);
-    }
+    return runOpenAICompatibleStream({
+      label: "DeepSeek",
+      logLabel: "DeepSeek",
+      baseUrl: this.baseUrl,
+      endpoint: "/chat/completions",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      apiKey: { value: this.apiKey, error: "DeepSeek: missing API key." },
+      body: () => ({
+        model: this.model,
+        messages: buildOpenAICompatibleMessages(prompt, context),
+        stream: false,
+      }),
+      strict: true,
+      attachController: (controller) => {
+        this.abortController = controller;
+      },
+    });
   }
 
   stop(): void {
@@ -493,41 +535,27 @@ export class OpenRouterProvider implements AIProvider {
   }
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
-    if (!isValidHttpUrl(this.baseUrl)) {
-      return invalidBaseUrlError("OpenRouter", this.baseUrl);
-    }
-    if (!this.apiKey.trim()) {
-      return { content: "", done: false, error: "OpenRouter: missing API key." };
-    }
-    this.abortController = new AbortController();
-    const signal = this.abortController.signal;
-
-    try {
-      const response = await postAiRequest(
-        `${this.baseUrl}/chat/completions`,
-        {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.apiKey}`,
-          "HTTP-Referer": "https://aurawrite.app",
-        },
-        () => ({
-          model: this.model,
-          messages: buildOpenAICompatibleMessages(prompt, context),
-          stream: false,
-        }),
-        signal,
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        return openAICompatibleErrorResponse("OpenRouter", response, errorData);
-      }
-
-      const data = await response.json();
-      return openAICompatibleSuccessResponse(data);
-    } catch (error) {
-      return streamFailure("OpenRouter", error);
-    }
+    return runOpenAICompatibleStream({
+      label: "OpenRouter",
+      logLabel: "OpenRouter",
+      baseUrl: this.baseUrl,
+      endpoint: "/chat/completions",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`,
+        "HTTP-Referer": "https://aurawrite.app",
+      },
+      apiKey: { value: this.apiKey, error: "OpenRouter: missing API key." },
+      body: () => ({
+        model: this.model,
+        messages: buildOpenAICompatibleMessages(prompt, context),
+        stream: false,
+      }),
+      strict: true,
+      attachController: (controller) => {
+        this.abortController = controller;
+      },
+    });
   }
 
   stop(): void {
@@ -561,51 +589,31 @@ export class LMStudioProvider implements AIProvider {
   }
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
-    if (!isValidHttpUrl(this.baseUrl)) {
-      return invalidBaseUrlError("LM Studio", this.baseUrl);
-    }
-    if (!this.model.trim()) {
-      return { content: "", done: false, error: "LM Studio: missing model name. Type the model id exposed by your local server." };
-    }
-    this.abortController = new AbortController();
-    const signal = this.abortController.signal;
-
-    try {
-      const body: Record<string, unknown> = {
+    return runOpenAICompatibleStream({
+      label: "LM Studio",
+      logLabel: "LMStudio",
+      baseUrl: this.baseUrl,
+      endpoint: "/chat/completions",
+      headers: { "Content-Type": "application/json" },
+      model: {
+        value: this.model,
+        error: "LM Studio: missing model name. Type the model id exposed by your local server.",
+      },
+      body: () => ({
         messages: buildOpenAICompatibleMessages(prompt, context),
         stream: false,
         model: this.model || "local-model",
-      };
-
-      const response = await postAiRequest(
-        `${this.baseUrl}/chat/completions`,
-        { "Content-Type": "application/json" },
-        () => body,
-        signal,
-      );
-
-      const data = await response.json().catch(() => null);
-      if (!data) {
-        return lenientErrorResponse("LM Studio", `empty response (status ${response.status})`);
-      }
-      if (data.error) {
-        const errMsg = lenientErrorDetail(data.error);
-        if (errMsg.includes("Unexpected endpoint or method")) {
-          return {
-            content: "",
-            done: false,
-            error: `LM Studio endpoint error: baseUrl must end with /v1. URL: ${this.baseUrl}/chat/completions. Server: ${errMsg}`,
-          };
-        }
-        return lenientErrorResponse("LM Studio", errMsg);
-      }
-      if (!response.ok) {
-        return lenientErrorResponse("LM Studio", `HTTP ${response.status} ${response.statusText}`);
-      }
-      return openAICompatibleSuccessResponse(data);
-    } catch (error) {
-      return streamFailure("LMStudio", error);
-    }
+      }),
+      bodyOnce: true,
+      strict: false,
+      specialError: (errMsg, baseUrl) =>
+        errMsg.includes("Unexpected endpoint or method")
+          ? `LM Studio endpoint error: baseUrl must end with /v1. URL: ${baseUrl}/chat/completions. Server: ${errMsg}`
+          : null,
+      attachController: (controller) => {
+        this.abortController = controller;
+      },
+    });
   }
 
   stop(): void {
@@ -645,49 +653,35 @@ export class MiniMaxProvider implements AIProvider {
   }
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
-    if (!isValidHttpUrl(this.baseUrl)) {
-      return invalidBaseUrlError("MiniMax", this.baseUrl);
-    }
-    if (!this.apiKey.trim()) {
-      return { content: "", done: false, error: "MiniMax: missing API key. Add your MiniMax API key in Preferences > AI Provider." };
-    }
-    if (!this.model.trim()) {
-      return { content: "", done: false, error: `MiniMax: missing model name. Default: MiniMax-M3. See https://platform.minimax.io/docs/guides/models-intro for the full list.` };
-    }
-    this.abortController = new AbortController();
-    const signal = this.abortController.signal;
-
-    try {
-      const body: Record<string, unknown> = {
+    return runOpenAICompatibleStream({
+      label: "MiniMax",
+      logLabel: "MiniMax",
+      baseUrl: this.baseUrl,
+      endpoint: "/chat/completions",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${this.apiKey}`,
+      },
+      apiKey: {
+        value: this.apiKey,
+        error: "MiniMax: missing API key. Add your MiniMax API key in Preferences > AI Provider.",
+      },
+      model: {
+        value: this.model,
+        error:
+          "MiniMax: missing model name. Default: MiniMax-M3. See https://platform.minimax.io/docs/guides/models-intro for the full list.",
+      },
+      body: () => ({
         messages: buildOpenAICompatibleMessages(prompt, context),
         stream: false,
         model: this.model,
-      };
-
-      const response = await postAiRequest(
-        `${this.baseUrl}/chat/completions`,
-        {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${this.apiKey}`,
-        },
-        () => body,
-        signal,
-      );
-
-      const data = await response.json().catch(() => null);
-      if (!data) {
-        return lenientErrorResponse("MiniMax", `empty response (status ${response.status})`);
-      }
-      if (data.error) {
-        return lenientErrorResponse("MiniMax", lenientErrorDetail(data.error));
-      }
-      if (!response.ok) {
-        return lenientErrorResponse("MiniMax", `HTTP ${response.status} ${response.statusText}`);
-      }
-      return openAICompatibleSuccessResponse(data);
-    } catch (error) {
-      return streamFailure("MiniMax", error);
-    }
+      }),
+      bodyOnce: true,
+      strict: false,
+      attachController: (controller) => {
+        this.abortController = controller;
+      },
+    });
   }
 
   stop(): void {
@@ -727,49 +721,34 @@ export class ZAIProvider implements AIProvider {
   }
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
-    if (!isValidHttpUrl(this.baseUrl)) {
-      return invalidBaseUrlError("Z.ai", this.baseUrl);
-    }
-    if (!this.apiKey.trim()) {
-      return { content: "", done: false, error: "Z.ai: missing API key. Add your Z.ai API key in Preferences > AI Provider." };
-    }
-    if (!this.model.trim()) {
-      return { content: "", done: false, error: `Z.ai: missing model name. Default: glm-5.1. See https://docs.z.ai for the full list.` };
-    }
-    this.abortController = new AbortController();
-    const signal = this.abortController.signal;
-
-    try {
-      const body: Record<string, unknown> = {
+    return runOpenAICompatibleStream({
+      label: "Z.ai",
+      logLabel: "ZAI",
+      baseUrl: this.baseUrl,
+      endpoint: "/chat/completions",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${this.apiKey}`,
+      },
+      apiKey: {
+        value: this.apiKey,
+        error: "Z.ai: missing API key. Add your Z.ai API key in Preferences > AI Provider.",
+      },
+      model: {
+        value: this.model,
+        error: "Z.ai: missing model name. Default: glm-5.1. See https://docs.z.ai for the full list.",
+      },
+      body: () => ({
         messages: buildOpenAICompatibleMessages(prompt, context),
         stream: false,
         model: this.model,
-      };
-
-      const response = await postAiRequest(
-        `${this.baseUrl}/chat/completions`,
-        {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${this.apiKey}`,
-        },
-        () => body,
-        signal,
-      );
-
-      const data = await response.json().catch(() => null);
-      if (!data) {
-        return lenientErrorResponse("Z.ai", `empty response (status ${response.status})`);
-      }
-      if (data.error) {
-        return lenientErrorResponse("Z.ai", lenientErrorDetail(data.error));
-      }
-      if (!response.ok) {
-        return lenientErrorResponse("Z.ai", `HTTP ${response.status} ${response.statusText}`);
-      }
-      return openAICompatibleSuccessResponse(data);
-    } catch (error) {
-      return streamFailure("ZAI", error);
-    }
+      }),
+      bodyOnce: true,
+      strict: false,
+      attachController: (controller) => {
+        this.abortController = controller;
+      },
+    });
   }
 
   stop(): void {
