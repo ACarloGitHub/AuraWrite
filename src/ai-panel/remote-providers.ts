@@ -47,6 +47,13 @@ function openAICompatibleSuccessResponse(data: unknown): AIResponse {
   return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
 }
 
+function anthropicSuccessResponse(data: unknown): AIResponse {
+  const content = (data as { content?: Array<{ text?: string }> }).content?.[0]?.text || "";
+  const thinking = extractAnthropicThinking(data);
+  const usage = extractAnthropicUsage(data);
+  return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+}
+
 function openAICompatibleErrorResponse(
   label: string,
   response: Response,
@@ -299,45 +306,29 @@ export class AnthropicProvider implements AIProvider {
       const systemPrompt = buildAnthropicSystemPrompt(context);
       const userMessages = buildAnthropicMessages(prompt, context);
 
-      const response = await withRetry(
-        () => fetchWithTimeout(`${this.baseUrl}/messages`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-api-key": this.apiKey,
-            "anthropic-version": "2023-06-01",
-          },
-          body: JSON.stringify({
-            model: this.model,
-            max_tokens: 4096,
-            system: systemPrompt,
-            messages: userMessages,
-          }),
-          signal,
+      const response = await postAiRequest(
+        `${this.baseUrl}/messages`,
+        {
+          "Content-Type": "application/json",
+          "x-api-key": this.apiKey,
+          "anthropic-version": "2023-06-01",
+        },
+        () => ({
+          model: this.model,
+          max_tokens: 4096,
+          system: systemPrompt,
+          messages: userMessages,
         }),
-        { signal },
+        signal,
       );
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        return {
-          content: "",
-          done: false,
-          error: `Anthropic error: ${response.status} - ${errorData.error?.message || response.statusText}`,
-        };
+        return openAICompatibleErrorResponse("Anthropic", response, errorData);
       }
 
       const data = await response.json();
-      const content = data.content?.[0]?.text || "";
-      const thinking = extractAnthropicThinking(data);
-      const usage = extractAnthropicUsage(data);
-
-      return {
-        content,
-        done: true,
-        ...(thinking ? { thinking } : {}),
-        ...(usage ? { usage } : {}),
-      };
+      return anthropicSuccessResponse(data);
     } catch (error) {
       return streamFailure("Anthropic", error);
     }
