@@ -2,6 +2,26 @@ import type { AIProvider, AIContext, AIResponse, ContentPart, Attachment } from 
 import { buildContentParts } from "./providers";
 import { withRetry, isValidHttpUrl, fetchWithTimeout } from "./fetch-retry";
 
+function invalidBaseUrlError(label: string, baseUrl: string): AIResponse {
+  return {
+    content: "",
+    done: false,
+    error: `${label}: invalid baseUrl "${baseUrl}". Must start with http:// or https://.`,
+  };
+}
+
+function streamFailure(logLabel: string, error: unknown): AIResponse {
+  if (error instanceof Error && error.name === "AbortError") {
+    return { content: "", done: true, error: "Request cancelled" };
+  }
+  console.error(`[${logLabel}] Request failed:`, error);
+  return {
+    content: "",
+    done: false,
+    error: error instanceof Error ? error.message : String(error),
+  };
+}
+
 export function extractOpenAIStyleReasoning(data: unknown): string | undefined {
   const message = (data as { choices?: Array<{ message?: { reasoning?: string; reasoning_content?: string } }> })?.choices?.[0]?.message;
   if (!message || typeof message !== "object") return undefined;
@@ -149,7 +169,7 @@ export class OpenAIProvider implements AIProvider {
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `OpenAI: invalid baseUrl "${this.baseUrl}". Must start with http:// or https://.` };
+      return invalidBaseUrlError("OpenAI", this.baseUrl);
     }
     if (!this.apiKey.trim()) {
       return { content: "", done: false, error: "OpenAI: missing API key." };
@@ -196,19 +216,7 @@ export class OpenAIProvider implements AIProvider {
         ...(usage ? { usage } : {}),
       };
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return {
-          content: "",
-          done: true,
-          error: "Request cancelled",
-        };
-      }
-      console.error(`[OpenAI] Request failed:`, error);
-      return {
-        content: "",
-        done: false,
-        error: error instanceof Error ? error.message : String(error),
-      };
+      return streamFailure("OpenAI", error);
     }
   }
 
@@ -250,7 +258,7 @@ export class AnthropicProvider implements AIProvider {
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `Anthropic: invalid baseUrl "${this.baseUrl}". Must start with http:// or https://.` };
+      return invalidBaseUrlError("Anthropic", this.baseUrl);
     }
     if (!this.apiKey.trim()) {
       return { content: "", done: false, error: "Anthropic: missing API key." };
@@ -302,19 +310,7 @@ export class AnthropicProvider implements AIProvider {
         ...(usage ? { usage } : {}),
       };
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return {
-          content: "",
-          done: true,
-          error: "Request cancelled",
-        };
-      }
-      console.error(`[Anthropic] Request failed:`, error);
-      return {
-        content: "",
-        done: false,
-        error: error instanceof Error ? error.message : String(error),
-      };
+      return streamFailure("Anthropic", error);
     }
   }
 
@@ -416,7 +412,7 @@ export class DeepSeekProvider implements AIProvider {
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `DeepSeek: invalid baseUrl "${this.baseUrl}". Must start with http:// or https://.` };
+      return invalidBaseUrlError("DeepSeek", this.baseUrl);
     }
     if (!this.apiKey.trim()) {
       return { content: "", done: false, error: "DeepSeek: missing API key." };
@@ -453,11 +449,7 @@ export class DeepSeekProvider implements AIProvider {
       const usage = extractOpenAICompatibleUsage(data);
       return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { content: "", done: true, error: "Request cancelled" };
-      }
-      console.error(`[DeepSeek] Request failed:`, error);
-      return { content: "", done: false, error: error instanceof Error ? error.message : String(error) };
+      return streamFailure("DeepSeek", error);
     }
   }
 
@@ -488,7 +480,7 @@ export class OpenRouterProvider implements AIProvider {
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `OpenRouter: invalid baseUrl "${this.baseUrl}". Must start with http:// or https://.` };
+      return invalidBaseUrlError("OpenRouter", this.baseUrl);
     }
     if (!this.apiKey.trim()) {
       return { content: "", done: false, error: "OpenRouter: missing API key." };
@@ -526,11 +518,7 @@ export class OpenRouterProvider implements AIProvider {
       const usage = extractOpenAICompatibleUsage(data);
       return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { content: "", done: true, error: "Request cancelled" };
-      }
-      console.error(`[OpenRouter] Request failed:`, error);
-      return { content: "", done: false, error: error instanceof Error ? error.message : String(error) };
+      return streamFailure("OpenRouter", error);
     }
   }
 
@@ -566,7 +554,7 @@ export class LMStudioProvider implements AIProvider {
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `LM Studio: invalid baseUrl "${this.baseUrl}". Must start with http:// or https://.` };
+      return invalidBaseUrlError("LM Studio", this.baseUrl);
     }
     if (!this.model.trim()) {
       return { content: "", done: false, error: "LM Studio: missing model name. Type the model id exposed by your local server." };
@@ -614,11 +602,7 @@ export class LMStudioProvider implements AIProvider {
       const usage = extractOpenAICompatibleUsage(data);
       return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { content: "", done: true, error: "Request cancelled" };
-      }
-      console.error(`[LMStudio] Request failed:`, error);
-      return { content: "", done: false, error: error instanceof Error ? error.message : String(error) };
+      return streamFailure("LMStudio", error);
     }
   }
 
@@ -660,7 +644,7 @@ export class MiniMaxProvider implements AIProvider {
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `MiniMax: invalid baseUrl "${this.baseUrl}". Must start with http:// or https://.` };
+      return invalidBaseUrlError("MiniMax", this.baseUrl);
     }
     if (!this.apiKey.trim()) {
       return { content: "", done: false, error: "MiniMax: missing API key. Add your MiniMax API key in Preferences > AI Provider." };
@@ -707,11 +691,7 @@ export class MiniMaxProvider implements AIProvider {
       const usage = extractOpenAICompatibleUsage(data);
       return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { content: "", done: true, error: "Request cancelled" };
-      }
-      console.error(`[MiniMax] Request failed:`, error);
-      return { content: "", done: false, error: error instanceof Error ? error.message : String(error) };
+      return streamFailure("MiniMax", error);
     }
   }
 
@@ -753,7 +733,7 @@ export class ZAIProvider implements AIProvider {
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `Z.ai: invalid baseUrl "${this.baseUrl}". Must start with http:// or https://.` };
+      return invalidBaseUrlError("Z.ai", this.baseUrl);
     }
     if (!this.apiKey.trim()) {
       return { content: "", done: false, error: "Z.ai: missing API key. Add your Z.ai API key in Preferences > AI Provider." };
@@ -800,11 +780,7 @@ export class ZAIProvider implements AIProvider {
       const usage = extractOpenAICompatibleUsage(data);
       return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { content: "", done: true, error: "Request cancelled" };
-      }
-      console.error(`[ZAI] Request failed:`, error);
-      return { content: "", done: false, error: error instanceof Error ? error.message : String(error) };
+      return streamFailure("ZAI", error);
     }
   }
 
