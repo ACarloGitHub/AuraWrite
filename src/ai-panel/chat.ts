@@ -33,6 +33,7 @@ import { resetSessionUsage, incrementCompactionCount, resetCompactionCount } fro
 const MAX_TOOL_ITERATIONS = 10;
 
 const AI_REQUEST_TIMEOUT_MS = 180_000;
+const COMPACTION_TIMEOUT_MS = 60_000;
 
 function updateStopButton(): void {
   const aiStop = document.getElementById("ai-stop");
@@ -978,6 +979,55 @@ function displayUserTurn(text: string, sentAttachments: Attachment[] | undefined
   }
 }
 
+function conversationTail(allMessages: Message[], count: number = 6): Message[] {
+  const tailStart = Math.max(0, allMessages.length - count);
+  return allMessages.slice(tailStart);
+}
+
+function applyCompactionSummary(
+  allMessages: Message[],
+  compactionResult: { summary?: string; messagesRemoved?: number },
+): void {
+  // Keep the tail (most recent messages) and prepend a system summary.
+  const tail = conversationTail(allMessages);
+  const historyEl2 = document.querySelector(".ai-panel__history");
+  if (historyEl2) {
+    const existingMessages = historyEl2.querySelectorAll(".ai-message");
+    existingMessages.forEach((el) => el.remove());
+    const notice = document.createElement("div");
+    notice.className = "ai-message ai-message--system";
+    notice.textContent = `[Previous context summarized — ${compactionResult.messagesRemoved} messages compacted]`;
+    historyEl2.appendChild(notice);
+    for (const msg of tail) {
+      if (msg.role === "user" || msg.role === "assistant") {
+        const msgEl = document.createElement("div");
+        msgEl.className = `ai-message ai-message--${msg.role}`;
+        msgEl.textContent = msg.content;
+        historyEl2.appendChild(msgEl);
+      }
+    }
+    historyEl2.scrollTop = historyEl2.scrollHeight;
+  }
+  // Reset in-memory messages to: [system summary] + tail
+  messages.length = 0;
+  messages.push({
+    role: "system",
+    content: `[Context summary]\n\n${compactionResult.summary}`,
+    timestamp: Date.now(),
+  });
+  for (const msg of tail) {
+    if (msg.role === "user" || msg.role === "assistant") {
+      messages.push(msg);
+    }
+  }
+  // Critical: reset the usage tracker so the ratio drops below threshold
+  // (otherwise every subsequent turn would re-trigger compaction), and
+  // advance the per-session counter toward MAX_COMPACTIONS_PER_SESSION.
+  resetSessionUsage();
+  incrementCompactionCount();
+  updateContextFooter();
+}
+
 async function compactConversationIfNeeded(): Promise<void> {
   // COMPACTION: if the session is near the 65% threshold, compact BEFORE
   // building the context. This is important — previously compaction ran in the
@@ -996,49 +1046,11 @@ async function compactConversationIfNeeded(): Promise<void> {
       // Guard against a hanging summarization call (sendToAI under the hood).
       const compactionResult = await Promise.race([
         compactionPromise,
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 60_000)),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), COMPACTION_TIMEOUT_MS)),
       ]);
 
       if (compactionResult && compactionResult.compacted && compactionResult.summary) {
-        // Keep the tail (most recent messages) and prepend a system summary.
-        const tailStart = Math.max(0, allMessages.length - 6);
-        const tail = allMessages.slice(tailStart);
-        const historyEl2 = document.querySelector(".ai-panel__history");
-        if (historyEl2) {
-          const existingMessages = historyEl2.querySelectorAll(".ai-message");
-          existingMessages.forEach((el) => el.remove());
-          const notice = document.createElement("div");
-          notice.className = "ai-message ai-message--system";
-          notice.textContent = `[Previous context summarized — ${compactionResult.messagesRemoved} messages compacted]`;
-          historyEl2.appendChild(notice);
-          for (const msg of tail) {
-            if (msg.role === "user" || msg.role === "assistant") {
-              const msgEl = document.createElement("div");
-              msgEl.className = `ai-message ai-message--${msg.role}`;
-              msgEl.textContent = msg.content;
-              historyEl2.appendChild(msgEl);
-            }
-          }
-          historyEl2.scrollTop = historyEl2.scrollHeight;
-        }
-        // Reset in-memory messages to: [system summary] + tail
-        messages.length = 0;
-        messages.push({
-          role: "system",
-          content: `[Context summary]\n\n${compactionResult.summary}`,
-          timestamp: Date.now(),
-        });
-        for (const msg of tail) {
-          if (msg.role === "user" || msg.role === "assistant") {
-            messages.push(msg);
-          }
-        }
-        // Critical: reset the usage tracker so the ratio drops below threshold
-        // (otherwise every subsequent turn would re-trigger compaction), and
-        // advance the per-session counter toward MAX_COMPACTIONS_PER_SESSION.
-        resetSessionUsage();
-        incrementCompactionCount();
-        updateContextFooter();
+        applyCompactionSummary(allMessages, compactionResult);
       }
     } catch (err) {
       console.warn("[compaction] Compaction failed, continuing with full history:", err);
