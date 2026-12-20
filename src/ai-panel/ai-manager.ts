@@ -168,6 +168,69 @@ interface PreferencesAI {
   aiManualApiType: ManualApiType;
 }
 
+interface StoredPreferences {
+  aiProvider?: string;
+  aiOllamaMode?: OllamaMode;
+  aiModel?: string;
+  aiBaseUrl?: string;
+  aiApiKey?: string;
+}
+
+function defaultPreferencesAI(): PreferencesAI {
+  return {
+    aiProvider: "ollama",
+    aiModel: "kimi-k2.5:cloud",
+    aiApiKey: "",
+    aiBaseUrl: "",
+    aiOllamaMode: "local",
+    aiManualName: "",
+    aiManualApiType: "openai",
+  };
+}
+
+function providerNameFromStored(storedProvider: string, ollamaMode: OllamaMode): ProviderName {
+  return storedProvider === "ollama" && ollamaMode === "cloud"
+    ? "ollama-cloud"
+    : (storedProvider as ProviderName);
+}
+
+function manualPreferencesFromStored(
+  parsed: StoredPreferences,
+  ollamaMode: OllamaMode,
+): PreferencesAI {
+  // A manual profile owns its model / base URL / key: present them in the
+  // same shape the rest of the app already expects.
+  const profile = getActiveManualProfile();
+  const name = profile?.name || "";
+  return {
+    aiProvider: MANUAL_PROVIDER,
+    aiModel: profile?.model || parsed.aiModel || "",
+    aiApiKey: name ? (getCachedApiKey(manualSecretName(name)) || "") : "",
+    aiBaseUrl: profile?.baseUrl || parsed.aiBaseUrl || "",
+    aiOllamaMode: ollamaMode,
+    aiManualName: name,
+    aiManualApiType: profile?.apiType || "openai",
+  };
+}
+
+function regularPreferencesFromStored(
+  provider: ProviderName,
+  parsed: StoredPreferences,
+  ollamaMode: OllamaMode,
+): PreferencesAI {
+  const defaultModel = PROVIDER_DEFAULT_MODELS[provider] || "";
+  const apiKey = getCachedApiKey(provider) || "";
+  return {
+    aiProvider: provider,
+    aiModel: parsed.aiModel || defaultModel,
+    aiApiKey: apiKey,
+    aiBaseUrl: parsed.aiBaseUrl || "",
+    aiOllamaMode: ollamaMode,
+    aiManualName: "",
+    aiManualApiType: "openai",
+  };
+}
+
 export function loadAIFromPreferences(): PreferencesAI {
   const stored = localStorage.getItem(PREFERENCES_KEY);
   if (stored) {
@@ -175,40 +238,16 @@ export function loadAIFromPreferences(): PreferencesAI {
       const parsed = JSON.parse(stored);
       const storedProvider = parsed.aiProvider || "ollama";
       const ollamaMode: OllamaMode = parsed.aiOllamaMode || "local";
-      const provider: ProviderName = (storedProvider === "ollama" && ollamaMode === "cloud")
-        ? "ollama-cloud"
-        : (storedProvider as ProviderName);
+      const provider = providerNameFromStored(storedProvider, ollamaMode);
       if (provider === MANUAL_PROVIDER) {
-        // A manual profile owns its model / base URL / key: present them in the
-        // same shape the rest of the app already expects.
-        const profile = getActiveManualProfile();
-        const name = profile?.name || "";
-        return {
-          aiProvider: provider,
-          aiModel: profile?.model || parsed.aiModel || "",
-          aiApiKey: name ? (getCachedApiKey(manualSecretName(name)) || "") : "",
-          aiBaseUrl: profile?.baseUrl || parsed.aiBaseUrl || "",
-          aiOllamaMode: ollamaMode,
-          aiManualName: name,
-          aiManualApiType: profile?.apiType || "openai",
-        };
+        return manualPreferencesFromStored(parsed, ollamaMode);
       }
-      const defaultModel = PROVIDER_DEFAULT_MODELS[provider] || "";
-      const apiKey = getCachedApiKey(provider) || "";
-      return {
-        aiProvider: provider,
-        aiModel: parsed.aiModel || defaultModel,
-        aiApiKey: apiKey,
-        aiBaseUrl: parsed.aiBaseUrl || "",
-        aiOllamaMode: ollamaMode,
-        aiManualName: "",
-        aiManualApiType: "openai",
-      };
+      return regularPreferencesFromStored(provider, parsed, ollamaMode);
     } catch {
-      return { aiProvider: "ollama", aiModel: "kimi-k2.5:cloud", aiApiKey: "", aiBaseUrl: "", aiOllamaMode: "local", aiManualName: "", aiManualApiType: "openai" };
+      return defaultPreferencesAI();
     }
   }
-  return { aiProvider: "ollama", aiModel: "kimi-k2.5:cloud", aiApiKey: "", aiBaseUrl: "", aiOllamaMode: "local", aiManualName: "", aiManualApiType: "openai" };
+  return defaultPreferencesAI();
 }
 
 let currentProvider: AIProvider | null = null;
