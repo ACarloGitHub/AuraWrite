@@ -48,7 +48,7 @@ function openAICompatibleSuccessResponse(data: unknown): AIResponse {
 }
 
 function anthropicSuccessResponse(data: unknown): AIResponse {
-  const content = (data as { content?: Array<{ text?: string }> }).content?.[0]?.text || "";
+  const content = extractAnthropicText(data);
   const thinking = extractAnthropicThinking(data);
   const usage = extractAnthropicUsage(data);
   return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
@@ -164,6 +164,18 @@ export function extractAnthropicThinking(data: unknown): string | undefined {
     }
   }
   return parts.length > 0 ? parts.join("\n") : undefined;
+}
+
+export function extractAnthropicText(data: unknown): string {
+  const blocks = (data as { content?: unknown }).content;
+  if (!Array.isArray(blocks)) return "";
+  return blocks
+    .filter(
+      (block): block is { text: string } =>
+        !!block && typeof block === "object" && typeof (block as { text?: unknown }).text === "string",
+    )
+    .map((block) => block.text)
+    .join("");
 }
 
 export function extractOpenAICompatibleUsage(data: unknown): { inputTokens: number; outputTokens: number } | undefined {

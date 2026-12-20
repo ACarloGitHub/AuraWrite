@@ -25,6 +25,7 @@ import {
   buildAnthropicMessages,
   extractOpenAIStyleReasoning,
   extractOpenAICompatibleUsage,
+  extractAnthropicText,
   extractAnthropicThinking,
   extractAnthropicUsage,
 } from "./remote-providers";
@@ -191,7 +192,7 @@ export class ManualProvider implements AIProvider {
       }
 
       const content = anthropic
-        ? (data.content?.[0]?.text || "")
+        ? extractAnthropicText(data)
         : (data.choices?.[0]?.message?.content || "");
       const thinking = anthropic ? extractAnthropicThinking(data) : extractOpenAIStyleReasoning(data);
       const usage = anthropic ? extractAnthropicUsage(data) : extractOpenAICompatibleUsage(data);
