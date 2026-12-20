@@ -135,6 +135,7 @@ export class LocalLlamacppProvider implements AIProvider {
   private serverRunning: boolean = false;
   private currentModelPath: string | null = null;
   private currentMmprojPath: string | null = null;
+  private resolvedMmproj: { modelPath: string; path: string | undefined } | null = null;
 
   constructor(config: LlamaServerConfig) {
     this.config = config;
@@ -149,9 +150,26 @@ export class LocalLlamacppProvider implements AIProvider {
     return this.config;
   }
 
+  private async resolveMmprojPath(): Promise<string | undefined> {
+    if (this.config.mmprojPath !== undefined) return this.config.mmprojPath;
+    if (this.resolvedMmproj && this.resolvedMmproj.modelPath === this.config.modelPath) {
+      return this.resolvedMmproj.path;
+    }
+    let path: string | undefined;
+    try {
+      const models = await invoke<Array<{ path: string; mmproj_path: string | null }>>("resources_list_chat_models");
+      path = models.find((m) => m.path === this.config.modelPath)?.mmproj_path || undefined;
+    } catch {
+      path = undefined;
+    }
+    this.resolvedMmproj = { modelPath: this.config.modelPath, path };
+    return path;
+  }
+
   async ensureServerRunning(): Promise<boolean> {
     const newModelPath = this.config.modelPath;
-    const newMmprojPath = this.config.mmprojPath || null;
+    const mmprojPath = await this.resolveMmprojPath();
+    const newMmprojPath = mmprojPath || null;
 
     if (this.serverRunning) {
       if (this.currentModelPath === newModelPath && this.currentMmprojPath === newMmprojPath) {
@@ -186,7 +204,7 @@ export class LocalLlamacppProvider implements AIProvider {
         cacheTypeK: this.config.cacheTypeK,
         cacheTypeV: this.config.cacheTypeV,
         threads: this.config.threads,
-        mmprojPath: this.config.mmprojPath,
+        mmprojPath,
         noMmprojOffload: this.config.noMmprojOffload,
         fitTarget: this.config.fitTarget,
       });
@@ -284,6 +302,7 @@ export class LocalLlamacppProvider implements AIProvider {
   setModel(modelPath: string, mmprojPath?: string): void {
     this.config.modelPath = modelPath;
     this.config.mmprojPath = mmprojPath;
+    this.resolvedMmproj = null;
   }
 
   stop(): void {
@@ -302,6 +321,7 @@ export class LocalLlamacppProvider implements AIProvider {
     this.serverRunning = false;
     this.currentModelPath = null;
     this.currentMmprojPath = null;
+    this.resolvedMmproj = null;
   }
 
   private extractModelName(): string {
