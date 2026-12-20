@@ -1486,6 +1486,7 @@ async function sendMessage(text: string, attachments?: Attachment[]): Promise<vo
   const { context, hasDocumentContent } = buildChatContext(prefs);
 
   const placeholder = appendMessage("assistant", "Connecting...");
+  const assistantMessage = placeholder ? messages[messages.length - 1] : null;
 
   let persistedAssistantContent: string | null = null;
   let hadError = false;
@@ -1565,6 +1566,12 @@ async function sendMessage(text: string, attachments?: Attachment[]): Promise<vo
     }
     finishProcessing();
     updateContextFooter();
+    // The in-memory history (used for the next turn) must carry the actual
+    // answer, not the "Connecting..." placeholder created at the start.
+    if (placeholder && assistantMessage) {
+      assistantMessage.content =
+        persistedAssistantContent ?? placeholder.textContent ?? assistantMessage.content;
+    }
     // Persist the assistant turn using the actual AI content (stripped of
     // tool tags), NOT the display text. The placeholder may show a summary
     // like "✓ 2 edits applied" but the DB must store the real content for
