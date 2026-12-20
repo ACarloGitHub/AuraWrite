@@ -221,19 +221,16 @@ export class LocalLlamacppProvider implements AIProvider {
     return path;
   }
 
-  async ensureServerRunning(): Promise<boolean> {
-    const newModelPath = this.config.modelPath;
-    const mmprojPath = await this.resolveMmprojPath();
-    const newMmprojPath = mmprojPath || null;
-
-    if (this.serverRunning) {
-      if (this.currentModelPath === newModelPath && this.currentMmprojPath === newMmprojPath) {
-        return true;
-      }
-      console.log("[LocalLlamacpp] Model changed, restarting server:", this.currentModelPath, "→", newModelPath);
-      await this.shutdownServer();
+  private async adoptOrStopRunningServer(newModelPath: string, newMmprojPath: string | null): Promise<boolean> {
+    if (this.currentModelPath === newModelPath && this.currentMmprojPath === newMmprojPath) {
+      return true;
     }
+    console.log("[LocalLlamacpp] Model changed, restarting server:", this.currentModelPath, "→", newModelPath);
+    await this.shutdownServer();
+    return false;
+  }
 
+  private async adoptBackendServer(newModelPath: string, newMmprojPath: string | null): Promise<boolean> {
     try {
       const status: LlamaServerStatus = await invoke("llamacpp_server_status");
       if (status.running && status.model_path === newModelPath) {
@@ -248,7 +245,14 @@ export class LocalLlamacppProvider implements AIProvider {
     } catch {
       // Server not running, try to start it
     }
+    return false;
+  }
 
+  private async startServer(
+    newModelPath: string,
+    newMmprojPath: string | null,
+    mmprojPath: string | undefined,
+  ): Promise<boolean> {
     try {
       const result: LlamaServerStatus = await invoke("llamacpp_spawn_server", {
         modelPath: this.config.modelPath,
@@ -276,15 +280,38 @@ export class LocalLlamacppProvider implements AIProvider {
     }
   }
 
+  async ensureServerRunning(): Promise<boolean> {
+    const newModelPath = this.config.modelPath;
+    const mmprojPath = await this.resolveMmprojPath();
+    const newMmprojPath = mmprojPath || null;
+
+    if (this.serverRunning) {
+      if (await this.adoptOrStopRunningServer(newModelPath, newMmprojPath)) {
+        return true;
+      }
+    }
+
+    if (await this.adoptBackendServer(newModelPath, newMmprojPath)) {
+      return true;
+    }
+
+    return this.startServer(newModelPath, newMmprojPath, mmprojPath);
+  }
+
+  private async isServerHealthy(url: string): Promise<boolean> {
+    try {
+      const resp = await fetchWithTimeout(url, { method: "GET" });
+      return resp.ok;
+    } catch {
+      // Connection refused — server process not up yet
+      return false;
+    }
+  }
+
   private async waitForServerReady(maxRetries: number = 60, delayMs: number = 2000): Promise<void> {
     const url = `${this.getBaseUrl()}/health`;
     for (let i = 0; i < maxRetries; i++) {
-      try {
-        const resp = await fetchWithTimeout(url, { method: "GET" });
-        if (resp.ok) return;
-      } catch {
-        // Connection refused — server process not up yet
-      }
+      if (await this.isServerHealthy(url)) return;
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
     throw new Error("llama-server did not become ready in time (120s timeout)");
