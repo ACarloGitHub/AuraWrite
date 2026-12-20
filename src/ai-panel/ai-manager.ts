@@ -586,7 +586,10 @@ Only include common, usable synonyms. If none found, return empty arrays.`;
   return requestJsonAnswer(
     prompt,
     context,
-    (parsed) => [...((parsed.synonyms as string[]) || []), ...((parsed.antonyms as string[]) || [])],
+    (parsed) => [
+      ...(Array.isArray(parsed.synonyms) ? (parsed.synonyms as string[]) : []),
+      ...(Array.isArray(parsed.antonyms) ? (parsed.antonyms as string[]) : []),
+    ],
     [] as string[],
   );
 }
@@ -629,7 +632,7 @@ Original: "${text}"`;
   return requestJsonAnswer(
     prompt,
     context,
-    (parsed) => (parsed.alternatives || []) as string[],
+    (parsed) => (Array.isArray(parsed.alternatives) ? (parsed.alternatives as string[]) : []),
     [] as string[],
   );
 }
