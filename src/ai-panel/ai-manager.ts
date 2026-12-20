@@ -255,11 +255,13 @@ export function loadAIFromPreferences(): PreferencesAI {
 }
 
 let currentProvider: AIProvider | null = null;
+let currentProviderSettings: PreferencesAI | null = null;
 let isProcessing = false;
 
 export function initAI(): void {
   const settings = loadAIFromPreferences();
   currentProvider = createProvider(settings);
+  currentProviderSettings = { ...settings };
 }
 
 function llamacppConfigFromPreferences(modelPath: string) {
@@ -324,20 +326,6 @@ export function getAISettings(): PreferencesAI {
   return loadAIFromPreferences();
 }
 
-/**
- * Make the active provider match the preferences. One road for both callers:
- * `updateAISettings` (the preferences-changed event; rebuildAlways - a fresh
- * instance carries the saved settings for every provider) and the safety belt
- * in `sendToAI` (rebuild only when the provider really changed, apply the rest
- * in place - nothing is torn down before a request for nothing).
- *
- * Switching provider or model does NOT touch the session's token counter: the
- * counter measures the conversation (chat-session-usage.ts), while the total it
- * is compared against is the model's context window, read fresh on every footer
- * update - so only the denominator changes. Decision of Carlo, 29-09. The
- * counter is reset only where the conversation really changes: clear chat
- * (chat.ts:1576) and compaction (chat.ts:1025).
- */
 type SettableProvider = AIProvider & {
   model?: string;
   setModel?: (model: string) => void;
@@ -347,7 +335,26 @@ type SettableProvider = AIProvider & {
   setProfileName?: (name: string) => void;
 };
 
-function applySettableSettings(current: AIProvider, settings: PreferencesAI): void {
+function providerNamesMatch(currentName: string, providerName: string): boolean {
+  return currentName === providerName || (currentName === "ollama" && providerName === "ollama-cloud");
+}
+
+function needsProviderRebuild(
+  current: AIProvider,
+  previous: PreferencesAI,
+  settings: PreferencesAI,
+): boolean {
+  const settable = current as SettableProvider;
+  if (previous.aiOllamaMode !== settings.aiOllamaMode) return true;
+  if (previous.aiModel !== settings.aiModel && typeof settable.setModel !== "function") return true;
+  if (previous.aiApiKey !== settings.aiApiKey && typeof settable.setApiKey !== "function") return true;
+  if (previous.aiBaseUrl !== settings.aiBaseUrl && typeof settable.setBaseUrl !== "function") return true;
+  if (previous.aiManualApiType !== settings.aiManualApiType && typeof settable.setApiType !== "function") return true;
+  if (previous.aiManualName !== settings.aiManualName && typeof settable.setProfileName !== "function") return true;
+  return false;
+}
+
+function applySettableSettings(current: AIProvider, previous: PreferencesAI, settings: PreferencesAI): void {
   // Same provider: settings a provider already in place can take, instead of
   // rebuilding it. Declared as an optional-method shape: the runtime checks
   // stay (not every provider has every setter) but nothing is untyped here.
@@ -365,14 +372,22 @@ function applySettableSettings(current: AIProvider, settings: PreferencesAI): vo
   if (typeof settable.setApiKey === "function") {
     settable.setApiKey(settings.aiApiKey);
   }
-  if (typeof settable.setBaseUrl === "function" && settings.aiBaseUrl) {
-    settable.setBaseUrl(settings.aiBaseUrl);
+  if (typeof settable.setBaseUrl === "function") {
+    if (settings.aiBaseUrl) {
+      settable.setBaseUrl(settings.aiBaseUrl);
+    } else if (previous.aiBaseUrl) {
+      settable.setBaseUrl(getProviderBaseUrl(settings.aiProvider, ""));
+    }
   }
   if (typeof settable.setApiType === "function" && settings.aiManualApiType) {
     settable.setApiType(settings.aiManualApiType);
   }
-  if (typeof settable.setProfileName === "function" && settings.aiManualName) {
-    settable.setProfileName(settings.aiManualName);
+  if (typeof settable.setProfileName === "function") {
+    if (settings.aiManualName) {
+      settable.setProfileName(settings.aiManualName);
+    } else if (previous.aiManualName) {
+      settable.setProfileName("");
+    }
   }
 }
 
@@ -382,24 +397,48 @@ function contextWindowNamespace(provider: string, settings: PreferencesAI): stri
     : provider;
 }
 
+/**
+ * Make the active provider match the preferences. One road for both callers:
+ * `updateAISettings` (the preferences-changed event; rebuildAlways - a fresh
+ * instance carries the saved settings for every provider) and the safety belt
+ * in `sendToAI` (rebuild only when the provider really changed or when a
+ * changed setting has no setter on the provider in place; apply the rest in
+ * place - nothing is torn down before a request for nothing).
+ *
+ * Switching provider or model does NOT touch the session's token counter: the
+ * counter measures the conversation (chat-session-usage.ts), while the total it
+ * is compared against is the model's context window, read fresh on every footer
+ * update - so only the denominator changes. Decision of Carlo, 29-09. The
+ * counter is reset only where the conversation really changes: clear chat
+ * (chat.ts:1576) and compaction (chat.ts:1025).
+ */
 async function alignActiveProvider(settings: PreferencesAI, rebuildAlways: boolean): Promise<void> {
   const current = currentProvider;
   if (!current) {
     currentProvider = createProvider(settings);
+    currentProviderSettings = { ...settings };
     return;
   }
-  if (current.name !== settings.aiProvider) {
+  const previous = currentProviderSettings;
+  if (
+    !previous ||
+    previous.aiProvider !== settings.aiProvider ||
+    !providerNamesMatch(current.name, settings.aiProvider)
+  ) {
     if (current.name === "local-llamacpp") {
       await (current as LocalLlamacppProvider).shutdownServer();
     }
     currentProvider = createProvider(settings);
+    currentProviderSettings = { ...settings };
     return;
   }
-  if (rebuildAlways) {
+  if (rebuildAlways || needsProviderRebuild(current, previous, settings)) {
     currentProvider = createProvider(settings);
+    currentProviderSettings = { ...settings };
     return;
   }
-  applySettableSettings(current, settings);
+  applySettableSettings(current, previous, settings);
+  currentProviderSettings = { ...settings };
 }
 
 export async function updateAISettings(): Promise<void> {
