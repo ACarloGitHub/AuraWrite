@@ -258,6 +258,30 @@ export function initAI(): void {
   currentProvider = createProvider(settings);
 }
 
+function llamacppConfigFromPreferences(modelPath: string) {
+  return {
+    modelPath,
+    port: parseInt(localStorage.getItem("aurawrite-llamacpp-port") || "11435"),
+    ctxSize: parseInt(localStorage.getItem("aurawrite-llamacpp-ctx-size") || "4096"),
+    ngl: localStorage.getItem("aurawrite-llamacpp-ngl") || "all",
+    flashAttn: localStorage.getItem("aurawrite-llamacpp-flash-attn") || "auto",
+    cacheTypeK: localStorage.getItem("aurawrite-llamacpp-cache-type-k") || "f16",
+    cacheTypeV: localStorage.getItem("aurawrite-llamacpp-cache-type-v") || "f16",
+    threads: parseInt(localStorage.getItem("aurawrite-llamacpp-threads") || "0") || undefined,
+    fitTarget: parseInt(localStorage.getItem("aurawrite-llamacpp-fit-target") || "1024") || 1024,
+  };
+}
+
+function manualProviderConfig(settings: PreferencesAI, baseUrl: string) {
+  return {
+    profileName: settings.aiManualName,
+    apiType: settings.aiManualApiType,
+    baseUrl,
+    apiKey: settings.aiApiKey,
+    model: settings.aiModel,
+  };
+}
+
 function createProvider(settings: PreferencesAI): AIProvider {
   const baseUrl = getProviderBaseUrl(settings.aiProvider, settings.aiBaseUrl);
   switch (settings.aiProvider) {
@@ -284,25 +308,9 @@ function createProvider(settings: PreferencesAI): AIProvider {
     case "zai":
       return new ZAIProvider(settings.aiApiKey, settings.aiModel, baseUrl);
     case "local-llamacpp":
-      return new LocalLlamacppProvider({
-        modelPath: settings.aiModel,
-        port: parseInt(localStorage.getItem("aurawrite-llamacpp-port") || "11435"),
-        ctxSize: parseInt(localStorage.getItem("aurawrite-llamacpp-ctx-size") || "4096"),
-        ngl: localStorage.getItem("aurawrite-llamacpp-ngl") || "all",
-        flashAttn: localStorage.getItem("aurawrite-llamacpp-flash-attn") || "auto",
-        cacheTypeK: localStorage.getItem("aurawrite-llamacpp-cache-type-k") || "f16",
-        cacheTypeV: localStorage.getItem("aurawrite-llamacpp-cache-type-v") || "f16",
-        threads: parseInt(localStorage.getItem("aurawrite-llamacpp-threads") || "0") || undefined,
-        fitTarget: parseInt(localStorage.getItem("aurawrite-llamacpp-fit-target") || "1024") || 1024,
-      });
+      return new LocalLlamacppProvider(llamacppConfigFromPreferences(settings.aiModel));
     case "manual":
-      return new ManualProvider({
-        profileName: settings.aiManualName,
-        apiType: settings.aiManualApiType,
-        baseUrl,
-        apiKey: settings.aiApiKey,
-        model: settings.aiModel,
-      });
+      return new ManualProvider(manualProviderConfig(settings, baseUrl));
     default:
       return new OllamaProvider();
   }
