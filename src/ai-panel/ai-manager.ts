@@ -85,19 +85,32 @@ export function renameCachedApiKey(from: string, to: string): void {
   }
 }
 
-async function migrateOllamaCloudKey(): Promise<void> {
+function readStoredPreferences() {
   const stored = localStorage.getItem(PREFERENCES_KEY);
-  if (!stored) return;
+  if (!stored) return null;
   try {
-    const parsed = JSON.parse(stored);
+    return JSON.parse(stored);
+  } catch {
+    return null;
+  }
+}
+
+async function persistApiKeySecret(namespace: string, value: string): Promise<void> {
+  await invoke("secrets_set", { key: `ai-api-key:${namespace}`, value });
+  cachedApiKeys[namespace] = value;
+}
+
+async function migrateOllamaCloudKey(): Promise<void> {
+  const parsed = readStoredPreferences();
+  if (!parsed) return;
+  try {
     const ollamaMode = parsed.aiOllamaMode || "local";
     if (ollamaMode !== "cloud") return;
     if (cachedApiKeys["ollama-cloud"]) return;
     const ollamaKey = cachedApiKeys["ollama"];
     if (!ollamaKey) return;
     try {
-      await invoke("secrets_set", { key: "ai-api-key:ollama-cloud", value: ollamaKey });
-      cachedApiKeys["ollama-cloud"] = ollamaKey;
+      await persistApiKeySecret("ollama-cloud", ollamaKey);
       console.log("[secrets] migrated ollama key to ollama-cloud");
     } catch {
       // migration failed, keep key in ollama namespace
@@ -108,17 +121,15 @@ async function migrateOllamaCloudKey(): Promise<void> {
 }
 
 async function migrateLegacyApiKey(): Promise<void> {
-  const stored = localStorage.getItem(PREFERENCES_KEY);
-  if (!stored) return;
+  const parsed = readStoredPreferences();
+  if (!parsed) return;
   try {
-    const parsed = JSON.parse(stored);
     const legacyKey = parsed.aiApiKey;
     const provider = parsed.aiProvider;
     if (legacyKey && legacyKey.trim() && provider && API_KEY_PROVIDERS.includes(provider)) {
       if (!cachedApiKeys[provider]) {
         try {
-          await invoke("secrets_set", { key: `ai-api-key:${provider}`, value: legacyKey });
-          cachedApiKeys[provider] = legacyKey;
+          await persistApiKeySecret(provider, legacyKey);
         } catch {
           // Encryption storage failed — keep legacy key in localStorage
         }
