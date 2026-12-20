@@ -40,6 +40,33 @@ function postAiRequest(
   );
 }
 
+function openAICompatibleSuccessResponse(data: unknown): AIResponse {
+  const content = (data as { choices?: Array<{ message?: { content?: string } }> }).choices?.[0]?.message?.content || "";
+  const thinking = extractOpenAIStyleReasoning(data);
+  const usage = extractOpenAICompatibleUsage(data);
+  return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+}
+
+function openAICompatibleErrorResponse(
+  label: string,
+  response: Response,
+  errorData: { error?: { message?: string } },
+): AIResponse {
+  return {
+    content: "",
+    done: false,
+    error: `${label} error: ${response.status} - ${errorData.error?.message || response.statusText}`,
+  };
+}
+
+function lenientErrorResponse(label: string, message: string): AIResponse {
+  return { content: "", done: false, error: `${label} error: ${message}` };
+}
+
+function lenientErrorDetail(error: unknown): string {
+  return typeof error === "string" ? error : (error as { message?: string }).message || JSON.stringify(error);
+}
+
 export function extractOpenAIStyleReasoning(data: unknown): string | undefined {
   const message = (data as { choices?: Array<{ message?: { reasoning?: string; reasoning_content?: string } }> })?.choices?.[0]?.message;
   if (!message || typeof message !== "object") return undefined;
@@ -212,24 +239,11 @@ export class OpenAIProvider implements AIProvider {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        return {
-          content: "",
-          done: false,
-          error: `OpenAI error: ${response.status} - ${errorData.error?.message || response.statusText}`,
-        };
+        return openAICompatibleErrorResponse("OpenAI", response, errorData);
       }
 
       const data = await response.json();
-      const content = data.choices?.[0]?.message?.content || "";
-      const thinking = extractOpenAIStyleReasoning(data);
-      const usage = extractOpenAICompatibleUsage(data);
-
-      return {
-        content,
-        done: true,
-        ...(thinking ? { thinking } : {}),
-        ...(usage ? { usage } : {}),
-      };
+      return openAICompatibleSuccessResponse(data);
     } catch (error) {
       return streamFailure("OpenAI", error);
     }
@@ -452,14 +466,11 @@ export class DeepSeekProvider implements AIProvider {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        return { content: "", done: false, error: `DeepSeek error: ${response.status} - ${errorData.error?.message || response.statusText}` };
+        return openAICompatibleErrorResponse("DeepSeek", response, errorData);
       }
 
       const data = await response.json();
-      const content = data.choices?.[0]?.message?.content || "";
-      const thinking = extractOpenAIStyleReasoning(data);
-      const usage = extractOpenAICompatibleUsage(data);
-      return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+      return openAICompatibleSuccessResponse(data);
     } catch (error) {
       return streamFailure("DeepSeek", error);
     }
@@ -518,14 +529,11 @@ export class OpenRouterProvider implements AIProvider {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        return { content: "", done: false, error: `OpenRouter error: ${response.status} - ${errorData.error?.message || response.statusText}` };
+        return openAICompatibleErrorResponse("OpenRouter", response, errorData);
       }
 
       const data = await response.json();
-      const content = data.choices?.[0]?.message?.content || "";
-      const thinking = extractOpenAIStyleReasoning(data);
-      const usage = extractOpenAICompatibleUsage(data);
-      return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+      return openAICompatibleSuccessResponse(data);
     } catch (error) {
       return streamFailure("OpenRouter", error);
     }
@@ -587,10 +595,10 @@ export class LMStudioProvider implements AIProvider {
 
       const data = await response.json().catch(() => null);
       if (!data) {
-        return { content: "", done: false, error: `LM Studio error: empty response (status ${response.status})` };
+        return lenientErrorResponse("LM Studio", `empty response (status ${response.status})`);
       }
       if (data.error) {
-        const errMsg = typeof data.error === "string" ? data.error : (data.error.message || JSON.stringify(data.error));
+        const errMsg = lenientErrorDetail(data.error);
         if (errMsg.includes("Unexpected endpoint or method")) {
           return {
             content: "",
@@ -598,15 +606,12 @@ export class LMStudioProvider implements AIProvider {
             error: `LM Studio endpoint error: baseUrl must end with /v1. URL: ${this.baseUrl}/chat/completions. Server: ${errMsg}`,
           };
         }
-        return { content: "", done: false, error: `LM Studio error: ${errMsg}` };
+        return lenientErrorResponse("LM Studio", errMsg);
       }
       if (!response.ok) {
-        return { content: "", done: false, error: `LM Studio error: HTTP ${response.status} ${response.statusText}` };
+        return lenientErrorResponse("LM Studio", `HTTP ${response.status} ${response.statusText}`);
       }
-      const content = data.choices?.[0]?.message?.content || "";
-      const thinking = extractOpenAIStyleReasoning(data);
-      const usage = extractOpenAICompatibleUsage(data);
-      return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+      return openAICompatibleSuccessResponse(data);
     } catch (error) {
       return streamFailure("LMStudio", error);
     }
@@ -680,19 +685,15 @@ export class MiniMaxProvider implements AIProvider {
 
       const data = await response.json().catch(() => null);
       if (!data) {
-        return { content: "", done: false, error: `MiniMax error: empty response (status ${response.status})` };
+        return lenientErrorResponse("MiniMax", `empty response (status ${response.status})`);
       }
       if (data.error) {
-        const errMsg = typeof data.error === "string" ? data.error : (data.error.message || JSON.stringify(data.error));
-        return { content: "", done: false, error: `MiniMax error: ${errMsg}` };
+        return lenientErrorResponse("MiniMax", lenientErrorDetail(data.error));
       }
       if (!response.ok) {
-        return { content: "", done: false, error: `MiniMax error: HTTP ${response.status} ${response.statusText}` };
+        return lenientErrorResponse("MiniMax", `HTTP ${response.status} ${response.statusText}`);
       }
-      const content = data.choices?.[0]?.message?.content || "";
-      const thinking = extractOpenAIStyleReasoning(data);
-      const usage = extractOpenAICompatibleUsage(data);
-      return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+      return openAICompatibleSuccessResponse(data);
     } catch (error) {
       return streamFailure("MiniMax", error);
     }
@@ -766,19 +767,15 @@ export class ZAIProvider implements AIProvider {
 
       const data = await response.json().catch(() => null);
       if (!data) {
-        return { content: "", done: false, error: `Z.ai error: empty response (status ${response.status})` };
+        return lenientErrorResponse("Z.ai", `empty response (status ${response.status})`);
       }
       if (data.error) {
-        const errMsg = typeof data.error === "string" ? data.error : (data.error.message || JSON.stringify(data.error));
-        return { content: "", done: false, error: `Z.ai error: ${errMsg}` };
+        return lenientErrorResponse("Z.ai", lenientErrorDetail(data.error));
       }
       if (!response.ok) {
-        return { content: "", done: false, error: `Z.ai error: HTTP ${response.status} ${response.statusText}` };
+        return lenientErrorResponse("Z.ai", `HTTP ${response.status} ${response.statusText}`);
       }
-      const content = data.choices?.[0]?.message?.content || "";
-      const thinking = extractOpenAIStyleReasoning(data);
-      const usage = extractOpenAICompatibleUsage(data);
-      return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+      return openAICompatibleSuccessResponse(data);
     } catch (error) {
       return streamFailure("ZAI", error);
     }
