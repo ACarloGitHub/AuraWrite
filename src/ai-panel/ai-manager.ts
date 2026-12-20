@@ -639,8 +639,7 @@ export function getCurrentProvider(): AIProvider | null {
 }
 
 function savedToolPreferences(): ToolPreferences {
-  const saved = localStorage.getItem(PREFERENCES_KEY);
-  const prefs = saved ? JSON.parse(saved) : {};
+  const prefs = readStoredPreferences() || {};
   return toolFlagsFrom(prefs);
 }
 
