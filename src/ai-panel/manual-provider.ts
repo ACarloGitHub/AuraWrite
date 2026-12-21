@@ -66,6 +66,46 @@ function manualDetectLocal(baseUrl: string): boolean {
   }
 }
 
+function manualLabel(displayName: string): string {
+  return `Manual provider "${displayName}"`;
+}
+
+/**
+ * One line that says what to check, for the answers a local server gives.
+ * `status` is null when the request never got an answer at all.
+ */
+function manualLocalHint(isLocal: boolean, status: number | null): string {
+  if (!isLocal) return "";
+  if (status === 401 || status === 403) {
+    return " The server refused the request: check that it accepts connections from this app, and if it was started with a key, that the API key in the profile is the same one.";
+  }
+  if (status === null) {
+    return " The address did not answer: check that the server is running and that the port in the address is the right one.";
+  }
+  return "";
+}
+
+function manualPreflightError(label: string, baseUrl: string, model: string): AIResponse | null {
+  if (!baseUrl) {
+    return {
+      content: "",
+      done: false,
+      error: `${label}: no base URL set. Type the full service address (including its version path, e.g. /v1) in Preferences > AI Provider.`,
+    };
+  }
+  if (!isValidHttpUrl(baseUrl)) {
+    return { content: "", done: false, error: `${label}: invalid base URL "${baseUrl}". Must start with http:// or https://.` };
+  }
+  if (!model.trim()) {
+    return {
+      content: "",
+      done: false,
+      error: `${label}: no model set. Load the model list with the refresh button (the first model is picked automatically) or type the model name in Preferences > AI Provider.`,
+    };
+  }
+  return null;
+}
+
 export class ManualProvider implements AIProvider {
   name = "manual";
   displayName: string;
@@ -107,10 +147,6 @@ export class ManualProvider implements AIProvider {
     this.displayName = manualDisplayName(name);
   }
 
-  private label(): string {
-    return `Manual provider "${this.displayName}"`;
-  }
-
   private endpoint(): string {
     return this.apiType === "anthropic"
       ? `${this.baseUrl}/messages`
@@ -129,39 +165,13 @@ export class ManualProvider implements AIProvider {
     return headers;
   }
 
-  /**
-   * One line that says what to check, for the answers a local server gives.
-   * `status` is null when the request never got an answer at all.
-   */
-  private localHint(status: number | null): string {
-    if (!this.isLocal) return "";
-    if (status === 401 || status === 403) {
-      return " The server refused the request: check that it accepts connections from this app, and if it was started with a key, that the API key in the profile is the same one.";
-    }
-    if (status === null) {
-      return " The address did not answer: check that the server is running and that the port in the address is the right one.";
-    }
-    return "";
-  }
-
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
-    if (!this.baseUrl) {
-      return {
-        content: "",
-        done: false,
-        error: `${this.label()}: no base URL set. Type the full service address (including its version path, e.g. /v1) in Preferences > AI Provider.`,
-      };
-    }
-    if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `${this.label()}: invalid base URL "${this.baseUrl}". Must start with http:// or https://.` };
-    }
-    if (!this.model.trim()) {
-      return {
-        content: "",
-        done: false,
-        error: `${this.label()}: no model set. Load the model list with the refresh button (the first model is picked automatically) or type the model name in Preferences > AI Provider.`,
-      };
-    }
+    const preflight = manualPreflightError(
+      manualLabel(this.displayName),
+      this.baseUrl,
+      this.model,
+    );
+    if (preflight) return preflight;
 
     this.abortController = new AbortController();
     const signal = this.abortController.signal;
@@ -193,14 +203,14 @@ export class ManualProvider implements AIProvider {
 
       const data = await response.json().catch(() => null);
       if (!data) {
-        return { content: "", done: false, error: `${this.label()}: empty response (status ${response.status}) from ${this.endpoint()}` + this.localHint(response.status) };
+        return { content: "", done: false, error: `${manualLabel(this.displayName)}: empty response (status ${response.status}) from ${this.endpoint()}` + manualLocalHint(this.isLocal, response.status) };
       }
       if (data.error) {
         const errMsg = typeof data.error === "string" ? data.error : (data.error.message || JSON.stringify(data.error));
-        return { content: "", done: false, error: `${this.label()}: ${errMsg}` + this.localHint(response.status) };
+        return { content: "", done: false, error: `${manualLabel(this.displayName)}: ${errMsg}` + manualLocalHint(this.isLocal, response.status) };
       }
       if (!response.ok) {
-        return { content: "", done: false, error: `${this.label()}: HTTP ${response.status} ${response.statusText || ""} from ${this.endpoint()}` + this.localHint(response.status) };
+        return { content: "", done: false, error: `${manualLabel(this.displayName)}: HTTP ${response.status} ${response.statusText || ""} from ${this.endpoint()}` + manualLocalHint(this.isLocal, response.status) };
       }
 
       const content = anthropic
@@ -217,7 +227,7 @@ export class ManualProvider implements AIProvider {
       return {
         content: "",
         done: false,
-        error: `${this.label()}: ${error instanceof Error ? error.message : String(error)}` + this.localHint(null),
+        error: `${manualLabel(this.displayName)}: ${error instanceof Error ? error.message : String(error)}` + manualLocalHint(this.isLocal, null),
       };
     }
   }
