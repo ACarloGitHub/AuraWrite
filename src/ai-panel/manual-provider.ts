@@ -161,6 +161,81 @@ async function postManualRequest(
   );
 }
 
+function manualSuccessResponse(
+  apiType: ManualApiType,
+  data: {
+    content?: unknown;
+    choices?: Array<{ message?: { content?: string } }>;
+    usage?: unknown;
+  },
+): AIResponse {
+  const anthropic = apiType === "anthropic";
+  const content = anthropic
+    ? extractAnthropicText(data)
+    : (data.choices?.[0]?.message?.content || "");
+  const thinking = anthropic ? extractAnthropicThinking(data) : extractOpenAIStyleReasoning(data);
+  const usage = anthropic ? extractAnthropicUsage(data) : extractOpenAICompatibleUsage(data);
+  return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+}
+
+function manualEmptyResponse(
+  label: string,
+  status: number,
+  endpoint: string,
+  isLocal: boolean,
+): AIResponse {
+  return {
+    content: "",
+    done: false,
+    error: `${label}: empty response (status ${status}) from ${endpoint}` + manualLocalHint(isLocal, status),
+  };
+}
+
+function manualErrorMessage(dataError: unknown): string {
+  if (typeof dataError === "string") return dataError;
+  const message = (dataError as { message?: unknown }).message;
+  return (message || JSON.stringify(dataError)) as string;
+}
+
+function manualApiErrorResponse(
+  label: string,
+  dataError: unknown,
+  status: number,
+  isLocal: boolean,
+): AIResponse {
+  return {
+    content: "",
+    done: false,
+    error: `${label}: ${manualErrorMessage(dataError)}` + manualLocalHint(isLocal, status),
+  };
+}
+
+function manualHttpErrorResponse(
+  label: string,
+  status: number,
+  statusText: string,
+  endpoint: string,
+  isLocal: boolean,
+): AIResponse {
+  return {
+    content: "",
+    done: false,
+    error: `${label}: HTTP ${status} ${statusText || ""} from ${endpoint}` + manualLocalHint(isLocal, status),
+  };
+}
+
+function manualFailureResponse(label: string, isLocal: boolean, error: unknown): AIResponse {
+  if (error instanceof Error && error.name === "AbortError") {
+    return { content: "", done: true, error: "Request cancelled" };
+  }
+  console.error(`[ManualProvider] Request failed:`, error);
+  return {
+    content: "",
+    done: false,
+    error: `${label}: ${error instanceof Error ? error.message : String(error)}` + manualLocalHint(isLocal, null),
+  };
+}
+
 export class ManualProvider implements AIProvider {
   name = "manual";
   displayName: string;
@@ -226,32 +301,34 @@ export class ManualProvider implements AIProvider {
 
       const data = await response.json().catch(() => null);
       if (!data) {
-        return { content: "", done: false, error: `${manualLabel(this.displayName)}: empty response (status ${response.status}) from ${manualEndpoint(this.apiType, this.baseUrl)}` + manualLocalHint(this.isLocal, response.status) };
+        return manualEmptyResponse(
+          manualLabel(this.displayName),
+          response.status,
+          manualEndpoint(this.apiType, this.baseUrl),
+          this.isLocal,
+        );
       }
       if (data.error) {
-        const errMsg = typeof data.error === "string" ? data.error : (data.error.message || JSON.stringify(data.error));
-        return { content: "", done: false, error: `${manualLabel(this.displayName)}: ${errMsg}` + manualLocalHint(this.isLocal, response.status) };
+        return manualApiErrorResponse(
+          manualLabel(this.displayName),
+          data.error,
+          response.status,
+          this.isLocal,
+        );
       }
       if (!response.ok) {
-        return { content: "", done: false, error: `${manualLabel(this.displayName)}: HTTP ${response.status} ${response.statusText || ""} from ${manualEndpoint(this.apiType, this.baseUrl)}` + manualLocalHint(this.isLocal, response.status) };
+        return manualHttpErrorResponse(
+          manualLabel(this.displayName),
+          response.status,
+          response.statusText,
+          manualEndpoint(this.apiType, this.baseUrl),
+          this.isLocal,
+        );
       }
 
-      const content = anthropic
-        ? extractAnthropicText(data)
-        : (data.choices?.[0]?.message?.content || "");
-      const thinking = anthropic ? extractAnthropicThinking(data) : extractOpenAIStyleReasoning(data);
-      const usage = anthropic ? extractAnthropicUsage(data) : extractOpenAICompatibleUsage(data);
-      return { content, done: true, ...(thinking ? { thinking } : {}), ...(usage ? { usage } : {}) };
+      return manualSuccessResponse(anthropic ? "anthropic" : "openai", data);
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { content: "", done: true, error: "Request cancelled" };
-      }
-      console.error(`[ManualProvider] Request failed:`, error);
-      return {
-        content: "",
-        done: false,
-        error: `${manualLabel(this.displayName)}: ${error instanceof Error ? error.message : String(error)}` + manualLocalHint(this.isLocal, null),
-      };
+      return manualFailureResponse(manualLabel(this.displayName), this.isLocal, error);
     }
   }
 
