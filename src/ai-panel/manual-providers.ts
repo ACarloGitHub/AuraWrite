@@ -51,6 +51,15 @@ export function isManualProvider(provider: string | undefined | null): boolean {
   return !!provider && (provider === MANUAL_PROVIDER || provider.startsWith(PROFILE_PREFIX));
 }
 
+/** Comparison key for a profile name: trimmed and case-insensitive. */
+function manualNameKey(name: string): string {
+  return (name || "").trim().toLowerCase();
+}
+
+function sameManualName(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
 function readStoredPreferences(): Record<string, unknown> {
   const raw = localStorage.getItem(PREFERENCES_KEY);
   if (!raw) return {};
@@ -86,7 +95,7 @@ export function getManualProfiles(): ManualProfile[] {
   for (const raw of stored) {
     const profile = sanitizeManualProfile(raw);
     // Drop duplicates (case-insensitive), keeping the first occurrence.
-    if (profile && !profiles.some((p) => p.name.toLowerCase() === profile.name.toLowerCase())) {
+    if (profile && !profiles.some((p) => sameManualName(p.name, profile.name))) {
       profiles.push(profile);
     }
   }
@@ -109,9 +118,9 @@ export function findManualProfile(
   profiles: ManualProfile[],
   name: string,
 ): ManualProfile | null {
-  const needle = (name || "").trim().toLowerCase();
+  const needle = manualNameKey(name);
   if (!needle) return null;
-  return profiles.find((p) => p.name.toLowerCase() === needle) || null;
+  return profiles.find((p) => sameManualName(p.name, needle)) || null;
 }
 
 export function getManualProfile(name: string): ManualProfile | null {
@@ -129,15 +138,9 @@ export function getActiveManualProfile(): ManualProfile | null {
  * BEFORE the generic preferences save reads it back.
  */
 export function storeManualProfiles(profiles: ManualProfile[], activeName: string): void {
-  const raw = localStorage.getItem(PREFERENCES_KEY);
-  let parsed: Record<string, unknown> = {};
-  try {
-    const maybe = raw ? JSON.parse(raw) : null;
-    if (maybe && typeof maybe === "object") parsed = maybe as Record<string, unknown>;
-  } catch {
-    // Unreadable preferences blob: rebuild it from scratch is NOT attempted
-    // here — the caller (preferences save) owns the full object.
-  }
+  // Unreadable preferences blob: rebuilding it from scratch is NOT attempted
+  // here — the caller (preferences save) owns the full object.
+  const parsed = readStoredPreferences();
   parsed.aiManualProfiles = profiles;
   parsed.aiManualActive = activeName;
   localStorage.setItem(PREFERENCES_KEY, JSON.stringify(parsed));
@@ -179,15 +182,15 @@ export function foldDraftIntoProfiles(draft: ManualDraft): {
     contextSize: Number.isFinite(contextRaw) && contextRaw > 0 ? Math.floor(contextRaw) : 0,
   };
   const next = existing
-    ? profiles.map((p) => (p.name.toLowerCase() === name.toLowerCase() ? profile : p))
+    ? profiles.map((p) => (sameManualName(p.name, name) ? profile : p))
     : [...profiles, profile];
   return { profiles: next, activeName: profile.name };
 }
 
 export function removeManualProfile(name: string): ManualProfile[] {
-  const needle = (name || "").trim().toLowerCase();
-  const profiles = getManualProfiles().filter((p) => p.name.toLowerCase() !== needle);
-  const nextActive = name.toLowerCase() === getActiveManualName().toLowerCase()
+  const needle = manualNameKey(name);
+  const profiles = getManualProfiles().filter((p) => !sameManualName(p.name, needle));
+  const nextActive = sameManualName(name, getActiveManualName())
     ? (profiles[0]?.name || "")
     : getActiveManualName();
   storeManualProfiles(profiles, nextActive);
@@ -203,9 +206,9 @@ export function renameManualProfile(oldName: string, newName: string): boolean {
   if (!target || !findManualProfile(getManualProfiles(), oldName)) return false;
   if (findManualProfile(getManualProfiles(), target)) return false;
   const profiles = getManualProfiles().map((p) =>
-    p.name.toLowerCase() === oldName.trim().toLowerCase() ? { ...p, name: target } : p,
+    sameManualName(p.name, manualNameKey(oldName)) ? { ...p, name: target } : p,
   );
-  const wasActive = getActiveManualName().toLowerCase() === oldName.trim().toLowerCase();
+  const wasActive = sameManualName(getActiveManualName(), oldName.trim());
   storeManualProfiles(profiles, wasActive ? target : getActiveManualName());
   return true;
 }
