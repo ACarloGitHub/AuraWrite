@@ -1697,9 +1697,14 @@ pub fn run() {
             plan_reset_all,
             data_reset_all,
         ])
-        .on_window_event(|_window, event| {
+        .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { .. } = event {
-                kill_llamacpp_processes();
+                // Only the main window closing means the app is going away: the
+                // print-preview sibling window is closed while AuraWrite stays
+                // open, and it must not stop the local AI runtimes.
+                if window.label() == "main" {
+                    kill_llamacpp_processes();
+                }
             }
         })
         .run(tauri::generate_context!())
