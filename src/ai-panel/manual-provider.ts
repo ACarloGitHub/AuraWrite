@@ -58,7 +58,7 @@ function manualDisplayName(name?: string): string {
 
 function manualDetectLocal(baseUrl: string): boolean {
   try {
-    const host = new URL(baseUrl).hostname.toLowerCase();
+    const host = new URL(baseUrl).hostname.toLowerCase().replace(/^\[|\]$/g, "");
     return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0"
       || host.startsWith("127.") || host === "::";
   } catch {
