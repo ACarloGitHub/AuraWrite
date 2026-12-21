@@ -101,6 +101,68 @@ function ollamaHistorySection(context?: AIContext): string {
   return section;
 }
 
+function ollamaEndpoint(mode: OllamaMode): string {
+  return mode === "cloud" ? "/generate" : "/api/generate";
+}
+
+function ollamaHeaders(mode: OllamaMode, apiKey: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (mode === "cloud" && apiKey.trim()) {
+    headers["Authorization"] = `Bearer ${apiKey.trim()}`;
+  }
+  return headers;
+}
+
+function buildOllamaRequestBody(
+  model: string,
+  prompt: string,
+  context?: AIContext,
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model,
+    prompt,
+    stream: false,
+  };
+
+  const images = context?.attachments
+    ?.filter((a) => a.kind === "image")
+    .map((a) => a.data) || [];
+  if (images.length > 0) {
+    body.images = images;
+  }
+
+  return body;
+}
+
+function ollamaSuccessResponse(data: {
+  response?: unknown;
+  thinking?: unknown;
+  prompt_eval_count?: unknown;
+  eval_count?: unknown;
+}): AIResponse {
+  const content = (data.response || "") as string;
+  const thinking = typeof data.thinking === "string" && data.thinking.trim()
+    ? data.thinking
+    : undefined;
+  const usage = extractOllamaUsage(data);
+  return {
+    content,
+    done: true,
+    ...(thinking ? { thinking } : {}),
+    ...(usage ? { usage } : {}),
+  };
+}
+
+function ollamaHttpErrorResponse(status: number, errorText: string): AIResponse {
+  return {
+    content: "",
+    done: false,
+    error: `Ollama error: ${status} - ${errorText}`,
+  };
+}
+
 export class OllamaProvider implements AIProvider {
   name = "ollama";
   displayName: string;
@@ -177,28 +239,13 @@ export class OllamaProvider implements AIProvider {
     const signal = this.abortController.signal;
 
     try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (this.mode === "cloud" && this.apiKey.trim()) {
-        headers["Authorization"] = `Bearer ${this.apiKey.trim()}`;
-      }
-
-      const body: Record<string, unknown> = {
-        model: this.model,
-        prompt: this.buildPrompt(prompt, context),
-        stream: false,
-      };
-
-      const images = context?.attachments
-        ?.filter((a) => a.kind === "image")
-        .map((a) => a.data) || [];
-      if (images.length > 0) {
-        body.images = images;
-      }
-
-      const isCloud = this.mode === "cloud";
-      const endpoint = isCloud ? "/generate" : "/api/generate";
+      const headers = ollamaHeaders(this.mode, this.apiKey);
+      const body = buildOllamaRequestBody(
+        this.model,
+        this.buildPrompt(prompt, context),
+        context,
+      );
+      const endpoint = ollamaEndpoint(this.mode);
 
       const response = await withRetry(
         () => fetchWithTimeout(`${this.baseUrl}${endpoint}`, {
@@ -212,25 +259,11 @@ export class OllamaProvider implements AIProvider {
 
       if (!response.ok) {
         const errorText = await response.text();
-        return {
-          content: "",
-          done: false,
-          error: `Ollama error: ${response.status} - ${errorText}`,
-        };
+        return ollamaHttpErrorResponse(response.status, errorText);
       }
 
       const data = await response.json();
-      const content = data.response || "";
-      const thinking = typeof data.thinking === "string" && data.thinking.trim()
-        ? data.thinking
-        : undefined;
-      const usage = extractOllamaUsage(data);
-      return {
-        content,
-        done: true,
-        ...(thinking ? { thinking } : {}),
-        ...(usage ? { usage } : {}),
-      };
+      return ollamaSuccessResponse(data);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         return {
