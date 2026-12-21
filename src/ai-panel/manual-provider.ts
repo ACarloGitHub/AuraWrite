@@ -44,6 +44,28 @@ export interface ManualProviderOptions {
   model: string;
 }
 
+function manualBaseUrl(baseUrl?: string): string {
+  return (baseUrl || "").replace(/\/+$/, "");
+}
+
+function manualApiType(apiType: ManualApiType): ManualApiType {
+  return apiType === "anthropic" ? "anthropic" : "openai";
+}
+
+function manualDisplayName(name?: string): string {
+  return name || "Manual";
+}
+
+function manualDetectLocal(baseUrl: string): boolean {
+  try {
+    const host = new URL(baseUrl).hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0"
+      || host.startsWith("127.") || host === "::";
+  } catch {
+    return false;
+  }
+}
+
 export class ManualProvider implements AIProvider {
   name = "manual";
   displayName: string;
@@ -56,12 +78,12 @@ export class ManualProvider implements AIProvider {
   private abortController: AbortController | null = null;
 
   constructor(options: ManualProviderOptions) {
-    this.displayName = options.profileName || "Manual";
-    this.apiType = options.apiType === "anthropic" ? "anthropic" : "openai";
-    this.baseUrl = (options.baseUrl || "").replace(/\/+$/, "");
+    this.displayName = manualDisplayName(options.profileName);
+    this.apiType = manualApiType(options.apiType);
+    this.baseUrl = manualBaseUrl(options.baseUrl);
     this.apiKey = options.apiKey || "";
     this.model = options.model || "";
-    this.isLocal = this.detectLocal();
+    this.isLocal = manualDetectLocal(this.baseUrl);
   }
 
   setModel(model: string): void {
@@ -73,26 +95,16 @@ export class ManualProvider implements AIProvider {
   }
 
   setBaseUrl(baseUrl: string): void {
-    this.baseUrl = (baseUrl || "").replace(/\/+$/, "");
-    this.isLocal = this.detectLocal();
+    this.baseUrl = manualBaseUrl(baseUrl);
+    this.isLocal = manualDetectLocal(this.baseUrl);
   }
 
   setApiType(apiType: ManualApiType): void {
-    this.apiType = apiType === "anthropic" ? "anthropic" : "openai";
+    this.apiType = manualApiType(apiType);
   }
 
   setProfileName(name: string): void {
-    this.displayName = name || "Manual";
-  }
-
-  private detectLocal(): boolean {
-    try {
-      const host = new URL(this.baseUrl).hostname.toLowerCase();
-      return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0"
-        || host.startsWith("127.") || host === "::";
-    } catch {
-      return false;
-    }
+    this.displayName = manualDisplayName(name);
   }
 
   private label(): string {
