@@ -215,8 +215,8 @@ export function renameManualProfile(oldName: string, newName: string): boolean {
  * a key was moved (an absent key is not an error: local servers need none).
  */
 export async function migrateManualSecret(oldName: string, newName: string): Promise<boolean> {
-  const from = manualSecretName(oldName);
-  const to = manualSecretName(newName);
+  const from = `ai-api-key:${manualSecretName(oldName)}`;
+  const to = `ai-api-key:${manualSecretName(newName)}`;
   try {
     const key = await invoke<string | null>("secrets_get", { key: from });
     if (!key) {
@@ -235,7 +235,7 @@ export async function migrateManualSecret(oldName: string, newName: string): Pro
 /** Delete the encrypted API key of a profile. */
 export async function deleteManualSecret(name: string): Promise<void> {
   try {
-    await invoke("secrets_delete", { key: manualSecretName(name) });
+    await invoke("secrets_delete", { key: `ai-api-key:${manualSecretName(name)}` });
   } catch (e) {
     console.error(`[manual provider] failed to delete the API key of "${name}":`, e);
   }
