@@ -14,6 +14,93 @@ export type OllamaMode = "local" | "cloud";
 const OLLAMA_LOCAL_BASE_URL = "http://localhost:11434";
 const OLLAMA_CLOUD_BASE_URL = "https://ollama.com/api";
 
+const OLLAMA_EDIT_INSTRUCTIONS = `
+
+IMPORTANT: When the user asks you to modify the document, you MUST use the AURA_EDIT format.
+
+When you need to make an edit, respond with EXACTLY this format:
+<<<AURA_EDIT>>>
+{"aura_edit": {"message": "Brief explanation", "operations": [{"op": "replace", "find": "exact text to find", "content": [{"type": "text", "text": "new text"}]}]}}
+<<<END_AURA_EDIT>>>
+
+Supported operations:
+- replace: {"op": "replace", "find": "text", "content": [{"type": "text", "text": "new", "marks": ["strong", "em"]}]}
+- format: {"op": "format", "find": "text", "addMark": "bold"}
+- insert: {"op": "insert", "find": "after this", "position": "after", "content": [...]}
+- delete: {"op": "delete", "find": "text to remove"}
+
+You may ONLY modify the SELECTED TEXT if text is selected. Otherwise you may modify the document.
+Do NOT use this format for normal conversation - only for document edits.`;
+
+function ollamaPersonaSection(context?: AIContext): string {
+  let section = "";
+
+  if (context?.customAssistantPrompt) {
+    section += context.customAssistantPrompt + "\n\n";
+  }
+
+  if (context?.assistantName) {
+    section += `Your name is ${context.assistantName}.\n`;
+  }
+  if (context?.userName) {
+    section += `The user's name is ${context.userName}.\n`;
+  }
+  if (context?.interfaceLanguage) {
+    section += `Respond to the user in ${context.interfaceLanguage}.\n`;
+  }
+  if (context?.writingLanguage && context.writingLanguage !== context.interfaceLanguage) {
+    section += `When writing or suggesting text for the document, write in ${context.writingLanguage}.\n`;
+  }
+
+  if (context?.toolInstructions) {
+    section += context.toolInstructions + "\n\n";
+  }
+
+  return section;
+}
+
+function ollamaContextSection(context?: AIContext): string {
+  if (!context) return "";
+  const parts: string[] = [];
+
+  if (context.documentText) {
+    parts.push(`DOCUMENT:\n"""\n${context.documentText}\n"""`);
+  }
+
+  if (context.selectedText) {
+    parts.push(`SELECTED TEXT:\n"${context.selectedText}" (you may ONLY modify this)`);
+  }
+
+  if (context.documentTitle) {
+    parts.push(`Document: ${context.documentTitle}`);
+  }
+
+  if (context.writingStyleFragment) {
+    parts.push(`WRITING STYLE:\n${context.writingStyleFragment}`);
+  }
+
+  if (context.projectType) {
+    parts.push(`Project type: ${context.projectType}`);
+  }
+
+  if (parts.length === 0) return "";
+  return `[Context]\n${parts.join("\n\n")}\n\n`;
+}
+
+function ollamaHistorySection(context?: AIContext): string {
+  if (!context?.messageHistory || context.messageHistory.length === 0) return "";
+  let section = "[Conversation History]\n";
+  for (const msg of context.messageHistory) {
+    if (msg.role === "user") {
+      section += `User: ${msg.content}\n`;
+    } else if (msg.role === "assistant") {
+      section += `Assistant: ${msg.content}\n`;
+    }
+  }
+  section += "\n";
+  return section;
+}
+
 export class OllamaProvider implements AIProvider {
   name = "ollama";
   displayName: string;
@@ -169,91 +256,12 @@ export class OllamaProvider implements AIProvider {
   }
 
   private buildPrompt(prompt: string, context?: AIContext): string {
-    let fullPrompt = "";
-
-    if (context?.customAssistantPrompt) {
-      fullPrompt += context.customAssistantPrompt + "\n\n";
-    }
-
-    if (context?.assistantName) {
-      fullPrompt += `Your name is ${context.assistantName}.\n`;
-    }
-    if (context?.userName) {
-      fullPrompt += `The user's name is ${context.userName}.\n`;
-    }
-    if (context?.interfaceLanguage) {
-      fullPrompt += `Respond to the user in ${context.interfaceLanguage}.\n`;
-    }
-    if (context?.writingLanguage && context.writingLanguage !== context.interfaceLanguage) {
-      fullPrompt += `When writing or suggesting text for the document, write in ${context.writingLanguage}.\n`;
-    }
-
-    if (context?.toolInstructions) {
-      fullPrompt += context.toolInstructions + "\n\n";
-    }
-
-    if (context) {
-      const parts: string[] = [];
-
-      if (context.documentText) {
-        parts.push(`DOCUMENT:\n"""\n${context.documentText}\n"""`);
-      }
-
-      if (context.selectedText) {
-        parts.push(
-          `SELECTED TEXT:\n"${context.selectedText}" (you may ONLY modify this)`,
-        );
-      }
-
-      if (context.documentTitle) {
-        parts.push(`Document: ${context.documentTitle}`);
-      }
-
-      if (context.writingStyleFragment) {
-        parts.push(`WRITING STYLE:\n${context.writingStyleFragment}`);
-      }
-
-      if (context.projectType) {
-        parts.push(`Project type: ${context.projectType}`);
-      }
-
-      if (parts.length > 0) {
-        fullPrompt += `[Context]\n${parts.join("\n\n")}\n\n`;
-      }
-    }
-
-    if (context?.messageHistory && context.messageHistory.length > 0) {
-      fullPrompt += "[Conversation History]\n";
-      for (const msg of context.messageHistory) {
-        if (msg.role === "user") {
-          fullPrompt += `User: ${msg.content}\n`;
-        } else if (msg.role === "assistant") {
-          fullPrompt += `Assistant: ${msg.content}\n`;
-        }
-      }
-      fullPrompt += "\n";
-    }
-
-    fullPrompt += `[User Request]\n${prompt}`;
-
-    fullPrompt += `
-
-IMPORTANT: When the user asks you to modify the document, you MUST use the AURA_EDIT format.
-
-When you need to make an edit, respond with EXACTLY this format:
-<<<AURA_EDIT>>>
-{"aura_edit": {"message": "Brief explanation", "operations": [{"op": "replace", "find": "exact text to find", "content": [{"type": "text", "text": "new text"}]}]}}
-<<<END_AURA_EDIT>>>
-
-Supported operations:
-- replace: {"op": "replace", "find": "text", "content": [{"type": "text", "text": "new", "marks": ["strong", "em"]}]}
-- format: {"op": "format", "find": "text", "addMark": "bold"}
-- insert: {"op": "insert", "find": "after this", "position": "after", "content": [...]}
-- delete: {"op": "delete", "find": "text to remove"}
-
-You may ONLY modify the SELECTED TEXT if text is selected. Otherwise you may modify the document.
-Do NOT use this format for normal conversation - only for document edits.`;
-
-    return fullPrompt;
+    return (
+      ollamaPersonaSection(context) +
+      ollamaContextSection(context) +
+      ollamaHistorySection(context) +
+      `[User Request]\n${prompt}` +
+      OLLAMA_EDIT_INSTRUCTIONS
+    );
   }
 }
