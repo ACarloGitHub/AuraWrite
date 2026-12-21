@@ -163,6 +163,58 @@ function ollamaHttpErrorResponse(status: number, errorText: string): AIResponse 
   };
 }
 
+function ollamaModeDefaults(mode: OllamaMode): {
+  baseUrl: string;
+  isLocal: boolean;
+  displayName: string;
+} {
+  if (mode === "cloud") {
+    return {
+      baseUrl: OLLAMA_CLOUD_BASE_URL,
+      isLocal: false,
+      displayName: "Ollama (Cloud)",
+    };
+  }
+  return {
+    baseUrl: OLLAMA_LOCAL_BASE_URL,
+    isLocal: true,
+    displayName: "Ollama (Local)",
+  };
+}
+
+function ollamaConstructorBaseUrl(mode: OllamaMode, baseUrl?: string): string {
+  if (baseUrl && baseUrl.trim() !== "") {
+    return baseUrl.replace(/\/+$/, "");
+  }
+  return ollamaModeDefaults(mode).baseUrl;
+}
+
+function ollamaPreflightError(
+  mode: OllamaMode,
+  baseUrl: string,
+  model: string,
+  apiKey: string,
+): AIResponse | null {
+  if (!isValidHttpUrl(baseUrl)) {
+    return {
+      content: "",
+      done: false,
+      error: `Ollama: invalid baseUrl "${baseUrl}". Must start with http:// or https://.`,
+    };
+  }
+  if (mode === "cloud" && !apiKey.trim()) {
+    return {
+      content: "",
+      done: false,
+      error: "Ollama Cloud requires an API key. Add your OLLAMA_API_KEY in Preferences > AI Provider.",
+    };
+  }
+  if (!model.trim()) {
+    return { content: "", done: false, error: "Ollama: missing model name." };
+  }
+  return null;
+}
+
 export class OllamaProvider implements AIProvider {
   name = "ollama";
   displayName: string;
@@ -183,19 +235,10 @@ export class OllamaProvider implements AIProvider {
     this.mode = mode;
     this.apiKey = apiKey;
     this.model = model;
-    if (mode === "cloud") {
-      this.baseUrl = (baseUrl && baseUrl.trim() !== "")
-        ? baseUrl.replace(/\/+$/, "")
-        : OLLAMA_CLOUD_BASE_URL;
-      this.isLocal = false;
-      this.displayName = "Ollama (Cloud)";
-    } else {
-      this.baseUrl = (baseUrl && baseUrl.trim() !== "")
-        ? baseUrl.replace(/\/+$/, "")
-        : OLLAMA_LOCAL_BASE_URL;
-      this.isLocal = true;
-      this.displayName = "Ollama (Local)";
-    }
+    const defaults = ollamaModeDefaults(mode);
+    this.baseUrl = ollamaConstructorBaseUrl(mode, baseUrl);
+    this.isLocal = defaults.isLocal;
+    this.displayName = defaults.displayName;
   }
 
   setModel(model: string): void {
@@ -209,31 +252,15 @@ export class OllamaProvider implements AIProvider {
   setMode(mode: OllamaMode, apiKey: string = ""): void {
     this.mode = mode;
     this.apiKey = apiKey;
-    if (mode === "cloud") {
-      this.baseUrl = OLLAMA_CLOUD_BASE_URL;
-      this.isLocal = false;
-      this.displayName = "Ollama (Cloud)";
-    } else {
-      this.baseUrl = OLLAMA_LOCAL_BASE_URL;
-      this.isLocal = true;
-      this.displayName = "Ollama (Local)";
-    }
+    const defaults = ollamaModeDefaults(mode);
+    this.baseUrl = defaults.baseUrl;
+    this.isLocal = defaults.isLocal;
+    this.displayName = defaults.displayName;
   }
 
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
-    if (!isValidHttpUrl(this.baseUrl)) {
-      return { content: "", done: false, error: `Ollama: invalid baseUrl "${this.baseUrl}". Must start with http:// or https://.` };
-    }
-    if (this.mode === "cloud" && !this.apiKey.trim()) {
-      return {
-        content: "",
-        done: false,
-        error: "Ollama Cloud requires an API key. Add your OLLAMA_API_KEY in Preferences > AI Provider.",
-      };
-    }
-    if (!this.model.trim()) {
-      return { content: "", done: false, error: "Ollama: missing model name." };
-    }
+    const preflight = ollamaPreflightError(this.mode, this.baseUrl, this.model, this.apiKey);
+    if (preflight) return preflight;
 
     this.abortController = new AbortController();
     const signal = this.abortController.signal;
