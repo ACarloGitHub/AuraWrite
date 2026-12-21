@@ -106,6 +106,61 @@ function manualPreflightError(label: string, baseUrl: string, model: string): AI
   return null;
 }
 
+function manualEndpoint(apiType: ManualApiType, baseUrl: string): string {
+  return apiType === "anthropic"
+    ? `${baseUrl}/messages`
+    : `${baseUrl}/chat/completions`;
+}
+
+function manualHeaders(apiType: ManualApiType, apiKey: string): Record<string, string> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (!apiKey.trim()) return headers;
+  if (apiType === "anthropic") {
+    headers["x-api-key"] = apiKey.trim();
+    headers["anthropic-version"] = ANTHROPIC_VERSION;
+  } else {
+    headers["Authorization"] = `Bearer ${apiKey.trim()}`;
+  }
+  return headers;
+}
+
+function buildManualRequestBody(
+  apiType: ManualApiType,
+  model: string,
+  prompt: string,
+  context?: AIContext,
+): Record<string, unknown> {
+  return apiType === "anthropic"
+    ? {
+        model,
+        max_tokens: ANTHROPIC_MAX_TOKENS,
+        system: buildAnthropicSystemPrompt(context),
+        messages: buildAnthropicMessages(prompt, context),
+      }
+    : {
+        model,
+        messages: buildOpenAICompatibleMessages(prompt, context),
+        stream: false,
+      };
+}
+
+async function postManualRequest(
+  getEndpoint: () => string,
+  getHeaders: () => Record<string, string>,
+  body: Record<string, unknown>,
+  signal: AbortSignal,
+): Promise<Response> {
+  return withRetry(
+    () => fetchWithTimeout(getEndpoint(), {
+      method: "POST",
+      headers: getHeaders(),
+      body: JSON.stringify(body),
+      signal,
+    }),
+    { signal },
+  );
+}
+
 export class ManualProvider implements AIProvider {
   name = "manual";
   displayName: string;
@@ -147,24 +202,6 @@ export class ManualProvider implements AIProvider {
     this.displayName = manualDisplayName(name);
   }
 
-  private endpoint(): string {
-    return this.apiType === "anthropic"
-      ? `${this.baseUrl}/messages`
-      : `${this.baseUrl}/chat/completions`;
-  }
-
-  private headers(): Record<string, string> {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (!this.apiKey.trim()) return headers;
-    if (this.apiType === "anthropic") {
-      headers["x-api-key"] = this.apiKey.trim();
-      headers["anthropic-version"] = ANTHROPIC_VERSION;
-    } else {
-      headers["Authorization"] = `Bearer ${this.apiKey.trim()}`;
-    }
-    return headers;
-  }
-
   async stream(prompt: string, context?: AIContext): Promise<AIResponse> {
     const preflight = manualPreflightError(
       manualLabel(this.displayName),
@@ -177,40 +214,26 @@ export class ManualProvider implements AIProvider {
     const signal = this.abortController.signal;
 
     const anthropic = this.apiType === "anthropic";
-    const body: Record<string, unknown> = anthropic
-      ? {
-          model: this.model,
-          max_tokens: ANTHROPIC_MAX_TOKENS,
-          system: buildAnthropicSystemPrompt(context),
-          messages: buildAnthropicMessages(prompt, context),
-        }
-      : {
-          model: this.model,
-          messages: buildOpenAICompatibleMessages(prompt, context),
-          stream: false,
-        };
+    const body = buildManualRequestBody(this.apiType, this.model, prompt, context);
 
     try {
-      const response = await withRetry(
-        () => fetchWithTimeout(this.endpoint(), {
-          method: "POST",
-          headers: this.headers(),
-          body: JSON.stringify(body),
-          signal,
-        }),
-        { signal },
+      const response = await postManualRequest(
+        () => manualEndpoint(this.apiType, this.baseUrl),
+        () => manualHeaders(this.apiType, this.apiKey),
+        body,
+        signal,
       );
 
       const data = await response.json().catch(() => null);
       if (!data) {
-        return { content: "", done: false, error: `${manualLabel(this.displayName)}: empty response (status ${response.status}) from ${this.endpoint()}` + manualLocalHint(this.isLocal, response.status) };
+        return { content: "", done: false, error: `${manualLabel(this.displayName)}: empty response (status ${response.status}) from ${manualEndpoint(this.apiType, this.baseUrl)}` + manualLocalHint(this.isLocal, response.status) };
       }
       if (data.error) {
         const errMsg = typeof data.error === "string" ? data.error : (data.error.message || JSON.stringify(data.error));
         return { content: "", done: false, error: `${manualLabel(this.displayName)}: ${errMsg}` + manualLocalHint(this.isLocal, response.status) };
       }
       if (!response.ok) {
-        return { content: "", done: false, error: `${manualLabel(this.displayName)}: HTTP ${response.status} ${response.statusText || ""} from ${this.endpoint()}` + manualLocalHint(this.isLocal, response.status) };
+        return { content: "", done: false, error: `${manualLabel(this.displayName)}: HTTP ${response.status} ${response.statusText || ""} from ${manualEndpoint(this.apiType, this.baseUrl)}` + manualLocalHint(this.isLocal, response.status) };
       }
 
       const content = anthropic
