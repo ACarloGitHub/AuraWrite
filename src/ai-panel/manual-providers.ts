@@ -251,6 +251,21 @@ export function renameManualProfile(oldName: string, newName: string): boolean {
   return true;
 }
 
+async function deleteSecretQuietly(key: string): Promise<void> {
+  await invoke("secrets_delete", { key }).catch(() => {});
+}
+
+async function moveSecretKey(from: string, to: string): Promise<boolean> {
+  const key = await invoke<string | null>("secrets_get", { key: from });
+  if (!key) {
+    await deleteSecretQuietly(from);
+    return false;
+  }
+  await invoke("secrets_set", { key: to, value: key });
+  await deleteSecretQuietly(from);
+  return true;
+}
+
 /**
  * Move the encrypted API key of a profile to its new name. Returns true when
  * a key was moved (an absent key is not an error: local servers need none).
@@ -259,14 +274,7 @@ export async function migrateManualSecret(oldName: string, newName: string): Pro
   const from = `ai-api-key:${manualSecretName(oldName)}`;
   const to = `ai-api-key:${manualSecretName(newName)}`;
   try {
-    const key = await invoke<string | null>("secrets_get", { key: from });
-    if (!key) {
-      await invoke("secrets_delete", { key: from }).catch(() => {});
-      return false;
-    }
-    await invoke("secrets_set", { key: to, value: key });
-    await invoke("secrets_delete", { key: from }).catch(() => {});
-    return true;
+    return await moveSecretKey(from, to);
   } catch (e) {
     console.error("[manual provider] failed to move the API key on rename:", e);
     return false;
