@@ -215,6 +215,39 @@ function ollamaPreflightError(
   return null;
 }
 
+async function postOllamaRequest(
+  url: string,
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+  signal: AbortSignal,
+): Promise<Response> {
+  return withRetry(
+    () => fetchWithTimeout(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal,
+    }),
+    { signal },
+  );
+}
+
+function ollamaFailureResponse(error: unknown): AIResponse {
+  if (error instanceof Error && error.name === "AbortError") {
+    return {
+      content: "",
+      done: true,
+      error: "Request cancelled",
+    };
+  }
+  console.error(`[Ollama] Request failed:`, error);
+  return {
+    content: "",
+    done: false,
+    error: error instanceof Error ? error.message : String(error),
+  };
+}
+
 export class OllamaProvider implements AIProvider {
   name = "ollama";
   displayName: string;
@@ -274,14 +307,11 @@ export class OllamaProvider implements AIProvider {
       );
       const endpoint = ollamaEndpoint(this.mode);
 
-      const response = await withRetry(
-        () => fetchWithTimeout(`${this.baseUrl}${endpoint}`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify(body),
-          signal,
-        }),
-        { signal },
+      const response = await postOllamaRequest(
+        `${this.baseUrl}${endpoint}`,
+        headers,
+        body,
+        signal,
       );
 
       if (!response.ok) {
@@ -292,19 +322,7 @@ export class OllamaProvider implements AIProvider {
       const data = await response.json();
       return ollamaSuccessResponse(data);
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return {
-          content: "",
-          done: true,
-          error: "Request cancelled",
-        };
-      }
-      console.error(`[Ollama] Request failed:`, error);
-      return {
-        content: "",
-        done: false,
-        error: error instanceof Error ? error.message : String(error),
-      };
+      return ollamaFailureResponse(error);
     }
   }
 
