@@ -173,6 +173,31 @@ export interface ManualDraft {
   contextSize: number;
 }
 
+function draftProfile(draft: ManualDraft, existing: ManualProfile | null, name: string): ManualProfile {
+  return {
+    // Keep the previously stored casing when the name differs only by case.
+    name: existing ? existing.name : name,
+    apiType: manualApiTypeValue(draft.apiType),
+    baseUrl: (draft.baseUrl || "").trim(),
+    model: (draft.model || "").trim(),
+    // An empty field means "let AuraWrite find out" (same contract as the
+    // LM Studio override): the form is always loaded with the stored value
+    // first, so clearing it here is a deliberate user action.
+    contextSize: contextSizeFromDraft(draft.contextSize),
+  };
+}
+
+function profilesWithDraft(
+  profiles: ManualProfile[],
+  name: string,
+  profile: ManualProfile,
+  existing: ManualProfile | null,
+): ManualProfile[] {
+  return existing
+    ? profiles.map((p) => (sameManualName(p.name, name) ? profile : p))
+    : [...profiles, profile];
+}
+
 /**
  * Fold the form's manual fields into the stored profile list. This is the one
  * place where the form writes profiles: editing a field can therefore never
@@ -187,31 +212,29 @@ export function foldDraftIntoProfiles(draft: ManualDraft): {
   const name = (draft.name || "").trim();
   if (!name) return { profiles, activeName: getActiveManualName() };
   const existing = findManualProfile(profiles, name);
-  const profile: ManualProfile = {
-    // Keep the previously stored casing when the name differs only by case.
-    name: existing ? existing.name : name,
-    apiType: manualApiTypeValue(draft.apiType),
-    baseUrl: (draft.baseUrl || "").trim(),
-    model: (draft.model || "").trim(),
-    // An empty field means "let AuraWrite find out" (same contract as the
-    // LM Studio override): the form is always loaded with the stored value
-    // first, so clearing it here is a deliberate user action.
-    contextSize: contextSizeFromDraft(draft.contextSize),
-  };
-  const next = existing
-    ? profiles.map((p) => (sameManualName(p.name, name) ? profile : p))
-    : [...profiles, profile];
+  const profile = draftProfile(draft, existing, name);
+  const next = profilesWithDraft(profiles, name, profile, existing);
   return { profiles: next, activeName: profile.name };
+}
+
+function profilesWithoutName(profiles: ManualProfile[], needle: string): ManualProfile[] {
+  return profiles.filter((p) => !sameManualName(p.name, needle));
 }
 
 export function removeManualProfile(name: string): ManualProfile[] {
   const needle = manualNameKey(name);
-  const profiles = getManualProfiles().filter((p) => !sameManualName(p.name, needle));
+  const profiles = profilesWithoutName(getManualProfiles(), needle);
   const nextActive = sameManualName(name, getActiveManualName())
     ? (profiles[0]?.name || "")
     : getActiveManualName();
   storeManualProfiles(profiles, nextActive);
   return profiles;
+}
+
+function profilesRenamed(profiles: ManualProfile[], oldName: string, target: string): ManualProfile[] {
+  return profiles.map((p) =>
+    sameManualName(p.name, manualNameKey(oldName)) ? { ...p, name: target } : p,
+  );
 }
 
 /**
@@ -222,9 +245,7 @@ export function renameManualProfile(oldName: string, newName: string): boolean {
   const target = (newName || "").trim();
   if (!target || !findManualProfile(getManualProfiles(), oldName)) return false;
   if (findManualProfile(getManualProfiles(), target)) return false;
-  const profiles = getManualProfiles().map((p) =>
-    sameManualName(p.name, manualNameKey(oldName)) ? { ...p, name: target } : p,
-  );
+  const profiles = profilesRenamed(getManualProfiles(), oldName, target);
   const wasActive = sameManualName(getActiveManualName(), oldName.trim());
   storeManualProfiles(profiles, wasActive ? target : getActiveManualName());
   return true;
