@@ -71,25 +71,38 @@ function readStoredPreferences(): Record<string, unknown> {
   }
 }
 
+function manualApiTypeValue(value: unknown): ManualApiType {
+  return value === "anthropic" ? "anthropic" : "openai";
+}
+
+function positiveContextSize(value: number): number {
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+function contextSizeFromStored(value: unknown): number {
+  const contextRaw = typeof value === "number" ? value : parseInt(String(value ?? ""), 10);
+  return positiveContextSize(contextRaw);
+}
+
+function contextSizeFromDraft(value: unknown): number {
+  return positiveContextSize(Number(value));
+}
+
 export function sanitizeManualProfile(raw: unknown): ManualProfile | null {
   if (!raw || typeof raw !== "object") return null;
   const entry = raw as Record<string, unknown>;
   const name = typeof entry.name === "string" ? entry.name.trim() : "";
   if (!name) return null;
-  const apiType: ManualApiType = entry.apiType === "anthropic" ? "anthropic" : "openai";
-  const contextRaw = typeof entry.contextSize === "number" ? entry.contextSize : parseInt(String(entry.contextSize ?? ""), 10);
   return {
     name,
-    apiType,
+    apiType: manualApiTypeValue(entry.apiType),
     baseUrl: typeof entry.baseUrl === "string" ? entry.baseUrl.trim() : "",
     model: typeof entry.model === "string" ? entry.model.trim() : "",
-    contextSize: Number.isFinite(contextRaw) && contextRaw > 0 ? Math.floor(contextRaw) : 0,
+    contextSize: contextSizeFromStored(entry.contextSize),
   };
 }
 
-/** All registered manual profiles, sanitized (never null). */
-export function getManualProfiles(): ManualProfile[] {
-  const stored = readStoredPreferences().aiManualProfiles;
+function manualProfilesFromStored(stored: unknown): ManualProfile[] {
   if (!Array.isArray(stored)) return [];
   const profiles: ManualProfile[] = [];
   for (const raw of stored) {
@@ -100,6 +113,11 @@ export function getManualProfiles(): ManualProfile[] {
     }
   }
   return profiles;
+}
+
+/** All registered manual profiles, sanitized (never null). */
+export function getManualProfiles(): ManualProfile[] {
+  return manualProfilesFromStored(readStoredPreferences().aiManualProfiles);
 }
 
 /** Name of the profile in use; falls back to the first registered one. */
@@ -169,17 +187,16 @@ export function foldDraftIntoProfiles(draft: ManualDraft): {
   const name = (draft.name || "").trim();
   if (!name) return { profiles, activeName: getActiveManualName() };
   const existing = findManualProfile(profiles, name);
-  const contextRaw = Number(draft.contextSize);
   const profile: ManualProfile = {
     // Keep the previously stored casing when the name differs only by case.
     name: existing ? existing.name : name,
-    apiType: draft.apiType === "anthropic" ? "anthropic" : "openai",
+    apiType: manualApiTypeValue(draft.apiType),
     baseUrl: (draft.baseUrl || "").trim(),
     model: (draft.model || "").trim(),
     // An empty field means "let AuraWrite find out" (same contract as the
     // LM Studio override): the form is always loaded with the stored value
     // first, so clearing it here is a deliberate user action.
-    contextSize: Number.isFinite(contextRaw) && contextRaw > 0 ? Math.floor(contextRaw) : 0,
+    contextSize: contextSizeFromDraft(draft.contextSize),
   };
   const next = existing
     ? profiles.map((p) => (sameManualName(p.name, name) ? profile : p))
