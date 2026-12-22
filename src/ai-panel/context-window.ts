@@ -234,6 +234,74 @@ export function clearContextCacheFor(provider: string): void {
   removeKeysWithPrefix(contextCachePrefix(provider));
 }
 
+function originOf(url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return "";
+  }
+}
+
+function manualContextHeaders(trimmedKey: string, providerApiType?: ManualApiType): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (trimmedKey) {
+    if (providerApiType === "anthropic") {
+      headers["x-api-key"] = trimmedKey;
+      headers["anthropic-version"] = "2023-06-01";
+    } else {
+      headers["Authorization"] = `Bearer ${trimmedKey}`;
+    }
+  } else if (providerApiType === "anthropic") {
+    headers["anthropic-version"] = "2023-06-01";
+  }
+  return headers;
+}
+
+async function manualContextFromAPI(
+  cleanBase: string,
+  trimmedKey: string,
+  model: string,
+  providerApiType?: ManualApiType,
+): Promise<number | null> {
+  // 1) llama-server reports the context it is ACTUALLY running with in its
+  //    own settings endpoint, at the root of the server — the same trick
+  //    LM Studio's detection uses (its native REST API, not the
+  //    OpenAI-compatible path).
+  const origin = originOf(cleanBase);
+  if (origin) {
+    const propsHeaders: Record<string, string> = {};
+    if (trimmedKey) propsHeaders["Authorization"] = `Bearer ${trimmedKey}`;
+    try {
+      const propsResp = await fetchWithTimeout(`${origin}/props`, { headers: propsHeaders });
+      if (propsResp.ok) {
+        const props = await propsResp.json().catch(() => null) as
+          { default_generation_settings?: { n_ctx?: number } } | null;
+        const nCtx = props?.default_generation_settings?.n_ctx;
+        if (typeof nCtx === "number" && nCtx > 0) return nCtx;
+      }
+    } catch {
+      // No /props on this service (most cloud APIs have none): go on.
+    }
+  }
+
+  // 2) Ask the service's model list: many of them report the context window
+  //    (vLLM, OpenRouter-style gateways, LM Studio-like servers), and
+  //    llama.cpp reports the model's own size there.
+  const headers = manualContextHeaders(trimmedKey, providerApiType);
+  const resp = await fetchWithTimeout(`${cleanBase}/models`, { headers });
+  if (!resp.ok) return null;
+  const body = await resp.json();
+  const models = parseModelList(body);
+  const wanted = model.toLowerCase();
+  const found = models.find((m) => m.id.toLowerCase() === wanted)
+    || models.find((m) => m.id.toLowerCase().includes(wanted))
+    || (models.length === 1 ? models[0] : undefined);
+  if (found && typeof found.contextLength === "number" && found.contextLength > 0) {
+    return found.contextLength;
+  }
+  return null;
+}
+
 export async function resolveContextWindowFromAPI(
   provider: string,
   model: string,
@@ -246,58 +314,7 @@ export async function resolveContextWindowFromAPI(
 
   try {
     if (isManualProvider(provider)) {
-      // 1) llama-server reports the context it is ACTUALLY running with in its
-      //    own settings endpoint, at the root of the server — the same trick
-      //    LM Studio's detection uses (its native REST API, not the
-      //    OpenAI-compatible path).
-      let origin = "";
-      try {
-        origin = new URL(cleanBase).origin;
-      } catch {
-        origin = "";
-      }
-      if (origin) {
-        const propsHeaders: Record<string, string> = {};
-        if (trimmedKey) propsHeaders["Authorization"] = `Bearer ${trimmedKey}`;
-        try {
-          const propsResp = await fetchWithTimeout(`${origin}/props`, { headers: propsHeaders });
-          if (propsResp.ok) {
-            const props = await propsResp.json().catch(() => null) as
-              { default_generation_settings?: { n_ctx?: number } } | null;
-            const nCtx = props?.default_generation_settings?.n_ctx;
-            if (typeof nCtx === "number" && nCtx > 0) return nCtx;
-          }
-        } catch {
-          // No /props on this service (most cloud APIs have none): go on.
-        }
-      }
-
-      // 2) Ask the service's model list: many of them report the context window
-      //    (vLLM, OpenRouter-style gateways, LM Studio-like servers), and
-      //    llama.cpp reports the model's own size there.
-      const headers: Record<string, string> = {};
-      if (trimmedKey) {
-        if (providerApiType === "anthropic") {
-          headers["x-api-key"] = trimmedKey;
-          headers["anthropic-version"] = "2023-06-01";
-        } else {
-          headers["Authorization"] = `Bearer ${trimmedKey}`;
-        }
-      } else if (providerApiType === "anthropic") {
-        headers["anthropic-version"] = "2023-06-01";
-      }
-      const resp = await fetchWithTimeout(`${cleanBase}/models`, { headers });
-      if (!resp.ok) return null;
-      const body = await resp.json();
-      const models = parseModelList(body);
-      const wanted = model.toLowerCase();
-      const found = models.find((m) => m.id.toLowerCase() === wanted)
-        || models.find((m) => m.id.toLowerCase().includes(wanted))
-        || (models.length === 1 ? models[0] : undefined);
-      if (found && typeof found.contextLength === "number" && found.contextLength > 0) {
-        return found.contextLength;
-      }
-      return null;
+      return await manualContextFromAPI(cleanBase, trimmedKey, model, providerApiType);
     }
     if (provider === "openrouter") {
       const headers: Record<string, string> = { "HTTP-Referer": "https://aurawrite.app" };
