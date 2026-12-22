@@ -62,20 +62,23 @@ RULES:
 - Use the same language the user was using.
 - If a previous summary is provided, UPDATE it incrementally — do not start from zero.`;
 
-export function shouldCompact(): boolean {
-  // Hard cap: never compact more than MAX_COMPACTIONS_PER_SESSION times in a
-  // single session. Past that the conversation continues at full context; the
-  // user can clear the chat to reset.
-  if (getCompactionCount() >= MAX_COMPACTIONS_PER_SESSION) {
-    return false;
-  }
+function compactionCapReached(): boolean {
+  return getCompactionCount() >= MAX_COMPACTIONS_PER_SESSION;
+}
+
+function compactionInputs() {
   const settings = getAISettings();
   const windowInfo = getContextWindow(settings.aiProvider, settings.aiModel);
   const usage = getSessionUsage();
+  return { settings, windowInfo, usage };
+}
 
-  if (windowInfo.context <= 0 || usage.totalTokens <= 0) return false;
-
-  const ratio = usage.totalTokens / windowInfo.context;
+function logCompactionDecision(
+  settings: ReturnType<typeof getAISettings>,
+  windowInfo: ReturnType<typeof getContextWindow>,
+  usage: ReturnType<typeof getSessionUsage>,
+  ratio: number,
+): void {
   // Diagnostic log: makes it possible to tell (from DevTools) whether the
   // threshold is being approached and why compaction may or may not fire.
   console.debug(
@@ -84,13 +87,26 @@ export function shouldCompact(): boolean {
       `threshold=${COMPACTION_THRESHOLD} compaction#${getCompactionCount()}/${MAX_COMPACTIONS_PER_SESSION} ` +
       `-> ${ratio >= COMPACTION_THRESHOLD}`,
   );
+}
+
+export function shouldCompact(): boolean {
+  // Hard cap: never compact more than MAX_COMPACTIONS_PER_SESSION times in a
+  // single session. Past that the conversation continues at full context; the
+  // user can clear the chat to reset.
+  if (compactionCapReached()) {
+    return false;
+  }
+  const { settings, windowInfo, usage } = compactionInputs();
+
+  if (windowInfo.context <= 0 || usage.totalTokens <= 0) return false;
+
+  const ratio = usage.totalTokens / windowInfo.context;
+  logCompactionDecision(settings, windowInfo, usage, ratio);
   return ratio >= COMPACTION_THRESHOLD;
 }
 
 export function getCompactionRatio(): number {
-  const settings = getAISettings();
-  const windowInfo = getContextWindow(settings.aiProvider, settings.aiModel);
-  const usage = getSessionUsage();
+  const { windowInfo, usage } = compactionInputs();
 
   if (windowInfo.context <= 0) return 0;
   return usage.totalTokens / windowInfo.context;
