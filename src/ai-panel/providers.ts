@@ -30,6 +30,24 @@ export interface Attachment {
   html?: string;
 }
 
+function isImageAttachment(attachment: Attachment): boolean {
+  return attachment.kind === "image";
+}
+
+function imageContentPart(attachment: Attachment): ImageContentPart {
+  return {
+    type: "image_url",
+    image_url: { url: `data:${attachment.mimeType};base64,${attachment.data}` },
+  };
+}
+
+function documentContentPart(attachment: Attachment): TextContentPart {
+  return {
+    type: "text",
+    text: `[Attached document: ${attachment.filename}]\n"""\n${attachment.data}\n"""`,
+  };
+}
+
 export function buildContentParts(
   text: string,
   attachments?: Attachment[],
@@ -40,23 +58,17 @@ export function buildContentParts(
     parts.push({ type: "text", text });
   }
   for (const att of attachments) {
-    if (att.kind === "image") {
-      parts.push({
-        type: "image_url",
-        image_url: { url: `data:${att.mimeType};base64,${att.data}` },
-      });
+    if (isImageAttachment(att)) {
+      parts.push(imageContentPart(att));
     } else if (att.kind === "document") {
-      parts.push({
-        type: "text",
-        text: `[Attached document: ${att.filename}]\n"""\n${att.data}\n"""`,
-      });
+      parts.push(documentContentPart(att));
     }
   }
   return parts.length > 0 ? parts : text;
 }
 
 export function hasImageAttachments(attachments?: Attachment[]): boolean {
-  return !!attachments && attachments.some((a) => a.kind === "image");
+  return !!attachments && attachments.some((a) => isImageAttachment(a));
 }
 
 export interface ChatMessage {
