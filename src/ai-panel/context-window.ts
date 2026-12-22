@@ -302,6 +302,91 @@ async function manualContextFromAPI(
   return null;
 }
 
+async function openRouterContext(
+  cleanBase: string,
+  trimmedKey: string,
+  model: string,
+): Promise<number | null> {
+  const headers: Record<string, string> = { "HTTP-Referer": "https://aurawrite.app" };
+  if (trimmedKey) headers["Authorization"] = `Bearer ${trimmedKey}`;
+  const resp = await fetchWithTimeout(`${cleanBase}/models`, { headers });
+  if (!resp.ok) return null;
+  const body = await resp.json();
+  if (body?.data && Array.isArray(body.data)) {
+    const found = body.data.find((m: { id?: string; context_length?: number }) => m.id && m.id.toLowerCase() === model.toLowerCase());
+    if (found && typeof found.context_length === "number" && found.context_length > 0) {
+      return found.context_length;
+    }
+  }
+  return null;
+}
+
+async function openAIContext(
+  cleanBase: string,
+  trimmedKey: string,
+  model: string,
+): Promise<number | null> {
+  const headers: Record<string, string> = {};
+  if (trimmedKey) headers["Authorization"] = `Bearer ${trimmedKey}`;
+  const resp = await fetchWithTimeout(`${cleanBase}/models/${model}`, { headers });
+  if (!resp.ok) return null;
+  const body = await resp.json();
+  if (body?.data && typeof body.data.context_length === "number" && body.data.context_length > 0) {
+    return body.data.context_length;
+  }
+  return null;
+}
+
+async function anthropicContext(
+  cleanBase: string,
+  trimmedKey: string,
+  model: string,
+): Promise<number | null> {
+  const headers: Record<string, string> = { "anthropic-version": "2023-06-01" };
+  if (trimmedKey) headers["x-api-key"] = trimmedKey;
+  const resp = await fetchWithTimeout(`${cleanBase}/models/${model}`, { headers });
+  if (!resp.ok) return null;
+  const body = await resp.json();
+  if (typeof body?.max_input_tokens === "number" && body.max_input_tokens > 0) {
+    return body.max_input_tokens;
+  }
+  return null;
+}
+
+async function lmStudioContext(cleanBase: string, model: string): Promise<number | null> {
+  // LM Studio exposes the ACTIVE server context setting (the one the user
+  // configures in the server GUI) only via its NATIVE REST API at
+  // /api/v1/models — NOT the OpenAI-compatible /v1/models (which only
+  // returns ids). We read loaded_instances[].config.context_length (the live
+  // setting) and fall back to the model's native max_context_length when the
+  // model is not loaded yet.
+  const origin = originOf(cleanBase);
+  if (!origin) return null;
+  const resp = await fetchWithTimeout(`${origin}/api/v1/models`);
+  if (!resp.ok) return null;
+  const body = await resp.json();
+  const models: Array<{
+    key?: string;
+    max_context_length?: number;
+    loaded_instances?: Array<{ config?: { context_length?: number } }>;
+  }> = body?.data?.models ?? body?.models ?? [];
+  if (!Array.isArray(models) || models.length === 0) return null;
+  const lowerModel = model.toLowerCase();
+  const isPlaceholder = !model || model === "loaded-model";
+  const found = isPlaceholder
+    ? models.find((m) => Array.isArray(m?.loaded_instances) && m.loaded_instances!.length > 0) || models[0]
+    : models.find((m) => typeof m?.key === "string" && m.key!.toLowerCase().includes(lowerModel))
+      || models.find((m) => Array.isArray(m?.loaded_instances) && m.loaded_instances!.length > 0)
+      || models[0];
+  if (!found) return null;
+  const active = found?.loaded_instances?.[0]?.config?.context_length;
+  if (typeof active === "number" && active > 0) return active;
+  if (typeof found?.max_context_length === "number" && found.max_context_length > 0) {
+    return found.max_context_length;
+  }
+  return null;
+}
+
 export async function resolveContextWindowFromAPI(
   provider: string,
   model: string,
@@ -317,70 +402,16 @@ export async function resolveContextWindowFromAPI(
       return await manualContextFromAPI(cleanBase, trimmedKey, model, providerApiType);
     }
     if (provider === "openrouter") {
-      const headers: Record<string, string> = { "HTTP-Referer": "https://aurawrite.app" };
-      if (trimmedKey) headers["Authorization"] = `Bearer ${trimmedKey}`;
-      const resp = await fetchWithTimeout(`${cleanBase}/models`, { headers });
-      if (!resp.ok) return null;
-      const body = await resp.json();
-      if (body?.data && Array.isArray(body.data)) {
-        const found = body.data.find((m: { id?: string; context_length?: number }) => m.id && m.id.toLowerCase() === model.toLowerCase());
-        if (found && typeof found.context_length === "number" && found.context_length > 0) {
-          return found.context_length;
-        }
-      }
-    } else if (provider === "openai") {
-      const headers: Record<string, string> = {};
-      if (trimmedKey) headers["Authorization"] = `Bearer ${trimmedKey}`;
-      const resp = await fetchWithTimeout(`${cleanBase}/models/${model}`, { headers });
-      if (!resp.ok) return null;
-      const body = await resp.json();
-      if (body?.data && typeof body.data.context_length === "number" && body.data.context_length > 0) {
-        return body.data.context_length;
-      }
-    } else if (provider === "anthropic") {
-      const headers: Record<string, string> = { "anthropic-version": "2023-06-01" };
-      if (trimmedKey) headers["x-api-key"] = trimmedKey;
-      const resp = await fetchWithTimeout(`${cleanBase}/models/${model}`, { headers });
-      if (!resp.ok) return null;
-      const body = await resp.json();
-      if (typeof body?.max_input_tokens === "number" && body.max_input_tokens > 0) {
-        return body.max_input_tokens;
-      }
-    } else if (provider === "lmstudio") {
-      // LM Studio exposes the ACTIVE server context setting (the one the user
-      // configures in the server GUI) only via its NATIVE REST API at
-      // /api/v1/models — NOT the OpenAI-compatible /v1/models (which only
-      // returns ids). We read loaded_instances[].config.context_length (the live
-      // setting) and fall back to the model's native max_context_length when the
-      // model is not loaded yet.
-      let origin: string;
-      try {
-        origin = new URL(cleanBase).origin;
-      } catch {
-        return null;
-      }
-      const resp = await fetchWithTimeout(`${origin}/api/v1/models`);
-      if (!resp.ok) return null;
-      const body = await resp.json();
-      const models: Array<{
-        key?: string;
-        max_context_length?: number;
-        loaded_instances?: Array<{ config?: { context_length?: number } }>;
-      }> = body?.data?.models ?? body?.models ?? [];
-      if (!Array.isArray(models) || models.length === 0) return null;
-      const lowerModel = model.toLowerCase();
-      const isPlaceholder = !model || model === "loaded-model";
-      const found = isPlaceholder
-        ? models.find((m) => Array.isArray(m?.loaded_instances) && m.loaded_instances!.length > 0) || models[0]
-        : models.find((m) => typeof m?.key === "string" && m.key!.toLowerCase().includes(lowerModel))
-          || models.find((m) => Array.isArray(m?.loaded_instances) && m.loaded_instances!.length > 0)
-          || models[0];
-      if (!found) return null;
-      const active = found?.loaded_instances?.[0]?.config?.context_length;
-      if (typeof active === "number" && active > 0) return active;
-      if (typeof found?.max_context_length === "number" && found.max_context_length > 0) {
-        return found.max_context_length;
-      }
+      return await openRouterContext(cleanBase, trimmedKey, model);
+    }
+    if (provider === "openai") {
+      return await openAIContext(cleanBase, trimmedKey, model);
+    }
+    if (provider === "anthropic") {
+      return await anthropicContext(cleanBase, trimmedKey, model);
+    }
+    if (provider === "lmstudio") {
+      return await lmStudioContext(cleanBase, model);
     }
   } catch {
     // Network error or parsing failure — silently fall back to hardcoded
