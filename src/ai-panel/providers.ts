@@ -131,12 +131,19 @@ export const PROVIDER_DEFAULT_MODELS: Record<string, string> = {
   manual: "",
 };
 
-export function getProviderBaseUrl(provider: string, customBaseUrl?: string): string {
-  const custom = (customBaseUrl || "").trim();
+function withoutTrailingSlashes(url: string): string {
+  return url.replace(/\/+$/, "");
+}
+
+function providerFallbackBaseUrl(provider: string): string {
   const known = PROVIDER_BASE_URLS[provider];
   // The manual provider has no default endpoint: an empty URL must stay empty
   // so callers can report "missing base URL" instead of silently hitting the
   // Ollama port.
-  const url = custom !== "" ? custom : (known !== undefined ? known : (provider === MANUAL_PROVIDER ? "" : PROVIDER_BASE_URLS.ollama));
-  return url.replace(/\/+$/, "");
+  return known !== undefined ? known : (provider === MANUAL_PROVIDER ? "" : PROVIDER_BASE_URLS.ollama);
+}
+
+export function getProviderBaseUrl(provider: string, customBaseUrl?: string): string {
+  const custom = (customBaseUrl || "").trim();
+  return withoutTrailingSlashes(custom !== "" ? custom : providerFallbackBaseUrl(provider));
 }
