@@ -244,35 +244,65 @@ export async function compactConversation(
   // Cache the summary for injection as system context in next AI calls
   setCompactionSummary(summary, date, model, usageBefore.totalTokens, tokensAfter);
 
+  return compactionSuccessResult(
+    summaryPath,
+    usageBefore.totalTokens,
+    tokensAfter,
+    headUserAssistant.length,
+    headMessages.length,
+    tailMessages.length,
+    summary,
+  );
+}
+
+function compactionSuccessResult(
+  summaryPath: string | undefined,
+  tokensBefore: number,
+  tokensAfter: number,
+  messagesRemoved: number,
+  headCount: number,
+  tailCount: number,
+  summary: string,
+): CompactionResult {
   return {
     compacted: true,
     summaryPath,
-    tokensBefore: usageBefore.totalTokens,
+    tokensBefore,
     tokensAfter,
-    messagesRemoved: headUserAssistant.length,
-    headCount: headMessages.length,
-    tailCount: tailMessages.length,
+    messagesRemoved,
+    headCount,
+    tailCount,
     summary,
   };
 }
 
-export function getCompactionSystemContext(): string | null {
+function cachedCompactionSummary(): { summary: string; date: string } | null {
   const raw = sessionStorage.getItem(COMPACT_SUMMARY_STORAGE_KEY);
   if (!raw) return null;
 
   try {
     const obj = JSON.parse(raw);
     if (!obj.summary || !obj.date) return null;
-    return [
-      `[Previous conversation context — summarized on ${obj.date}]`,
-      "",
-      obj.summary,
-      "",
-      "[End of summary. Original messages are preserved in the database and searchable via chat_search.]",
-    ].join("\n");
+    return { summary: obj.summary, date: obj.date };
   } catch {
     return null;
   }
+}
+
+function formatCompactionContext(entry: { summary: string; date: string }): string {
+  return [
+    `[Previous conversation context — summarized on ${entry.date}]`,
+    "",
+    entry.summary,
+    "",
+    "[End of summary. Original messages are preserved in the database and searchable via chat_search.]",
+  ].join("\n");
+}
+
+export function getCompactionSystemContext(): string | null {
+  const entry = cachedCompactionSummary();
+  if (!entry) return null;
+  return formatCompactionContext(entry);
 }
 
 export function setCompactionSummary(
