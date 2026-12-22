@@ -48,6 +48,21 @@ function documentContentPart(attachment: Attachment): TextContentPart {
   };
 }
 
+function attachmentContentPart(attachment: Attachment): ContentPart | null {
+  if (isImageAttachment(attachment)) return imageContentPart(attachment);
+  if (attachment.kind === "document") return documentContentPart(attachment);
+  return null;
+}
+
+function attachmentParts(attachments: Attachment[]): ContentPart[] {
+  const parts: ContentPart[] = [];
+  for (const attachment of attachments) {
+    const part = attachmentContentPart(attachment);
+    if (part) parts.push(part);
+  }
+  return parts;
+}
+
 export function buildContentParts(
   text: string,
   attachments?: Attachment[],
@@ -57,13 +72,7 @@ export function buildContentParts(
   if (text.trim()) {
     parts.push({ type: "text", text });
   }
-  for (const att of attachments) {
-    if (isImageAttachment(att)) {
-      parts.push(imageContentPart(att));
-    } else if (att.kind === "document") {
-      parts.push(documentContentPart(att));
-    }
-  }
+  parts.push(...attachmentParts(attachments));
   return parts.length > 0 ? parts : text;
 }
 
