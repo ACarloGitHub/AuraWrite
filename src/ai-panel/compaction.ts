@@ -112,6 +112,43 @@ export function getCompactionRatio(): number {
   return usage.totalTokens / windowInfo.context;
 }
 
+function splitCompactionMessages(messages: Array<{ role: string; content: string }>) {
+  const tailStart = Math.max(0, messages.length - COMPACTION_TAIL_TURNS * 2);
+  return {
+    headMessages: messages.slice(0, tailStart),
+    tailMessages: messages.slice(tailStart),
+  };
+}
+
+function messagesForSummary(
+  headMessages: Array<{ role: string; content: string }>,
+): Array<{ role: string; content: string }> {
+  // Only compact user and assistant messages
+  return headMessages.filter(
+    (m) => m.role === "user" || m.role === "assistant",
+  );
+}
+
+async function readPreviousSummary(): Promise<string | null> {
+  try {
+    return await invoke<string | null>("compaction_read_latest_summary");
+  } catch {
+    // No previous summary — first compaction
+    return null;
+  }
+}
+
+function summaryHeadText(headUserAssistant: Array<{ role: string; content: string }>): string {
+  return headUserAssistant.map((m) => `${m.role}: ${m.content}`).join("\n\n");
+}
+
+function buildCompactionPrompt(previousSummary: string | null, headText: string): string {
+  if (previousSummary) {
+    return `${COMPACT_PROMPT}\n\n--- PREVIOUS SUMMARY (update this incrementally) ---\n\n${previousSummary}\n\n--- NEW MESSAGES TO SUMMARIZE ---\n\n${headText}`;
+  }
+  return `${COMPACT_PROMPT}\n\n--- MESSAGES TO SUMMARIZE ---\n\n${headText}`;
+}
+
 export async function compactConversation(
   messages: Array<{ role: string; content: string }>,
 ): Promise<CompactionResult> {
@@ -119,18 +156,13 @@ export async function compactConversation(
     return { compacted: false };
   }
 
-  const tailStart = Math.max(0, messages.length - COMPACTION_TAIL_TURNS * 2);
-  const headMessages = messages.slice(0, tailStart);
-  const tailMessages = messages.slice(tailStart);
+  const { headMessages, tailMessages } = splitCompactionMessages(messages);
 
   if (headMessages.length === 0) {
     return { compacted: false };
   }
 
-  // Only compact user and assistant messages
-  const headUserAssistant = headMessages.filter(
-    (m) => m.role === "user" || m.role === "assistant",
-  );
+  const headUserAssistant = messagesForSummary(headMessages);
 
   if (headUserAssistant.length === 0) {
     return { compacted: false };
@@ -139,23 +171,10 @@ export async function compactConversation(
   const usageBefore = getSessionUsage();
   const settings = getAISettings();
 
-  let previousSummary: string | null = null;
-  try {
-    previousSummary = await invoke<string | null>("compaction_read_latest_summary");
-  } catch {
-    // No previous summary — first compaction
-  }
+  const previousSummary = await readPreviousSummary();
 
-  const headText = headUserAssistant
-    .map((m) => `${m.role}: ${m.content}`)
-    .join("\n\n");
-
-  let prompt: string;
-  if (previousSummary) {
-    prompt = `${COMPACT_PROMPT}\n\n--- PREVIOUS SUMMARY (update this incrementally) ---\n\n${previousSummary}\n\n--- NEW MESSAGES TO SUMMARIZE ---\n\n${headText}`;
-  } else {
-    prompt = `${COMPACT_PROMPT}\n\n--- MESSAGES TO SUMMARIZE ---\n\n${headText}`;
-  }
+  const headText = summaryHeadText(headUserAssistant);
+  const prompt = buildCompactionPrompt(previousSummary, headText);
 
   const response = await sendToAI(prompt);
 
