@@ -55,6 +55,8 @@ const KNOWN_CONTEXT_WINDOWS: Array<{ match: (provider: ProviderName, model: stri
   { match: (_p, m) => m.toLowerCase().includes("deepseek-v3.1") || m.toLowerCase().includes("deepseek-chat-v3.1"), context: 163_840 },
   { match: (_p, m) => m.toLowerCase().includes("deepseek-v3.2"), context: 131_072 },
   { match: (_p, m) => m.toLowerCase().includes("deepseek-chat-v3"), context: 163_840 },
+  // OpenRouter DeepSeek
+  { match: (p, m) => p === "openrouter" && m.toLowerCase().includes("deepseek"), context: 163_840 },
   // DeepSeek general
   { match: (_p, m) => m.toLowerCase().includes("deepseek"), context: 131_072 },
   // Google Gemini 3.x/2.5
@@ -70,8 +72,8 @@ const KNOWN_CONTEXT_WINDOWS: Array<{ match: (provider: ProviderName, model: stri
   { match: (_p, m) => m.toLowerCase().startsWith("minimax"), context: 256_000 },
   // Zhipu / z.ai GLM
   { match: (p, m) => p === "zai" && m.toLowerCase().includes("glm-5.2"), context: 1_048_576 },
-  { match: (p, m) => p === "zai" && m.toLowerCase().includes("glm-5"), context: 262_144 },
   { match: (p, m) => p === "zai" && (m.toLowerCase().includes("glm-5.1") || m.toLowerCase().includes("glm-4.7") || m.toLowerCase().includes("glm-4.6")), context: 200_000 },
+  { match: (p, m) => p === "zai" && m.toLowerCase().includes("glm-5"), context: 262_144 },
   { match: (p, m) => p === "zai" && (m.toLowerCase().includes("glm-4.5") || m.toLowerCase().includes("glm-4.5-air")), context: 131_072 },
   { match: (p, _m) => p === "zai", context: 131_072 },
   // OpenRouter Claude
@@ -81,8 +83,6 @@ const KNOWN_CONTEXT_WINDOWS: Array<{ match: (provider: ProviderName, model: stri
   { match: (p, m) => p === "openrouter" && m.toLowerCase().includes("gpt-5"), context: 400_000 },
   // OpenRouter Gemini
   { match: (p, m) => p === "openrouter" && m.toLowerCase().includes("gemini"), context: 1_048_576 },
-  // OpenRouter DeepSeek
-  { match: (p, m) => p === "openrouter" && m.toLowerCase().includes("deepseek"), context: 163_840 },
   // Ollama Cloud — hosted models. Without these entries ollama-cloud fell through
   // to the catch-all 128K below, which made the 65% compaction threshold almost
   // unreachable in practice. Values are conservative (better to compact early than
