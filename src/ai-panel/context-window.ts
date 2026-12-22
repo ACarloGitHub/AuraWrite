@@ -90,8 +90,6 @@ const KNOWN_CONTEXT_WINDOWS: Array<{ match: (provider: ProviderName, model: stri
   // is capped at 128K.
   { match: (p, m) => p === "ollama-cloud" && m.toLowerCase().includes("kimi"), context: 262_144 },
   { match: (p, _m) => p === "ollama-cloud", context: 131_072 },
-  // Fallback
-  { match: (_p, _m) => true, context: 128_000 },
 ];
 
 const DEFAULT_LOCAL_CONTEXT = 8_000;
