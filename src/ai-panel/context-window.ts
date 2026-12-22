@@ -189,8 +189,15 @@ interface CachedContextEntry {
   contextLength: number;
 }
 
-export function getCachedContextWindow(provider: string, model: string): number | null {
-  const key = `${CONTEXT_CACHE_PREFIX}${provider}:${model.toLowerCase()}`;
+function contextCachePrefix(provider: string): string {
+  return `${CONTEXT_CACHE_PREFIX}${provider}:`;
+}
+
+function contextCacheKey(provider: string, model: string): string {
+  return `${contextCachePrefix(provider)}${model.toLowerCase()}`;
+}
+
+function readCachedContext(key: string): number | null {
   const raw = localStorage.getItem(key);
   if (!raw) return null;
   try {
@@ -205,8 +212,7 @@ export function getCachedContextWindow(provider: string, model: string): number 
   }
 }
 
-export function setCachedContextWindow(provider: string, model: string, contextLength: number): void {
-  const key = `${CONTEXT_CACHE_PREFIX}${provider}:${model.toLowerCase()}`;
+function writeCachedContext(key: string, contextLength: number): void {
   const entry: CachedContextEntry = { timestamp: Date.now(), contextLength };
   try {
     localStorage.setItem(key, JSON.stringify(entry));
@@ -215,9 +221,17 @@ export function setCachedContextWindow(provider: string, model: string, contextL
   }
 }
 
+export function getCachedContextWindow(provider: string, model: string): number | null {
+  return readCachedContext(contextCacheKey(provider, model));
+}
+
+export function setCachedContextWindow(provider: string, model: string, contextLength: number): void {
+  writeCachedContext(contextCacheKey(provider, model), contextLength);
+}
+
 /** Drop every cached context size of one provider namespace. */
 export function clearContextCacheFor(provider: string): void {
-  removeKeysWithPrefix(`${CONTEXT_CACHE_PREFIX}${provider}:`);
+  removeKeysWithPrefix(contextCachePrefix(provider));
 }
 
 export async function resolveContextWindowFromAPI(
