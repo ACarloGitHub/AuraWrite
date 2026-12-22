@@ -149,6 +149,44 @@ function buildCompactionPrompt(previousSummary: string | null, headText: string)
   return `${COMPACT_PROMPT}\n\n--- MESSAGES TO SUMMARIZE ---\n\n${headText}`;
 }
 
+function compactionDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function compactionTokensAfter(
+  summary: string,
+  tailMessages: Array<{ role: string; content: string }>,
+): number {
+  const estimatedSummaryTokens = estimateTokensFromText(summary);
+  const estimatedTailTokens = estimateTokensFromText(
+    tailMessages.map((m) => m.content).join("\n"),
+  );
+  return estimatedSummaryTokens + estimatedTailTokens;
+}
+
+async function saveCompactionSummary(
+  sessionId: string,
+  date: string,
+  model: string,
+  tokensBefore: number,
+  tokensAfter: number,
+  summary: string,
+): Promise<string | undefined> {
+  try {
+    return await invoke<string>("compaction_save_summary", {
+      sessionId,
+      date,
+      model,
+      tokensBefore,
+      tokensAfter,
+      summary,
+    });
+  } catch (err) {
+    console.warn("[compaction] Failed to save summary file:", err);
+    return undefined;
+  }
+}
+
 export async function compactConversation(
   messages: Array<{ role: string; content: string }>,
 ): Promise<CompactionResult> {
@@ -190,28 +228,18 @@ export async function compactConversation(
   // invent an id without the random part and without saving it, so the summary
   // would land under a session id no other message would ever use.
   const sessionId = getCurrentSessionId();
-  const date = new Date().toISOString().slice(0, 10);
+  const date = compactionDate();
   const model = settings.aiModel || "unknown";
 
-  const estimatedSummaryTokens = estimateTokensFromText(summary);
-  const estimatedTailTokens = estimateTokensFromText(
-    tailMessages.map((m) => m.content).join("\n"),
+  const tokensAfter = compactionTokensAfter(summary, tailMessages);
+  const summaryPath = await saveCompactionSummary(
+    sessionId,
+    date,
+    model,
+    usageBefore.totalTokens,
+    tokensAfter,
+    summary,
   );
-  const tokensAfter = estimatedSummaryTokens + estimatedTailTokens;
-
-  let summaryPath: string | undefined;
-  try {
-    summaryPath = await invoke<string>("compaction_save_summary", {
-      sessionId,
-      date,
-      model,
-      tokensBefore: usageBefore.totalTokens,
-      tokensAfter,
-      summary,
-    });
-  } catch (err) {
-    console.warn("[compaction] Failed to save summary file:", err);
-  }
 
   // Cache the summary for injection as system context in next AI calls
   setCompactionSummary(summary, date, model, usageBefore.totalTokens, tokensAfter);
