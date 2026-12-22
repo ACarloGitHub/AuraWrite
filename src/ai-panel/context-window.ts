@@ -96,24 +96,42 @@ const KNOWN_CONTEXT_WINDOWS: Array<{ match: (provider: ProviderName, model: stri
 
 const DEFAULT_LOCAL_CONTEXT = 8_000;
 
+function knownContextWindow(provider: ProviderName, model: string): ContextWindowEntry | null {
+  for (const entry of KNOWN_CONTEXT_WINDOWS) {
+    if (entry.match(provider, model)) {
+      return { context: entry.context, source: "known" };
+    }
+  }
+  return null;
+}
+
+function localLlamacppContext(): ContextWindowEntry {
+  const ctxSize = parseInt(localStorage.getItem("aurawrite-llamacpp-ctx-size") || "4096", 10);
+  if (!isNaN(ctxSize) && ctxSize > 0) {
+    return { context: ctxSize, source: "configured" };
+  }
+  return { context: DEFAULT_LOCAL_CONTEXT, source: "configured" };
+}
+
+function lmstudioContextOverride(): number | null {
+  // Manual override takes precedence (Preferences > AI Provider > Context size
+  // when LM Studio is selected). When unset, fall through to the API cache /
+  // native REST resolution so the live server setting is used automatically.
+  const override = parseInt(localStorage.getItem("aurawrite-lmstudio-ctx-size") || "", 10);
+  return !isNaN(override) && override > 0 ? override : null;
+}
+
 export function getContextWindow(provider: string, model: string): ContextWindowEntry {
   const p = (provider || "").toLowerCase() as ProviderName;
   const m = (model || "").toLowerCase();
 
   if (p === "local-llamacpp") {
-    const ctxSize = parseInt(localStorage.getItem("aurawrite-llamacpp-ctx-size") || "4096", 10);
-    if (!isNaN(ctxSize) && ctxSize > 0) {
-      return { context: ctxSize, source: "configured" };
-    }
-    return { context: DEFAULT_LOCAL_CONTEXT, source: "configured" };
+    return localLlamacppContext();
   }
 
   if (p === "lmstudio") {
-    // Manual override takes precedence (Preferences > AI Provider > Context size
-    // when LM Studio is selected). When unset, fall through to the API cache /
-    // native REST resolution so the live server setting is used automatically.
-    const override = parseInt(localStorage.getItem("aurawrite-lmstudio-ctx-size") || "", 10);
-    if (!isNaN(override) && override > 0) {
+    const override = lmstudioContextOverride();
+    if (override !== null) {
       return { context: override, source: "configured" };
     }
   }
@@ -136,11 +154,8 @@ export function getContextWindow(provider: string, model: string): ContextWindow
     return { context: cached, source: "api" };
   }
 
-  for (const entry of KNOWN_CONTEXT_WINDOWS) {
-    if (entry.match(p, m)) {
-      return { context: entry.context, source: "known" };
-    }
-  }
+  const known = knownContextWindow(p, m);
+  if (known) return known;
 
   if (p === "ollama" || p === "lmstudio") {
     return { context: DEFAULT_LOCAL_CONTEXT, source: "estimated" };
