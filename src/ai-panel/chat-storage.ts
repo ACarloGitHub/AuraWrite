@@ -36,6 +36,17 @@ function generateSessionId(): string {
 
 let cachedSessionId: string | null = null;
 
+function readStoredSessionId(): string | null {
+  const stored = localStorage.getItem(SESSION_ID_KEY);
+  return stored && stored.startsWith("s-") ? stored : null;
+}
+
+function installSessionId(sessionId: string): string {
+  localStorage.setItem(SESSION_ID_KEY, sessionId);
+  cachedSessionId = sessionId;
+  return sessionId;
+}
+
 /**
  * Get the current session_id, generating one if needed.
  * Returns the cached value on subsequent calls within the same webview session.
@@ -43,16 +54,13 @@ let cachedSessionId: string | null = null;
 export function getCurrentSessionId(): string {
   if (cachedSessionId) return cachedSessionId;
 
-  const stored = localStorage.getItem(SESSION_ID_KEY);
-  if (stored && stored.startsWith("s-")) {
+  const stored = readStoredSessionId();
+  if (stored) {
     cachedSessionId = stored;
     return stored;
   }
 
-  const fresh = generateSessionId();
-  localStorage.setItem(SESSION_ID_KEY, fresh);
-  cachedSessionId = fresh;
-  return fresh;
+  return installSessionId(generateSessionId());
 }
 
 /**
@@ -61,10 +69,7 @@ export function getCurrentSessionId(): string {
  * for Phase 4 (chat_search across sessions).
  */
 export function resetSessionId(): string {
-  const fresh = generateSessionId();
-  localStorage.setItem(SESSION_ID_KEY, fresh);
-  cachedSessionId = fresh;
-  return fresh;
+  return installSessionId(generateSessionId());
 }
 
 /**
