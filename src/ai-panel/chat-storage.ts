@@ -83,6 +83,39 @@ export function resetSessionId(): string {
  *                     base64 is NOT persisted)
  * @param projectId  optional id of the open project at send time
  */
+function attachmentsJson(attachments?: Attachment[]): string | null {
+  return attachments && attachments.length > 0
+    ? JSON.stringify(
+        attachments.map((a) => ({
+          id: a.id,
+          kind: a.kind,
+          filename: a.filename,
+          mimeType: a.mimeType,
+          size: a.size,
+        })),
+      )
+    : null;
+}
+
+function buildChatMessage(
+  role: ChatMessage["role"],
+  content: string,
+  attachments?: Attachment[],
+  projectId?: string,
+): ChatMessage {
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID(),
+    session_id: getCurrentSessionId(),
+    role,
+    content,
+    attachments_json: attachmentsJson(attachments),
+    project_id: projectId ?? null,
+    timestamp: now,
+    created_at: now,
+  };
+}
+
 export async function saveChatMessage(
   role: ChatMessage["role"],
   content: string,
@@ -92,27 +125,7 @@ export async function saveChatMessage(
   // Persist user + assistant only; tool_result is internal noise.
   if (role !== "user" && role !== "assistant") return;
 
-  const now = Date.now();
-  const message: ChatMessage = {
-    id: crypto.randomUUID(),
-    session_id: getCurrentSessionId(),
-    role,
-    content,
-    attachments_json: attachments && attachments.length > 0
-      ? JSON.stringify(
-          attachments.map((a) => ({
-            id: a.id,
-            kind: a.kind,
-            filename: a.filename,
-            mimeType: a.mimeType,
-            size: a.size,
-          })),
-        )
-      : null,
-    project_id: projectId ?? null,
-    timestamp: now,
-    created_at: now,
-  };
+  const message = buildChatMessage(role, content, attachments, projectId);
 
   try {
     await invoke("chat_save_message", { message });
