@@ -24,7 +24,7 @@ export function estimateTokensFromText(text: string): number {
   return Math.ceil(text.length / CHARS_PER_TOKEN);
 }
 
-export function estimateInputTokens(prompt: string, context?: AIContext): TokenUsage {
+function contextTokenParts(context?: AIContext): string[] {
   const parts: string[] = [];
 
   if (context?.toolInstructions) parts.push(context.toolInstructions);
@@ -41,6 +41,11 @@ export function estimateInputTokens(prompt: string, context?: AIContext): TokenU
     }
   }
 
+  return parts;
+}
+
+export function estimateInputTokens(prompt: string, context?: AIContext): TokenUsage {
+  const parts = contextTokenParts(context);
   parts.push(prompt);
 
   const total = parts.reduce((sum, part) => sum + estimateTokensFromText(part), 0);
