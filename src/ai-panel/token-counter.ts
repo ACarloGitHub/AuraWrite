@@ -57,11 +57,18 @@ export function estimateInputTokens(prompt: string, context?: AIContext): TokenU
   };
 }
 
+function usageField(
+  usage: NonNullable<AIResponse["usage"]>,
+  key: "inputTokens" | "outputTokens",
+): number {
+  return typeof usage[key] === "number" ? (usage[key] as number) : 0;
+}
+
 export function extractProviderUsage(response: AIResponse): { input: number; output: number } | null {
   const u = response.usage;
   if (!u) return null;
-  const input = typeof u.inputTokens === "number" ? u.inputTokens : 0;
-  const output = typeof u.outputTokens === "number" ? u.outputTokens : 0;
+  const input = usageField(u, "inputTokens");
+  const output = usageField(u, "outputTokens");
   if (input === 0 && output === 0) return null;
   return { input, output };
 }
