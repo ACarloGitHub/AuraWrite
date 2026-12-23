@@ -142,28 +142,36 @@ export async function saveChatMessage(
  * Best-effort: errors are swallowed. The next save attempt will overwrite
  * the placeholder (zero vector) used by save_chat_message_embedding.
  */
+function requestChatEmbedding(message: ChatMessage): Promise<number[]> {
+  return invoke<number[]>("embedding_generate", {
+    text: message.content,
+    isQuery: false,
+    baseUrl: null,
+  });
+}
+
+function saveChatEmbedding(message: ChatMessage, vector: number[]): Promise<void> {
+  return invoke<void>("embedding_save_chat_message", {
+    messageId: message.id,
+    sessionId: message.session_id,
+    role: message.role,
+    messageTimestamp: message.timestamp,
+    contentText: message.content,
+    projectId: message.project_id,
+    embeddingVector: vector,
+  });
+}
+
 async function scheduleChatEmbedding(message: ChatMessage): Promise<void> {
   // Skip if the embeddings stack is not configured (nomic missing,
   // Ollama down, etc.) — chat must keep working without embeddings.
   try {
-    const vector: number[] = await invoke("embedding_generate", {
-      text: message.content,
-      isQuery: false,
-      baseUrl: null,
-    });
+    const vector = await requestChatEmbedding(message);
     if (vector.length !== 768) {
       console.warn(`[chat-storage] embedding has unexpected length ${vector.length}, skipping`);
       return;
     }
-    await invoke("embedding_save_chat_message", {
-      messageId: message.id,
-      sessionId: message.session_id,
-      role: message.role,
-      messageTimestamp: message.timestamp,
-      contentText: message.content,
-      projectId: message.project_id,
-      embeddingVector: vector,
-    });
+    await saveChatEmbedding(message, vector);
   } catch (err) {
     // No-op: nomic not installed, Ollama not running, etc.
     console.debug(`[chat-storage] embedding skipped for message ${message.id}:`, err);
