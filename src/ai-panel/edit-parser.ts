@@ -10,6 +10,32 @@ function parseAuraEditJson(json: string): AuraEdit | null {
   return null;
 }
 
+function balancedObjectText(text: string, startIdx: number): string {
+  let endIdx = text.length - 1;
+  let braceCount = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = startIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{") braceCount++;
+    else if (ch === "}") {
+      braceCount--;
+      if (braceCount === 0) {
+        endIdx = i + 1;
+        break;
+      }
+    }
+  }
+  return text.slice(startIdx, endIdx);
+}
+
 export function parseAuraEdit(response: string): AuraEdit | null {
   const trimmed = response.trim();
 
@@ -31,29 +57,7 @@ export function parseAuraEdit(response: string): AuraEdit | null {
   if (keyMatch) {
     try {
       const startIdx = keyMatch.index ?? 0;
-      let endIdx = trimmed.length - 1;
-      let braceCount = 0;
-      let inString = false;
-      let escaped = false;
-      for (let i = startIdx; i < trimmed.length; i++) {
-        const ch = trimmed[i];
-        if (inString) {
-          if (escaped) escaped = false;
-          else if (ch === "\\") escaped = true;
-          else if (ch === '"') inString = false;
-          continue;
-        }
-        if (ch === '"') inString = true;
-        else if (ch === "{") braceCount++;
-        else if (ch === "}") {
-          braceCount--;
-          if (braceCount === 0) {
-            endIdx = i + 1;
-            break;
-          }
-        }
-      }
-      const jsonStr = trimmed.slice(startIdx, endIdx);
+      const jsonStr = balancedObjectText(trimmed, startIdx);
       const parsed = parseAuraEditJson(jsonStr);
       if (parsed) return parsed;
     } catch {
