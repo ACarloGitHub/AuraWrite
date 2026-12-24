@@ -36,6 +36,17 @@ export function resetCompactionCount(): void {
   compactionCount = 0;
 }
 
+function estimatedTurnTokens(
+  prompt: string,
+  context: AIContext | undefined,
+  response: AIResponse,
+): { input: number; output: number } {
+  return {
+    input: estimateInputTokens(prompt, context).inputTokens,
+    output: estimateOutputTokens(response.content),
+  };
+}
+
 export function recordChatTurn(prompt: string, context: AIContext | undefined, response: AIResponse): TokenUsage {
   const provider = extractProviderUsage(response);
 
@@ -46,25 +57,24 @@ export function recordChatTurn(prompt: string, context: AIContext | undefined, r
   if (provider) {
     const providerInput = provider.input;
     const providerOutput = provider.output;
-    const estimatedInput = estimateInputTokens(prompt, context).inputTokens;
-    const estimatedOutput = estimateOutputTokens(response.content);
+    const estimated = estimatedTurnTokens(prompt, context, response);
 
     if (providerInput > 0) {
       input = providerInput;
     } else {
-      input = estimatedInput;
+      input = estimated.input;
     }
 
     if (providerOutput > 0) {
       output = providerOutput;
     } else {
-      output = estimatedOutput;
+      output = estimated.output;
     }
     source = "provider";
   } else {
-    const estimate = estimateInputTokens(prompt, context);
-    input = estimate.inputTokens;
-    output = estimateOutputTokens(response.content);
+    const estimated = estimatedTurnTokens(prompt, context, response);
+    input = estimated.input;
+    output = estimated.output;
     source = "estimated";
   }
 
