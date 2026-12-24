@@ -36,6 +36,18 @@ function balancedObjectText(text: string, startIdx: number): string {
   return text.slice(startIdx, endIdx);
 }
 
+function parseKeyedAuraEdit(text: string): AuraEdit | null {
+  const keyMatch = text.match(/\{\s*"aura_edit"\s*:/);
+  if (!keyMatch) return null;
+  try {
+    const startIdx = keyMatch.index ?? 0;
+    const jsonStr = balancedObjectText(text, startIdx);
+    return parseAuraEditJson(jsonStr);
+  } catch {
+    return null;
+  }
+}
+
 export function parseAuraEdit(response: string): AuraEdit | null {
   const trimmed = response.trim();
 
@@ -53,17 +65,8 @@ export function parseAuraEdit(response: string): AuraEdit | null {
     if (parsed) return parsed;
   }
 
-  const keyMatch = trimmed.match(/\{\s*"aura_edit"\s*:/);
-  if (keyMatch) {
-    try {
-      const startIdx = keyMatch.index ?? 0;
-      const jsonStr = balancedObjectText(trimmed, startIdx);
-      const parsed = parseAuraEditJson(jsonStr);
-      if (parsed) return parsed;
-    } catch {
-      // continue
-    }
-  }
+  const keyed = parseKeyedAuraEdit(trimmed);
+  if (keyed) return keyed;
 
   return null;
 }
