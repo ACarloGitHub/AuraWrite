@@ -99,13 +99,7 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions =
 /** Addresses that live next to the user: loopback, the private ranges, mDNS
  *  names and bare machine names. Requests to these travel through our own Rust
  *  command; everything else keeps the `tauri-plugin-http` path. */
-function isLocalAddress(url: string): boolean {
-  let host: string;
-  try {
-    host = new URL(url).hostname.toLowerCase();
-  } catch {
-    return false;
-  }
+function isLocalHostname(host: string): boolean {
   const bare = host.replace(/^\[|\]$/g, "");
   if (bare === "localhost" || bare === "::1" || bare === "::" || bare === "0.0.0.0") return true;
   if (bare.endsWith(".localhost") || bare.endsWith(".local")) return true;
@@ -117,6 +111,16 @@ function isLocalAddress(url: string): boolean {
   if (/^f[cd][0-9a-f]{2}:/.test(bare)) return true;
   // A name with no dot is a machine on this network, not a public service.
   return !bare.includes(".");
+}
+
+function isLocalAddress(url: string): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return isLocalHostname(host);
 }
 
 /**
