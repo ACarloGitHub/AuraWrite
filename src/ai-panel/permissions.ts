@@ -63,22 +63,41 @@ async function grantPermission(
   }
 }
 
+interface PermissionBannerElements {
+  banner: HTMLElement;
+  toolEl: HTMLElement;
+  pathEl: HTMLElement;
+  denyBtn: HTMLElement | null;
+  sessionBtn: HTMLElement | null;
+  alwaysBtn: HTMLElement | null;
+}
+
+function permissionBannerElements(): PermissionBannerElements | null {
+  const banner = document.getElementById("ai-permission-banner");
+  const toolEl = document.getElementById("ai-permission-tool");
+  const pathEl = document.getElementById("ai-permission-path");
+  const denyBtn = document.getElementById("ai-permission-deny");
+  const sessionBtn = document.getElementById("ai-permission-session");
+  const alwaysBtn = document.getElementById("ai-permission-always");
+
+  if (!banner || !toolEl || !pathEl) {
+    return null;
+  }
+
+  return { banner, toolEl, pathEl, denyBtn, sessionBtn, alwaysBtn };
+}
+
 function showPermissionBanner(
   tool: string,
   path: string
 ): Promise<PermissionScope | "deny"> {
   return new Promise((resolve) => {
-    const banner = document.getElementById("ai-permission-banner");
-    const toolEl = document.getElementById("ai-permission-tool");
-    const pathEl = document.getElementById("ai-permission-path");
-    const denyBtn = document.getElementById("ai-permission-deny");
-    const sessionBtn = document.getElementById("ai-permission-session");
-    const alwaysBtn = document.getElementById("ai-permission-always");
-
-    if (!banner || !toolEl || !pathEl) {
+    const elements = permissionBannerElements();
+    if (!elements) {
       resolve("deny");
       return;
     }
+    const { banner, toolEl, pathEl, denyBtn, sessionBtn, alwaysBtn } = elements;
 
     if (pendingResolve) {
       pendingResolve("deny");
