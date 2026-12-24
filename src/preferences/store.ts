@@ -40,9 +40,7 @@ export function getPreferences(): Preferences {
  * keeps applying them via applyPreferences() after persisting, in the
  * same order as the original monolithic savePreferences().
  */
-export async function persistPreferences(prefs: Preferences): Promise<void> {
-  const prefsToStore = { ...prefs, aiApiKey: "" };
-  localStorage.setItem(PREFERENCES_KEY, JSON.stringify(prefsToStore));
+async function storeApiKey(prefs: Preferences): Promise<void> {
   const effectiveProvider = getEffectiveProviderName(prefs.aiProvider, prefs.aiOllamaMode, prefs.aiManualActive);
   if (prefs.aiApiKey !== undefined && prefs.aiApiKey.trim()) {
     setCachedApiKey(effectiveProvider, prefs.aiApiKey);
@@ -52,6 +50,12 @@ export async function persistPreferences(prefs: Preferences): Promise<void> {
       console.error("[secrets] failed to save API key:", e);
     }
   }
+}
+
+export async function persistPreferences(prefs: Preferences): Promise<void> {
+  const prefsToStore = { ...prefs, aiApiKey: "" };
+  localStorage.setItem(PREFERENCES_KEY, JSON.stringify(prefsToStore));
+  await storeApiKey(prefs);
   // NOTE: an empty key field does NOT delete the stored key here. A global
   // save happens for many reasons (another field changed, a draft form, the
   // "New provider" command blanking the screen), and deleting a secret as a
