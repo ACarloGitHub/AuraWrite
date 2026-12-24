@@ -9,21 +9,23 @@ interface ChunkDecorationsState {
   activeChunkId: string | null;
 }
 
+function chunkMarkerElement(chunk: Chunk, isStart: boolean): HTMLElement {
+  const span = document.createElement("span");
+  span.className = isStart
+    ? "chunk-marker chunk-marker--start"
+    : "chunk-marker chunk-marker--end";
+  span.setAttribute("data-chunk-id", chunk.id);
+  span.setAttribute("data-chunk-title", chunk.title);
+  if (isStart) {
+    span.textContent = `\u2190 ${chunk.title}`;
+  }
+  return span;
+}
+
 function createChunkMarker(chunk: Chunk, isStart: boolean): Decoration {
   return Decoration.widget(
     isStart ? chunk.startOffset : chunk.endOffset,
-    () => {
-      const span = document.createElement("span");
-      span.className = isStart
-        ? "chunk-marker chunk-marker--start"
-        : "chunk-marker chunk-marker--end";
-      span.setAttribute("data-chunk-id", chunk.id);
-      span.setAttribute("data-chunk-title", chunk.title);
-      if (isStart) {
-        span.textContent = `\u2190 ${chunk.title}`;
-      }
-      return span;
-    },
+    () => chunkMarkerElement(chunk, isStart),
     { key: `chunk-${chunk.id}-${isStart ? "start" : "end"}` },
   );
 }
