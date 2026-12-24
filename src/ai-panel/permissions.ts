@@ -42,6 +42,16 @@ export async function requestPermission(
   if (result === "deny") return false;
 
   const scope: PermissionScope = result === "always" ? "always" : "session";
+  await grantPermission(path, scope, tool);
+
+  return true;
+}
+
+async function grantPermission(
+  path: string,
+  scope: PermissionScope,
+  tool: string
+): Promise<void> {
   try {
     await invoke("permissions_grant", {
       path,
@@ -51,8 +61,6 @@ export async function requestPermission(
   } catch (e) {
     console.error("[permissions] grant failed:", e);
   }
-
-  return true;
 }
 
 function showPermissionBanner(
