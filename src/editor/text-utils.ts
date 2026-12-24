@@ -20,18 +20,10 @@ function findTextInSingleNode(
   return result;
 }
 
-export function findTextInDoc(
-  view: EditorView,
+function findTextAcrossNodes(
+  doc: EditorView["state"]["doc"],
   text: string,
 ): { from: number; to: number } | null {
-  if (!text || text.length === 0) return null;
-
-  const doc = view.state.doc;
-
-  const result = findTextInSingleNode(doc, text);
-
-  if (result) return result;
-
   const fullText = doc.textContent;
   const charIdx = fullText.indexOf(text);
 
@@ -70,6 +62,17 @@ export function findTextInDoc(
   }
 
   return null;
+}
+
+export function findTextInDoc(
+  view: EditorView,
+  text: string,
+): { from: number; to: number } | null {
+  if (!text || text.length === 0) return null;
+
+  const doc = view.state.doc;
+
+  return findTextInSingleNode(doc, text) ?? findTextAcrossNodes(doc, text);
 }
 
 export function charPosToProseMirror(
