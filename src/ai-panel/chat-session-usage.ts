@@ -47,37 +47,29 @@ function estimatedTurnTokens(
   };
 }
 
-export function recordChatTurn(prompt: string, context: AIContext | undefined, response: AIResponse): TokenUsage {
+function turnUsageParts(
+  prompt: string,
+  context: AIContext | undefined,
+  response: AIResponse,
+): { input: number; output: number; source: "provider" | "estimated" } {
   const provider = extractProviderUsage(response);
-
-  let input: number;
-  let output: number;
-  let source: "provider" | "estimated";
 
   if (provider) {
     const providerInput = provider.input;
     const providerOutput = provider.output;
     const estimated = estimatedTurnTokens(prompt, context, response);
 
-    if (providerInput > 0) {
-      input = providerInput;
-    } else {
-      input = estimated.input;
-    }
-
-    if (providerOutput > 0) {
-      output = providerOutput;
-    } else {
-      output = estimated.output;
-    }
-    source = "provider";
-  } else {
-    const estimated = estimatedTurnTokens(prompt, context, response);
-    input = estimated.input;
-    output = estimated.output;
-    source = "estimated";
+    const input = providerInput > 0 ? providerInput : estimated.input;
+    const output = providerOutput > 0 ? providerOutput : estimated.output;
+    return { input, output, source: "provider" };
   }
 
+  const estimated = estimatedTurnTokens(prompt, context, response);
+  return { input: estimated.input, output: estimated.output, source: "estimated" };
+}
+
+export function recordChatTurn(prompt: string, context: AIContext | undefined, response: AIResponse): TokenUsage {
+  const { input, output, source } = turnUsageParts(prompt, context, response);
   currentUsage = mergeUsage(currentUsage, { input, output, source });
   return currentUsage;
 }
