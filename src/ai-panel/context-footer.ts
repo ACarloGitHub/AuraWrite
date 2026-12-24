@@ -1,5 +1,6 @@
-import { formatContextNumber, getContextWindow } from "./context-window";
+import { formatContextNumber, getContextWindow, type ContextWindowEntry } from "./context-window";
 import { getSessionUsage } from "./chat-session-usage";
+import type { TokenUsage } from "./token-counter";
 
 let providerName = "minimax";
 let modelName = "MiniMax-M3";
@@ -8,6 +9,17 @@ export function setContextFooterModel(provider: string, model: string): void {
   providerName = provider || providerName;
   modelName = model || modelName;
   updateContextFooter();
+}
+
+function footerContextText(usage: TokenUsage, window: ContextWindowEntry, pct: number): string {
+  const used = formatContextNumber(usage.totalTokens);
+  const cap = formatContextNumber(window.context);
+  const pctStr = `${pct.toFixed(1)}%`;
+  // The marker must cover both halves of the fraction: the measured usage AND
+  // the limit itself (a manually registered service may report nothing, and
+  // then the limit is only a guess).
+  const estimated = usage.source === "estimated" || window.source === "estimated";
+  return `Context ${used} / ${cap} (${pctStr})${estimated ? " ~est." : ""}`;
 }
 
 export function updateContextFooter(): void {
@@ -29,12 +41,5 @@ export function updateContextFooter(): void {
     barEl.classList.add("warn");
   }
 
-  const used = formatContextNumber(usage.totalTokens);
-  const cap = formatContextNumber(window.context);
-  const pctStr = `${pct.toFixed(1)}%`;
-  // The marker must cover both halves of the fraction: the measured usage AND
-  // the limit itself (a manually registered service may report nothing, and
-  // then the limit is only a guess).
-  const estimated = usage.source === "estimated" || window.source === "estimated";
-  textEl.textContent = `Context ${used} / ${cap} (${pctStr})${estimated ? " ~est." : ""}`;
+  textEl.textContent = footerContextText(usage, window, pct);
 }
