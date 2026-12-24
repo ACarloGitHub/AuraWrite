@@ -1,5 +1,15 @@
 import type { AuraEdit } from "./operations";
 
+function parseAuraEditJson(json: string): AuraEdit | null {
+  try {
+    const parsed = JSON.parse(json);
+    if (parsed.aura_edit) return parsed;
+  } catch {
+    // continue
+  }
+  return null;
+}
+
 export function parseAuraEdit(response: string): AuraEdit | null {
   const trimmed = response.trim();
 
@@ -7,22 +17,14 @@ export function parseAuraEdit(response: string): AuraEdit | null {
     /<<<AURA_EDIT>>>\s*([\s\S]*?)\s*<<<END_AURA_EDIT>>>/,
   );
   if (delimitedMatch) {
-    try {
-      const parsed = JSON.parse(delimitedMatch[1]);
-      if (parsed.aura_edit) return parsed;
-    } catch {
-      // continue
-    }
+    const parsed = parseAuraEditJson(delimitedMatch[1]);
+    if (parsed) return parsed;
   }
 
   const jsonBlockMatch = trimmed.match(/```json\n([\s\S]*?)\n```/);
   if (jsonBlockMatch) {
-    try {
-      const parsed = JSON.parse(jsonBlockMatch[1]);
-      if (parsed.aura_edit) return parsed;
-    } catch {
-      // continue
-    }
+    const parsed = parseAuraEditJson(jsonBlockMatch[1]);
+    if (parsed) return parsed;
   }
 
   const keyMatch = trimmed.match(/\{\s*"aura_edit"\s*:/);
@@ -52,8 +54,8 @@ export function parseAuraEdit(response: string): AuraEdit | null {
         }
       }
       const jsonStr = trimmed.slice(startIdx, endIdx);
-      const parsed = JSON.parse(jsonStr);
-      if (parsed.aura_edit) return parsed;
+      const parsed = parseAuraEditJson(jsonStr);
+      if (parsed) return parsed;
     } catch {
       // continue
     }
