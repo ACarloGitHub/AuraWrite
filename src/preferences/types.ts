@@ -236,6 +236,12 @@ export const defaultPreferences: Preferences = {
   ...DEFAULT_TOOL_FLAGS,
 };
 
+type ToolFlagKey = "plannerEnabled" | "webSearchEnabled" | "fileSystemEnabled" | "shellExecEnabled";
+
+function readToolFlag(prefs: Record<string, unknown>, key: ToolFlagKey): boolean {
+  return (prefs[key] ?? DEFAULT_TOOL_FLAGS[key]) as boolean;
+}
+
 /**
  * The five tool switches read from a preference object, which may be partial or
  * empty. A value that was never saved (a new installation, preferences written
@@ -254,9 +260,9 @@ export function toolFlagsFrom(
   "plannerEnabled" | "webSearchEnabled" | "fileSystemEnabled" | "shellExecEnabled"
 > {
   return {
-    plannerEnabled: (prefs.plannerEnabled ?? DEFAULT_TOOL_FLAGS.plannerEnabled) as boolean,
-    webSearchEnabled: (prefs.webSearchEnabled ?? DEFAULT_TOOL_FLAGS.webSearchEnabled) as boolean,
-    fileSystemEnabled: (prefs.fileSystemEnabled ?? DEFAULT_TOOL_FLAGS.fileSystemEnabled) as boolean,
-    shellExecEnabled: (prefs.shellExecEnabled ?? DEFAULT_TOOL_FLAGS.shellExecEnabled) as boolean,
+    plannerEnabled: readToolFlag(prefs, "plannerEnabled"),
+    webSearchEnabled: readToolFlag(prefs, "webSearchEnabled"),
+    fileSystemEnabled: readToolFlag(prefs, "fileSystemEnabled"),
+    shellExecEnabled: readToolFlag(prefs, "shellExecEnabled"),
   };
 }
