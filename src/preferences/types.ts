@@ -176,6 +176,16 @@ After receiving tool results, summarize them naturally for the user.`;
 
 export const defaultEntityExtractionRole = "";
 
+const DEFAULT_TOOL_FLAGS: Pick<
+  Preferences,
+  "plannerEnabled" | "webSearchEnabled" | "fileSystemEnabled" | "shellExecEnabled"
+> = {
+  plannerEnabled: true,
+  webSearchEnabled: true,
+  fileSystemEnabled: true,
+  shellExecEnabled: false,
+};
+
 export const defaultPreferences: Preferences = {
   theme: "light",
   toolbarDisplayMode: "icons",
@@ -223,10 +233,7 @@ export const defaultPreferences: Preferences = {
   fontsUseBundled: true,
   fontEditor: "Lora",
   fontUi: "Inter",
-  plannerEnabled: true,
-  webSearchEnabled: true,
-  fileSystemEnabled: true,
-  shellExecEnabled: false,
+  ...DEFAULT_TOOL_FLAGS,
 };
 
 /**
@@ -247,9 +254,9 @@ export function toolFlagsFrom(
   "plannerEnabled" | "webSearchEnabled" | "fileSystemEnabled" | "shellExecEnabled"
 > {
   return {
-    plannerEnabled: (prefs.plannerEnabled ?? defaultPreferences.plannerEnabled) as boolean,
-    webSearchEnabled: (prefs.webSearchEnabled ?? defaultPreferences.webSearchEnabled) as boolean,
-    fileSystemEnabled: (prefs.fileSystemEnabled ?? defaultPreferences.fileSystemEnabled) as boolean,
-    shellExecEnabled: (prefs.shellExecEnabled ?? defaultPreferences.shellExecEnabled) as boolean,
+    plannerEnabled: (prefs.plannerEnabled ?? DEFAULT_TOOL_FLAGS.plannerEnabled) as boolean,
+    webSearchEnabled: (prefs.webSearchEnabled ?? DEFAULT_TOOL_FLAGS.webSearchEnabled) as boolean,
+    fileSystemEnabled: (prefs.fileSystemEnabled ?? DEFAULT_TOOL_FLAGS.fileSystemEnabled) as boolean,
+    shellExecEnabled: (prefs.shellExecEnabled ?? DEFAULT_TOOL_FLAGS.shellExecEnabled) as boolean,
   };
 }
