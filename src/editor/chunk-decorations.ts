@@ -30,6 +30,32 @@ function createChunkMarker(chunk: Chunk, isStart: boolean): Decoration {
   );
 }
 
+function applyChunkMeta(
+  set: ChunkDecorationsState,
+  meta: unknown,
+): ChunkDecorationsState {
+  if (meta === "clear") {
+    return { chunks: [], activeChunkId: null };
+  }
+
+  if (meta && Array.isArray((meta as { chunks?: unknown }).chunks)) {
+    const update = meta as { chunks: Chunk[]; activeChunkId?: string | null };
+    return {
+      chunks: update.chunks,
+      activeChunkId: update.activeChunkId || null,
+    };
+  }
+
+  if (meta && (meta as { activeChunkId?: string | null }).activeChunkId) {
+    return {
+      ...set,
+      activeChunkId: (meta as { activeChunkId: string }).activeChunkId,
+    };
+  }
+
+  return set;
+}
+
 export const chunkDecorationsPlugin = new Plugin<ChunkDecorationsState>({
   key: chunkDecorationsPluginKey,
   state: {
@@ -37,24 +63,7 @@ export const chunkDecorationsPlugin = new Plugin<ChunkDecorationsState>({
       return { chunks: [], activeChunkId: null };
     },
     apply(tr, set, _oldState, _newState): ChunkDecorationsState {
-      const meta = tr.getMeta(chunkDecorationsPluginKey);
-
-      if (meta === "clear") {
-        return { chunks: [], activeChunkId: null };
-      }
-
-      if (meta && Array.isArray(meta.chunks)) {
-        return {
-          chunks: meta.chunks,
-          activeChunkId: meta.activeChunkId || null,
-        };
-      }
-
-      if (meta && meta.activeChunkId) {
-        return { ...set, activeChunkId: meta.activeChunkId };
-      }
-
-      return set;
+      return applyChunkMeta(set, tr.getMeta(chunkDecorationsPluginKey));
     },
   },
   props: {
