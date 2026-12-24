@@ -62,6 +62,12 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function retryDelayMs(attempt: number, baseDelayMs: number, maxDelayMs: number): number {
+  const expoDelay = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, attempt - 1));
+  const jitter = Math.random() * 0.3 * expoDelay;
+  return Math.round(expoDelay + jitter);
+}
+
 export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions = {}): Promise<T> {
   const maxAttempts = Math.max(1, options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS);
   const baseDelayMs = Math.max(0, options.baseDelayMs ?? DEFAULT_BASE_DELAY_MS);
@@ -82,9 +88,7 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions =
       if (attempt >= maxAttempts || !shouldRetry(error, attempt)) {
         throw error;
       }
-      const expoDelay = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, attempt - 1));
-      const jitter = Math.random() * 0.3 * expoDelay;
-      const delayMs = Math.round(expoDelay + jitter);
+      const delayMs = retryDelayMs(attempt, baseDelayMs, maxDelayMs);
       if (onRetry) onRetry(error, attempt, delayMs);
       await delay(delayMs, signal);
     }
