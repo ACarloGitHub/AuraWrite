@@ -81,6 +81,43 @@ async function answer(id: number, ok: boolean, result: string, error: string | n
   }
 }
 
+async function handleChannelRequest(
+  request: ChannelRequest,
+  getView: () => EditorView | null,
+): Promise<void> {
+  const { id } = request;
+  const tool = String(request.tool ?? "");
+  if (!isChannelTool(tool)) {
+    await answer(
+      id,
+      false,
+      "",
+      `"${tool}" is not on the channel: it carries ${CHANNEL_TOOLS.join(" and ")} only.`,
+    );
+    return;
+  }
+  const view = getView();
+  if (!view) {
+    await answer(id, false, "", "No document is open in the editor.");
+    return;
+  }
+  const args = request.arguments ?? {};
+  const name = typeof args.name === "string" ? args.name : typeof args.action === "string" ? String(args.action) : "";
+  setChannelBadge(`Agent: ${tool}${name ? ` ${name}` : ""}`);
+  try {
+    const outcome = await executeTool(
+      { name: tool, arguments: args },
+      { editorView: view, selection: selectionOf(view) ?? undefined },
+    );
+    const text = typeof outcome.result === "string" ? outcome.result : outcome.result == null ? "" : String(outcome.result);
+    await answer(id, !outcome.error, text, outcome.error ? String(outcome.error) : null);
+  } catch (e) {
+    await answer(id, false, "", `${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    void restoreBadge();
+  }
+}
+
 /**
  * Read the requests the door sends, run them on the closed list, answer.
  * Called once, when the editor exists.
@@ -89,38 +126,6 @@ export function startChannelSurface(getView: () => EditorView | null): void {
   void listen("aw:channel-request", (event) => {
     const request = event.payload as ChannelRequest | undefined;
     if (!request || typeof request.id !== "number") return;
-    void (async () => {
-      const { id } = request;
-      const tool = String(request.tool ?? "");
-      if (!isChannelTool(tool)) {
-        await answer(
-          id,
-          false,
-          "",
-          `"${tool}" is not on the channel: it carries ${CHANNEL_TOOLS.join(" and ")} only.`,
-        );
-        return;
-      }
-      const view = getView();
-      if (!view) {
-        await answer(id, false, "", "No document is open in the editor.");
-        return;
-      }
-      const args = request.arguments ?? {};
-      const name = typeof args.name === "string" ? args.name : typeof args.action === "string" ? String(args.action) : "";
-      setChannelBadge(`Agent: ${tool}${name ? ` ${name}` : ""}`);
-      try {
-        const outcome = await executeTool(
-          { name: tool, arguments: args },
-          { editorView: view, selection: selectionOf(view) ?? undefined },
-        );
-        const text = typeof outcome.result === "string" ? outcome.result : outcome.result == null ? "" : String(outcome.result);
-        await answer(id, !outcome.error, text, outcome.error ? String(outcome.error) : null);
-      } catch (e) {
-        await answer(id, false, "", `${e instanceof Error ? e.message : String(e)}`);
-      } finally {
-        void restoreBadge();
-      }
-    })();
+    void handleChannelRequest(request, getView);
   }).catch(() => undefined);
 }
