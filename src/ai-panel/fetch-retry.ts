@@ -140,6 +140,19 @@ function collectRequestHeaders(rawHeaders: unknown): Array<[string, string]> {
   return headers;
 }
 
+function responseFromAnswer(answer: {
+  status: number;
+  status_text: string;
+  body: string;
+}): Response {
+  // A 204 and a 304 cannot carry a body: the Response constructor refuses one.
+  const bodyInit = answer.status === 204 || answer.status === 304 ? null : answer.body;
+  return new Response(bodyInit, {
+    status: answer.status,
+    statusText: answer.status_text,
+  });
+}
+
 async function localRequest(url: string, options: Record<string, unknown>): Promise<Response> {
   // `crypto.randomUUID` is not available in every WebView: a counter and a
   // random tail name the request just as well.
@@ -166,12 +179,7 @@ async function localRequest(url: string, options: Record<string, unknown>): Prom
       "ai_http_request",
       { requestId, url, method, headers, body, timeoutMs },
     );
-    // A 204 and a 304 cannot carry a body: the Response constructor refuses one.
-    const bodyInit = answer.status === 204 || answer.status === 304 ? null : answer.body;
-    return new Response(bodyInit, {
-      status: answer.status,
-      statusText: answer.status_text,
-    });
+    return responseFromAnswer(answer);
   } finally {
     signal?.removeEventListener("abort", onAbort);
   }
