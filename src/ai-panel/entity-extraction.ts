@@ -227,6 +227,23 @@ async function upsertEntity(
   return { result: "created", entityId: newId };
 }
 
+async function linkExtractedEntity(documentId: string, entityId: string): Promise<void> {
+  try {
+    await createLink({
+      id: generateId(),
+      source_type: "document",
+      source_id: documentId,
+      target_type: "entity",
+      target_id: entityId,
+      link_type: "extracted_from",
+      context_json: undefined,
+      created_at: Date.now(),
+    });
+  } catch (err) {
+    console.error("Failed to create link:", err);
+  }
+}
+
 export type ExtractionResult = {
   created: number;
   updated: number;
@@ -291,20 +308,7 @@ export async function extractEntitiesFromDocument(
       for (const entity of extracted) {
         const { result, entityId } = await upsertEntity(projectId, entity, existingEntities);
 
-        try {
-          await createLink({
-            id: generateId(),
-            source_type: "document",
-            source_id: documentId,
-            target_type: "entity",
-            target_id: entityId,
-            link_type: "extracted_from",
-            context_json: undefined,
-            created_at: Date.now(),
-          });
-        } catch (err) {
-          console.error("Failed to create link:", err);
-        }
+        await linkExtractedEntity(documentId, entityId);
 
         if (result === "created") created++;
         else updated++;
