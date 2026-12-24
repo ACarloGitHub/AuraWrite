@@ -191,14 +191,7 @@ function manualListingConfig(cleanBase: string, trimmedKey: string, apiType?: Ma
   return { url: `${cleanBase}/models`, headers, parse: parseModelList };
 }
 
-function buildListingConfig(provider: string, baseUrl: string, apiKey: string, apiType?: ManualApiType): ListingConfig | null {
-  const trimmedKey = apiKey.trim();
-  const cleanBase = baseUrl.replace(/\/+$/, "");
-  // Manually registered profiles: same request shape as the dialect chosen
-  // for the profile, with a tolerant parser (unknown services, unknown JSON).
-  if (isManualProvider(provider)) {
-    return manualListingConfig(cleanBase, trimmedKey, apiType);
-  }
+function providerListingConfig(provider: string, cleanBase: string, trimmedKey: string): ListingConfig | null {
   const bearer = (): Record<string, string> =>
     (trimmedKey ? { Authorization: `Bearer ${trimmedKey}` } : {});
 
@@ -231,4 +224,15 @@ function buildListingConfig(provider: string, baseUrl: string, apiKey: string, a
     default:
       return null;
   }
+}
+
+function buildListingConfig(provider: string, baseUrl: string, apiKey: string, apiType?: ManualApiType): ListingConfig | null {
+  const trimmedKey = apiKey.trim();
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  // Manually registered profiles: same request shape as the dialect chosen
+  // for the profile, with a tolerant parser (unknown services, unknown JSON).
+  if (isManualProvider(provider)) {
+    return manualListingConfig(cleanBase, trimmedKey, apiType);
+  }
+  return providerListingConfig(provider, cleanBase, trimmedKey);
 }
