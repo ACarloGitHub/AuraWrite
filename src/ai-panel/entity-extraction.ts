@@ -244,6 +244,27 @@ async function linkExtractedEntity(documentId: string, entityId: string): Promis
   }
 }
 
+async function saveExtractedEntities(
+  projectId: string,
+  documentId: string,
+  extracted: ExtractedEntity[],
+  existingEntities: ExistingEntity[],
+): Promise<{ created: number; updated: number }> {
+  let created = 0;
+  let updated = 0;
+
+  for (const entity of extracted) {
+    const { result, entityId } = await upsertEntity(projectId, entity, existingEntities);
+
+    await linkExtractedEntity(documentId, entityId);
+
+    if (result === "created") created++;
+    else updated++;
+  }
+
+  return { created, updated };
+}
+
 export type ExtractionResult = {
   created: number;
   updated: number;
@@ -305,14 +326,9 @@ export async function extractEntitiesFromDocument(
 
       const extracted = parseExtractionResponse(response.content);
 
-      for (const entity of extracted) {
-        const { result, entityId } = await upsertEntity(projectId, entity, existingEntities);
-
-        await linkExtractedEntity(documentId, entityId);
-
-        if (result === "created") created++;
-        else updated++;
-      }
+      const counts = await saveExtractedEntities(projectId, documentId, extracted, existingEntities);
+      created += counts.created;
+      updated += counts.updated;
     }
 
     return { created, updated, skipped: false };
