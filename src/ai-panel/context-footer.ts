@@ -22,6 +22,17 @@ function footerContextText(usage: TokenUsage, window: ContextWindowEntry, pct: n
   return `Context ${used} / ${cap} (${pctStr})${estimated ? " ~est." : ""}`;
 }
 
+function paintContextBar(barEl: HTMLElement, clamped: number): void {
+  const widthStr = `${clamped.toFixed(1)}%`;
+  barEl.style.width = widthStr;
+  barEl.classList.remove("warn", "danger");
+  if (clamped >= 90) {
+    barEl.classList.add("danger");
+  } else if (clamped >= 70) {
+    barEl.classList.add("warn");
+  }
+}
+
 export function updateContextFooter(): void {
   const barEl = document.getElementById("ai-context-bar-fill");
   const textEl = document.getElementById("ai-context-text");
@@ -31,15 +42,8 @@ export function updateContextFooter(): void {
   const usage = getSessionUsage();
   const pct = window.context > 0 ? (usage.totalTokens / window.context) * 100 : 0;
   const clamped = Math.min(100, Math.max(0, pct));
-  const widthStr = `${clamped.toFixed(1)}%`;
 
-  (barEl as HTMLElement).style.width = widthStr;
-  barEl.classList.remove("warn", "danger");
-  if (clamped >= 90) {
-    barEl.classList.add("danger");
-  } else if (clamped >= 70) {
-    barEl.classList.add("warn");
-  }
+  paintContextBar(barEl as HTMLElement, clamped);
 
   textEl.textContent = footerContextText(usage, window, pct);
 }
