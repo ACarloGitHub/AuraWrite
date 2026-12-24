@@ -368,19 +368,13 @@ export async function extractEntitiesFromSection(
   return { created: totalCreated, updated: totalUpdated };
 }
 
-export async function extractEntitiesFromProject(
+async function collectProjectDocuments(
   projectId: string,
-  projectType: string,
-  onProgress?: (message: string) => void,
-): Promise<{ created: number; updated: number }> {
+): Promise<Array<{ id: string; title: string; sectionName: string }>> {
   const sections = await invoke("db_get_sections", { projectId }) as Array<{
     id: string;
     name: string;
   }>;
-
-  let totalCreated = 0;
-  let totalUpdated = 0;
-  let docIndex = 0;
 
   const allDocs: Array<{ id: string; title: string; sectionName: string }> = [];
   for (const section of sections) {
@@ -392,6 +386,19 @@ export async function extractEntitiesFromProject(
       allDocs.push({ ...doc, sectionName: section.name });
     }
   }
+  return allDocs;
+}
+
+export async function extractEntitiesFromProject(
+  projectId: string,
+  projectType: string,
+  onProgress?: (message: string) => void,
+): Promise<{ created: number; updated: number }> {
+  let totalCreated = 0;
+  let totalUpdated = 0;
+  let docIndex = 0;
+
+  const allDocs = await collectProjectDocuments(projectId);
 
   for (const doc of allDocs) {
     docIndex++;
