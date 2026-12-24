@@ -1673,6 +1673,7 @@ export function clearMessages(): void {
   resetSessionUsage();
   resetCompactionCount();
   clearCompactionSummary();
+  updateContextFooter();
   const historyEl = document.querySelector(".ai-panel__history");
   if (historyEl) {
     historyEl.innerHTML = "";
