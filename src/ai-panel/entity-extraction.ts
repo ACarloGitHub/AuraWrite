@@ -119,13 +119,17 @@ function parseExtractionResponse(response: string): ExtractedEntity[] {
   try {
     const parsed = JSON.parse(jsonMatch[0]);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (e: unknown) =>
-        e &&
+    const entities = parsed.filter(
+      (e: unknown): e is Record<string, unknown> =>
+        !!e &&
         typeof e === "object" &&
         typeof (e as Record<string, unknown>).name === "string" &&
         typeof (e as Record<string, unknown>).type === "string",
-    ) as ExtractedEntity[];
+    );
+    return entities.map((e) => ({
+      ...e,
+      description: typeof e.description === "string" ? e.description : "",
+    })) as ExtractedEntity[];
   } catch {
     return [];
   }
