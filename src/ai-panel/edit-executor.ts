@@ -1,5 +1,5 @@
 import type { EditorView } from "prosemirror-view";
-import type { ContentNode, TextNode, MarkType } from "./operations";
+import type { ContentNode, TextNode, MarkType, ListItemNode } from "./operations";
 import { parseAuraEdit, hasValidOperations } from "./edit-parser";
 import { findTextInDoc } from "../editor/text-utils";
 import { notifyDocumentChange } from "./modification-hub";
@@ -42,6 +42,18 @@ function textNodeFromContent(
   return schema.text(textNode.text, marks);
 }
 
+function listItemNodes(
+  items: ListItemNode[],
+  schema: EditorView["state"]["schema"],
+): import("prosemirror-model").Node[] {
+  return items.map((item) => {
+    const itemNodes = contentNodesToProseMirror(item.content, schema);
+    return schema.nodes.list_item.create(null, [
+      schema.nodes.paragraph.create(null, itemNodes),
+    ]);
+  });
+}
+
 function contentNodesToProseMirror(
   content: ContentNode[],
   schema: EditorView["state"]["schema"],
@@ -60,21 +72,9 @@ function contentNodesToProseMirror(
         schema.nodes.heading.create({ level: node.level }, innerNodes),
       );
     } else if (node.type === "bullet_list") {
-      const listItems = node.items.map((item) => {
-        const itemNodes = contentNodesToProseMirror(item.content, schema);
-        return schema.nodes.list_item.create(null, [
-          schema.nodes.paragraph.create(null, itemNodes),
-        ]);
-      });
-      nodes.push(schema.nodes.bullet_list.create(null, listItems));
+      nodes.push(schema.nodes.bullet_list.create(null, listItemNodes(node.items, schema)));
     } else if (node.type === "ordered_list") {
-      const listItems = node.items.map((item) => {
-        const itemNodes = contentNodesToProseMirror(item.content, schema);
-        return schema.nodes.list_item.create(null, [
-          schema.nodes.paragraph.create(null, itemNodes),
-        ]);
-      });
-      nodes.push(schema.nodes.ordered_list.create(null, listItems));
+      nodes.push(schema.nodes.ordered_list.create(null, listItemNodes(node.items, schema)));
     } else if (node.type === "blockquote") {
       const innerNodes = contentNodesToProseMirror(node.content, schema);
       nodes.push(schema.nodes.blockquote.create(null, innerNodes));
