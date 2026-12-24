@@ -163,6 +163,12 @@ async function findOrCreateEntityType(
   return newId;
 }
 
+function updatedEntityDescription(existingDescription: string, extractedDescription: string): string {
+  return extractedDescription.length > existingDescription.length
+    ? extractedDescription
+    : existingDescription + " " + extractedDescription;
+}
+
 async function upsertEntity(
   projectId: string,
   extracted: ExtractedEntity,
@@ -175,9 +181,7 @@ async function upsertEntity(
   const typeId = await findOrCreateEntityType(projectId, extracted.type);
 
   if (existing) {
-    const updatedDesc = extracted.description.length > existing.description.length
-      ? extracted.description
-      : existing.description + " " + extracted.description;
+    const updatedDesc = updatedEntityDescription(existing.description, extracted.description);
 
     await invoke("db_update_entity", {
       entity: {
