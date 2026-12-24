@@ -67,6 +67,14 @@ function minRecommendedVram(model: ModelCatalogEntry): number {
   return Math.min(...model.quantizations.map((q) => q.recommended_vram_bytes));
 }
 
+function modelFitsHardware(
+  model: ModelCatalogEntry,
+  vramBytes: number,
+  ramBytes: number
+): boolean {
+  return model.quantizations.some((q) => quantizationFits(q, vramBytes, ramBytes));
+}
+
 export function recommendModelsForHardware(
   vramBytes: number,
   ramBytes: number
@@ -75,7 +83,7 @@ export function recommendModelsForHardware(
   const _ramGB = ramBytes / (1024 * 1024 * 1024);
 
   return MODEL_CATALOG.filter((model) =>
-    model.quantizations.some((q) => quantizationFits(q, vramBytes, ramBytes))
+    modelFitsHardware(model, vramBytes, ramBytes)
   ).sort((a, b) => minRecommendedVram(a) - minRecommendedVram(b));
 }
 
