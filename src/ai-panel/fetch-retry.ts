@@ -124,16 +124,8 @@ function isLocalAddress(url: string): boolean {
  * so the chat never reached the model. The Stop button reaches the running
  * request by the id we choose here.
  */
-async function localRequest(url: string, options: Record<string, unknown>): Promise<Response> {
-  // `crypto.randomUUID` is not available in every WebView: a counter and a
-  // random tail name the request just as well.
-  const requestId = `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const signal = options.signal as AbortSignal | undefined;
-  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-
-  const method = typeof options.method === "string" ? options.method : "GET";
+function collectRequestHeaders(rawHeaders: unknown): Array<[string, string]> {
   const headers: Array<[string, string]> = [];
-  const rawHeaders = options.headers;
   if (rawHeaders instanceof Headers) {
     rawHeaders.forEach((value, name) => headers.push([name, value]));
   } else if (Array.isArray(rawHeaders)) {
@@ -145,6 +137,18 @@ async function localRequest(url: string, options: Record<string, unknown>): Prom
       headers.push([name, String(value)]);
     }
   }
+  return headers;
+}
+
+async function localRequest(url: string, options: Record<string, unknown>): Promise<Response> {
+  // `crypto.randomUUID` is not available in every WebView: a counter and a
+  // random tail name the request just as well.
+  const requestId = `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const signal = options.signal as AbortSignal | undefined;
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+
+  const method = typeof options.method === "string" ? options.method : "GET";
+  const headers = collectRequestHeaders(options.headers);
 
   const body = typeof options.body === "string" ? options.body : null;
   if (options.body !== undefined && body === null) {
