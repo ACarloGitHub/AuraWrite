@@ -25,15 +25,25 @@ export function parseAuraEdit(response: string): AuraEdit | null {
     }
   }
 
-  const keyMatch = trimmed.match(/\{"\s*aura_edit"\s*:/);
+  const keyMatch = trimmed.match(/\{\s*"aura_edit"\s*:/);
   if (keyMatch) {
     try {
-      const startIdx = trimmed.indexOf('{"aura_edit"');
+      const startIdx = keyMatch.index ?? 0;
       let endIdx = trimmed.length - 1;
       let braceCount = 0;
+      let inString = false;
+      let escaped = false;
       for (let i = startIdx; i < trimmed.length; i++) {
-        if (trimmed[i] === "{") braceCount++;
-        else if (trimmed[i] === "}") {
+        const ch = trimmed[i];
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (ch === "\\") escaped = true;
+          else if (ch === '"') inString = false;
+          continue;
+        }
+        if (ch === '"') inString = true;
+        else if (ch === "{") braceCount++;
+        else if (ch === "}") {
           braceCount--;
           if (braceCount === 0) {
             endIdx = i + 1;
