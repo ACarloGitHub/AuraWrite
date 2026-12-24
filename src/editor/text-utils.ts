@@ -1,13 +1,9 @@
 import type { EditorView } from "prosemirror-view";
 
-export function findTextInDoc(
-  view: EditorView,
+function findTextInSingleNode(
+  doc: EditorView["state"]["doc"],
   text: string,
 ): { from: number; to: number } | null {
-  if (!text || text.length === 0) return null;
-
-  const doc = view.state.doc;
-
   let result: { from: number; to: number } | null = null;
 
   doc.nodesBetween(0, doc.content.size, (node, pos) => {
@@ -20,6 +16,19 @@ export function findTextInDoc(
       }
     }
   });
+
+  return result;
+}
+
+export function findTextInDoc(
+  view: EditorView,
+  text: string,
+): { from: number; to: number } | null {
+  if (!text || text.length === 0) return null;
+
+  const doc = view.state.doc;
+
+  const result = findTextInSingleNode(doc, text);
 
   if (result) return result;
 
