@@ -46,6 +46,24 @@ export function estimateTokenCount(text: string): number {
   return estimateTokensFromText(text);
 }
 
+function makeChunk(
+  documentTitle: string,
+  index: number,
+  content: string,
+  startOffset: number,
+  endOffset: number,
+): Chunk {
+  const paddedTitle = String(index + 1).padStart(3, "0");
+  return {
+    id: `${documentTitle}-chunk_${paddedTitle}`,
+    index,
+    title: `${documentTitle}-chunk_${paddedTitle}`,
+    content,
+    startOffset,
+    endOffset,
+  };
+}
+
 export function splitIntoChunks(
   text: string,
   documentTitle: string,
@@ -56,16 +74,7 @@ export function splitIntoChunks(
   const charLimit = limit * CHARS_PER_TOKEN;
 
   if (text.length <= charLimit) {
-    return [
-      {
-        id: `${documentTitle}-chunk_001`,
-        index: 0,
-        title: `${documentTitle}-chunk_001`,
-        content: text,
-        startOffset: 0,
-        endOffset: text.length,
-      },
-    ];
+    return [makeChunk(documentTitle, 0, text, 0, text.length)];
   }
 
   const chunks: Chunk[] = [];
@@ -80,15 +89,7 @@ export function splitIntoChunks(
     const sentenceLen = sentence.length;
 
     if (currentLength + sentenceLen > charLimit && currentChunk.length > 0) {
-      const paddedTitle = String(chunkIndex + 1).padStart(3, "0");
-      chunks.push({
-        id: `${documentTitle}-chunk_${paddedTitle}`,
-        index: chunkIndex,
-        title: `${documentTitle}-chunk_${paddedTitle}`,
-        content: currentChunk.trim(),
-        startOffset: chunkStartOffset,
-        endOffset: startOffset,
-      });
+      chunks.push(makeChunk(documentTitle, chunkIndex, currentChunk.trim(), chunkStartOffset, startOffset));
 
       chunkIndex++;
       currentChunk = "";
@@ -102,15 +103,7 @@ export function splitIntoChunks(
   }
 
   if (currentChunk.trim().length > 0) {
-    const paddedTitle = String(chunkIndex + 1).padStart(3, "0");
-    chunks.push({
-      id: `${documentTitle}-chunk_${paddedTitle}`,
-      index: chunkIndex,
-      title: `${documentTitle}-chunk_${paddedTitle}`,
-      content: currentChunk.trim(),
-      startOffset: chunkStartOffset,
-      endOffset: startOffset,
-    });
+    chunks.push(makeChunk(documentTitle, chunkIndex, currentChunk.trim(), chunkStartOffset, startOffset));
   }
 
   return chunks;
