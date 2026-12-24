@@ -32,6 +32,16 @@ function createMark(
   }
 }
 
+function textNodeFromContent(
+  textNode: TextNode,
+  schema: EditorView["state"]["schema"],
+): import("prosemirror-model").Node {
+  const marks = (textNode.marks || [])
+    .map((m) => createMark(schema, m, textNode.href))
+    .filter(Boolean) as import("prosemirror-model").Mark[];
+  return schema.text(textNode.text, marks);
+}
+
 function contentNodesToProseMirror(
   content: ContentNode[],
   schema: EditorView["state"]["schema"],
@@ -40,11 +50,7 @@ function contentNodesToProseMirror(
 
   for (const node of content) {
     if (node.type === "text") {
-      const textNode = node as TextNode;
-      const marks = (textNode.marks || [])
-        .map((m) => createMark(schema, m, textNode.href))
-        .filter(Boolean) as import("prosemirror-model").Mark[];
-      nodes.push(schema.text(textNode.text, marks));
+      nodes.push(textNodeFromContent(node as TextNode, schema));
     } else if (node.type === "paragraph") {
       const innerNodes = contentNodesToProseMirror(node.content, schema);
       nodes.push(schema.nodes.paragraph.create(null, innerNodes));
