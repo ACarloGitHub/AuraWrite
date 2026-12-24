@@ -22,10 +22,14 @@ export {
 
 const PREFERENCES_KEY = "aurawrite-preferences";
 
+function mergeSavedPreferences(saved: string): Preferences {
+  return { ...defaultPreferences, ...JSON.parse(saved) };
+}
+
 export function getPreferences(): Preferences {
   const saved = localStorage.getItem(PREFERENCES_KEY);
   if (saved) {
-    return { ...defaultPreferences, ...JSON.parse(saved) };
+    return mergeSavedPreferences(saved);
   }
   return defaultPreferences;
 }
