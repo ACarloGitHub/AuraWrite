@@ -85,6 +85,11 @@ function resultText(result: unknown): string {
   return typeof result === "string" ? result : result == null ? "" : String(result);
 }
 
+function channelBadgeLabel(tool: string, args: Record<string, unknown>): string {
+  const name = typeof args.name === "string" ? args.name : typeof args.action === "string" ? String(args.action) : "";
+  return `Agent: ${tool}${name ? ` ${name}` : ""}`;
+}
+
 async function handleChannelRequest(
   request: ChannelRequest,
   getView: () => EditorView | null,
@@ -106,8 +111,7 @@ async function handleChannelRequest(
     return;
   }
   const args = request.arguments ?? {};
-  const name = typeof args.name === "string" ? args.name : typeof args.action === "string" ? String(args.action) : "";
-  setChannelBadge(`Agent: ${tool}${name ? ` ${name}` : ""}`);
+  setChannelBadge(channelBadgeLabel(tool, args));
   try {
     const outcome = await executeTool(
       { name: tool, arguments: args },
