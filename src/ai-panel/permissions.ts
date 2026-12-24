@@ -18,20 +18,24 @@ interface PermissionEntry {
 
 let pendingResolve: ((result: PermissionScope | "deny") => void) | null = null;
 
-export async function requestPermission(
-  tool: string,
-  path: string
-): Promise<boolean> {
-  // If the backend check itself throws (e.g. corrupted permission file), we must
-  // NOT propagate the error silently — otherwise the banner never shows and the
-  // tool just fails. Treat a thrown check as "not authorized" and still ask the user.
+// If the backend check itself throws (e.g. corrupted permission file), we must
+// NOT propagate the error silently — otherwise the banner never shows and the
+// tool just fails. Treat a thrown check as "not authorized" and still ask the user.
+async function permissionCheck(tool: string, path: string): Promise<boolean> {
   let allowed = false;
   try {
     allowed = await invoke<boolean>("permissions_check", { path, tool });
   } catch (e) {
     console.error("[permissions] check failed, will ask user:", e);
   }
-  if (allowed) return true;
+  return allowed;
+}
+
+export async function requestPermission(
+  tool: string,
+  path: string
+): Promise<boolean> {
+  if (await permissionCheck(tool, path)) return true;
 
   const result = await showPermissionBanner(tool, path);
 
