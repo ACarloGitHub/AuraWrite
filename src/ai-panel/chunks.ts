@@ -46,6 +46,10 @@ export function estimateTokenCount(text: string): number {
   return estimateTokensFromText(text);
 }
 
+function splitIntoSentences(text: string): string[] {
+  return text.match(/[^.!?]+[.!?]*/g) || [text];
+}
+
 function makeChunk(
   documentTitle: string,
   index: number,
@@ -78,7 +82,7 @@ export function splitIntoChunks(
   }
 
   const chunks: Chunk[] = [];
-  const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+  const sentences = splitIntoSentences(text);
   let currentChunk = "";
   let currentLength = 0;
   let chunkIndex = 0;
