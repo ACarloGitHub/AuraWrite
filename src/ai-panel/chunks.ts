@@ -69,7 +69,7 @@ export function splitIntoChunks(
   }
 
   const chunks: Chunk[] = [];
-  const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+  const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
   let currentChunk = "";
   let currentLength = 0;
   let chunkIndex = 0;
