@@ -119,6 +119,35 @@ function asList(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
+function parseModelEntry(raw: unknown): ModelInfo | null {
+  const item = asRecord(raw);
+  if (!item) return null;
+  // `name` last: some native APIs (Ollama's /api/tags) label the id that way.
+  const id = firstString(item.id, item.model, item.model_id, item.name);
+  if (!id) return null;
+  const label = firstString(item.display_name, item.name, item.model_name, item.title);
+  // Context sizes live in flat fields for most services, but llama.cpp puts
+  // the model's own size inside a nested `meta` object.
+  const meta = asRecord(item.meta);
+  const contextLength = firstNumber(
+    item.context_length,
+    item.max_context_length,
+    item.context_window,
+    item.max_model_len,
+    item.n_ctx,
+    item.context,
+    meta?.n_ctx_train,
+    meta?.context_length,
+  );
+  const model: ModelInfo = { id, displayName: label && label !== id ? label : id };
+  const size = item.size;
+  if (typeof size === "number") model.size = size;
+  const modified = item.modified_at;
+  if (typeof modified === "string") model.modified = modified;
+  if (contextLength > 0) model.contextLength = contextLength;
+  return model;
+}
+
 /**
  * Tolerant reader for a model list. Services put the array in different places
  * (`data`, `models`, `output.models`, or the body itself) and call the id
@@ -144,31 +173,8 @@ export function parseModelList(body: unknown): ModelInfo[] {
 
   const models: ModelInfo[] = [];
   for (const raw of items) {
-    const item = asRecord(raw);
-    if (!item) continue;
-    // `name` last: some native APIs (Ollama's /api/tags) label the id that way.
-    const id = firstString(item.id, item.model, item.model_id, item.name);
-    if (!id || models.some((m) => m.id === id)) continue;
-    const label = firstString(item.display_name, item.name, item.model_name, item.title);
-    // Context sizes live in flat fields for most services, but llama.cpp puts
-    // the model's own size inside a nested `meta` object.
-    const meta = asRecord(item.meta);
-    const contextLength = firstNumber(
-      item.context_length,
-      item.max_context_length,
-      item.context_window,
-      item.max_model_len,
-      item.n_ctx,
-      item.context,
-      meta?.n_ctx_train,
-      meta?.context_length,
-    );
-    const model: ModelInfo = { id, displayName: label && label !== id ? label : id };
-    const size = item.size;
-    if (typeof size === "number") model.size = size;
-    const modified = item.modified_at;
-    if (typeof modified === "string") model.modified = modified;
-    if (contextLength > 0) model.contextLength = contextLength;
+    const model = parseModelEntry(raw);
+    if (!model || models.some((m) => m.id === model.id)) continue;
     models.push(model);
   }
   return models;
