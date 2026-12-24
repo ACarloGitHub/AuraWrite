@@ -33,7 +33,9 @@ function buildExtractionPrompt(
   existingEntities: ExistingEntity[],
   projectType: string,
 ): string {
-  const typeSuggestion = PROJECT_TYPE_SUGGESTIONS[projectType] || PROJECT_TYPE_SUGGESTIONS["novel"];
+  const typeSuggestion = Object.prototype.hasOwnProperty.call(PROJECT_TYPE_SUGGESTIONS, projectType)
+    ? PROJECT_TYPE_SUGGESTIONS[projectType]
+    : PROJECT_TYPE_SUGGESTIONS["novel"];
   const typeGuidance = typeSuggestion
     ? `Suggested entity types for this ${projectType} project: ${typeSuggestion}. You may also create new types if needed.`
     : `Extract entities from the text. Create appropriate entity types based on what you find.`;
