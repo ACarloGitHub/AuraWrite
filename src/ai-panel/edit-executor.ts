@@ -1,5 +1,5 @@
 import type { EditorView } from "prosemirror-view";
-import type { ContentNode, TextNode, MarkType, ListItemNode } from "./operations";
+import type { ContentNode, TextNode, MarkType, ListItemNode, FormatOp } from "./operations";
 import { parseAuraEdit, hasValidOperations } from "./edit-parser";
 import { findTextInDoc } from "../editor/text-utils";
 import { notifyDocumentChange } from "./modification-hub";
@@ -84,6 +84,28 @@ function contentNodesToProseMirror(
   return nodes;
 }
 
+function applyFormatOperation(
+  op: FormatOp,
+  view: EditorView,
+  pos: { from: number; to: number },
+  schema: EditorView["state"]["schema"],
+): void {
+  let tr = view.state.tr;
+  if ("addMark" in op && op.addMark) {
+    const mark = createMark(schema, op.addMark);
+    if (mark) {
+      tr = tr.addMark(pos.from, pos.to, mark);
+    }
+  }
+  if ("removeMark" in op && op.removeMark) {
+    const mark = createMark(schema, op.removeMark);
+    if (mark) {
+      tr = tr.removeMark(pos.from, pos.to, mark.type);
+    }
+  }
+  view.dispatch(tr);
+}
+
 function executeSingleOperation(
   op: import("./operations").Operation,
   view: EditorView,
@@ -114,20 +136,7 @@ function executeSingleOperation(
       const tr = view.state.tr.replaceWith(pos.from, pos.to, pmNodes);
       view.dispatch(tr);
     } else if (op.op === "format") {
-      let tr = view.state.tr;
-      if ("addMark" in op && op.addMark) {
-        const mark = createMark(schema, op.addMark);
-        if (mark) {
-          tr = tr.addMark(pos.from, pos.to, mark);
-        }
-      }
-      if ("removeMark" in op && op.removeMark) {
-        const mark = createMark(schema, op.removeMark);
-        if (mark) {
-          tr = tr.removeMark(pos.from, pos.to, mark.type);
-        }
-      }
-      view.dispatch(tr);
+      applyFormatOperation(op, view, pos, schema);
     }
 
     return true;
