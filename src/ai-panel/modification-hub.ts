@@ -10,18 +10,22 @@ type ChangeListener = (change: DocumentChange, source: Source) => void;
 
 const listeners: Map<string, ChangeListener> = new Map();
 
+function removeListener(id: string): void {
+  listeners.delete(id);
+}
+
 export function subscribeToChanges(
   id: string,
   listener: ChangeListener,
 ): () => void {
   listeners.set(id, listener);
   return () => {
-    listeners.delete(id);
+    removeListener(id);
   };
 }
 
 export function unsubscribe(id: string): void {
-  listeners.delete(id);
+  removeListener(id);
 }
 
 export function notifyDocumentChange(
