@@ -81,6 +81,10 @@ async function answer(id: number, ok: boolean, result: string, error: string | n
   }
 }
 
+function resultText(result: unknown): string {
+  return typeof result === "string" ? result : result == null ? "" : String(result);
+}
+
 async function handleChannelRequest(
   request: ChannelRequest,
   getView: () => EditorView | null,
@@ -109,7 +113,7 @@ async function handleChannelRequest(
       { name: tool, arguments: args },
       { editorView: view, selection: selectionOf(view) ?? undefined },
     );
-    const text = typeof outcome.result === "string" ? outcome.result : outcome.result == null ? "" : String(outcome.result);
+    const text = resultText(outcome.result);
     await answer(id, !outcome.error, text, outcome.error ? String(outcome.error) : null);
   } catch (e) {
     await answer(id, false, "", `${e instanceof Error ? e.message : String(e)}`);
