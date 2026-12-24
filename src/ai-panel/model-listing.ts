@@ -180,20 +180,24 @@ export function parseModelList(body: unknown): ModelInfo[] {
   return models;
 }
 
+function manualListingConfig(cleanBase: string, trimmedKey: string, apiType?: ManualApiType): ListingConfig {
+  if (apiType === "anthropic") {
+    const headers: Record<string, string> = { "anthropic-version": "2023-06-01" };
+    if (trimmedKey) headers["x-api-key"] = trimmedKey;
+    return { url: `${cleanBase}/models`, headers, parse: parseModelList };
+  }
+  const headers: Record<string, string> = {};
+  if (trimmedKey) headers["Authorization"] = `Bearer ${trimmedKey}`;
+  return { url: `${cleanBase}/models`, headers, parse: parseModelList };
+}
+
 function buildListingConfig(provider: string, baseUrl: string, apiKey: string, apiType?: ManualApiType): ListingConfig | null {
   const trimmedKey = apiKey.trim();
   const cleanBase = baseUrl.replace(/\/+$/, "");
   // Manually registered profiles: same request shape as the dialect chosen
   // for the profile, with a tolerant parser (unknown services, unknown JSON).
   if (isManualProvider(provider)) {
-    if (apiType === "anthropic") {
-      const headers: Record<string, string> = { "anthropic-version": "2023-06-01" };
-      if (trimmedKey) headers["x-api-key"] = trimmedKey;
-      return { url: `${cleanBase}/models`, headers, parse: parseModelList };
-    }
-    const headers: Record<string, string> = {};
-    if (trimmedKey) headers["Authorization"] = `Bearer ${trimmedKey}`;
-    return { url: `${cleanBase}/models`, headers, parse: parseModelList };
+    return manualListingConfig(cleanBase, trimmedKey, apiType);
   }
   const bearer = (): Record<string, string> =>
     (trimmedKey ? { Authorization: `Bearer ${trimmedKey}` } : {});
