@@ -52,6 +52,17 @@ export function getQuantizationById(id: string): { model: ModelCatalogEntry; qua
   return undefined;
 }
 
+function quantizationFits(
+  q: ModelQuantization,
+  vramBytes: number,
+  ramBytes: number
+): boolean {
+  return (
+    q.recommended_vram_bytes <= vramBytes ||
+    (vramBytes === 0 && q.recommended_ram_bytes <= ramBytes)
+  );
+}
+
 export function recommendModelsForHardware(
   vramBytes: number,
   ramBytes: number
@@ -60,11 +71,7 @@ export function recommendModelsForHardware(
   const _ramGB = ramBytes / (1024 * 1024 * 1024);
 
   return MODEL_CATALOG.filter((model) =>
-    model.quantizations.some(
-      (q) =>
-        q.recommended_vram_bytes <= vramBytes ||
-        (vramBytes === 0 && q.recommended_ram_bytes <= ramBytes)
-    )
+    model.quantizations.some((q) => quantizationFits(q, vramBytes, ramBytes))
   ).sort((a, b) => {
     const aMinVram = Math.min(...a.quantizations.map((q) => q.recommended_vram_bytes));
     const bMinVram = Math.min(...b.quantizations.map((q) => q.recommended_vram_bytes));
@@ -77,10 +84,8 @@ export function getRecommendedQuantization(
   vramBytes: number,
   ramBytes: number
 ): ModelQuantization | undefined {
-  const fitting = model.quantizations.filter(
-    (q) =>
-      q.recommended_vram_bytes <= vramBytes ||
-      (vramBytes === 0 && q.recommended_ram_bytes <= ramBytes)
+  const fitting = model.quantizations.filter((q) =>
+    quantizationFits(q, vramBytes, ramBytes)
   );
   if (fitting.length === 0) return undefined;
   return fitting[fitting.length - 1];
