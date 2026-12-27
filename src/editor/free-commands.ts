@@ -384,6 +384,18 @@ export function toggleElementFree(view: EditorView): boolean {
  * guide and the anchor follow from the element's place in the tree, so the
  * caller moves the node first and writes the numbers here (contract §5).
  */
+function mergeFreePosition(
+  current: FreeSpec,
+  part: { xFrom?: FreeXFrom; xOff?: number; yOff?: number },
+): FreeSpec {
+  return {
+    ...current,
+    xFrom: part.xFrom ?? current.xFrom,
+    xOff: part.xOff !== undefined ? clampFreeOffset(part.xOff) : current.xOff,
+    yOff: part.yOff !== undefined ? clampFreeOffset(part.yOff) : current.yOff,
+  };
+}
+
 export function setFreePosition(
   view: EditorView,
   part: { xFrom?: FreeXFrom; xOff?: number; yOff?: number },
@@ -391,12 +403,7 @@ export function setFreePosition(
   const target = selectedElement(view);
   if (!target || !isFreeNode(target.node)) return false;
   const current = parseFreeSpec(target.node.attrs?.free) ?? defaultFreeSpec();
-  const next: FreeSpec = {
-    ...current,
-    xFrom: part.xFrom ?? current.xFrom,
-    xOff: part.xOff !== undefined ? clampFreeOffset(part.xOff) : current.xOff,
-    yOff: part.yOff !== undefined ? clampFreeOffset(part.yOff) : current.yOff,
-  };
+  const next = mergeFreePosition(current, part);
   return setAttrs(view, target, { ...target.node.attrs, free: next });
 }
 
