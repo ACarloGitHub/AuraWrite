@@ -297,6 +297,19 @@ export function collectGroups(view: EditorView): FreeGroup[] {
 // Commands
 // ---------------------------------------------------------------------------
 
+function freeSpecFor(
+  view: EditorView,
+  target: FreeTarget,
+  ranges: { from: number; to: number }[],
+  spec?: Partial<FreeSpec>,
+): FreeSpec {
+  return {
+    ...defaultFreeSpec(groupNameForPosition(view, target.pos, ranges)),
+    ...parseFreeSpec(target.node.attrs?.free),
+    ...spec,
+  };
+}
+
 /**
  * Take the element out of the flow. Its position starts at the reference edge
  * of the column with zero offsets - which is where it already is on screen, so
@@ -309,11 +322,7 @@ export function freeElement(view: EditorView, spec?: Partial<FreeSpec>): boolean
   if (!target || isFreeNode(target.node)) return false;
   // One engine pass: the page ranges decide which group the element joins.
   const ranges = documentLayout(view).ranges;
-  const next: FreeSpec = {
-    ...defaultFreeSpec(groupNameForPosition(view, target.pos, ranges)),
-    ...parseFreeSpec(target.node.attrs?.free),
-    ...spec,
-  };
+  const next = freeSpecFor(view, target, ranges, spec);
   const attrs: Record<string, unknown> = {
     ...target.node.attrs,
     free: next,
