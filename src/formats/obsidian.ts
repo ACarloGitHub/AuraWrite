@@ -267,6 +267,13 @@ interface SectionNode {
   children: SectionNode[];
 }
 
+/** The documents of a section, in order_index order. */
+function sectionDocs(allDocs: Document[], sectionId: string): Document[] {
+  return allDocs
+    .filter((d) => d.section_id === sectionId)
+    .sort((a, b) => a.order_index - b.order_index);
+}
+
 function buildSectionTree(sections: Section[]): SectionNode[] {
   const byId = new Map<string, SectionNode>();
   for (const s of sections) {
@@ -382,11 +389,9 @@ export async function exportProjectToVault(
     filesWritten++; // Counting each section folder as a "file" written (for progress)
 
     // Documents in this section
-    const sectionDocs = allDocs
-      .filter((d) => d.section_id === node.section.id)
-      .sort((a, b) => a.order_index - b.order_index);
+    const docsInSection = sectionDocs(allDocs, node.section.id);
 
-    for (const doc of sectionDocs) {
+    for (const doc of docsInSection) {
       step++;
       onProgress?.(0.1 + 0.7 * (step / totalSteps), `Writing ${doc.title}...`);
 
@@ -471,9 +476,7 @@ function buildMechanicalIndex(
     const sectionName = node.section.name;
     const folderName = sanitizeFilename(sectionName);
     lines.push(`${indent}- **${sectionName}** (\`${folderName}/\`)`);
-    const docs = allDocs
-      .filter((d) => d.section_id === node.section.id)
-      .sort((a, b) => a.order_index - b.order_index);
+    const docs = sectionDocs(allDocs, node.section.id);
     for (const d of docs) {
       const docName = sanitizeFilename(d.title);
       lines.push(`${indent}  - [[${d.title}]] (\`${folderName}/${docName}.md\`)`);
