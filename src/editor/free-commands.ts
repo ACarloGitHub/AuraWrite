@@ -228,6 +228,15 @@ function rangesFrom(breaks: { pos: number }[], size: number): { from: number; to
  * A free element uses the page it is DRAWN on (engine geometry); an in-flow one
  * uses the page of its position.
  */
+function freeEntryFor(node: PMNode, pos: number): FreeEntry {
+  return {
+    pos,
+    label: elementLabel(node),
+    level: layerLevelOf(node),
+    name: parseFreeSpec(node.attrs?.free)?.g ?? "",
+  };
+}
+
 function groupsFrom(
   ranges: { from: number; to: number }[],
   freeGeometry: FreeGeometry[],
@@ -241,12 +250,7 @@ function groupsFrom(
     if (isFreeCapable(node)) {
       const page = drawnPage.get(cursor) ?? pageFor(cursor, ranges);
       const list = byPage.get(page) ?? [];
-      list.push({
-        pos: cursor,
-        label: elementLabel(node),
-        level: layerLevelOf(node),
-        name: parseFreeSpec(node.attrs?.free)?.g ?? "",
-      });
+      list.push(freeEntryFor(node, cursor));
       byPage.set(page, list);
     }
     cursor += node.nodeSize;
