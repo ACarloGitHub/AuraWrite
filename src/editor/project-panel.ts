@@ -48,6 +48,7 @@ import {
   showProjectAISettingsDialog,
   showConfirmDialog,
 } from "./project-dialogs";
+import type { TemplateDialogResult } from "./project-dialogs";
 import {
   extractTextFromContent,
   countWordsInContent,
@@ -534,6 +535,25 @@ export async function loadSections(projectId: string): Promise<void> {
   }
 }
 
+async function createProjectForChoice(
+  result: TemplateDialogResult
+): Promise<{ project: Project; sections: Section[] }> {
+  if (result.templateType === "custom") {
+    // Custom: use the legacy createProjectWithDefaults (empty project)
+    const customResult = await createProjectWithDefaults(result.name, "custom");
+    return { project: customResult.project, sections: [] };
+  }
+  // Template-based: use the new applyTemplate flow
+  return createProjectFromTemplate({
+    name: result.name,
+    templateType: result.templateType,
+    chefVariant: result.chefVariant,
+    selectedStyle: result.selectedStyle,
+    createSections: result.createSections,
+    createDocuments: result.createDocuments,
+  });
+}
+
 async function handleNewProject(): Promise<void> {
   const action = await handleCloseDocument();
   if (action === 'cancel') {
@@ -545,22 +565,7 @@ async function handleNewProject(): Promise<void> {
   if (!result) return;
 
   try {
-    let projectResult: { project: Project; sections: Section[] };
-    if (result.templateType === "custom") {
-      // Custom: use the legacy createProjectWithDefaults (empty project)
-      const customResult = await createProjectWithDefaults(result.name, "custom");
-      projectResult = { project: customResult.project, sections: [] };
-    } else {
-      // Template-based: use the new applyTemplate flow
-      projectResult = await createProjectFromTemplate({
-        name: result.name,
-        templateType: result.templateType,
-        chefVariant: result.chefVariant,
-        selectedStyle: result.selectedStyle,
-        createSections: result.createSections,
-        createDocuments: result.createDocuments,
-      });
-    }
+    const projectResult = await createProjectForChoice(result);
     projects.push(projectResult.project);
     setCurrentProject(projectResult.project);
     setCurrentSection(null);
