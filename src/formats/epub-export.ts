@@ -109,6 +109,13 @@ async function docBodyHtml(contentJson: string): Promise<string> {
   }
 }
 
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 async function resolveImageBytes(
   src: string
 ): Promise<{ bytes: Uint8Array; ext: string } | null> {
@@ -128,9 +135,7 @@ async function resolveImageBytes(
       base64 = await invoke<string>("load_binary_file", { path });
     }
     if (!base64) return null;
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const bytes = base64ToBytes(base64);
     const lower = src.toLowerCase();
     const ext = /\.(\w{2,5})(\?|$)/.exec(lower)?.[1] || "png";
     return { bytes, ext };
@@ -256,9 +261,7 @@ export async function exportProjectToEpub(
   if (config.metadata.coverPath) {
     try {
       const coverBase64 = await invoke<string>("load_binary_file", { path: config.metadata.coverPath });
-      const binary = atob(coverBase64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const bytes = base64ToBytes(coverBase64);
       const ext = /\.(\w{2,5})$/.exec(config.metadata.coverPath.toLowerCase())?.[1] || "png";
       zip.file(`${imagesDir}/cover.${ext}`, bytes);
       zip.file(
