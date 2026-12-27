@@ -287,6 +287,19 @@ function parseNcxNavPoint(np: Element, depth: number): EpubTocEntry[] {
   return children;
 }
 
+function tocTitlesByFile(toc: EpubTocEntry[]): Map<string, string> {
+  const titleByFile = new Map<string, string>();
+  const walk = (entries: EpubTocEntry[]): void => {
+    for (const e of entries) {
+      const { path } = splitFragment(e.href);
+      if (path && !titleByFile.has(path)) titleByFile.set(path, e.title);
+      walk(e.children);
+    }
+  };
+  walk(toc);
+  return titleByFile;
+}
+
 /**
  * Build the sequential reading list from the spine, excluding non-content
  * files (cover, navigation document, linear="no", non-XHTML) and de-duplicating.
@@ -301,17 +314,7 @@ export async function buildReadingList(
   if (pkg.coverHref) excluded.add(resolveEpubPath(pkg.opfPath, pkg.coverHref));
   if (pkg.navHref) excluded.add(resolveEpubPath(pkg.opfPath, pkg.navHref));
 
-  const titleByFile = new Map<string, string>();
-  if (toc) {
-    const walk = (entries: EpubTocEntry[]): void => {
-      for (const e of entries) {
-        const { path } = splitFragment(e.href);
-        if (path && !titleByFile.has(path)) titleByFile.set(path, e.title);
-        walk(e.children);
-      }
-    };
-    walk(toc);
-  }
+  const titleByFile = toc ? tocTitlesByFile(toc) : new Map<string, string>();
 
   const seen = new Set<string>();
   const chapters: EpubChapter[] = [];
