@@ -112,12 +112,10 @@ export async function openExportEbookDialog(projectId: string): Promise<void> {
   makeDraggable(dialogEl, headerEl);
 
   const saveConfig = (): void => {
-    const titleEl = overlay.querySelector("#ee-title") as HTMLInputElement;
-    const authorEl = overlay.querySelector("#ee-author") as HTMLInputElement;
-    const langEl = overlay.querySelector("#ee-language") as HTMLInputElement;
-    config.metadata.title = titleEl.value.trim();
-    config.metadata.author = authorEl.value.trim();
-    config.metadata.language = langEl.value.trim() || "en";
+    const meta = readMetadataInputs(overlay);
+    config.metadata.title = meta.title;
+    config.metadata.author = meta.author;
+    config.metadata.language = meta.language;
     config.order = readOrder(treeEl);
     config.saved = true;
     void setExportConfig(projectId, config).catch((e) =>
@@ -223,6 +221,21 @@ export async function openExportEbookDialog(projectId: string): Promise<void> {
     if (children) children.classList.toggle("ee-hidden");
     toggle.textContent = children?.classList.contains("ee-hidden") ? "▶" : "▼";
   });
+}
+
+function readMetadataInputs(overlay: HTMLElement): {
+  title: string;
+  author: string;
+  language: string;
+} {
+  const titleEl = overlay.querySelector("#ee-title") as HTMLInputElement;
+  const authorEl = overlay.querySelector("#ee-author") as HTMLInputElement;
+  const langEl = overlay.querySelector("#ee-language") as HTMLInputElement;
+  return {
+    title: titleEl.value.trim(),
+    author: authorEl.value.trim(),
+    language: langEl.value.trim() || "en",
+  };
 }
 
 function shortName(p: string): string {
