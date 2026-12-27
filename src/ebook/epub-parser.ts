@@ -300,6 +300,15 @@ function tocTitlesByFile(toc: EpubTocEntry[]): Map<string, string> {
   return titleByFile;
 }
 
+function chapterTitleFor(
+  item: EpubManifestItem,
+  rel: string,
+  titleByFile: Map<string, string>
+): string {
+  const base = rel.split("/").pop() ?? rel;
+  return titleByFile.get(item.href) ?? titleByFile.get(rel) ?? base.replace(/\.[^.]+$/, "");
+}
+
 /**
  * Build the sequential reading list from the spine, excluding non-content
  * files (cover, navigation document, linear="no", non-XHTML) and de-duplicating.
@@ -326,8 +335,7 @@ export async function buildReadingList(
     const rel = resolveEpubPath(pkg.opfPath, m.href);
     if (excluded.has(rel) || seen.has(rel)) continue;
     seen.add(rel);
-    const base = rel.split("/").pop() ?? rel;
-    const title = titleByFile.get(m.href) ?? titleByFile.get(rel) ?? base.replace(/\.[^.]+$/, "");
+    const title = chapterTitleFor(m, rel, titleByFile);
     chapters.push({ href: rel, title });
   }
   return chapters;
