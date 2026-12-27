@@ -184,7 +184,10 @@ export async function exportProjectToEpub(
 
   const ancestorsOf = (id: string): string[] => {
     const out: string[] = [];
-    let cur = sectionById.get(id)?.parent_id ?? null;
+    const doc = docById.get(id);
+    const startId = doc ? doc.section_id : id;
+    if (doc) out.push(startId);
+    let cur = sectionById.get(startId)?.parent_id ?? null;
     while (cur) {
       out.push(cur);
       cur = sectionById.get(cur)?.parent_id ?? null;
