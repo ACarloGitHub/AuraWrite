@@ -494,11 +494,13 @@ function buildMechanicalIndex(
 
 function joinPath(...parts: string[]): string {
   // Use forward slashes; Tauri/Rust handle the conversion.
-  // Strip any trailing/leading slashes from each part, then join.
+  // Strip any trailing/leading slashes from each part, then join, keeping the
+  // leading separator of the first part (an absolute parent path stays absolute).
   const cleaned = parts
     .map((p) => p.replace(/^[\\/]+|[\\/]+$/g, ""))
     .filter((p) => p.length > 0);
-  return cleaned.join("/");
+  const leading = /^[\\/]+/.exec(parts[0] ?? "")?.[0] ?? "";
+  return leading + cleaned.join("/");
 }
 
 function srcFilenameFromAssetUrl(src: string): string {
