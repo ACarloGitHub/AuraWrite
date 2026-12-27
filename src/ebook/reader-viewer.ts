@@ -423,26 +423,7 @@ function resolveChapterImages(doc: Document, dir: string, chapterBase: string): 
   });
 }
 
-async function renderChapter(scrollRatio?: number, anchor?: string | null): Promise<void> {
-  if (!currentDir) return;
-  const dir = currentDir;
-  const chapter = currentReadingList[currentChapterIndex];
-  if (!chapter) return;
-
-  let raw: string;
-  try {
-    raw = await readFileText(`${dir}/${chapter.href}`);
-  } catch (e) {
-    console.error("[reader] failed to read chapter:", e);
-    return;
-  }
-
-  const doc = new DOMParser().parseFromString(raw, "text/html");
-  const chapterBase = chapter.href.includes("/") ? chapter.href.slice(0, chapter.href.lastIndexOf("/")) : "";
-
-  stripUnsafeElements(doc);
-  resolveChapterImages(doc, dir, chapterBase);
-
+async function inlineChapterStylesheets(doc: Document, dir: string, chapterBase: string): Promise<void> {
   // Load the book's stylesheets inline (CSP: only inline <style> is allowed)
   // and resolve every url(...) inside them against the stylesheet folder.
   for (const link of Array.from(doc.querySelectorAll('link[rel="stylesheet"]'))) {
@@ -465,6 +446,28 @@ async function renderChapter(scrollRatio?: number, anchor?: string | null): Prom
     style.textContent = resolved;
     link.replaceWith(style);
   }
+}
+
+async function renderChapter(scrollRatio?: number, anchor?: string | null): Promise<void> {
+  if (!currentDir) return;
+  const dir = currentDir;
+  const chapter = currentReadingList[currentChapterIndex];
+  if (!chapter) return;
+
+  let raw: string;
+  try {
+    raw = await readFileText(`${dir}/${chapter.href}`);
+  } catch (e) {
+    console.error("[reader] failed to read chapter:", e);
+    return;
+  }
+
+  const doc = new DOMParser().parseFromString(raw, "text/html");
+  const chapterBase = chapter.href.includes("/") ? chapter.href.slice(0, chapter.href.lastIndexOf("/")) : "";
+
+  stripUnsafeElements(doc);
+  resolveChapterImages(doc, dir, chapterBase);
+  await inlineChapterStylesheets(doc, dir, chapterBase);
 
   const headStyles = Array.from(doc.head?.querySelectorAll("style") ?? []);
   const contentEl = el().querySelector<HTMLElement>(".reader-content");
