@@ -136,6 +136,23 @@ function recognitionOutputs(outputFormats: { hocr?: boolean; tsv?: boolean; pdf?
   };
 }
 
+/** Mappa il risultato di Tesseract sul risultato del motore, con i campi assenti a null. */
+function recognitionResult(result: Awaited<ReturnType<Worker["recognize"]>>): {
+  text: string;
+  confidence: number;
+  hocr: string | null;
+  tsv: string | null;
+  pdf: number[] | null;
+} {
+  return {
+    text: result.data.text,
+    confidence: result.data.confidence,
+    hocr: result.data.hocr ?? null,
+    tsv: result.data.tsv ?? null,
+    pdf: result.data.pdf ?? null,
+  };
+}
+
 async function ensureModelAvailable(
   language: string,
   quality: OcrQuality,
@@ -263,13 +280,7 @@ export async function recognizeImage(
     recognitionOutputs(outputFormats),
   );
 
-  return {
-    text: result.data.text,
-    confidence: result.data.confidence,
-    hocr: result.data.hocr ?? null,
-    tsv: result.data.tsv ?? null,
-    pdf: result.data.pdf ?? null,
-  };
+  return recognitionResult(result);
 }
 
 export async function terminateOcrWorker(): Promise<void> {
