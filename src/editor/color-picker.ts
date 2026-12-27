@@ -95,8 +95,11 @@ export function openColorPicker(options: ColorPickerOptions): void {
   // persists it, closing without saving puts the original back.
   const boxOriginal = parseItemBoxStyle(currentBoxStyle);
   const boxNow: ItemBoxStyle = { ...boxOriginal };
+  let boxImageUrl: string | null = null;
   const paintBox = (): void => {
-    if (targetEl) applyItemBoxStyle(targetEl, boxNow);
+    if (!targetEl) return;
+    applyItemBoxStyle(targetEl, boxNow);
+    if (boxNow.bgImage && boxImageUrl) applyItemBoxImage(targetEl, boxNow, boxImageUrl);
   };
 
   let selectedBg: string | undefined = currentBg ?? undefined;
@@ -301,8 +304,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
         const { invoke } = await import("@tauri-apps/api/core");
         const relativePath = await invoke<string>("copy_image_to_assets", { path: picked });
         boxNow.bgImage = relativePath;
-        const url = await resolveImageSrc(relativePath);
-        if (targetEl) applyItemBoxImage(targetEl, boxNow, url);
+        boxImageUrl = await resolveImageSrc(relativePath);
         paintBox();
       } catch (err) {
         console.error("[customize] failed to copy background image:", err);
@@ -312,7 +314,10 @@ export function openColorPicker(options: ColorPickerOptions): void {
 
   // The row background image needs its resolved URL on each paint.
   if (boxNow.bgImage) {
-    void resolveImageSrc(boxNow.bgImage).then((url) => {
+    const bgImage = boxNow.bgImage;
+    void resolveImageSrc(bgImage).then((url) => {
+      if (boxNow.bgImage !== bgImage) return;
+      boxImageUrl = url;
       if (targetEl && url) applyItemBoxImage(targetEl, boxNow, url);
     });
   }
