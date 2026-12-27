@@ -125,6 +125,23 @@ function renderProjectSortHeader(mode: ProjectSortMode): HTMLElement {
   return header;
 }
 
+/**
+ * Riempie `.projects-list` con i progetti nell'ordine scelto; in modalità
+ * manuale attiva anche il trascinamento dell'elenco.
+ */
+function appendProjectList(container: HTMLElement, mode: ProjectSortMode): void {
+  const list = document.createElement("div");
+  list.className = "projects-list";
+  list.dataset.sortMode = mode;
+
+  for (const project of sortProjects(projects, mode)) {
+    list.appendChild(createProjectElement(project));
+  }
+  container.appendChild(list);
+
+  if (mode === "manual") initProjectListSortable(list);
+}
+
 export function renderProjectsList(): void {
   const container = document.getElementById("projects-list");
   if (!container) return;
@@ -148,17 +165,7 @@ export function renderProjectsList(): void {
     // Header: titolo a sinistra, tendina dell'ordine a destra.
     const mode = getProjectSortMode();
     container.appendChild(renderProjectSortHeader(mode));
-
-    const list = document.createElement("div");
-    list.className = "projects-list";
-    list.dataset.sortMode = mode;
-
-    for (const project of sortProjects(projects, mode)) {
-      list.appendChild(createProjectElement(project));
-    }
-    container.appendChild(list);
-
-    if (mode === "manual") initProjectListSortable(list);
+    appendProjectList(container, mode);
     return;
   }
 
