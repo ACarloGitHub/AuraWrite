@@ -245,6 +245,13 @@ export function setupMCPPanel(): void {
   });
 }
 
+function planContentText(raw: string): string {
+  if (!raw.startsWith("[INSTRUCTION:")) return raw;
+  const marker = "Content summary: ";
+  const markerAt = raw.indexOf(marker);
+  return markerAt >= 0 ? raw.slice(markerAt + marker.length) : raw;
+}
+
 async function loadPlanList(): Promise<void> {
   const planSelect = document.getElementById("mcp-plan-select") as HTMLSelectElement | null;
   if (!planSelect) return;
@@ -288,7 +295,7 @@ async function loadPlanContent(name: string): Promise<void> {
   if (!list) return;
 
   try {
-    const content = await invoke<string>("plan_read", { name });
+    const content = planContentText(await invoke<string>("plan_read", { name }));
     const lines = content.split("\n");
     list.innerHTML = "";
 
@@ -374,7 +381,7 @@ async function loadPlanContent(name: string): Promise<void> {
 
 async function toggleTask(planName: string, lineIndex: number, checked: boolean): Promise<void> {
   try {
-    const content = await invoke<string>("plan_read", { name: planName });
+    const content = planContentText(await invoke<string>("plan_read", { name: planName }));
     const lines = content.split("\n");
     if (lineIndex >= 0 && lineIndex < lines.length) {
       if (checked) {
@@ -392,7 +399,7 @@ async function toggleTask(planName: string, lineIndex: number, checked: boolean)
 
 async function updateTaskText(planName: string, lineIndex: number, newText: string): Promise<void> {
   try {
-    const content = await invoke<string>("plan_read", { name: planName });
+    const content = planContentText(await invoke<string>("plan_read", { name: planName }));
     const lines = content.split("\n");
     if (lineIndex >= 0 && lineIndex < lines.length) {
       const line = lines[lineIndex];
