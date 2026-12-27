@@ -17,12 +17,18 @@ import { showConfirmDialog, showNameDialog } from "../ui/dialogs";
 export { showConfirmDialog, showNameDialog };
 import type { Project } from "../types/database";
 
+/** Append a modal overlay with its class and markup, and return it. */
+function createOverlay(className: string, html: string): HTMLDivElement {
+  const overlay = document.createElement('div');
+  overlay.className = className;
+  overlay.innerHTML = html;
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
 export function showSaveDialog(): Promise<'save' | 'dont-save' | 'cancel'> {
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'save-dialog-overlay';
-
-    overlay.innerHTML = `
+    const overlay = createOverlay('save-dialog-overlay', `
       <div class="save-dialog">
         <h3>Save changes?</h3>
         <p>You have unsaved changes. What would you like to do?</p>
@@ -32,9 +38,7 @@ export function showSaveDialog(): Promise<'save' | 'dont-save' | 'cancel'> {
           <button class="save-dialog-btn primary" data-cmd="save-dialog" data-cmd-key="save" data-action="save">Save</button>
         </div>
       </div>
-    `;
-
-    document.body.appendChild(overlay);
+    `);
 
     // Handle button clicks
     overlay.querySelectorAll('.save-dialog-btn').forEach(btn => {
@@ -61,10 +65,7 @@ export function showSaveDialog(): Promise<'save' | 'dont-save' | 'cancel'> {
  */
 export function showDiscardConfirmDialog(): Promise<boolean> {
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'save-dialog-overlay';
-
-    overlay.innerHTML = `
+    const overlay = createOverlay('save-dialog-overlay', `
       <div class="save-dialog">
         <h3>Discard changes?</h3>
         <p>The document will revert to its last saved state. All changes since then will be lost.</p>
@@ -73,9 +74,7 @@ export function showDiscardConfirmDialog(): Promise<boolean> {
           <button class="save-dialog-btn danger" data-cmd="discard-dialog" data-cmd-key="confirm" data-action="confirm">Yes, Discard Changes</button>
         </div>
       </div>
-    `;
-
-    document.body.appendChild(overlay);
+    `);
 
     // Handle button clicks
     overlay.querySelectorAll('.save-dialog-btn').forEach(btn => {
@@ -107,14 +106,11 @@ export interface TemplateDialogResult {
 
 export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'project-type-dialog-overlay';
-
     const templateOptions = listTemplates().map((t) =>
       `<option value="${t.type}">${t.icon} ${t.displayName}</option>`
     ).join('');
 
-    overlay.innerHTML = `
+    const overlay = createOverlay('project-type-dialog-overlay', `
       <div class="project-type-dialog">
         <h3>Create New Project</h3>
         <div class="form-group">
@@ -154,9 +150,7 @@ export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
           <button class="save-dialog-btn primary" data-cmd="template-dialog" data-cmd-key="create" data-action="create">Create</button>
         </div>
       </div>
-    `;
-
-    document.body.appendChild(overlay);
+    `);
 
     const nameInput = overlay.querySelector('#tpl-name') as HTMLInputElement;
     const typeSelect = overlay.querySelector('#tpl-type') as HTMLSelectElement;
@@ -252,10 +246,7 @@ export interface ProjectTypeResult {
 // during phase 3 extraction because a pure move must not change behavior).
 export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'project-type-dialog-overlay';
-
-    overlay.innerHTML = `
+    const overlay = createOverlay('project-type-dialog-overlay', `
       <div class="project-type-dialog">
         <h3>Create New Project</h3>
         <div class="form-group">
@@ -283,9 +274,7 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
           <button class="save-dialog-btn primary" data-cmd="project-type-dialog" data-cmd-key="create" data-action="create">Create</button>
         </div>
       </div>
-    `;
-
-    document.body.appendChild(overlay);
+    `);
 
     const nameInput = overlay.querySelector('#project-name') as HTMLInputElement;
     const typeSelect = overlay.querySelector('#project-type') as HTMLSelectElement;
@@ -372,14 +361,11 @@ export function showProjectAISettingsDialog(project: Project): Promise<void> {
     const defaultChat = tpl ? tpl.prompts.chat : "You are a helpful writing assistant.";
     const styles = tpl ? tpl.styles.map((s) => s.name) : [];
 
-    const overlay = document.createElement("div");
-    overlay.className = "save-dialog-overlay";
-
     const currentSuggestions = project.suggestions_prompt_override ?? defaultSuggestions;
     const currentChat = project.chat_prompt_override ?? defaultChat;
     const currentStyle = project.selected_style ?? tpl?.defaultStyleName ?? "";
 
-    overlay.innerHTML = `
+    const overlay = createOverlay("save-dialog-overlay", `
       <div class="save-dialog ai-settings-dialog">
         <h3>AI Settings — ${escapeHtml(project.name)}</h3>
         <p style="color: var(--color-text-muted, #888); font-size: 12px; margin: 4px 0 16px;">
@@ -408,9 +394,7 @@ export function showProjectAISettingsDialog(project: Project): Promise<void> {
           <button class="save-dialog-btn primary" data-cmd="ai-settings-dialog" data-cmd-key="save" data-action="save">Save</button>
         </div>
       </div>
-    `;
-
-    document.body.appendChild(overlay);
+    `);
 
     const suggestionsInput = overlay.querySelector("#ai-suggestions") as HTMLTextAreaElement;
     const chatInput = overlay.querySelector("#ai-chat") as HTMLTextAreaElement;
