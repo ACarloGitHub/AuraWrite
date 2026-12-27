@@ -140,14 +140,7 @@ export async function deobfuscateReaderFonts(dir: string, identifier: string): P
   } catch {
     return;
   }
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
-  const targets: string[] = [];
-  for (const ed of Array.from(doc.querySelectorAll("EncryptedData"))) {
-    const method = ed.querySelector("EncryptionMethod");
-    if (method?.getAttribute("Algorithm") !== OBFUSCATION_ALGORITHM) continue;
-    const uri = ed.querySelector("CipherReference")?.getAttribute("URI");
-    if (uri) targets.push(uri.replace(/^\/+/, ""));
-  }
+  const targets = obfuscatedFontTargets(xml);
   if (!targets.length) return;
 
   // Key: SHA-1 of the unique identifier with all XML whitespace removed.
@@ -172,6 +165,18 @@ export async function deobfuscateReaderFonts(dir: string, identifier: string): P
       // best effort: a deobfuscation failure leaves the original file
     }
   }
+}
+
+function obfuscatedFontTargets(xml: string): string[] {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  const targets: string[] = [];
+  for (const ed of Array.from(doc.querySelectorAll("EncryptedData"))) {
+    const method = ed.querySelector("EncryptionMethod");
+    if (method?.getAttribute("Algorithm") !== OBFUSCATION_ALGORITHM) continue;
+    const uri = ed.querySelector("CipherReference")?.getAttribute("URI");
+    if (uri) targets.push(uri.replace(/^\/+/, ""));
+  }
+  return targets;
 }
 
 async function sha1Bytes(text: string): Promise<Uint8Array> {
