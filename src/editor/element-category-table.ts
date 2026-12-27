@@ -127,6 +127,10 @@ function wrapCategory(): CategorySpec {
   return { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS };
 }
 
+function rotationCategory(): CategorySpec {
+  return { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS };
+}
+
 export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
   wrapCategory(),
   {
@@ -135,7 +139,7 @@ export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
     sign: SIZE_SIGN,
     controls: ["img-width", "img-height", "img-x-field", "img-y-field", "img-aspect-lock"],
   },
-  { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS },
+  rotationCategory(),
   {
     id: "frame",
     label: "Frame",
@@ -180,7 +184,7 @@ export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
 export const BOX_CATEGORIES: readonly CategorySpec[] = [
   wrapCategory(),
   { id: "size", label: "Size", sign: SIZE_SIGN, controls: ["box-width", "box-x-field", "box-y-field"] },
-  { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS },
+  rotationCategory(),
   {
     id: "background",
     label: "Background",
@@ -205,7 +209,7 @@ export const SHAPE_CATEGORIES: readonly CategorySpec[] = [
     sign: SIZE_SIGN,
     controls: ["shape-width", "shape-height", "shape-x-field", "shape-y-field"],
   },
-  { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS },
+  rotationCategory(),
   {
     id: "shape",
     label: "Shape",
@@ -236,7 +240,7 @@ export const BUBBLE_CATEGORIES: readonly CategorySpec[] = [
     sign: SIZE_SIGN,
     controls: ["bubble-width", "bubble-height", "bubble-x-field", "bubble-y-field"],
   },
-  { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS },
+  rotationCategory(),
   {
     id: "bubble",
     label: "Bubble",
