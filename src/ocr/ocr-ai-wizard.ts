@@ -131,6 +131,66 @@ function renderHardwareStep(
   })();
 }
 
+async function runDownloadFlow(
+  backBtn: HTMLButtonElement,
+  nextBtn: HTMLButtonElement,
+  skipBtn: HTMLButtonElement | null,
+): Promise<void> {
+  backBtn.style.display = "none";
+  nextBtn.style.display = "none";
+  if (skipBtn) {
+    skipBtn.textContent = "Cancel";
+    skipBtn.style.display = "";
+    skipBtn.onclick = () => {
+      dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
+    };
+  }
+
+  const statusEl = document.getElementById("wizard-download-status");
+
+  try {
+    if (statusEl) statusEl.innerHTML = `<p>Step 1/2: Downloading OCR AI runtime (GPU only)...</p>`;
+    try {
+      await ocrAiDownloadResources();
+      if (statusEl) statusEl.innerHTML = `<p>Step 1/2: OCR AI runtime ✓</p><p>Step 2/2: Downloading Q8_0 model + mmproj (~1.1 GB)...</p><p class="preference-hint">Progress appears at the bottom of the screen.</p>`;
+    } catch (resErr) {
+      const resMsg = resErr instanceof Error ? resErr.message : String(resErr);
+      if (resMsg.includes("requires a GPU") || resMsg.includes("No compatible GPU")) {
+        if (statusEl) statusEl.innerHTML = `<p style="color:var(--error);">${escapeHtml(resMsg)}</p><p class="preference-hint">OCR AI requires an NVIDIA, AMD, or Apple GPU.</p>`;
+        nextBtn.style.display = "";
+        nextBtn.textContent = "Close";
+        nextBtn.disabled = false;
+        if (skipBtn) skipBtn.style.display = "none";
+        nextBtn.onclick = () => {
+          dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
+        };
+        return;
+      }
+      throw resErr;
+    }
+
+    if (statusEl) statusEl.innerHTML = `<p>Step 2/2: Downloading Q8_0 model + mmproj (~1.1 GB)...</p><p class="preference-hint">Progress appears at the bottom of the screen.</p>`;
+    await ocrAiDownloadModel("q8_0");
+
+    if (statusEl) statusEl.innerHTML = `<p style="color:#4caf50;">Download complete!</p>`;
+    currentStep = "done";
+    renderOcrWizardStep();
+  } catch (e) {
+    const errorMsg = e instanceof Error ? e.message : String(e);
+    if (statusEl) {
+      statusEl.innerHTML = `<p style="color:var(--error);">Download failed: ${escapeHtml(errorMsg)}</p>
+        <p class="preference-hint">You can try again from Preferences → OCR.</p>`;
+    }
+    nextBtn.style.display = "";
+    nextBtn.textContent = "Close";
+    nextBtn.disabled = false;
+    if (skipBtn) skipBtn.style.display = "none";
+    nextBtn.onclick = () => {
+      dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
+    };
+  }
+}
+
 function renderOcrWizardStep(): void {
   const title = document.getElementById("ocr-ai-wizard-title");
   const body = document.getElementById("ocr-ai-wizard-body");
@@ -168,61 +228,7 @@ function renderOcrWizardStep(): void {
       nextBtn.textContent = "Download";
       nextBtn.disabled = false;
 
-      nextBtn.onclick = async () => {
-        backBtn.style.display = "none";
-        nextBtn.style.display = "none";
-        if (skipBtn) {
-          skipBtn.textContent = "Cancel";
-          skipBtn.style.display = "";
-          skipBtn.onclick = () => {
-            dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
-          };
-        }
-
-        const statusEl = document.getElementById("wizard-download-status");
-
-        try {
-          if (statusEl) statusEl.innerHTML = `<p>Step 1/2: Downloading OCR AI runtime (GPU only)...</p>`;
-          try {
-            await ocrAiDownloadResources();
-            if (statusEl) statusEl.innerHTML = `<p>Step 1/2: OCR AI runtime ✓</p><p>Step 2/2: Downloading Q8_0 model + mmproj (~1.1 GB)...</p><p class="preference-hint">Progress appears at the bottom of the screen.</p>`;
-          } catch (resErr) {
-            const resMsg = resErr instanceof Error ? resErr.message : String(resErr);
-            if (resMsg.includes("requires a GPU") || resMsg.includes("No compatible GPU")) {
-              if (statusEl) statusEl.innerHTML = `<p style="color:var(--error);">${escapeHtml(resMsg)}</p><p class="preference-hint">OCR AI requires an NVIDIA, AMD, or Apple GPU.</p>`;
-              nextBtn.style.display = "";
-              nextBtn.textContent = "Close";
-              nextBtn.disabled = false;
-              if (skipBtn) skipBtn.style.display = "none";
-              nextBtn.onclick = () => {
-                dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
-              };
-              return;
-            }
-            throw resErr;
-          }
-
-          if (statusEl) statusEl.innerHTML = `<p>Step 2/2: Downloading Q8_0 model + mmproj (~1.1 GB)...</p><p class="preference-hint">Progress appears at the bottom of the screen.</p>`;
-          await ocrAiDownloadModel("q8_0");
-
-          if (statusEl) statusEl.innerHTML = `<p style="color:#4caf50;">Download complete!</p>`;
-          currentStep = "done";
-          renderOcrWizardStep();
-        } catch (e) {
-          const errorMsg = e instanceof Error ? e.message : String(e);
-          if (statusEl) {
-            statusEl.innerHTML = `<p style="color:var(--error);">Download failed: ${escapeHtml(errorMsg)}</p>
-              <p class="preference-hint">You can try again from Preferences → OCR.</p>`;
-          }
-          nextBtn.style.display = "";
-          nextBtn.textContent = "Close";
-          nextBtn.disabled = false;
-          if (skipBtn) skipBtn.style.display = "none";
-          nextBtn.onclick = () => {
-            dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
-          };
-        }
-      };
+      nextBtn.onclick = () => runDownloadFlow(backBtn, nextBtn, skipBtn);
       break;
 
     case "done":
