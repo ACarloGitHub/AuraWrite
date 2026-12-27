@@ -420,6 +420,16 @@ async function saveProjectOverrides(
   }
 }
 
+function aiSettingsValues(project: Project, tpl: ReturnType<typeof getTemplate>) {
+  const defaultSuggestions = tpl ? tpl.prompts.suggestions : "You are a helpful writing assistant.";
+  const defaultChat = tpl ? tpl.prompts.chat : "You are a helpful writing assistant.";
+  const styles = tpl ? tpl.styles.map((s) => s.name) : [];
+  const currentSuggestions = project.suggestions_prompt_override ?? defaultSuggestions;
+  const currentChat = project.chat_prompt_override ?? defaultChat;
+  const currentStyle = project.selected_style ?? tpl?.defaultStyleName ?? "";
+  return { defaultSuggestions, defaultChat, styles, currentSuggestions, currentChat, currentStyle };
+}
+
 /**
  * Show a custom confirmation dialog
  * @returns true if confirmed, false otherwise
@@ -427,13 +437,8 @@ async function saveProjectOverrides(
 export function showProjectAISettingsDialog(project: Project): Promise<void> {
   return new Promise((resolve) => {
     const tpl = getTemplate(project.template_type);
-    const defaultSuggestions = tpl ? tpl.prompts.suggestions : "You are a helpful writing assistant.";
-    const defaultChat = tpl ? tpl.prompts.chat : "You are a helpful writing assistant.";
-    const styles = tpl ? tpl.styles.map((s) => s.name) : [];
-
-    const currentSuggestions = project.suggestions_prompt_override ?? defaultSuggestions;
-    const currentChat = project.chat_prompt_override ?? defaultChat;
-    const currentStyle = project.selected_style ?? tpl?.defaultStyleName ?? "";
+    const { defaultSuggestions, defaultChat, styles, currentSuggestions, currentChat, currentStyle } =
+      aiSettingsValues(project, tpl);
 
     const overlay = createOverlay("save-dialog-overlay", `
       <div class="save-dialog ai-settings-dialog">
