@@ -26,6 +26,12 @@ interface ZoneElement {
   selector: string;
 }
 
+interface ResolvedZoneImages {
+  canvasUrl: string;
+  groupUrl: string;
+  zoneUrls: Map<CustomZoneKey, string>;
+}
+
 /** The five panels and the two rails, in the order the theme thinks of them. */
 const ZONES: ZoneElement[] = [
   { key: "projects", selector: "#project-panel" },
@@ -108,6 +114,18 @@ async function urlOf(path: string): Promise<string> {
   return url;
 }
 
+/** Resolves every image first, so the paint that follows has no window half-dressed. */
+async function resolveZoneImages(prefs: Preferences): Promise<ResolvedZoneImages> {
+  const canvasUrl = prefs.customBgImage ? await urlOf(prefs.customBgImage) : "";
+  const groupUrl = prefs.customPanelImage ? await urlOf(prefs.customPanelImage) : "";
+  const zoneUrls = new Map<CustomZoneKey, string>();
+  for (const zone of ZONES) {
+    const own = prefs.customZoneLooks[zone.key]?.image;
+    if (own) zoneUrls.set(zone.key, await urlOf(own));
+  }
+  return { canvasUrl, groupUrl, zoneUrls };
+}
+
 /**
  * Repaints the background images of the canvas and of the zones. Runs after
  * `applyZoneColours`; a change of theme mid-flight discards the result.
@@ -121,18 +139,11 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
   const input = themeInputOf(prefs);
   // The rails' group colour: their own choice, or the panels'. Never blank.
   const railGroup = railColor(input);
-  const groupImage = prefs.customPanelImage;
   const groupOpacity = prefs.customPanelImageOpacity;
   const groupFit = fitVars(prefs.customPanelImageFit, prefs.customPanelImageSize);
 
   // Resolve every image first, then paint in one go: no half-dressed window.
-  const canvasUrl = prefs.customBgImage ? await urlOf(prefs.customBgImage) : "";
-  const groupUrl = groupImage ? await urlOf(groupImage) : "";
-  const zoneUrls = new Map<CustomZoneKey, string>();
-  for (const zone of ZONES) {
-    const own = prefs.customZoneLooks[zone.key]?.image;
-    if (own) zoneUrls.set(zone.key, await urlOf(own));
-  }
+  const { canvasUrl, groupUrl, zoneUrls } = await resolveZoneImages(prefs);
   if (mine !== generation) return;
 
   const canvas = canvasElement();
