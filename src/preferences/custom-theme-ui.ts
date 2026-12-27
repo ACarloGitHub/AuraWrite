@@ -205,7 +205,7 @@ function updateImageSizeVisibility(): void {
 }
 
 /** Refills the controls of the theme from the stored preferences. */
-export function renderCustomThemeForm(prefs: Preferences): void {
+function renderImageControls(prefs: Preferences): void {
   const bgOpacity = el<HTMLInputElement>("pref-custom-bg-image-opacity");
   if (bgOpacity) bgOpacity.value = String(prefs.customBgImageOpacity);
   const panelOpacity = el<HTMLInputElement>("pref-custom-panel-image-opacity");
@@ -219,6 +219,10 @@ export function renderCustomThemeForm(prefs: Preferences): void {
   const panelSize = el<HTMLInputElement>("pref-custom-panel-image-size");
   if (panelSize) panelSize.value = String(clampImageSize(prefs.customPanelImageSize));
   updateImageSizeVisibility();
+}
+
+export function renderCustomThemeForm(prefs: Preferences): void {
+  renderImageControls(prefs);
 
   const list = el<HTMLDivElement>("custom-zone-list");
   if (list) {
