@@ -207,6 +207,10 @@ export async function readFileText(path: string): Promise<string> {
 /** Read a binary file from disk. */
 export async function loadBinaryFile(path: string): Promise<Uint8Array> {
   const base64 = await invoke<string>("load_binary_file", { path });
+  return base64ToBytes(base64);
+}
+
+function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
