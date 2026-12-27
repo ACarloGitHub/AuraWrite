@@ -384,6 +384,21 @@ function probeEditorMetrics(
 }
 
 /**
+ * The live CSS reads these: the paragraphs' calc() multiplies the chosen
+ * spacing by the family's natural line. Written only when changed, so an
+ * unchanged sync touches no style.
+ */
+function writeNaturalVars(el: Element, naturalBody: number, naturalHeading: number): void {
+  const live = el as HTMLElement;
+  if (live.style?.getPropertyValue("--aw-natural") !== String(naturalBody)) {
+    live.style.setProperty("--aw-natural", String(naturalBody));
+  }
+  if (live.style?.getPropertyValue("--aw-natural-h") !== String(naturalHeading)) {
+    live.style.setProperty("--aw-natural-h", String(naturalHeading));
+  }
+}
+
+/**
  * Refresh metrics by probing the real cascade. Attach a hidden sample to the
  * editor's own parent so descendant selectors (`.ProseMirror h1`,
  * `.aw-figure__caption`...) match exactly as in the live editor.
@@ -402,16 +417,7 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
     parent.appendChild(host);
     const { next, naturalHeading } = probeEditorMetrics(host, cs, bodySizePx, naturalBody);
     parent.removeChild(host);
-    // The live CSS reads these: the paragraphs' calc() multiplies the chosen
-    // spacing by the family's natural line. Written only when changed, so an
-    // unchanged sync touches no style.
-    const live = el as HTMLElement;
-    if (live.style?.getPropertyValue("--aw-natural") !== String(naturalBody)) {
-      live.style.setProperty("--aw-natural", String(naturalBody));
-    }
-    if (live.style?.getPropertyValue("--aw-natural-h") !== String(naturalHeading)) {
-      live.style.setProperty("--aw-natural-h", String(naturalHeading));
-    }
+    writeNaturalVars(el, naturalBody, naturalHeading);
     if (!editorMetricsEq(metrics, next)) {
       metrics = next;
       metricsGen++;
