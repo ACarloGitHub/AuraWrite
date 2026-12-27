@@ -64,6 +64,13 @@ export function isCornerHandle(target: EventTarget | null): boolean {
   return hasHandleClass(target, CORNER_CLASS);
 }
 
+function createHandle(className: string, onDown: (event: MouseEvent) => void): HTMLDivElement {
+  const handle = document.createElement("div");
+  handle.className = className;
+  handle.addEventListener("mousedown", onDown);
+  return handle;
+}
+
 /** Create the four corner handles on `host`; `onCorner` gets each mousedown. */
 export function createCornerHandles(
   host: HTMLElement,
@@ -71,9 +78,7 @@ export function createCornerHandles(
 ): HTMLElement[] {
   const handles: HTMLElement[] = [];
   for (const corner of CORNER_HANDLES) {
-    const handle = document.createElement("div");
-    handle.className = `${CORNER_CLASS} ${CORNER_CLASS}--${corner}`;
-    handle.addEventListener("mousedown", (e) => onCorner(e, corner));
+    const handle = createHandle(`${CORNER_CLASS} ${CORNER_CLASS}--${corner}`, (e) => onCorner(e, corner));
     host.appendChild(handle);
     handles.push(handle);
   }
@@ -199,10 +204,8 @@ export function createRotateHandle(
   onStart: (event: MouseEvent) => void,
   title?: string
 ): HTMLElement {
-  const handle = document.createElement("div");
-  handle.className = ROTATE_HANDLE_CLASS;
+  const handle = createHandle(ROTATE_HANDLE_CLASS, onStart);
   if (title) handle.title = title;
-  handle.addEventListener("mousedown", onStart);
   painted.appendChild(handle);
   return handle;
 }
@@ -311,9 +314,7 @@ export function createShapeHandles(
 ): Record<string, HTMLElement> {
   const handles: Record<string, HTMLElement> = {};
   for (const part of parts) {
-    const handle = document.createElement("div");
-    handle.className = `${SHAPE_HANDLE_CLASS} ${SHAPE_HANDLE_CLASS}--${part}`;
-    handle.addEventListener("mousedown", (e) => onGrab(e, part));
+    const handle = createHandle(`${SHAPE_HANDLE_CLASS} ${SHAPE_HANDLE_CLASS}--${part}`, (e) => onGrab(e, part));
     host.appendChild(handle);
     handles[part] = handle;
   }
