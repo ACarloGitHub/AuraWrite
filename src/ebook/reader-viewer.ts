@@ -412,6 +412,17 @@ function stripUnsafeElements(doc: Document): void {
   doc.querySelectorAll("a[href^='javascript:'], img[src^='javascript:']").forEach((n) => n.remove());
 }
 
+function resolveChapterImages(doc: Document, dir: string, chapterBase: string): void {
+  // Resolve images relative to the chapter folder into asset:// URLs.
+  doc.querySelectorAll("img").forEach((img) => {
+    const src = img.getAttribute("src");
+    if (!src) return;
+    if (/^(https?:|data:|blob:|file:|tauri:|asset:)/i.test(src)) return;
+    if (/^[a-zA-Z]:[\\/]/.test(src) || src.startsWith("/")) return;
+    img.setAttribute("src", resolveAsset(dir, chapterBase, src));
+  });
+}
+
 async function renderChapter(scrollRatio?: number, anchor?: string | null): Promise<void> {
   if (!currentDir) return;
   const dir = currentDir;
@@ -430,15 +441,7 @@ async function renderChapter(scrollRatio?: number, anchor?: string | null): Prom
   const chapterBase = chapter.href.includes("/") ? chapter.href.slice(0, chapter.href.lastIndexOf("/")) : "";
 
   stripUnsafeElements(doc);
-
-  // Resolve images relative to the chapter folder into asset:// URLs.
-  doc.querySelectorAll("img").forEach((img) => {
-    const src = img.getAttribute("src");
-    if (!src) return;
-    if (/^(https?:|data:|blob:|file:|tauri:|asset:)/i.test(src)) return;
-    if (/^[a-zA-Z]:[\\/]/.test(src) || src.startsWith("/")) return;
-    img.setAttribute("src", resolveAsset(dir, chapterBase, src));
-  });
+  resolveChapterImages(doc, dir, chapterBase);
 
   // Load the book's stylesheets inline (CSP: only inline <style> is allowed)
   // and resolve every url(...) inside them against the stylesheet folder.
