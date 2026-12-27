@@ -135,6 +135,13 @@ function wireInfoDialogLink(overlay: HTMLElement): void {
   });
 }
 
+/** A click on the backdrop (not inside the dialog) closes the dialog. */
+function wireInfoDialogBackdrop(overlay: HTMLElement): void {
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
+}
+
 /** The OK button: applies the «Don't show again» choice and closes the dialog. */
 function wireInfoDialogOk(overlay: HTMLElement): void {
   overlay.querySelector("#audiobook-gen-ok")?.addEventListener("click", () => {
@@ -173,7 +180,5 @@ function showInfoDialog(withDownloadLink: boolean, input?: AudiobookExportInput)
     }
   });
   wireInfoDialogLink(overlay);
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) overlay.remove();
-  });
+  wireInfoDialogBackdrop(overlay);
 }
