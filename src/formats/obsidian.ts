@@ -132,7 +132,7 @@ function buildFrontmatter(doc: Document): string {
  */
 function documentToMarkdown(
   doc: Document,
-  allDocsByTitle: Map<string, Document>
+  allDocs: Document[]
 ): string {
   const frontmatter = buildFrontmatter(doc);
   const bodyJson = doc.content_json || "";
@@ -169,9 +169,7 @@ function documentToMarkdown(
         const m = href.match(/^aurawrite-doc:\/\/([a-zA-Z0-9-]+)$/);
         if (m) {
           const id = m[1];
-          const target = Array.from(allDocsByTitle.values()).find(
-            (d) => d.id === id
-          );
+          const target = allDocs.find((d) => d.id === id);
           return `[[${target ? target.title : id}]]`;
         }
         return null; // keep as-is for http(s), mailto, etc.
@@ -360,21 +358,12 @@ export async function exportProjectToVault(
   // 6. Build section tree
   const sectionTree = buildSectionTree(sectionsFlat);
 
-  // 7. Load ALL documents up front, build title index
+  // 7. Load ALL documents up front
   onProgress?.(0.15, "Loading documents...");
   const allDocs: Document[] = [];
   for (const s of sectionsFlat) {
     const docs = await loadDocumentsForSection(s.id);
     allDocs.push(...docs);
-  }
-  const docsByTitle = new Map<string, Document>();
-  for (const d of allDocs) {
-    if (d.title) {
-      // First title wins (Obsidian convention)
-      if (!docsByTitle.has(d.title)) {
-        docsByTitle.set(d.title, d);
-      }
-    }
   }
 
   // 8. Write all sections + documents
@@ -400,7 +389,7 @@ export async function exportProjectToVault(
       onProgress?.(0.1 + 0.7 * (step / totalSteps), `Writing ${doc.title}...`);
 
       // Markdown content
-      const md = documentToMarkdown(doc, docsByTitle);
+      const md = documentToMarkdown(doc, allDocs);
       const docFileName = sanitizeFilename(doc.title) + ".md";
       const docPath = joinPath(sectionDir, docFileName);
       await vaultWriteFile(docPath, md);
