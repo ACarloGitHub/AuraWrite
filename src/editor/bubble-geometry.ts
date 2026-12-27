@@ -163,6 +163,15 @@ function ellipseRing(w: number, h: number): Pt[] {
   return pts;
 }
 
+function straightRectRing(w: number, h: number): Pt[] {
+  return [
+    { x: 0, y: 0 },
+    { x: w, y: 0 },
+    { x: w, y: h },
+    { x: 0, y: h },
+  ];
+}
+
 /**
  * The body's outline as a closed ring of points, clockwise, starting at the
  * top-left corner (rectangle) or at the top-left point (ellipse).
@@ -172,14 +181,7 @@ export function bubbleBodyRing(body: BubbleBody, width: number, height: number, 
   const h = Math.max(1, height);
   if (body === "ellipse") return ellipseRing(w, h);
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
-  if (r < 0.5) {
-    return [
-      { x: 0, y: 0 },
-      { x: w, y: 0 },
-      { x: w, y: h },
-      { x: 0, y: h },
-    ];
-  }
+  if (r < 0.5) return straightRectRing(w, h);
   const pts: Pt[] = [];
   const steps = 10;
   const arc = (cx: number, cy: number, a0: number, a1: number): void => {
