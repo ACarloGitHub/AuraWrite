@@ -245,6 +245,12 @@ async function chooseBoxBackgroundImage(
   }
 }
 
+function previewBackground(bg: string | undefined, bgAlpha: number | null, defaultAlpha: number): string {
+  const rgb = hexToRgb(bg || "#3498db");
+  const shownAlpha = bgAlpha === null ? defaultAlpha : bgAlpha / 100;
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${shownAlpha})`;
+}
+
 export function openColorPicker(options: ColorPickerOptions): void {
   const {
     itemType,
@@ -463,9 +469,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
   // Preview
   function updatePreview(): void {
     const box = overlay.querySelector("#cp-preview-box") as HTMLDivElement;
-    const rgb = hexToRgb(selectedBg || "#3498db");
-    const shownAlpha = boxNow.bgAlpha === null ? alpha : boxNow.bgAlpha / 100;
-    box.style.background = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${shownAlpha})`;
+    box.style.background = previewBackground(selectedBg, boxNow.bgAlpha, alpha);
     box.style.color = selectedText || "#ffffff";
   }
   updatePreview();
