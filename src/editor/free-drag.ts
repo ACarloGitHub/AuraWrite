@@ -61,6 +61,26 @@ export interface FreeDragHooks {
  * Start a possible drag of the element rendered by `dom`. Returns true when the
  * press turned into a drag (the caller must then not treat it as a click).
  */
+function pressBoxGeometry(
+  view: EditorView,
+  dom: HTMLElement,
+): { ownLeft: number; ownTop: number; width: number; height: number; top: number } {
+  // TWO boxes matter here, and confusing them was defect 14. `getBoundingClientRect`
+  // returns the PAINTED box: with a rotation it is the quadrilateral around the turned
+  // element, wider and offset from what the element actually is. `offsetWidth`/
+  // `offsetHeight` are the element's OWN box (photo, caption, frame: the unit that turns),
+  // and that is the box the placement, the toolbar fields and the document all speak about.
+  // A rotation pivots on the centre, so the two boxes share their centre and the own box is
+  // recovered from it - no angle, no trigonometry, exact at any zoom.
+  const rect = dom.getBoundingClientRect();
+  const scale = appliedScale(view.dom) || 1;
+  const width = Math.round(dom.offsetWidth * scale);
+  const height = Math.round(dom.offsetHeight * scale);
+  const ownLeft = rect.left + rect.width / 2 - width / 2;
+  const ownTop = rect.top + rect.height / 2 - height / 2;
+  return { ownLeft, ownTop, width, height, top: rect.top };
+}
+
 function sweepStaleFlight(): void {
   document.querySelectorAll(`.${FLIGHT_CLASS}`).forEach((stale) => stale.classList.remove(FLIGHT_CLASS));
   document.querySelectorAll(".aw-free-ghost, .aw-free-guide").forEach((stale) => stale.remove());
@@ -87,25 +107,13 @@ export function startFreeDrag(
   const originY = event.clientY;
   // Where inside the element the user grabbed: the copy must keep that offset
   // or the element jumps under the pointer at the first move.
-  // TWO boxes matter here, and confusing them was defect 14. `getBoundingClientRect`
-  // returns the PAINTED box: with a rotation it is the quadrilateral around the turned
-  // element, wider and offset from what the element actually is. `offsetWidth`/
-  // `offsetHeight` are the element's OWN box (photo, caption, frame: the unit that turns),
-  // and that is the box the placement, the toolbar fields and the document all speak about.
-  // A rotation pivots on the centre, so the two boxes share their centre and the own box is
-  // recovered from it - no angle, no trigonometry, exact at any zoom.
-  const rect = dom.getBoundingClientRect();
-  const scale = appliedScale(view.dom) || 1;
-  const ownVisualWidth = Math.round(dom.offsetWidth * scale);
-  const ownVisualHeight = Math.round(dom.offsetHeight * scale);
-  const ownLeft = rect.left + rect.width / 2 - ownVisualWidth / 2;
-  const ownTop = rect.top + rect.height / 2 - ownVisualHeight / 2;
+  const box = pressBoxGeometry(view, dom);
   // Where inside the element's OWN box the user grabbed: the copy keeps that offset or the
   // element jumps under the pointer at the first move.
-  const grabOffsetX = originX - ownLeft;
-  const grabOffsetY = originY - ownTop;
-  const width = ownVisualWidth;
-  const height = ownVisualHeight;
+  const grabOffsetX = originX - box.ownLeft;
+  const grabOffsetY = originY - box.ownTop;
+  const width = box.width;
+  const height = box.height;
 
   // F3.2b: an element that is ALREADY free follows the pointer with its text
   // band while it flies. The press records what the band hangs from - the
@@ -121,7 +129,7 @@ export function startFreeDrag(
     ghost: null,
     guide: null,
   };
-  let anchorTopClient = rect.top;
+  let anchorTopClient = box.top;
 
   const ensureGhost = (): HTMLElement => {
     if (flight.ghost) return flight.ghost;
@@ -290,7 +298,7 @@ export function startFreeDrag(
       startTop,
       // Where the element itself sat when the press began: the reference used
       // when the drop has no text block above it and a line must be opened.
-      pressTopClient: ownTop,
+      pressTopClient: box.ownTop,
       anchorTopClient: released ? released.top : anchorTopClient,
       anchorIndex: released ? released.index : -1,
       textPos: releasedPrecise ? releasedPrecise.pos : null,
