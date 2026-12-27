@@ -169,6 +169,14 @@ function openSplitPanel(view: EditorView, button: HTMLElement): void {
 
 let sortPanel: HTMLElement | null = null;
 
+function applySortPanel(view: EditorView): void {
+  const column = Number(el<HTMLSelectElement>("tbl-sort-column")?.value ?? "0");
+  const direction = (el<HTMLSelectElement>("tbl-sort-direction")?.value ?? "asc") as SortDirection;
+  const type = (el<HTMLSelectElement>("tbl-sort-type")?.value ?? "text") as SortType;
+  sortTable(view, { column, direction, type });
+  hideSortPanel();
+}
+
 function ensureSortPanel(view: EditorView): HTMLElement {
   if (sortPanel) return sortPanel;
 
@@ -183,24 +191,16 @@ function ensureSortPanel(view: EditorView): HTMLElement {
     '<button id="tbl-sort-apply" type="button" class="table-picker-apply">Sort</button>';
   document.body.appendChild(sortPanel);
 
-  const apply = () => {
-    const column = Number(el<HTMLSelectElement>("tbl-sort-column")?.value ?? "0");
-    const direction = (el<HTMLSelectElement>("tbl-sort-direction")?.value ?? "asc") as SortDirection;
-    const type = (el<HTMLSelectElement>("tbl-sort-type")?.value ?? "text") as SortType;
-    sortTable(view, { column, direction, type });
-    hideSortPanel();
-  };
-
   sortPanel.addEventListener("click", (event) => {
     if ((event.target as HTMLElement).closest("#tbl-sort-apply")) {
       event.preventDefault();
-      apply();
+      applySortPanel(view);
     }
   });
   sortPanel.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      apply();
+      applySortPanel(view);
     } else if (event.key === "Escape") {
       event.preventDefault();
       hideSortPanel();
