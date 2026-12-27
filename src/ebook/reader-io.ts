@@ -306,7 +306,10 @@ export async function readReaderSpine(dir: string): Promise<ReaderChapter[]> {
     return [];
   }
   const opf = new DOMParser().parseFromString(opfXml, "application/xml");
+  return opfSpineChapters(opf);
+}
 
+function opfSpineChapters(opf: Document): ReaderChapter[] {
   const manifest = new Map<string, string>();
   opf.querySelectorAll("manifest > item").forEach((item) => {
     const id = item.getAttribute("id");
