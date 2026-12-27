@@ -448,6 +448,11 @@ async function inlineChapterStylesheets(doc: Document, dir: string, chapterBase:
   }
 }
 
+function chapterBarTitle(chapter: { title: string }): string {
+  const prefix = currentReadingList.length > 1 ? `${currentChapterIndex + 1}/${currentReadingList.length} · ` : "";
+  return `${prefix}${chapter.title}`;
+}
+
 async function renderChapter(scrollRatio?: number, anchor?: string | null): Promise<void> {
   if (!currentDir) return;
   const dir = currentDir;
@@ -489,10 +494,7 @@ async function renderChapter(scrollRatio?: number, anchor?: string | null): Prom
   }
 
   const barTitle = el().querySelector(".reader-viewer__title");
-  if (barTitle) {
-    const prefix = currentReadingList.length > 1 ? `${currentChapterIndex + 1}/${currentReadingList.length} · ` : "";
-    barTitle.textContent = `${prefix}${chapter.title}`;
-  }
+  if (barTitle) barTitle.textContent = chapterBarTitle(chapter);
   const prev = el().querySelector<HTMLButtonElement>("#reader-prev");
   const next = el().querySelector<HTMLButtonElement>("#reader-next");
   if (prev) prev.disabled = currentChapterIndex <= 0;
