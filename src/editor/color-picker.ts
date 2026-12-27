@@ -132,7 +132,25 @@ function colorPickerMarkup(
         ` : ''}
         <div class="color-picker-section">
           <label>Box</label>
-          <div class="cp-box-controls">
+${boxControlsMarkup()}
+        </div>
+        <div class="color-picker-preview" id="cp-preview">
+          <div class="color-picker-preview-label">Preview</div>
+          <div class="color-picker-preview-box" id="cp-preview-box">
+            <span class="color-picker-preview-text"></span>
+          </div>
+        </div>
+      </div>
+      <div class="color-picker-footer">
+        <button class="color-picker-btn reset" id="cp-reset">Reset</button>
+        <button class="color-picker-btn save" id="cp-save" data-cmd="customize-dialog" data-cmd-key="save">Save</button>
+      </div>
+    </div>
+  `;
+}
+
+function boxControlsMarkup(): string {
+  return `          <div class="cp-box-controls">
             <div class="cp-box-group">
               <div class="cp-box-group__title">Corners</div>
               <div class="cp-box-row"><span>Radius</span><input type="number" id="cp-box-radius" min="0" max="24" step="1"></div>
@@ -160,21 +178,7 @@ function colorPickerMarkup(
               <div class="cp-box-row"><span>Image</span><div class="cp-box-img-btns"><button type="button" id="cp-box-bg-choose">Choose…</button><button type="button" id="cp-box-bg-remove">Remove</button></div></div>
               <div class="cp-box-row"><span>Opacity %</span><input type="number" id="cp-box-bg-opacity" min="0" max="100" step="1"></div>
             </div>
-          </div>
-        </div>
-        <div class="color-picker-preview" id="cp-preview">
-          <div class="color-picker-preview-label">Preview</div>
-          <div class="color-picker-preview-box" id="cp-preview-box">
-            <span class="color-picker-preview-text"></span>
-          </div>
-        </div>
-      </div>
-      <div class="color-picker-footer">
-        <button class="color-picker-btn reset" id="cp-reset">Reset</button>
-        <button class="color-picker-btn save" id="cp-save" data-cmd="customize-dialog" data-cmd-key="save">Save</button>
-      </div>
-    </div>
-  `;
+          </div>`;
 }
 
 export function openColorPicker(options: ColorPickerOptions): void {
