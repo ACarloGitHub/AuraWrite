@@ -252,6 +252,31 @@ async function pickOcrAiSavePath(defaultName: string): Promise<string | null> {
   return selected;
 }
 
+function insertAiResult(fullText: string): void {
+  const editorView = (window as unknown as { _auraWriteEditorView?: EditorViewLike | null })._auraWriteEditorView ?? null;
+  if (editorView) {
+    const doc = fromMarkdown(fullText);
+    const schema = editorView.state.schema;
+    const nodes: Node[] = [];
+
+    for (const node of doc.content || []) {
+      const pmNode = schema.nodeFromJSON(node);
+      if (pmNode) {
+        nodes.push(pmNode);
+      }
+    }
+
+    if (nodes.length > 0) {
+      insertNodesAtSelection(editorView, nodes);
+    }
+  } else {
+    showModal(
+      "OCR AI Result",
+      'No document is open in the editor. Use "Save to disk" instead.',
+    );
+  }
+}
+
 async function runOcrAiAndInsert(
   filePath: string,
   quantization: string,
@@ -288,28 +313,7 @@ async function runOcrAiAndInsert(
   }
 
   if (outputMode === "insert") {
-    const editorView = (window as unknown as { _auraWriteEditorView?: EditorViewLike | null })._auraWriteEditorView ?? null;
-    if (editorView) {
-      const doc = fromMarkdown(fullText);
-      const schema = editorView.state.schema;
-      const nodes: Node[] = [];
-
-      for (const node of doc.content || []) {
-        const pmNode = schema.nodeFromJSON(node);
-        if (pmNode) {
-          nodes.push(pmNode);
-        }
-      }
-
-      if (nodes.length > 0) {
-        insertNodesAtSelection(editorView, nodes);
-      }
-    } else {
-      showModal(
-        "OCR AI Result",
-        'No document is open in the editor. Use "Save to disk" instead.',
-      );
-    }
+    insertAiResult(fullText);
   } else {
     const defaultName = defaultResultName(filePath);
     const savePath = await pickOcrAiSavePath(`${defaultName}_ocr_ai`);
