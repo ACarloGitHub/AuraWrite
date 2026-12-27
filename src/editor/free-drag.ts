@@ -569,6 +569,44 @@ interface DropInfo {
  * any distance is computed: viewport coordinates are only used to follow the
  * pointer and to draw the guide.
  */
+function dropInFlowElement(
+  view: EditorView,
+  pos: number,
+  oldEnd: number,
+  node: PMNode,
+  drop: DropInfo,
+  anchorless: boolean,
+  anchorIndex: number,
+  currentIndex: number,
+): void {
+  const { state } = view;
+  // Between two lines of a paragraph: split it and land the element in
+  // between, in one transaction.
+  if (drop.textPos !== null) {
+    dropInFlowBetweenLines(view, pos, oldEnd, node, drop.textPos);
+    return;
+  }
+  // Otherwise only the block it follows changes.
+  const targetIndex = anchorless ? 0 : anchorIndex + 1;
+  if (targetIndex !== currentIndex) {
+    try {
+      const insertPosBefore =
+        targetIndex >= state.doc.childCount
+          ? state.doc.content.size
+          : blockStartPos(view, targetIndex);
+      let tr = state.tr.delete(pos, oldEnd);
+      // Mapping makes the target right whether the element travelled down or
+      // up the document.
+      tr = tr.insert(tr.mapping.map(insertPosBefore), node);
+      view.dispatch(tr);
+    } catch {
+      /* the document stays exactly as it was */
+    }
+  }
+  // The caret follows the element's new place, as it does after a free drop.
+  focusAnchor(view, anchorless ? 0 : anchorIndex);
+}
+
 function applyDrop(view: EditorView, getPos: () => number | undefined, drop: DropInfo): void {
   const pos = getPos();
   if (pos === undefined) return;
@@ -592,31 +630,7 @@ function applyDrop(view: EditorView, getPos: () => number | undefined, drop: Dro
   // horizontal is the business of Left/Center/Right, not of the pointer. Only
   // an explicit command takes an element out of the flow.
   if (!wasFree) {
-    // Between two lines of a paragraph: split it and land the element in
-    // between, in one transaction.
-    if (drop.textPos !== null) {
-      dropInFlowBetweenLines(view, pos, oldEnd, node, drop.textPos);
-      return;
-    }
-    // Otherwise only the block it follows changes.
-    const targetIndex = anchorless ? 0 : anchorIndex + 1;
-    if (targetIndex !== currentIndex) {
-      try {
-        const insertPosBefore =
-          targetIndex >= state.doc.childCount
-            ? state.doc.content.size
-            : blockStartPos(view, targetIndex);
-        let tr = state.tr.delete(pos, oldEnd);
-        // Mapping makes the target right whether the element travelled down or
-        // up the document.
-        tr = tr.insert(tr.mapping.map(insertPosBefore), node);
-        view.dispatch(tr);
-      } catch {
-        /* the document stays exactly as it was */
-      }
-    }
-    // The caret follows the element's new place, as it does after a free drop.
-    focusAnchor(view, anchorless ? 0 : anchorIndex);
+    dropInFlowElement(view, pos, oldEnd, node, drop, anchorless, anchorIndex, currentIndex);
     return;
   }
 
