@@ -447,7 +447,7 @@ export function moveElementToLevel(view: EditorView, level: number): { ok: boole
   if (!target) {
     return { ok: false, text: "depth needs a selected element: select one first (the element, not a word)." };
   }
-  const group = collectGroups(view).find((g) => g.entries.some((entry) => entry.pos === target.pos));
+  const group = pageGroupOf(view, target.pos);
   if (!group) return { ok: false, text: "The selected element is not in a page group (not a free or overlapping element)." };
   const planned = planLevelMove(group.entries, target.pos, level);
   if (!planned.ok) return { ok: false, text: planned.reason };
