@@ -328,6 +328,14 @@ export interface BubbleLayout {
   handles: { tip: Pt; base: Pt };
 }
 
+function tailVectors(tangent: Pt): { normal: Pt; side: Pt } {
+  // Clockwise ring with y down: (ty, -tx) points out of the body.
+  const normal = { x: tangent.y, y: -tangent.x };
+  // The tail's own frame: out along the normal, "along" to its right.
+  const side = { x: normal.y, y: -normal.x };
+  return { normal, side };
+}
+
 /**
  * Build the balloon. `params.width` and `params.height` are the body's, chosen
  * by the author: nothing here measures the text.
@@ -341,10 +349,7 @@ export function bubbleLayout(params: BubbleParams): BubbleLayout {
   const A = bubblePointAt({ ...params, width: bodyW, height: bodyH }, params.at / 100);
   const near = ringNearest(ring, cum, total, A);
   const tangent = near.tangent;
-  // Clockwise ring with y down: (ty, -tx) points out of the body.
-  const normal = { x: tangent.y, y: -tangent.x };
-  // The tail's own frame: out along the normal, "along" to its right.
-  const side = { x: normal.y, y: -normal.x };
+  const { normal, side } = tailVectors(tangent);
 
   const tail = clampTail(params);
   const tipBody = {
