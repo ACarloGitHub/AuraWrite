@@ -28,6 +28,16 @@ export type AudiobookExportInput =
 const INFO_KEY = "aurawrite-audiobook-gen-info-seen";
 const DOWNLOAD_URL = "https://github.com/ACarloGitHub/Audiobook-Generator/releases";
 
+/** Ask the backend to export an ebook; a failure is logged and reads as no answer. */
+async function requestAudiobookExport(ebookPath: string): Promise<AudiobookExportResult | null> {
+  try {
+    return await invoke<AudiobookExportResult>("audiobook_generator_export", { ebookPath });
+  } catch (e) {
+    console.error("[audiobook-gen] export failed:", e);
+    return null;
+  }
+}
+
 /** Main entry point, shared by the panel (Editor/Reader) and the File menu. */
 export async function exportToAudiobookGenerator(input?: AudiobookExportInput): Promise<void> {
   const firstTime = !localStorage.getItem(INFO_KEY);
@@ -35,13 +45,8 @@ export async function exportToAudiobookGenerator(input?: AudiobookExportInput): 
   const ebookPath = await resolveEbookPath(input);
   if (!ebookPath) return;
 
-  let result: AudiobookExportResult;
-  try {
-    result = await invoke<AudiobookExportResult>("audiobook_generator_export", { ebookPath });
-  } catch (e) {
-    console.error("[audiobook-gen] export failed:", e);
-    return;
-  }
+  const result = await requestAudiobookExport(ebookPath);
+  if (!result) return;
 
   if (!result.found) {
     // Not installed: a single dialog with the download link (and the explanation).
