@@ -100,6 +100,33 @@ function appendZoneColorInput(
   row.appendChild(color);
 }
 
+interface ZoneButtonSpec {
+  cmd: string;
+  key: CustomZoneKey;
+  className: string;
+  text: string;
+  title: string;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+function makeZoneButton(spec: ZoneButtonSpec): HTMLButtonElement {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  // Una riga per zona: il ruolo dice che cosa fa, la chiave quale zona.
+  btn.dataset.cmd = spec.cmd;
+  btn.dataset.cmdKey = spec.key;
+  btn.className = spec.className;
+  btn.textContent = spec.text;
+  btn.title = spec.title;
+  btn.disabled = spec.disabled ?? false;
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    spec.onClick();
+  });
+  return btn;
+}
+
 function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
   const prefs = getPreferences();
   const look = prefs.customZoneLooks[key] ?? {};
@@ -115,49 +142,48 @@ function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
 
   appendZoneColorInput(row, key, name, prefs, look);
 
-  const image = document.createElement("button");
-  image.type = "button";
-  // Una riga per zona: il ruolo dice che cosa fa, la chiave quale zona.
-  image.dataset.cmd = "zone-image";
-  image.dataset.cmdKey = key;
-  image.className = "pref-btn custom-zone-image";
-  image.textContent = "Image…";
-  image.title = `Background image of ${name} (opacity of the panels image)`;
-  image.addEventListener("click", (e) => {
-    e.stopPropagation();
-    void chooseImage((path) => setZoneLook(key, { image: path }));
-  });
-  row.appendChild(image);
+  row.appendChild(
+    makeZoneButton({
+      cmd: "zone-image",
+      key,
+      className: "pref-btn custom-zone-image",
+      text: "Image…",
+      title: `Background image of ${name} (opacity of the panels image)`,
+      onClick: () => {
+        void chooseImage((path) => setZoneLook(key, { image: path }));
+      },
+    }),
+  );
 
-  const removeImage = document.createElement("button");
-  removeImage.type = "button";
-  removeImage.dataset.cmd = "zone-image-remove";
-  removeImage.dataset.cmdKey = key;
-  removeImage.className = "pref-btn pref-btn-danger";
-  removeImage.textContent = "×";
-  removeImage.title = `Remove the image of ${name}`;
-  removeImage.disabled = !look.image;
-  removeImage.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setZoneLook(key, { image: null });
-    renderCustomThemeForm(getPreferences());
-  });
-  row.appendChild(removeImage);
+  row.appendChild(
+    makeZoneButton({
+      cmd: "zone-image-remove",
+      key,
+      className: "pref-btn pref-btn-danger",
+      text: "×",
+      title: `Remove the image of ${name}`,
+      disabled: !look.image,
+      onClick: () => {
+        setZoneLook(key, { image: null });
+        renderCustomThemeForm(getPreferences());
+      },
+    }),
+  );
 
-  const reset = document.createElement("button");
-  reset.type = "button";
-  reset.dataset.cmd = "zone-reset";
-  reset.dataset.cmdKey = key;
-  reset.className = "pref-btn";
-  reset.textContent = "Reset";
-  reset.title = `${name} back to the group colour and image`;
-  reset.disabled = !look.color && !look.image;
-  reset.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setZoneLook(key, null);
-    renderCustomThemeForm(getPreferences());
-  });
-  row.appendChild(reset);
+  row.appendChild(
+    makeZoneButton({
+      cmd: "zone-reset",
+      key,
+      className: "pref-btn",
+      text: "Reset",
+      title: `${name} back to the group colour and image`,
+      disabled: !look.color && !look.image,
+      onClick: () => {
+        setZoneLook(key, null);
+        renderCustomThemeForm(getPreferences());
+      },
+    }),
+  );
 
   return row;
 }
