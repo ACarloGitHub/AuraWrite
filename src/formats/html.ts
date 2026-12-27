@@ -26,7 +26,7 @@ interface ToHtmlOptions {
  * Images are inlined as base64 data URIs by default (portable file); pass
  * `embedImages: false` if the caller packs images itself (EPUB).
  */
-export function serializeDocumentBody(doc: any): HTMLElement | null {
+function serializeDocumentBody(doc: any): HTMLElement | null {
   const schema = doc?.type?.schema;
   if (!schema) return null;
   const serializer = DOMSerializer.fromSchema(schema);
@@ -36,7 +36,7 @@ export function serializeDocumentBody(doc: any): HTMLElement | null {
   return container;
 }
 
-async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string> {
+export async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string> {
   const embedImages = opts.embedImages !== false;
 
   const sources = new Set<string>();
