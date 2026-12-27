@@ -96,16 +96,9 @@ async function pickEbookFile(): Promise<string | null> {
   return typeof picked === "string" ? picked : null;
 }
 
-/**
- * Info dialog (English, Ebook Editor style) explaining the integration.
- * `withDownloadLink` adds the "not installed" download paragraph and the
- * "choose the app manually" button. `input` lets the user retry the export
- * right after choosing a manual app path.
- */
-function showInfoDialog(withDownloadLink: boolean, input?: AudiobookExportInput): void {
-  const overlay = document.createElement("div");
-  overlay.className = "ebook-info-overlay";
-  overlay.innerHTML = `
+/** The markup of the info dialog: with the link paragraph and the manual-app button only when asked. */
+function infoDialogMarkup(withDownloadLink: boolean): string {
+  return `
     <div class="ebook-info-dialog">
       <h3>Export to Audiobook Generator</h3>
       <p>AuraWrite integrates with <strong>Audiobook Generator</strong>, a program that turns ebooks into audiobooks.</p>
@@ -132,6 +125,18 @@ function showInfoDialog(withDownloadLink: boolean, input?: AudiobookExportInput)
       </div>
     </div>
   `;
+}
+
+/**
+ * Info dialog (English, Ebook Editor style) explaining the integration.
+ * `withDownloadLink` adds the "not installed" download paragraph and the
+ * "choose the app manually" button. `input` lets the user retry the export
+ * right after choosing a manual app path.
+ */
+function showInfoDialog(withDownloadLink: boolean, input?: AudiobookExportInput): void {
+  const overlay = document.createElement("div");
+  overlay.className = "ebook-info-overlay";
+  overlay.innerHTML = infoDialogMarkup(withDownloadLink);
   document.body.appendChild(overlay);
 
   overlay.querySelector("#audiobook-gen-ok")?.addEventListener("click", () => {
