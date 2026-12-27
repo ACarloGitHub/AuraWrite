@@ -286,6 +286,30 @@ export function getEditorMetrics(): EditorMetrics {
 }
 
 /**
+ * The hidden sample the cascade probe reads: a sibling of the editor with the
+ * editor's own class and the natural line already on it, holding one node of
+ * every kind of block the pages are made of.
+ */
+function createProbeHost(naturalBody: number): HTMLElement {
+  const host = document.createElement("div");
+  host.className = "ProseMirror";
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = "position:absolute;visibility:hidden;left:-9999px;top:0;width:auto;padding:0;margin:0;";
+  // The probe host is a SIBLING of the editor: it does not inherit the
+  // editor's inline --aw-natural. Give it the same value, or the probe reads
+  // the CSS fallback while the live paragraphs use the probed one.
+  host.style.setProperty("--aw-natural", String(naturalBody));
+  host.innerHTML =
+    "<p>x</p>" +
+    "<h1>x</h1><h2>x</h2><h3>x</h3><h4>x</h4><h5>x</h5><h6>x</h6>" +
+    "<pre><code>x</code></pre>" +
+    "<div class=\"image-caption\">x</div>" +
+    "<div class=\"image-node-wrapper\"><img src=\"x\"></div>" +
+    "<figure class=\"aw-figure\"><img src=\"x\"><figcaption class=\"aw-figure__caption\"><p>x</p></figcaption></figure>";
+  return host;
+}
+
+/**
  * Refresh metrics by probing the real cascade. Attach a hidden sample to the
  * editor's own parent so descendant selectors (`.ProseMirror h1`,
  * `.aw-figure__caption`...) match exactly as in the live editor.
@@ -299,21 +323,7 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
     // A sync is the moment fonts may have changed: re-probe the natural lines.
     NATURAL_CACHE.clear();
     const naturalBody = naturalLineFactor(cs.fontFamily || metrics.familyStack);
-    const host = document.createElement("div");
-    host.className = "ProseMirror";
-    host.setAttribute("aria-hidden", "true");
-    host.style.cssText = "position:absolute;visibility:hidden;left:-9999px;top:0;width:auto;padding:0;margin:0;";
-    // The probe host is a SIBLING of the editor: it does not inherit the
-    // editor's inline --aw-natural. Give it the same value, or the probe reads
-    // the CSS fallback while the live paragraphs use the probed one.
-    host.style.setProperty("--aw-natural", String(naturalBody));
-    host.innerHTML =
-      "<p>x</p>" +
-      "<h1>x</h1><h2>x</h2><h3>x</h3><h4>x</h4><h5>x</h5><h6>x</h6>" +
-      "<pre><code>x</code></pre>" +
-      "<div class=\"image-caption\">x</div>" +
-      "<div class=\"image-node-wrapper\"><img src=\"x\"></div>" +
-      "<figure class=\"aw-figure\"><img src=\"x\"><figcaption class=\"aw-figure__caption\"><p>x</p></figcaption></figure>";
+    const host = createProbeHost(naturalBody);
     const parent = el.parentElement ?? document.body;
     parent.appendChild(host);
     const read = (q: string, sizePx: number): TextMetrics => {
