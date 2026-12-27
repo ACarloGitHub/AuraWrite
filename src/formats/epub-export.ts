@@ -208,6 +208,20 @@ function isIncludedId(
   return true;
 }
 
+function buildTocXml(tocItems: Array<{ label: string; href: string; level: number }>): string {
+  return `<nav epub:type="toc" id="toc">
+  <h1>Contents</h1>
+  <ol>
+    ${tocItems
+      .map(
+        (t) =>
+          `<li${t.level > 1 ? ` class="sub"` : ""}><a href="${t.href}">${escapeXml(t.label)}</a></li>`
+      )
+      .join("\n    ")}
+  </ol>
+</nav>`;
+}
+
 export async function exportProjectToEpub(
   projectId: string,
   config: EbookExportConfig,
@@ -334,17 +348,7 @@ ${finalHtml}
     partDepth = 0;
   }
 
-  const tocXml = `<nav epub:type="toc" id="toc">
-  <h1>Contents</h1>
-  <ol>
-    ${tocItems
-      .map(
-        (t) =>
-          `<li${t.level > 1 ? ` class="sub"` : ""}><a href="${t.href}">${escapeXml(t.label)}</a></li>`
-      )
-      .join("\n    ")}
-  </ol>
-</nav>`;
+  const tocXml = buildTocXml(tocItems);
 
   zip.file(
     `${OEBPS}/content.opf`,
