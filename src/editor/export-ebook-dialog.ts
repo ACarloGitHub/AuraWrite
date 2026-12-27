@@ -136,6 +136,18 @@ export async function openExportEbookDialog(projectId: string): Promise<void> {
     config = fillDefaults(defaultExportConfig(), project, roots);
     treeEl.innerHTML = "";
     renderTree(treeEl, roots, config);
+    const titleEl = overlay.querySelector("#ee-title") as HTMLInputElement | null;
+    const authorEl = overlay.querySelector("#ee-author") as HTMLInputElement | null;
+    const langEl = overlay.querySelector("#ee-language") as HTMLInputElement | null;
+    if (titleEl) titleEl.value = config.metadata.title;
+    if (authorEl) authorEl.value = config.metadata.author;
+    if (langEl) langEl.value = config.metadata.language || "en";
+    const coverNameEl = overlay.querySelector("#ee-cover-name") as HTMLElement | null;
+    if (coverNameEl) {
+      coverNameEl.textContent = config.metadata.coverPath ? shortName(config.metadata.coverPath) : "";
+    }
+    const coverBtnEl = overlay.querySelector("#ee-cover-btn") as HTMLButtonElement | null;
+    if (coverBtnEl) coverBtnEl.textContent = config.metadata.coverPath ? "Change..." : "Choose...";
     saveConfig();
     setStatus(overlay, "Reset to defaults");
   });
