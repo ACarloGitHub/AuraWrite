@@ -71,6 +71,14 @@ function clearVars(el: HTMLElement): void {
   for (const name of IMAGE_VARS) el.style.removeProperty(name);
 }
 
+/** Removes the four image properties of a zone before painting it again. */
+function clearZoneImageVars(el: HTMLElement): void {
+  el.style.removeProperty("--zone-image");
+  el.style.removeProperty("--zone-size");
+  el.style.removeProperty("--zone-position");
+  el.style.removeProperty("--zone-repeat");
+}
+
 function zoneElement(zone: ZoneElement): HTMLElement | null {
   return document.querySelector<HTMLElement>(zone.selector);
 }
@@ -171,10 +179,7 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
     // A rail takes an image only from its own look; a panel also takes the
     // group's.
     const url = zoneUrls.get(zone.key) || (isRail ? "" : groupUrl);
-    el.style.removeProperty("--zone-image");
-    el.style.removeProperty("--zone-size");
-    el.style.removeProperty("--zone-position");
-    el.style.removeProperty("--zone-repeat");
+    clearZoneImageVars(el);
     if (!url) continue;
     el.style.setProperty("--zone-image", imageValue(url, color, baseColor, groupOpacity));
     el.style.setProperty("--zone-size", groupFit.size);
