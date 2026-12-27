@@ -336,6 +336,18 @@ function tailVectors(tangent: Pt): { normal: Pt; side: Pt } {
   return { normal, side };
 }
 
+function drawingBounds(
+  bodyW: number,
+  bodyH: number,
+  tip: Pt,
+): { bodyLeft: number; bodyTop: number; boxW: number; boxH: number } {
+  const bodyLeft = Math.max(0, -Math.min(0, tip.x));
+  const bodyTop = Math.max(0, -Math.min(0, tip.y));
+  const boxW = Math.max(bodyW + bodyLeft, bodyLeft + tip.x);
+  const boxH = Math.max(bodyH + bodyTop, bodyTop + tip.y);
+  return { bodyLeft, bodyTop, boxW, boxH };
+}
+
 /**
  * Build the balloon. `params.width` and `params.height` are the body's, chosen
  * by the author: nothing here measures the text.
@@ -362,10 +374,7 @@ export function bubbleLayout(params: BubbleParams): BubbleLayout {
   const s2 = near.s + halfBase;
   const bodyPath = ringSlice(ring, cum, total, s2, s1 + total);
 
-  const bodyLeft = Math.max(0, -Math.min(0, tipBody.x));
-  const bodyTop = Math.max(0, -Math.min(0, tipBody.y));
-  const boxW = Math.max(bodyW + bodyLeft, bodyLeft + tipBody.x);
-  const boxH = Math.max(bodyH + bodyTop, bodyTop + tipBody.y);
+  const { bodyLeft, bodyTop, boxW, boxH } = drawingBounds(bodyW, bodyH, tipBody);
 
   const outline: Pt[] = [
     ...bodyPath.map((p) => ({ x: p.x + bodyLeft, y: p.y + bodyTop })),
