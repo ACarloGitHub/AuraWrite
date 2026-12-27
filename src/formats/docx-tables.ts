@@ -350,6 +350,57 @@ export async function extractTablesFromDocx(
   return tblNodes.map(readTable);
 }
 
+/** The HTML of a text in the imported table: the four characters of this context. */
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** One run of a cell paragraph: escaped text, newline as a break, then bold and italic. */
+function runToHtml(r: { text: string; bold: boolean; italic: boolean }): string {
+  const text = escapeHtml(r.text).replace(/\n/g, "<br>");
+  let html = text;
+  if (r.bold) html = `<strong>${html}</strong>`;
+  if (r.italic) html = `<em>${html}</em>`;
+  return html;
+}
+
+/** One cell: `th` in the first row, with its attributes, style and borders. */
+function cellToHtml(cell: ImportedTableCell, isHeader: boolean): string {
+  const tag = isHeader ? "th" : "td";
+  const attrs: string[] = [];
+  if (cell.colspan > 1) attrs.push(`colspan="${cell.colspan}"`);
+  if (cell.rowspan > 1) attrs.push(`rowspan="${cell.rowspan}"`);
+  if (cell.colwidth) attrs.push(`data-colwidth="${cell.colwidth}"`);
+  // The fill and the vertical alignment go on the inline style, which is where
+  // the cell's parser reads them back (editor.ts, `backgroundColor` and
+  // `verticalAlign`).
+  const style: string[] = [];
+  if (cell.background) style.push(`background-color: ${cell.background}`);
+  if (cell.verticalAlign) style.push(`vertical-align: ${cell.verticalAlign}`);
+  if (style.length) attrs.push(`style="${style.join("; ")}"`);
+  // The borders travel as data attributes: the cell's parser reads them back
+  // (editor.ts, `borderSideAttribute`) and paints them from there, which also
+  // keeps a border this program wrote from being read as a default one.
+  for (const side of BORDER_SIDES) {
+    const value = cell.borders?.[side];
+    if (value) attrs.push(`data-border-${side}="${value}"`);
+  }
+  const inner =
+    cell.paragraphs.length === 0
+      ? "<p></p>"
+      : cell.paragraphs
+          .map(
+            (p) =>
+              `<p>${p.runs.length === 0 ? escapeHtml(p.text) : p.runs.map(runToHtml).join("")}</p>`
+          )
+          .join("");
+  return `<${tag}${attrs.length ? " " + attrs.join(" ") : ""}>${inner}</${tag}>`;
+}
+
 export function tableToHtml(table: ImportedTable): string {
   const colwidths = table.gridCols || [];
   const colgroup =
@@ -358,53 +409,6 @@ export function tableToHtml(table: ImportedTable): string {
           .map((w) => `<col style="width:${Math.round(w / 20)}px">`)
           .join("")}</colgroup>`
       : "";
-
-  const escapeHtml = (s: string): string =>
-    s
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-
-  const runToHtml = (r: { text: string; bold: boolean; italic: boolean }): string => {
-    const text = escapeHtml(r.text).replace(/\n/g, "<br>");
-    let html = text;
-    if (r.bold) html = `<strong>${html}</strong>`;
-    if (r.italic) html = `<em>${html}</em>`;
-    return html;
-  };
-
-  const cellToHtml = (cell: ImportedTableCell, isHeader: boolean): string => {
-    const tag = isHeader ? "th" : "td";
-    const attrs: string[] = [];
-    if (cell.colspan > 1) attrs.push(`colspan="${cell.colspan}"`);
-    if (cell.rowspan > 1) attrs.push(`rowspan="${cell.rowspan}"`);
-    if (cell.colwidth) attrs.push(`data-colwidth="${cell.colwidth}"`);
-    // The fill and the vertical alignment go on the inline style, which is where
-    // the cell's parser reads them back (editor.ts, `backgroundColor` and
-    // `verticalAlign`).
-    const style: string[] = [];
-    if (cell.background) style.push(`background-color: ${cell.background}`);
-    if (cell.verticalAlign) style.push(`vertical-align: ${cell.verticalAlign}`);
-    if (style.length) attrs.push(`style="${style.join("; ")}"`);
-    // The borders travel as data attributes: the cell's parser reads them back
-    // (editor.ts, `borderSideAttribute`) and paints them from there, which also
-    // keeps a border this program wrote from being read as a default one.
-    for (const side of BORDER_SIDES) {
-      const value = cell.borders?.[side];
-      if (value) attrs.push(`data-border-${side}="${value}"`);
-    }
-    const inner =
-      cell.paragraphs.length === 0
-        ? "<p></p>"
-        : cell.paragraphs
-            .map(
-              (p) =>
-                `<p>${p.runs.length === 0 ? escapeHtml(p.text) : p.runs.map(runToHtml).join("")}</p>`
-            )
-            .join("");
-    return `<${tag}${attrs.length ? " " + attrs.join(" ") : ""}>${inner}</${tag}>`;
-  };
 
   const rowsHtml = table.rows
     .map((row, i) => {
