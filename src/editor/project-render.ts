@@ -818,6 +818,40 @@ export function createSectionElement(section: Section): HTMLElement {
   return div;
 }
 
+/**
+ * L'apertura del documento dalla riga: un click aspetta 300 ms (il secondo
+ * click annulla, il doppio click non apre) e poi chiude il corrente e apre
+ * questo se si può procedere.
+ */
+function wireDocumentOpenClick(header: HTMLElement, doc: Document): void {
+  let docClickTimer: ReturnType<typeof setTimeout> | null = null;
+  header.dataset.cmd = "document-open";
+  header.dataset.cmdKey = doc.title;
+  header.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    if (currentDocument?.id === doc.id) return;
+    if (docClickTimer) {
+      clearTimeout(docClickTimer);
+      docClickTimer = null;
+      return;
+    }
+    docClickTimer = setTimeout(async () => {
+      docClickTimer = null;
+      const action = await handleCloseDocument();
+      if (action === 'proceed') {
+        await selectDocument(doc);
+      }
+    }, 300);
+  });
+  header.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    if (docClickTimer) {
+      clearTimeout(docClickTimer);
+      docClickTimer = null;
+    }
+  });
+}
+
 export function createDocumentElement(doc: Document): HTMLElement {
   const div = document.createElement("div");
   div.className = "document-item";
@@ -922,32 +956,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
   );
 
   header.appendChild(actionsEl);
-  let docClickTimer: ReturnType<typeof setTimeout> | null = null;
-  header.dataset.cmd = "document-open";
-  header.dataset.cmdKey = doc.title;
-  header.addEventListener("click", async (e) => {
-    e.stopPropagation();
-    if (currentDocument?.id === doc.id) return;
-    if (docClickTimer) {
-      clearTimeout(docClickTimer);
-      docClickTimer = null;
-      return;
-    }
-    docClickTimer = setTimeout(async () => {
-      docClickTimer = null;
-      const action = await handleCloseDocument();
-      if (action === 'proceed') {
-        await selectDocument(doc);
-      }
-    }, 300);
-  });
-  header.addEventListener("dblclick", (e) => {
-    e.stopPropagation();
-    if (docClickTimer) {
-      clearTimeout(docClickTimer);
-      docClickTimer = null;
-    }
-  });
+  wireDocumentOpenClick(header, doc);
   div.appendChild(header);
 
   paintRowLook(header, "document", doc);
