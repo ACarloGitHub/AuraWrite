@@ -142,6 +142,28 @@ function toggleDotsMenu(button: HTMLElement, menu: HTMLElement): void {
   }
 }
 
+/** Sposta nei puntini quello che è stato ritirato; i separatori si spengono. */
+function parkRetreated(
+  menu: HTMLElement,
+  movable: readonly HTMLElement[],
+  retreating: ReadonlySet<number>,
+  hideSeparatorNode: (node: HTMLElement) => void,
+): void {
+  menu.replaceChildren();
+  for (const index of [...retreating].sort((a, b) => a - b)) {
+    const node = movable[index];
+    if (!node) continue;
+    if (isSeparator(node)) {
+      hideSeparatorNode(node);
+      continue;
+    }
+    const row = document.createElement("div");
+    row.className = "bar-dots__row";
+    row.appendChild(node);
+    menu.appendChild(row);
+  }
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -277,21 +299,8 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
         movable.filter((_, index) => !retreating.has(index));
       const keptAll = (): HTMLElement[] => [...keptMovable(), ...pinned];
 
-      /** Sposta nei puntini quello che è stato ritirato; i separatori si spengono. */
       const park = (): void => {
-        menu.replaceChildren();
-        for (const index of [...retreating].sort((a, b) => a - b)) {
-          const node = movable[index];
-          if (!node) continue;
-          if (isSeparator(node)) {
-            hideSeparator(node);
-            continue;
-          }
-          const row = document.createElement("div");
-          row.className = "bar-dots__row";
-          row.appendChild(node);
-          menu.appendChild(row);
-        }
+        parkRetreated(menu, movable, retreating, hideSeparator);
       };
 
       /** Un separatore non resta in coda: se è l'ultimo rimasto, esce anche lui. */
