@@ -56,19 +56,8 @@ const ROLE_LABELS: Record<EbookRole, string> = {
   transparent: "Transparent",
 };
 
-export async function openExportEbookDialog(projectId: string): Promise<void> {
-  const project = await getProject(projectId);
-  if (!project) return;
-
-  const sections = await getSections(projectId);
-  const roots = await buildTree(projectId, sections);
-
-  let config = (await getExportConfig(projectId)) ?? defaultExportConfig();
-  config = fillDefaults(config, project, roots);
-
-  const overlay = document.createElement("div");
-  overlay.className = "export-ebook-overlay";
-  overlay.innerHTML = `
+function dialogMarkup(config: EbookExportConfig): string {
+  return `
     <div class="export-ebook-dialog">
       <div class="export-ebook-header">
         <h3>Export Ebook</h3>
@@ -97,6 +86,21 @@ export async function openExportEbookDialog(projectId: string): Promise<void> {
       </div>
     </div>
   `;
+}
+
+export async function openExportEbookDialog(projectId: string): Promise<void> {
+  const project = await getProject(projectId);
+  if (!project) return;
+
+  const sections = await getSections(projectId);
+  const roots = await buildTree(projectId, sections);
+
+  let config = (await getExportConfig(projectId)) ?? defaultExportConfig();
+  config = fillDefaults(config, project, roots);
+
+  const overlay = document.createElement("div");
+  overlay.className = "export-ebook-overlay";
+  overlay.innerHTML = dialogMarkup(config);
   document.body.appendChild(overlay);
 
   const dialogEl = overlay.querySelector(".export-ebook-dialog") as HTMLElement;
