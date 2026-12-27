@@ -310,6 +310,20 @@ function createProbeHost(naturalBody: number): HTMLElement {
 }
 
 /**
+ * Read the rendered text metrics of one node of the probe sample. A missing
+ * node (or a missing font size) falls back to `sizePx` and the current family.
+ */
+function readProbedText(host: Element, q: string, sizePx: number): TextMetrics {
+  const found = host.querySelector(q) as Element | null;
+  if (!found) return { font: `${sizePx.toFixed(2)}px ${metrics.familyStack}`, sizePx, linePx: sizePx * 1.5 };
+  const s = window.getComputedStyle(found);
+  const sz = parseFloat(s.fontSize) || sizePx;
+  const lh = s.lineHeight && s.lineHeight !== "normal" ? lineHeightPxOf(s.lineHeight, sz) : sz * 1.5;
+  const style = s.fontStyle === "italic" || s.fontStyle === "oblique" ? `${s.fontStyle} ` : "";
+  return { font: `${style}${sz.toFixed(2)}px ${s.fontFamily}`, sizePx: sz, linePx: lh };
+}
+
+/**
  * Refresh metrics by probing the real cascade. Attach a hidden sample to the
  * editor's own parent so descendant selectors (`.ProseMirror h1`,
  * `.aw-figure__caption`...) match exactly as in the live editor.
@@ -326,15 +340,6 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
     const host = createProbeHost(naturalBody);
     const parent = el.parentElement ?? document.body;
     parent.appendChild(host);
-    const read = (q: string, sizePx: number): TextMetrics => {
-      const found = host.querySelector(q) as Element | null;
-      if (!found) return { font: `${sizePx.toFixed(2)}px ${metrics.familyStack}`, sizePx, linePx: sizePx * 1.5 };
-      const s = window.getComputedStyle(found);
-      const sz = parseFloat(s.fontSize) || sizePx;
-      const lh = s.lineHeight && s.lineHeight !== "normal" ? lineHeightPxOf(s.lineHeight, sz) : sz * 1.5;
-      const style = s.fontStyle === "italic" || s.fontStyle === "oblique" ? `${s.fontStyle} ` : "";
-      return { font: `${style}${sz.toFixed(2)}px ${s.fontFamily}`, sizePx: sz, linePx: lh };
-    };
     const readSpacing = (q: string): BlockSpacing => {
       const found = host.querySelector(q) as Element | null;
       if (!found) return { beforePx: 0, afterPx: 0 };
@@ -349,9 +354,9 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
     // The BODY base is the paragraph's own cascade (p carries the spacing
     // formula), not the container's line-height: the container feeds stray
     // text, the paragraphs are what the pages are made of.
-    const pBase = read("p", bodySizePx);
+    const pBase = readProbedText(host, "p", bodySizePx);
     const headings = HEADING_TAGS.map((tag, i) =>
-      read(tag, metrics.headings[i]?.sizePx ?? bodySizePx),
+      readProbedText(host, tag, metrics.headings[i]?.sizePx ?? bodySizePx),
     );
     const h1El = host.querySelector("h1");
     const headingFamily = h1El ? window.getComputedStyle(h1El).fontFamily : cs.fontFamily;
@@ -361,9 +366,9 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
       naturalBody,
       naturalHeading,
       body: { font: `${bodySizePx.toFixed(2)}px ${cs.fontFamily}`, sizePx: bodySizePx, linePx: pBase.linePx },
-      caption: read(".image-caption", 12),
+      caption: readProbedText(host, ".image-caption", 12),
       headings,
-      code: read("pre code", 12),
+      code: readProbedText(host, "pre code", 12),
       spacing: {
         paragraph: readSpacing("p"),
         // F1.5: heading margins are per-level (the renderer uses 0.5em of the
