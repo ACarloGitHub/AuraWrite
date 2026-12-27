@@ -285,6 +285,37 @@ function renderIndexMenu(menu: HTMLElement): void {
   renderEntries(currentToc);
 }
 
+function bookmarkRowElement(bm: ReaderBookmark): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "reader-menu__row";
+  const label = document.createElement("button");
+  label.type = "button";
+  label.dataset.cmd = "reader-bookmark";
+  label.dataset.cmdKey = bm.name || `pos-${bm.chapterIndex + 1}`;
+  label.className = "reader-menu__item";
+  label.textContent = `${bm.name || `Pos ${bm.chapterIndex + 1}`} · ${Math.round(bm.scrollRatio * 100)}%`;
+  label.addEventListener("click", () => {
+    closeMenus();
+    void goToChapter(bm.chapterIndex, bm.anchorId ? undefined : bm.scrollRatio, bm.anchorId ?? null);
+  });
+  const del = document.createElement("button");
+  del.type = "button";
+  del.dataset.cmd = "reader-bookmark-delete";
+  del.dataset.cmdKey = bm.name || `pos-${bm.chapterIndex + 1}`;
+  del.className = "reader-menu__del";
+  del.textContent = "×";
+  del.title = "Remove bookmark";
+  del.addEventListener("click", (e) => {
+    e.stopPropagation();
+    removeBookmark(bm.id);
+    const menu = el().querySelector<HTMLElement>("#reader-bookmarks-menu");
+    if (menu) renderBookmarksMenu(menu);
+  });
+  row.appendChild(label);
+  row.appendChild(del);
+  return row;
+}
+
 function renderBookmarksMenu(menu: HTMLElement): void {
   menu.innerHTML = "";
   const bookmarks = stateMap[currentBook?.id ?? ""]?.bookmarks ?? [];
@@ -296,33 +327,7 @@ function renderBookmarksMenu(menu: HTMLElement): void {
     return;
   }
   bookmarks.forEach((bm) => {
-    const row = document.createElement("div");
-    row.className = "reader-menu__row";
-    const label = document.createElement("button");
-    label.type = "button";
-    label.dataset.cmd = "reader-bookmark";
-    label.dataset.cmdKey = bm.name || `pos-${bm.chapterIndex + 1}`;
-    label.className = "reader-menu__item";
-    label.textContent = `${bm.name || `Pos ${bm.chapterIndex + 1}`} · ${Math.round(bm.scrollRatio * 100)}%`;
-    label.addEventListener("click", () => {
-      closeMenus();
-      void goToChapter(bm.chapterIndex, bm.anchorId ? undefined : bm.scrollRatio, bm.anchorId ?? null);
-    });
-    const del = document.createElement("button");
-    del.type = "button";
-    del.dataset.cmd = "reader-bookmark-delete";
-    del.dataset.cmdKey = bm.name || `pos-${bm.chapterIndex + 1}`;
-    del.className = "reader-menu__del";
-    del.textContent = "×";
-    del.title = "Remove bookmark";
-    del.addEventListener("click", (e) => {
-      e.stopPropagation();
-      removeBookmark(bm.id);
-      renderBookmarksMenu(menu);
-    });
-    row.appendChild(label);
-    row.appendChild(del);
-    menu.appendChild(row);
+    menu.appendChild(bookmarkRowElement(bm));
   });
 }
 
