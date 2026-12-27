@@ -61,6 +61,9 @@ export interface EditorMetrics {
   };
 }
 
+/** The six heading selectors the cascade probe samples (index 0 = h1). */
+const HEADING_TAGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
+
 function fallbackMetrics(): EditorMetrics {
   const size = 11 * 96 / 72; // 11pt at 96 DPI
   const natural = 1.15; // no DOM to probe: the common natural line (EdenText's default)
@@ -337,7 +340,7 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
     // formula), not the container's line-height: the container feeds stray
     // text, the paragraphs are what the pages are made of.
     const pBase = read("p", bodySizePx);
-    const headings = (["h1", "h2", "h3", "h4", "h5", "h6"] as const).map((tag, i) =>
+    const headings = HEADING_TAGS.map((tag, i) =>
       read(tag, metrics.headings[i]?.sizePx ?? bodySizePx),
     );
     const h1El = host.querySelector("h1");
@@ -357,7 +360,7 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
         // heading's own font-size), so one shared heading spacing drifts on
         // every level >= 2. Read the real cascade per level.
         heading: readSpacing("h1"),
-        headings: (["h1", "h2", "h3", "h4", "h5", "h6"] as const).map((tag) => readSpacing(tag)),
+        headings: HEADING_TAGS.map((tag) => readSpacing(tag)),
         image: readSpacing(".image-node-wrapper"),
         figure: readSpacing(".aw-figure"),
         code: readSpacing("pre"),
