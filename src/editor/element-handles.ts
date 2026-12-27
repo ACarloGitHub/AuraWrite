@@ -55,9 +55,13 @@ const CORNER_CLASS = "image-resize-handle";
 const MIN_WIDTH_PX = 50;
 const MIN_HEIGHT_PX = 20;
 
+function hasHandleClass(target: EventTarget | null, className: string): boolean {
+  return target instanceof HTMLElement && target.classList.contains(className);
+}
+
 /** True when a pointer event lands on a corner handle. */
 export function isCornerHandle(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.classList.contains(CORNER_CLASS);
+  return hasHandleClass(target, CORNER_CLASS);
 }
 
 /** Create the four corner handles on `host`; `onCorner` gets each mousedown. */
@@ -180,7 +184,7 @@ export const ROTATE_HANDLE_CLASS = "aw-rotate-handle";
 
 /** True when a pointer event lands on the rotation handle. */
 export function isRotateHandle(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.classList.contains(ROTATE_HANDLE_CLASS);
+  return hasHandleClass(target, ROTATE_HANDLE_CLASS);
 }
 
 /**
@@ -291,7 +295,7 @@ const SHAPE_HANDLE_CLASS = "aw-shape-handle";
 
 /** True when a pointer event lands on one of the shape's own handles. */
 export function isShapeHandle(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.classList.contains(SHAPE_HANDLE_CLASS);
+  return hasHandleClass(target, SHAPE_HANDLE_CLASS);
 }
 
 /**
