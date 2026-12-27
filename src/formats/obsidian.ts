@@ -323,6 +323,28 @@ export interface ExportOptions {
   onProgress?: (fraction: number, message: string) => void;
 }
 
+/** The target vault path after checking it does not clash with a file or an existing folder. */
+async function ensureVaultTarget(
+  parentDir: string,
+  safeVaultName: string,
+  failIfExists: boolean | undefined
+): Promise<string> {
+  const vaultPath = joinPath(parentDir, safeVaultName);
+  const pathStatus = await vaultCheckPath(vaultPath);
+  if (pathStatus === "dir") {
+    if (failIfExists !== false) {
+      // Suggest an alternative name
+      const suggested = await suggestAvailableName(parentDir, safeVaultName);
+      throw new Error(
+        `Vault folder already exists: ${vaultPath}\nSuggested name: ${suggested}`
+      );
+    }
+  } else if (pathStatus === "file") {
+    throw new Error(`A file with the same name exists: ${vaultPath}`);
+  }
+  return vaultPath;
+}
+
 /**
  * Export a project to an Obsidian vault.
  * Returns a summary of what was created.
@@ -347,22 +369,8 @@ export async function exportProjectToVault(
     throw new Error("Invalid vault name");
   }
 
-  // 3. Determine final vault path
-  const vaultPath = joinPath(parentDir, safeVaultName);
-
-  // 4. Check if it already exists
-  const pathStatus = await vaultCheckPath(vaultPath);
-  if (pathStatus === "dir") {
-    if (opts.failIfExists !== false) {
-      // Suggest an alternative name
-      const suggested = await suggestAvailableName(parentDir, safeVaultName);
-      throw new Error(
-        `Vault folder already exists: ${vaultPath}\nSuggested name: ${suggested}`
-      );
-    }
-  } else if (pathStatus === "file") {
-    throw new Error(`A file with the same name exists: ${vaultPath}`);
-  }
+  // 3-4. Determine the final vault path and check it does not clash
+  const vaultPath = await ensureVaultTarget(parentDir, safeVaultName, opts.failIfExists);
 
   // 5. Create vault root
   await vaultCreateDir(vaultPath);
