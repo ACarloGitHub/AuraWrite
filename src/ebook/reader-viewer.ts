@@ -460,7 +460,8 @@ async function renderChapter(scrollRatio?: number, anchor?: string | null): Prom
       link.remove();
       continue;
     }
-    const cssBase = href.includes("/") ? href.slice(0, href.lastIndexOf("/")) : "";
+    const cssRel = resolveRel(chapterBase, href);
+    const cssBase = cssRel.includes("/") ? cssRel.slice(0, cssRel.lastIndexOf("/")) : "";
     const resolved = resolveCssUrls(css, dir, cssBase);
     const style = doc.createElement("style");
     style.textContent = resolved;
