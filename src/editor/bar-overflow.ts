@@ -164,6 +164,15 @@ function parkRetreated(
   }
 }
 
+/** Un separatore non resta in coda: se è l'ultimo rimasto, esce anche lui. */
+function trimTrailingSeparators(movable: readonly HTMLElement[], retreating: Set<number>): void {
+  for (;;) {
+    const last = movable.filter((_, index) => !retreating.has(index)).at(-1);
+    if (!last || !isSeparator(last)) return;
+    retreating.add(movable.indexOf(last));
+  }
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -303,13 +312,8 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
         parkRetreated(menu, movable, retreating, hideSeparator);
       };
 
-      /** Un separatore non resta in coda: se è l'ultimo rimasto, esce anche lui. */
       const trimSeparators = (): void => {
-        for (;;) {
-          const last = keptMovable().at(-1);
-          if (!last || !isSeparator(last)) return;
-          retreating.add(movable.indexOf(last));
-        }
+        trimTrailingSeparators(movable, retreating);
       };
 
       // La regola stima; il documento conferma. Se dopo lo spostamento restano tre
