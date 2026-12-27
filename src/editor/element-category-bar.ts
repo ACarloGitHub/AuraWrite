@@ -112,6 +112,15 @@ function captureHomes(nodes: Set<HTMLElement>): Map<HTMLElement, Home> {
   return homes;
 }
 
+function restoreHomes(moved: Map<HTMLElement, Home>): void {
+  for (const [node, home] of moved) {
+    if (!home.parent.isConnected) continue;
+    const anchor = home.anchor && home.anchor.parentNode === home.parent ? home.anchor : null;
+    home.parent.insertBefore(node, anchor);
+  }
+  moved.clear();
+}
+
 /** One open category panel in the whole interface: opening another closes the first. */
 let activePanel: (() => void) | null = null;
 
@@ -245,12 +254,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
     if (!mode) return;
     closePanel();
 
-    for (const [node, home] of moved) {
-      if (!home.parent.isConnected) continue;
-      const anchor = home.anchor && home.anchor.parentNode === home.parent ? home.anchor : null;
-      home.parent.insertBefore(node, anchor);
-    }
-    moved.clear();
+    restoreHomes(moved);
 
     el(config.barId)?.classList.remove(config.barClass);
     const strip = el(config.stripId);
