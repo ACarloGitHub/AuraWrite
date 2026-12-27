@@ -324,6 +324,18 @@ function setupDotTrigger(view: EditorView): void {
   });
 }
 
+function isKnownSentence(normalized: string): boolean {
+  const existingSlot = slots.find(
+    (s) => s.text.toLowerCase() === normalized,
+  );
+  if (existingSlot) return true;
+
+  const existingBox = suggestions.find(
+    (s) => s.original.toLowerCase() === normalized,
+  );
+  return Boolean(existingBox);
+}
+
 function analyzeDocument(view: EditorView): void {
   const doc = view.state.doc;
   const fullText = doc.textContent;
@@ -339,15 +351,7 @@ function analyzeDocument(view: EditorView): void {
   for (const { text: sentence, rawLength, index: sentenceIndex } of sentences) {
     const normalized = sentence.toLowerCase();
 
-    const existingSlot = slots.find(
-      (s) => s.text.toLowerCase() === normalized,
-    );
-    if (existingSlot) continue;
-
-    const existingBox = suggestions.find(
-      (s) => s.original.toLowerCase() === normalized,
-    );
-    if (existingBox) continue;
+    if (isKnownSentence(normalized)) continue;
 
     const pmFrom = mapTextContentIndexToProseMirrorPos(view, sentenceIndex);
     if (pmFrom === -1) {
