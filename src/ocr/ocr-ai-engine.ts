@@ -338,6 +338,19 @@ async function renderPdfPageToBase64(pdf: PdfDocumentLike, pageNum: number): Pro
   return base64;
 }
 
+function imageMimeType(filePath: string): string {
+  const ext = filePath.split(".").pop()?.toLowerCase() ?? "";
+  return ext === "jpg" || ext === "jpeg"
+    ? "image/jpeg"
+    : ext === "png"
+      ? "image/png"
+      : ext === "webp"
+        ? "image/webp"
+        : ext === "bmp"
+          ? "image/bmp"
+          : "image/png";
+}
+
 export async function runOcrAi(
   filePath: string,
   quantization: string,
@@ -487,17 +500,7 @@ export async function runOcrAi(
     }
   } else {
     // Single image — no batching needed
-    const ext = filePath.split(".").pop()?.toLowerCase() ?? "";
-    const mimeType =
-      ext === "jpg" || ext === "jpeg"
-        ? "image/jpeg"
-        : ext === "png"
-          ? "image/png"
-          : ext === "webp"
-            ? "image/webp"
-            : ext === "bmp"
-              ? "image/bmp"
-              : "image/png";
+    const mimeType = imageMimeType(filePath);
     const fileData = await readFile(filePath);
     let binary = "";
     const chunkSize = 8192;
