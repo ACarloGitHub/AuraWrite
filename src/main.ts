@@ -71,7 +71,7 @@ async function savePreferences(prefs: Preferences): Promise<void> {
   applyPreferences(prefs);
 }
 
-function applyPreferences(prefs: Preferences): void {
+function applyThemePreferences(prefs: Preferences): void {
   const root = document.documentElement;
   root.removeAttribute("data-theme");
   for (const name of CUSTOM_THEME_VARS) root.style.removeProperty(name);
@@ -118,6 +118,11 @@ function applyPreferences(prefs: Preferences): void {
   }
 
   localStorage.setItem(THEME_KEY, prefs.theme);
+}
+
+function applyPreferences(prefs: Preferences): void {
+  const root = document.documentElement;
+  applyThemePreferences(prefs);
 
   // How the toolbar's buttons show themselves (icon, icon and text, text):
   // one attribute on the root, the stylesheet does the rest. The words change
