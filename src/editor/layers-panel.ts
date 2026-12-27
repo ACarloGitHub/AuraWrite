@@ -221,6 +221,15 @@ function commitName(): void {
   repaint(true);
 }
 
+function splitLayerRows(entries: FreeGroup["entries"]): {
+  front: FreeGroup["entries"];
+  behind: FreeGroup["entries"];
+} {
+  const rows = [...entries].sort((a, b) => b.level - a.level);
+  const textRow = textRowOf(rows.map((r) => r.level));
+  return { front: rows.slice(0, textRow), behind: rows.slice(textRow) };
+}
+
 function paintList(groups: FreeGroup[]): void {
   const front = ui.front;
   const behind = ui.behind;
@@ -237,10 +246,9 @@ function paintList(groups: FreeGroup[]): void {
   // the two halves go into SEPARATE containers: with the fixed text row living
   // inside one list, dragging a row past it was impossible, because the row it
   // had to cross is not a place where anything may be dropped.
-  const rows = [...group.entries].sort((a, b) => b.level - a.level);
-  const textRow = textRowOf(rows.map((r) => r.level));
-  rows.slice(0, textRow).forEach((entry) => front.appendChild(makeRow(entry)));
-  rows.slice(textRow).forEach((entry) => behind.appendChild(makeRow(entry)));
+  const halves = splitLayerRows(group.entries);
+  halves.front.forEach((entry) => front.appendChild(makeRow(entry)));
+  halves.behind.forEach((entry) => behind.appendChild(makeRow(entry)));
 
   // Same group on both: crossing the line becomes a move between containers,
   // which is the pattern the projects panel already uses in this app.
