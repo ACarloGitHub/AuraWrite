@@ -907,42 +907,8 @@ function pruneSuggestionsWithoutMarker(): void {
   }
 }
 
-function renderSuggestions(): void {
-  const contentEl = document.querySelector(".suggestions-panel__content");
-  if (!contentEl) return;
-  pruneSuggestionsWithoutMarker();
-
-  if (suggestions.length === 0) {
-    contentEl.innerHTML = `
-      <div class="suggestions-status">Type a sentence ending with . to get suggestions</div>
-      <div class="suggestions-empty">No suggestions yet</div>
-    `;
-    return;
-  }
-
-  const processingCount = slots.filter(
-    (s) => s.state === "processing",
-  ).length;
-  const queuedCount = slots.filter(
-    (s) => s.state === "pending" || s.state === "discarded",
-  ).length;
-
-  let statusText = "";
-  if (processingCount > 0 && queuedCount > 0) {
-    statusText = `Processing… ${queuedCount} more queued`;
-  } else if (processingCount > 0) {
-    statusText = "Processing…";
-  } else if (queuedCount > 0) {
-    statusText = `${queuedCount} queued`;
-  } else {
-    statusText = "Analysis complete";
-  }
-
-  const statusHtml = `
-    <div class="suggestions-status">${escapeHtml(statusText)}</div>
-    ${suggestions
-      .map(
-        (s) => `
+function suggestionItemHtml(s: SentenceSuggestion): string {
+  return `
       <div class="suggestion-item ${s.isExpanded ? "suggestion-item--expanded" : ""} ${s.isAccepted ? "suggestion-item--accepted" : ""} ${s.isProcessing ? "suggestion-item--processing" : ""} ${s.isQueued ? "suggestion-item--queued" : ""} ${s.isFailed ? "suggestion-item--failed" : ""} ${s.noChangeNeeded ? "suggestion-item--no-change" : ""}" data-id="${s.id}">
         <div class="suggestion-item__header">
           <button class="suggestion-item__toggle" data-cmd="suggestion" data-cmd-key="toggle:${s.id}" data-action="toggle">${s.isExpanded ? "▼" : "▶"}</button>
@@ -1044,9 +1010,43 @@ function renderSuggestions(): void {
                     : ""
         }
       </div>
-    `,
-      )
-      .join("")}`;
+    `;
+}
+
+function renderSuggestions(): void {
+  const contentEl = document.querySelector(".suggestions-panel__content");
+  if (!contentEl) return;
+  pruneSuggestionsWithoutMarker();
+
+  if (suggestions.length === 0) {
+    contentEl.innerHTML = `
+      <div class="suggestions-status">Type a sentence ending with . to get suggestions</div>
+      <div class="suggestions-empty">No suggestions yet</div>
+    `;
+    return;
+  }
+
+  const processingCount = slots.filter(
+    (s) => s.state === "processing",
+  ).length;
+  const queuedCount = slots.filter(
+    (s) => s.state === "pending" || s.state === "discarded",
+  ).length;
+
+  let statusText = "";
+  if (processingCount > 0 && queuedCount > 0) {
+    statusText = `Processing… ${queuedCount} more queued`;
+  } else if (processingCount > 0) {
+    statusText = "Processing…";
+  } else if (queuedCount > 0) {
+    statusText = `${queuedCount} queued`;
+  } else {
+    statusText = "Analysis complete";
+  }
+
+  const statusHtml = `
+    <div class="suggestions-status">${escapeHtml(statusText)}</div>
+    ${suggestions.map((s) => suggestionItemHtml(s)).join("")}`;
 
   contentEl.innerHTML = statusHtml;
 
