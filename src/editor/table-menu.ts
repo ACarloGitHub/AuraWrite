@@ -104,6 +104,13 @@ function positionPanel(panel: HTMLElement, button: HTMLElement): void {
   panel.classList.remove("hidden");
 }
 
+function applySplitPanel(view: EditorView): void {
+  const cols = clampCount(el<HTMLInputElement>("table-split-cols")?.value ?? "2");
+  const rows = clampCount(el<HTMLInputElement>("table-split-rows")?.value ?? "1");
+  splitCellInto(view, cols, rows);
+  hideSplitPanel();
+}
+
 function ensureSplitPanel(view: EditorView): HTMLElement {
   if (splitPanel) return splitPanel;
 
@@ -115,23 +122,16 @@ function ensureSplitPanel(view: EditorView): HTMLElement {
     '<button id="table-split-apply" type="button" class="table-picker-apply">Reorganise</button>';
   document.body.appendChild(splitPanel);
 
-  const apply = () => {
-    const cols = clampCount(el<HTMLInputElement>("table-split-cols")?.value ?? "2");
-    const rows = clampCount(el<HTMLInputElement>("table-split-rows")?.value ?? "1");
-    splitCellInto(view, cols, rows);
-    hideSplitPanel();
-  };
-
   splitPanel.addEventListener("click", (event) => {
     if ((event.target as HTMLElement).closest("#table-split-apply")) {
       event.preventDefault();
-      apply();
+      applySplitPanel(view);
     }
   });
   splitPanel.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      apply();
+      applySplitPanel(view);
     } else if (event.key === "Escape") {
       event.preventDefault();
       hideSplitPanel();
