@@ -309,6 +309,35 @@ function recordPageFailure(
   failedPages.push(pageNumber);
 }
 
+interface PdfPageLike {
+  getViewport(options: { scale: number }): { width: number; height: number };
+  render(options: {
+    canvasContext: CanvasRenderingContext2D;
+    viewport: { width: number; height: number };
+  }): { promise: Promise<void> };
+}
+
+interface PdfDocumentLike {
+  getPage(pageNumber: number): Promise<PdfPageLike>;
+}
+
+async function renderPdfPageToBase64(pdf: PdfDocumentLike, pageNum: number): Promise<string> {
+  const page = await pdf.getPage(pageNum);
+  const viewport = page.getViewport({ scale: 1.5 });
+  const canvas = document.createElement("canvas");
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext("2d")!;
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+  const base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, "");
+
+  // Free canvas memory
+  canvas.width = 0;
+  canvas.height = 0;
+  return base64;
+}
+
 export async function runOcrAi(
   filePath: string,
   quantization: string,
@@ -436,19 +465,7 @@ export async function runOcrAi(
         totalPages: pagesToProcess.length,
       });
 
-      const page = await pdf.getPage(pageNum);
-      const viewport = page.getViewport({ scale: 1.5 });
-      const canvas = document.createElement("canvas");
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      const ctx = canvas.getContext("2d")!;
-      await page.render({ canvasContext: ctx, viewport }).promise;
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      const base64 = dataUrl.replace(/^data:image\/jpeg;base64,/, "");
-
-      // Free canvas memory
-      canvas.width = 0;
-      canvas.height = 0;
+      const base64 = await renderPdfPageToBase64(pdf, pageNum);
 
       onProgress?.({
         status: `OCR AI: page ${pageNum}/${totalPages}`,
