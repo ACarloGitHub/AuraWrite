@@ -554,6 +554,20 @@ function applyFormulaField(view: EditorView, formulaInput: HTMLInputElement | nu
   run(view, setFormulaAt(cellPos, value || null));
 }
 
+function fillCellLanguageOptions(cellLanguage: HTMLSelectElement): void {
+  if (cellLanguage.dataset.filled !== "true") {
+    const fragment = document.createDocumentFragment();
+    for (const { tag, name } of languageOptions()) {
+      const option = document.createElement("option");
+      option.value = tag;
+      option.textContent = name;
+      fragment.appendChild(option);
+    }
+    cellLanguage.appendChild(fragment);
+    cellLanguage.dataset.filled = "true";
+  }
+}
+
 /** Bind the table's own controls once. */
 export function setupTableMenu(view: EditorView): void {
   el("tbl-row-before")?.addEventListener("click", () => run(view, insertRowBefore));
@@ -649,17 +663,7 @@ export function setupTableMenu(view: EditorView): void {
   // overrides the document and the preference, and it never changes the format.
   const cellLanguage = el<HTMLSelectElement>("tbl-language");
   if (cellLanguage) {
-    if (cellLanguage.dataset.filled !== "true") {
-      const fragment = document.createDocumentFragment();
-      for (const { tag, name } of languageOptions()) {
-        const option = document.createElement("option");
-        option.value = tag;
-        option.textContent = name;
-        fragment.appendChild(option);
-      }
-      cellLanguage.appendChild(fragment);
-      cellLanguage.dataset.filled = "true";
-    }
+    fillCellLanguageOptions(cellLanguage);
     cellLanguage.addEventListener("change", (event) => {
       const value = (event.target as HTMLSelectElement).value;
       run(view, setCellAttr("cellLanguage", value || null));
