@@ -233,6 +233,32 @@ function paintRowBox(header: HTMLElement, boxStyleJson: string | null | undefine
 }
 
 /**
+ * Il ramo delle sezioni sotto un progetto o una sezione, in pre-ordine: ogni
+ * genitore prima dei suoi figli, figli ordinati per order_index.
+ */
+function collectSectionBranch(
+  projectSections: Section[],
+  itemType: "project" | "section",
+  itemId: string
+): Section[] {
+  const kidsOf = (parentId: string | null): Section[] =>
+    projectSections
+      .filter((s) => (s.parent_id ?? null) === parentId)
+      .sort((a, b) => a.order_index - b.order_index);
+
+  const roots = itemType === "project" ? kidsOf(null) : kidsOf(itemId);
+  const branch: Section[] = [];
+  const walk = (list: Section[]): void => {
+    for (const s of list) {
+      branch.push(s);
+      walk(kidsOf(s.id));
+    }
+  };
+  walk(roots);
+  return branch;
+}
+
+/**
  * «Extend to children»: copies the look of a row onto everything under it.
  * A project reaches its sections, their sub-sections and the documents in
  * them; a section reaches its sub-sections and its documents. The copy is a
@@ -251,20 +277,7 @@ async function extendLookToChildren(
   if (!projectId) return;
 
   const projectSections = await getSections(projectId);
-  const kidsOf = (parentId: string | null): typeof sections =>
-    projectSections
-      .filter((s) => (s.parent_id ?? null) === parentId)
-      .sort((a, b) => a.order_index - b.order_index);
-
-  const roots = itemType === "project" ? kidsOf(null) : kidsOf(itemId);
-  const branch: typeof sections = [];
-  const walk = (list: typeof sections): void => {
-    for (const s of list) {
-      branch.push(s);
-      walk(kidsOf(s.id));
-    }
-  };
-  walk(roots);
+  const branch = collectSectionBranch(projectSections, itemType, itemId);
 
   for (const section of branch) {
     section.bg_color = look.bg_color;
