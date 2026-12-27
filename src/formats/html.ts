@@ -32,13 +32,7 @@ export async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string
   const sources = new Set<string>();
   collectImageSrcs(doc, sources);
 
-  const dataUriBySrc = new Map<string, string>();
-  if (embedImages) {
-    for (const src of sources) {
-      const dataUri = await imageToDataUri(src);
-      if (dataUri) dataUriBySrc.set(src, dataUri);
-    }
-  }
+  const dataUriBySrc = embedImages ? await dataUriMap(sources) : new Map<string, string>();
 
   const schema = doc?.type?.schema;
   if (!schema) return wrapInHTMLDocument("", opts.language);
@@ -78,6 +72,15 @@ export async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string
   }
 
   return wrapInHTMLDocument(container.innerHTML, opts.language);
+}
+
+async function dataUriMap(sources: Set<string>): Promise<Map<string, string>> {
+  const dataUriBySrc = new Map<string, string>();
+  for (const src of sources) {
+    const dataUri = await imageToDataUri(src);
+    if (dataUri) dataUriBySrc.set(src, dataUri);
+  }
+  return dataUriBySrc;
 }
 
 /** Recursively collect the src of every image (node OR figure attr) in the doc. */
