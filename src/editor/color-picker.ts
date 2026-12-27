@@ -211,6 +211,11 @@ function createColorSwatch(
   return swatch;
 }
 
+function selectSwatch(container: HTMLElement, swatch: HTMLButtonElement | null): void {
+  container.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
+  swatch?.classList.add("selected");
+}
+
 export function openColorPicker(options: ColorPickerOptions): void {
   const {
     itemType,
@@ -386,8 +391,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
   PRESET_COLORS.forEach((color) => {
     const swatch = createColorSwatch(color, "color-swatch-bg", color === selectedBg, () => {
       selectedBg = color;
-      bgSwatches.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
-      swatch.classList.add("selected");
+      selectSwatch(bgSwatches, swatch);
       (overlay.querySelector("#cp-bg-custom") as HTMLInputElement).value = color;
       updatePreview();
     });
@@ -399,8 +403,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
   PRESET_TEXT_COLORS.forEach((color) => {
     const swatch = createColorSwatch(color, "color-swatch-text", color === selectedText, () => {
       selectedText = color;
-      textSwatches.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
-      swatch.classList.add("selected");
+      selectSwatch(textSwatches, swatch);
       (overlay.querySelector("#cp-text-custom") as HTMLInputElement).value = color;
       updatePreview();
     });
@@ -411,14 +414,14 @@ export function openColorPicker(options: ColorPickerOptions): void {
   const bgCustom = overlay.querySelector("#cp-bg-custom") as HTMLInputElement;
   bgCustom.addEventListener("input", () => {
     selectedBg = bgCustom.value;
-    bgSwatches.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
+    selectSwatch(bgSwatches, null);
     updatePreview();
   });
 
   const textCustom = overlay.querySelector("#cp-text-custom") as HTMLInputElement;
   textCustom.addEventListener("input", () => {
     selectedText = textCustom.value;
-    textSwatches.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
+    selectSwatch(textSwatches, null);
     updatePreview();
   });
 
