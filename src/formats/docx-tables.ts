@@ -200,6 +200,16 @@ function readCellBorders(tc: any): ImportedTableCell["borders"] {
   return Object.keys(borders).length > 0 ? borders : undefined;
 }
 
+function readCellParagraphs(tc: any): ImportedCellParagraph[] {
+  const paragraphs: ImportedCellParagraph[] = [];
+  for (let child = tc.firstChild; child; child = child.nextSibling) {
+    if (child.namespaceURI === W_NS && child.localName === "p") {
+      paragraphs.push(readCellParagraph(child));
+    }
+  }
+  return paragraphs;
+}
+
 function readCell(tc: any): ImportedTableCell {
   const colspan = readGridSpan(tc);
   const vMerge = readVMerge(tc);
@@ -207,12 +217,7 @@ function readCell(tc: any): ImportedTableCell {
   const background = readCellBackground(tc);
   const verticalAlign = readCellVerticalAlign(tc);
   const borders = readCellBorders(tc);
-  const paragraphs: ImportedCellParagraph[] = [];
-  for (let child = tc.firstChild; child; child = child.nextSibling) {
-    if (child.namespaceURI === W_NS && child.localName === "p") {
-      paragraphs.push(readCellParagraph(child));
-    }
-  }
+  const paragraphs = readCellParagraphs(tc);
   return {
     paragraphs,
     colspan,
