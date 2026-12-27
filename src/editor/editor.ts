@@ -156,6 +156,20 @@ function tabStopsMarkup(
   if (value) attrs["data-tab-stops"] = value;
 }
 
+/** The heading attributes read from the markup, with the level and the align fallback. */
+function headingAttrs(el: HTMLElement, level: number, fallbackAlign: string): Record<string, unknown> {
+  const styleAlign = (el.style?.textAlign || "").trim();
+  return {
+    level,
+    align: styleAlign || fallbackAlign,
+    lineHeight: el.getAttribute("data-line-height") || null,
+    ...spacingFromDom(el),
+    ...indentFromDom(el),
+    ...tabStopsFromDom(el),
+    ...dropCapFromDom(el),
+  };
+}
+
 const paragraphWithPageBreak: NodeSpec = {
   content: "inline*",
   group: "block",
@@ -261,62 +275,13 @@ const headingSpec: NodeSpec = {
     dropCapGap: { default: null },
   },
   parseDOM: [
-    {
-      tag: "h1.title",
-      getAttrs: (node) => {
-        const el = node as HTMLElement;
-        const styleAlign = (el.style?.textAlign || "").trim();
-        return { level: 1, align: styleAlign || "center", lineHeight: el.getAttribute("data-line-height") || null, ...spacingFromDom(el), ...indentFromDom(el), ...tabStopsFromDom(el), ...dropCapFromDom(el) };
-      },
-    },
-    {
-      tag: "h1",
-      getAttrs: (node) => {
-        const el = node as HTMLElement;
-        const styleAlign = (el.style?.textAlign || "").trim();
-        return { level: 1, align: styleAlign || "left", lineHeight: el.getAttribute("data-line-height") || null, ...spacingFromDom(el), ...indentFromDom(el), ...tabStopsFromDom(el), ...dropCapFromDom(el) };
-      },
-    },
-    {
-      tag: "h2",
-      getAttrs: (node) => {
-        const el = node as HTMLElement;
-        const styleAlign = (el.style?.textAlign || "").trim();
-        return { level: 2, align: styleAlign || "left", lineHeight: el.getAttribute("data-line-height") || null, ...spacingFromDom(el), ...indentFromDom(el), ...tabStopsFromDom(el), ...dropCapFromDom(el) };
-      },
-    },
-    {
-      tag: "h3",
-      getAttrs: (node) => {
-        const el = node as HTMLElement;
-        const styleAlign = (el.style?.textAlign || "").trim();
-        return { level: 3, align: styleAlign || "left", lineHeight: el.getAttribute("data-line-height") || null, ...spacingFromDom(el), ...indentFromDom(el), ...tabStopsFromDom(el), ...dropCapFromDom(el) };
-      },
-    },
-    {
-      tag: "h4",
-      getAttrs: (node) => {
-        const el = node as HTMLElement;
-        const styleAlign = (el.style?.textAlign || "").trim();
-        return { level: 4, align: styleAlign || "left", lineHeight: el.getAttribute("data-line-height") || null, ...spacingFromDom(el), ...indentFromDom(el), ...tabStopsFromDom(el), ...dropCapFromDom(el) };
-      },
-    },
-    {
-      tag: "h5",
-      getAttrs: (node) => {
-        const el = node as HTMLElement;
-        const styleAlign = (el.style?.textAlign || "").trim();
-        return { level: 5, align: styleAlign || "left", lineHeight: el.getAttribute("data-line-height") || null, ...spacingFromDom(el), ...indentFromDom(el), ...tabStopsFromDom(el), ...dropCapFromDom(el) };
-      },
-    },
-    {
-      tag: "h6",
-      getAttrs: (node) => {
-        const el = node as HTMLElement;
-        const styleAlign = (el.style?.textAlign || "").trim();
-        return { level: 6, align: styleAlign || "left", lineHeight: el.getAttribute("data-line-height") || null, ...spacingFromDom(el), ...indentFromDom(el), ...tabStopsFromDom(el), ...dropCapFromDom(el) };
-      },
-    },
+    { tag: "h1.title", getAttrs: (node) => headingAttrs(node as HTMLElement, 1, "center") },
+    { tag: "h1", getAttrs: (node) => headingAttrs(node as HTMLElement, 1, "left") },
+    { tag: "h2", getAttrs: (node) => headingAttrs(node as HTMLElement, 2, "left") },
+    { tag: "h3", getAttrs: (node) => headingAttrs(node as HTMLElement, 3, "left") },
+    { tag: "h4", getAttrs: (node) => headingAttrs(node as HTMLElement, 4, "left") },
+    { tag: "h5", getAttrs: (node) => headingAttrs(node as HTMLElement, 5, "left") },
+    { tag: "h6", getAttrs: (node) => headingAttrs(node as HTMLElement, 6, "left") },
   ],
   toDOM(node) {
     const headingTag = `h${node.attrs.level}`;
