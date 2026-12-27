@@ -145,18 +145,7 @@ export async function deobfuscateReaderFonts(dir: string, identifier: string): P
 
   const key = await fontKey(identifier);
   for (const rel of targets) {
-    let bytes: Uint8Array;
-    try {
-      bytes = await loadBinaryFile(`${dir}/${rel}`);
-    } catch {
-      continue;
-    }
-    xorFontHead(bytes, key);
-    try {
-      await saveBinaryFile(`${dir}/${rel}`, bytes);
-    } catch {
-      // best effort: a deobfuscation failure leaves the original file
-    }
+    await deobfuscateFontFile(dir, rel, key);
   }
 }
 
@@ -191,6 +180,21 @@ async function sha1Bytes(text: string): Promise<Uint8Array> {
 function xorFontHead(bytes: Uint8Array, key: Uint8Array): void {
   const limit = Math.min(1040, bytes.length);
   for (let i = 0; i < limit; i++) bytes[i] ^= key[i % 20];
+}
+
+async function deobfuscateFontFile(dir: string, rel: string, key: Uint8Array): Promise<void> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await loadBinaryFile(`${dir}/${rel}`);
+  } catch {
+    return;
+  }
+  xorFontHead(bytes, key);
+  try {
+    await saveBinaryFile(`${dir}/${rel}`, bytes);
+  } catch {
+    // best effort: a deobfuscation failure leaves the original file
+  }
 }
 
 async function saveBinaryFile(path: string, bytes: Uint8Array): Promise<void> {
