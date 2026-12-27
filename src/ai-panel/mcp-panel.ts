@@ -581,15 +581,7 @@ export function logWebActivity(type: "search" | "fetch" | "images", query: strin
   renderWebActivity();
 }
 
-function renderWebActivity(): void {
-  const container = document.getElementById("mcp-web-activity");
-  if (!container) return;
-
-  if (webActivityLog.length === 0) {
-    container.innerHTML = '<div class="mcp-plan-empty">Web activity will appear here</div>';
-    return;
-  }
-
+function webActivityIcon(type: string): string {
   // Il segno di una voce di cui non si conosce il tipo: due riquadri legati.
   const WEB_UNKNOWN_ICON =
     '<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1" /><rect x="15" y="9" width="6" height="6" rx="1" /><path d="M9 12h6" /></svg>';
@@ -602,17 +594,32 @@ function renderWebActivity(): void {
       '<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" /><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" /><circle cx="13" cy="7" r="1" fill="currentColor" /><rect x="8" y="2" width="14" height="14" rx="2" /></svg>',
   };
 
-  container.innerHTML = "";
-  for (const entry of webActivityLog) {
-    const div = document.createElement("div");
-    div.className = "mcp-plan-task";
-    const timeStr = new Date(entry.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const shownQuery = entry.query.length > 60 ? entry.query.slice(0, 57) + "..." : entry.query;
-    div.innerHTML = `<span class="mcp-plan-task-text">${typeIcons[entry.type] || WEB_UNKNOWN_ICON} <small>${timeStr}</small> ${escapeHtml(shownQuery)}</span>`;
-    container.appendChild(div);
-  }
+  return typeIcons[type] || WEB_UNKNOWN_ICON;
 }
 
+function webActivityEntryElement(entry: WebActivityEntry): HTMLDivElement {
+  const div = document.createElement("div");
+  div.className = "mcp-plan-task";
+  const timeStr = new Date(entry.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const shownQuery = entry.query.length > 60 ? entry.query.slice(0, 57) + "..." : entry.query;
+  div.innerHTML = `<span class="mcp-plan-task-text">${webActivityIcon(entry.type)} <small>${timeStr}</small> ${escapeHtml(shownQuery)}</span>`;
+  return div;
+}
+
+function renderWebActivity(): void {
+  const container = document.getElementById("mcp-web-activity");
+  if (!container) return;
+
+  if (webActivityLog.length === 0) {
+    container.innerHTML = '<div class="mcp-plan-empty">Web activity will appear here</div>';
+    return;
+  }
+
+  container.innerHTML = "";
+  for (const entry of webActivityLog) {
+    container.appendChild(webActivityEntryElement(entry));
+  }
+}
 interface MemoryStats {
   doc_documents: number;
   doc_chunks: number;
