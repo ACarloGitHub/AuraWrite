@@ -128,13 +128,13 @@ function showInfoDialog(withDownloadLink: boolean, input?: AudiobookExportInput)
             ? `<button class="ebook-info-ok" id="audiobook-gen-choose">Choose the app manually…</button>`
             : ""
         }
-        <button class="ebook-info-ok">OK</button>
+        <button class="ebook-info-ok" id="audiobook-gen-ok">OK</button>
       </div>
     </div>
   `;
   document.body.appendChild(overlay);
 
-  overlay.querySelector(".ebook-info-ok")?.addEventListener("click", () => {
+  overlay.querySelector("#audiobook-gen-ok")?.addEventListener("click", () => {
     const dontShow = (overlay.querySelector("#audiobook-gen-dont-show") as HTMLInputElement | null)?.checked;
     if (dontShow) localStorage.setItem(INFO_KEY, "1");
     overlay.remove();
