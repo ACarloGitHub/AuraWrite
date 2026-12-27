@@ -150,6 +150,12 @@ export function initProjectPanel(
 // SAVE STATUS
 // ============================================================================
 
+function hasDocumentLanguageChanged(): boolean {
+  if (!lastSavedContent) return false;
+  const savedLanguage = languageFromDocumentJson(lastSavedContent);
+  return (savedLanguage ?? null) !== documentLanguageOverride();
+}
+
 /**
  * Mostra dialog per chiedere se salvare le modifiche
  * @returns 'save' | 'dont-save' | 'cancel'
@@ -171,10 +177,7 @@ function checkUnsavedChanges(): boolean {
 
   // The document's language is part of the document even when not a character
   // moved: choosing it must reach the database with the next save.
-  if (lastSavedContent) {
-    const savedLanguage = languageFromDocumentJson(lastSavedContent);
-    if ((savedLanguage ?? null) !== documentLanguageOverride()) return true;
-  }
+  if (hasDocumentLanguageChanged()) return true;
 
   if (lastSavedText === null) {
     // No prior saved snapshot: editor has been loaded with a fresh doc that
