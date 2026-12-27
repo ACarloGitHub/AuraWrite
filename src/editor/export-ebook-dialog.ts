@@ -82,7 +82,7 @@ export async function openExportEbookDialog(projectId: string): Promise<void> {
           <label class="export-ebook-cover">
             <span>Cover</span>
             <button class="export-ebook-cover-btn" id="ee-cover-btn">${config.metadata.coverPath ? "Change..." : "Choose..."}</button>
-            <span class="export-ebook-cover-name" id="ee-cover-name">${config.metadata.coverPath ? shortName(config.metadata.coverPath) : ""}</span>
+            <span class="export-ebook-cover-name" id="ee-cover-name">${config.metadata.coverPath ? escapeHtml(shortName(config.metadata.coverPath)) : ""}</span>
           </label>
           <button class="export-ebook-help-btn" id="ee-help" title="Help">?</button>
         </div>
