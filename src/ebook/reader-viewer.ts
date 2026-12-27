@@ -467,9 +467,15 @@ async function renderChapter(scrollRatio?: number, anchor?: string | null): Prom
     link.replaceWith(style);
   }
 
+  const headStyles = Array.from(doc.head?.querySelectorAll("style") ?? []);
   const contentEl = el().querySelector<HTMLElement>(".reader-content");
   if (!contentEl) return;
   contentEl.innerHTML = doc.body?.innerHTML ?? "";
+  // The chapter's stylesheets live in <head>, which is not copied with the
+  // body: append the resolved styles so they reach the rendered chapter.
+  for (const sheetStyle of headStyles) {
+    contentEl.appendChild(sheetStyle.cloneNode(true));
+  }
   markChapterBookmarks(contentEl);
   appendChapterEnd(contentEl);
 
