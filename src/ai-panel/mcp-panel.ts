@@ -169,6 +169,10 @@ function wireWebActivityEvent(): void {
   }) as EventListener);
 }
 
+function stripInstructionMarker(text: string): string {
+  return text.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
+}
+
 function wireMemorySection(): void {
   // Memory section
   loadMemoryStats();
@@ -181,7 +185,7 @@ function wireMemorySection(): void {
     if (opening && !memoryGuide.textContent) {
       try {
         const guide = await invoke<string>("wiki_read", { name: "guida-memoria", scope: null, scopeId: null, projectId: null });
-        memoryGuide.textContent = guide.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
+        memoryGuide.textContent = stripInstructionMarker(guide);
       } catch (e) {
         memoryGuide.textContent = "Memory guide not available: " + (e as Error).message;
       }
@@ -517,7 +521,7 @@ async function readWikiPage(page: WikiPageSummary): Promise<void> {
       scopeId: page.scope_id,
       projectId: null,
     });
-    const cleanResult = result.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
+    const cleanResult = stripInstructionMarker(result);
     wikiList.innerHTML = `<div class="mcp-plan-empty mcp-wiki-header">
       <button class="toolbar__btn" id="mcp-wiki-back"><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg><span class="toolbar__btn-text">Back</span></button>
       <strong><svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><rect width="16" height="20" x="4" y="2" rx="2" /><path d="M9.5 8h5" /><path d="M9.5 12H16" /><path d="M9.5 16H14" /></svg> ${escapeHtml(page.name)} [${escapeHtml(page.scope)}]</strong>
