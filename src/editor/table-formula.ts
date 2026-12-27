@@ -100,6 +100,13 @@ const FUNCTIONS = new Set([
 
 const DIRECTIONS = new Set(["ABOVE", "BELOW", "LEFT", "RIGHT"]);
 
+/** Read one number's digits and dots; returns the text and where it ends. */
+function scanNumber(input: string, start: number): { text: string; next: number } {
+  let end = start;
+  while (end < input.length && /[0-9.]/.test(input[end])) end++;
+  return { text: input.slice(start, end), next: end };
+}
+
 function tokenize(input: string): Token[] | null {
   const tokens: Token[] = [];
   let i = 0;
@@ -110,12 +117,11 @@ function tokenize(input: string): Token[] | null {
       continue;
     }
     if (/[0-9.]/.test(ch)) {
-      let j = i;
-      while (j < input.length && /[0-9.]/.test(input[j])) j++;
-      const value = Number(input.slice(i, j));
+      const scanned = scanNumber(input, i);
+      const value = Number(scanned.text);
       if (!Number.isFinite(value)) return null;
       tokens.push({ kind: "number", value });
-      i = j;
+      i = scanned.next;
       continue;
     }
     if (/[A-Za-z]/.test(ch)) {
