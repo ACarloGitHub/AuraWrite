@@ -213,7 +213,7 @@ function buildViewer(): void {
   node.querySelector("#reader-next")?.addEventListener("click", () => {
     if (showingCover) {
       showingCover = false;
-      void goToChapter(0);
+      void goToChapter(0, 0);
       return;
     }
     void goToChapter(currentChapterIndex + 1);
