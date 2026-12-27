@@ -114,6 +114,11 @@ function scanWord(input: string, start: number): { text: string; next: number } 
   return { text: input.slice(start, end).toUpperCase(), next: end };
 }
 
+/** True when the word is a cell reference like A1 or AB12. */
+function isCellRef(word: string): boolean {
+  return /^[A-Z]+[0-9]+$/.test(word);
+}
+
 function tokenize(input: string): Token[] | null {
   const tokens: Token[] = [];
   let i = 0;
@@ -141,11 +146,11 @@ function tokenize(input: string): Token[] | null {
         const second = scanWord(input, i);
         const to = second.text;
         i = second.next;
-        if (!/^[A-Z]+[0-9]+$/.test(word) || !/^[A-Z]+[0-9]+$/.test(to)) return null;
+        if (!isCellRef(word) || !isCellRef(to)) return null;
         tokens.push({ kind: "range", from: word, to });
         continue;
       }
-      if (/^[A-Z]+[0-9]+$/.test(word)) tokens.push({ kind: "ref", ref: word });
+      if (isCellRef(word)) tokens.push({ kind: "ref", ref: word });
       else if (FUNCTIONS.has(word) || DIRECTIONS.has(word)) tokens.push({ kind: "name", name: word });
       else return null;
       continue;
