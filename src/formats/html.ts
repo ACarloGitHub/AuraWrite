@@ -26,7 +26,17 @@ interface ToHtmlOptions {
  * Images are inlined as base64 data URIs by default (portable file); pass
  * `embedImages: false` if the caller packs images itself (EPUB).
  */
-export async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string> {
+export function serializeDocumentBody(doc: any): HTMLElement | null {
+  const schema = doc?.type?.schema;
+  if (!schema) return null;
+  const serializer = DOMSerializer.fromSchema(schema);
+  const fragment = serializer.serializeFragment(doc.content);
+  const container = document.createElement("div");
+  container.appendChild(fragment);
+  return container;
+}
+
+async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string> {
   const embedImages = opts.embedImages !== false;
 
   const sources = new Set<string>();
@@ -34,13 +44,8 @@ export async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string
 
   const dataUriBySrc = embedImages ? await dataUriMap(sources) : new Map<string, string>();
 
-  const schema = doc?.type?.schema;
-  if (!schema) return wrapInHTMLDocument("", opts.language);
-  const serializer = DOMSerializer.fromSchema(schema);
-  const fragment = serializer.serializeFragment(doc.content);
-
-  const container = document.createElement("div");
-  container.appendChild(fragment);
+  const container = serializeDocumentBody(doc);
+  if (!container) return wrapInHTMLDocument("", opts.language);
 
   // E3: a tabulation's advance does not exist in markup — the same numbers the
   // editor draws are written on a span that KEEPS the character inside, so the
