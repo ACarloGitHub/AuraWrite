@@ -24,6 +24,17 @@ let loggerPageSpan = 0;
 /// These can be used offline immediately as "medium" quality.
 const BUNDLED_LANGUAGES = ["eng", "ita"];
 
+/// Converts bytes to base64 in chunks for transfer to Rust.
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 8192;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    binary += String.fromCharCode.apply(null, Array.from(chunk));
+  }
+  return btoa(binary);
+}
+
 /// Ensures the requested model variant is available. If the model is
 /// missing and the language is bundled (eng/ita) with quality "medium",
 /// installs the bundled file into app_data. Otherwise triggers a full
@@ -85,15 +96,7 @@ async function installBundledAsMedium(lang: string): Promise<boolean> {
     if (!resp.ok) return false;
     const buf = await resp.arrayBuffer();
     const bytes = new Uint8Array(buf);
-
-    // Convert to base64 for transfer to Rust.
-    let binary = "";
-    const chunkSize = 8192;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-      const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
-      binary += String.fromCharCode.apply(null, Array.from(chunk));
-    }
-    const base64 = btoa(binary);
+    const base64 = bytesToBase64(bytes);
 
     await invoke("ocr_save_bundled_medium", { lang, base64Data: base64 });
     return true;
