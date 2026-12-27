@@ -323,16 +323,7 @@ export function freeElement(view: EditorView, spec?: Partial<FreeSpec>): boolean
   // One engine pass: the page ranges decide which group the element joins.
   const ranges = documentLayout(view).ranges;
   const next = freeSpecFor(view, target, ranges, spec);
-  const attrs: Record<string, unknown> = {
-    ...target.node.attrs,
-    free: next,
-    zLevel: freeLevelAboveText(),
-  };
-  const measured = renderedWidthOf(view, target);
-  const type = elementTypeOf(target.node);
-  if (measured !== null && freeElementWidth(target.node) === null && type) {
-    attrs[type.widthAttr] = measured;
-  }
+  const attrs = freeElementAttrs(view, target, next);
   // One transaction: the anchor line (when the document had none) and the
   // element's new state, so a single undo gives back the previous document.
   try {
@@ -348,6 +339,20 @@ export function freeElement(view: EditorView, spec?: Partial<FreeSpec>): boolean
   } catch {
     return false;
   }
+}
+
+function freeElementAttrs(view: EditorView, target: FreeTarget, spec: FreeSpec): Record<string, unknown> {
+  const attrs: Record<string, unknown> = {
+    ...target.node.attrs,
+    free: spec,
+    zLevel: freeLevelAboveText(),
+  };
+  const measured = renderedWidthOf(view, target);
+  const type = elementTypeOf(target.node);
+  if (measured !== null && freeElementWidth(target.node) === null && type) {
+    attrs[type.widthAttr] = measured;
+  }
+  return attrs;
 }
 
 /** The element's own width on screen right now (null when it cannot be seen). */
