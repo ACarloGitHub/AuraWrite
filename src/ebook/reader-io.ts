@@ -282,17 +282,21 @@ function epubParentDirs(files: string[]): Set<string> {
   return dirs;
 }
 
-/** Read the EPUB reading order (spine) from an unpacked reading folder. */
-export async function readReaderSpine(dir: string): Promise<ReaderChapter[]> {
+async function readOpfPath(dir: string): Promise<string | null> {
   let containerXml: string;
   try {
     containerXml = await readFileText(`${dir}/META-INF/container.xml`);
   } catch {
-    return [];
+    return null;
   }
   const container = new DOMParser().parseFromString(containerXml, "application/xml");
   const rootfile = container.querySelector("rootfile");
-  const opfPath = rootfile?.getAttribute("full-path");
+  return rootfile?.getAttribute("full-path") ?? null;
+}
+
+/** Read the EPUB reading order (spine) from an unpacked reading folder. */
+export async function readReaderSpine(dir: string): Promise<ReaderChapter[]> {
+  const opfPath = await readOpfPath(dir);
   if (!opfPath) return [];
 
   let opfXml: string;
