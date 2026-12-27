@@ -50,6 +50,13 @@ function paintShapeCanvas(
   return canvas;
 }
 
+/** I byte PNG del canvas; null se il browser non produce il blob. */
+async function canvasPngBytes(canvas: HTMLCanvasElement): Promise<Uint8Array | null> {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) return null;
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
 /** The drawing as a PNG at twice its size; null when the browser cannot paint. */
 export async function shapeBitmap(node: PMNode): Promise<ShapeBitmap | null> {
   const attrs = node.attrs as Record<string, unknown>;
@@ -72,9 +79,9 @@ export async function shapeBitmap(node: PMNode): Promise<ShapeBitmap | null> {
   const canvas = paintShapeCanvas(image, widthPx, heightPx);
   if (!canvas) return null;
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) return null;
-  return { bytes: new Uint8Array(await blob.arrayBuffer()), widthPx, heightPx };
+  const bytes = await canvasPngBytes(canvas);
+  if (!bytes) return null;
+  return { bytes, widthPx, heightPx };
 }
 
 function loadImage(url: string): Promise<HTMLImageElement | null> {
