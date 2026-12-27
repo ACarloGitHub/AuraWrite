@@ -229,6 +229,18 @@ export function createRotateHandle(
   return handle;
 }
 
+function pointerBearingAt(ev: MouseEvent, centerX: number, centerY: number): number {
+  return (Math.atan2(ev.clientY - centerY, ev.clientX - centerX) * 180) / Math.PI;
+}
+
+function normalisedAngle(deg: number): number {
+  return ((Math.round(deg) % 360) + 360) % 360;
+}
+
+function foldedAngleDelta(fromBearing: number, toBearing: number): number {
+  return ((toBearing - fromBearing + 540) % 360) - 180;
+}
+
 /**
  * Start a rotation drag.
  *
@@ -268,9 +280,7 @@ export function startRotateDrag(
   const centerY = pivotRect ? pivotRect.top + pivotRect.height / 2 : rect.top + rect.height / 2;
 
   /** The pointer's bearing from the pivot, in degrees. */
-  const bearing = (ev: MouseEvent): number =>
-    (Math.atan2(ev.clientY - centerY, ev.clientX - centerX) * 180) / Math.PI;
-  const normalise = (deg: number): number => ((Math.round(deg) % 360) + 360) % 360;
+  const bearing = (ev: MouseEvent): number => pointerBearingAt(ev, centerX, centerY);
 
   const startRotation = Number(node.attrs.rotation) || 0;
   const grabBearing = bearing(event);
@@ -279,15 +289,14 @@ export function startRotateDrag(
    * How far the hand has gone round, folded into -180..180. Without the fold a
    * drag across the ±180 boundary would read as a jump of a full turn.
    */
-  const deltaFromGrab = (ev: MouseEvent): number =>
-    ((bearing(ev) - grabBearing + 540) % 360) - 180;
+  const deltaFromGrab = (ev: MouseEvent): number => foldedAngleDelta(grabBearing, bearing(ev));
 
   /** The angle to paint for this pointer position. */
   const computeRotation = (ev: MouseEvent): number => {
     if (options.relative) {
-      return normalise(startRotation + deltaFromGrab(ev));
+      return normalisedAngle(startRotation + deltaFromGrab(ev));
     }
-    return normalise(bearing(ev) + 90);
+    return normalisedAngle(bearing(ev) + 90);
   };
 
   const onMove = (ev: MouseEvent) => {
