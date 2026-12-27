@@ -411,6 +411,30 @@ function roleOptions(roles: EbookRole[], current: EbookRole): string {
     .join("");
 }
 
+function renderDocumentRow(
+  childrenEl: HTMLElement,
+  doc: Document,
+  config: EbookExportConfig,
+  depth: number
+): void {
+  const included = config.included.includes(doc.id);
+  const role: EbookRole = config.labels[doc.id] || "chapter";
+  const docRow = document.createElement("div");
+  docRow.className = "ee-row ee-row--doc";
+  docRow.dataset.id = doc.id;
+  docRow.style.setProperty("--ee-depth", String(depth + 1));
+  docRow.innerHTML = `
+      <span class="ee-expand"></span>
+      <input type="checkbox" class="ee-check" ${included ? "checked" : ""} />
+      <span class="ee-name">📄 ${escapeHtml(doc.title)}</span>
+      <select class="ee-role">
+        ${roleOptions(DOCUMENT_ROLES, role)}
+      </select>
+      <span class="ee-drag">⠿</span>
+    `;
+  childrenEl.appendChild(docRow);
+}
+
 function renderNode(container: HTMLElement, node: TreeNode, config: EbookExportConfig, depth: number): void {
   const row = document.createElement("div");
   row.className = "ee-row";
@@ -440,24 +464,7 @@ function renderNode(container: HTMLElement, node: TreeNode, config: EbookExportC
   childrenEl.dataset.sortable = "1";
   row.appendChild(childrenEl);
 
-  for (const doc of node.documents) {
-    const included = config.included.includes(doc.id);
-    const role = roleFor(node, doc, config);
-    const docRow = document.createElement("div");
-    docRow.className = "ee-row ee-row--doc";
-    docRow.dataset.id = doc.id;
-    docRow.style.setProperty("--ee-depth", String(depth + 1));
-    docRow.innerHTML = `
-      <span class="ee-expand"></span>
-      <input type="checkbox" class="ee-check" ${included ? "checked" : ""} />
-      <span class="ee-name">📄 ${escapeHtml(doc.title)}</span>
-      <select class="ee-role">
-        ${roleOptions(DOCUMENT_ROLES, role)}
-      </select>
-      <span class="ee-drag">⠿</span>
-    `;
-    childrenEl.appendChild(docRow);
-  }
+  for (const doc of node.documents) renderDocumentRow(childrenEl, doc, config, depth);
 
   for (const child of node.children) {
     renderNode(childrenEl, child, config, depth + 1);
