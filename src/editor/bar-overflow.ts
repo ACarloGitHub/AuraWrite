@@ -56,6 +56,35 @@ function isSeparator(node: HTMLElement): boolean {
   return SEPARATOR_CLASSES.some((name) => node.classList.contains(name));
 }
 
+/**
+ * I comandi della barra, nell'ordine visivo: salta puntini, nascosti, tendine
+ * chiuse e pannelli dei margini; scende nei contenitori `display: contents`,
+ * nelle file appiattite del nastro e, con `flatGroups`, nei `.toolbar-group`.
+ */
+function collectFlexItems(bar: HTMLElement, dots: HTMLElement, flatGroups: boolean): HTMLElement[] {
+  const found: HTMLElement[] = [];
+  const walk = (root: HTMLElement): void => {
+    for (const child of Array.from(root.children) as HTMLElement[]) {
+      if (child === dots || dots.contains(child) || child.hidden) continue;
+      if (child.classList.contains("dropdown-menu") && !isCommandRow(child)) continue;
+      if (child.classList.contains("margins-dropdown__panel")) continue;
+      const display = getComputedStyle(child).display;
+      if (display === "none") continue;
+      if (
+        display === "contents" ||
+        isCommandRow(child) ||
+        (flatGroups && child.classList.contains("toolbar-group"))
+      ) {
+        walk(child);
+        continue;
+      }
+      found.push(child);
+    }
+  };
+  walk(bar);
+  return found;
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -76,32 +105,8 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
 
   const visible = (): boolean => bar.clientWidth > 0;
 
-  const flexItems = (): HTMLElement[] => {
-    const found: HTMLElement[] = [];
-    const walk = (root: HTMLElement): void => {
-      for (const child of Array.from(root.children) as HTMLElement[]) {
-        if (child === dots || dots.contains(child) || child.hidden) continue;
-        if (child.classList.contains("dropdown-menu") && !isCommandRow(child)) continue;
-        if (child.classList.contains("margins-dropdown__panel")) continue;
-        const display = getComputedStyle(child).display;
-        if (display === "none") continue;
-        if (
-          display === "contents" ||
-          isCommandRow(child) ||
-          (flatGroups && child.classList.contains("toolbar-group"))
-        ) {
-          walk(child);
-          continue;
-        }
-        found.push(child);
-      }
-    };
-    walk(bar);
-    return found;
-  };
-
   const remember = (): void => {
-    for (const node of flexItems()) {
+    for (const node of collectFlexItems(bar, dots, flatGroups)) {
       if (homes.has(node)) continue;
       const home = document.createElement("span");
       home.hidden = true;
@@ -216,7 +221,7 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
 
       const style = getComputedStyle(bar);
       const gap = parseFloat(style.columnGap) || 0;
-      const items = flexItems();
+      const items = collectFlexItems(bar, dots, flatGroups);
       // I comandi inchiodati (la × della riga) non si spostano mai: il loro
       // spazio si toglie prima di decidere.
       const pinned = items.filter((node) => node.dataset.barPin !== undefined);
