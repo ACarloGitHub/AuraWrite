@@ -216,6 +216,12 @@ function selectSwatch(container: HTMLElement, swatch: HTMLButtonElement | null):
   swatch?.classList.add("selected");
 }
 
+function syncShadowFields(overlay: HTMLElement, enabled: boolean): void {
+  overlay.querySelectorAll(".cp-box-shadow-fields").forEach((el) => {
+    (el as HTMLElement).hidden = !enabled;
+  });
+}
+
 export function openColorPicker(options: ColorPickerOptions): void {
   const {
     itemType,
@@ -292,20 +298,15 @@ export function openColorPicker(options: ColorPickerOptions): void {
   boxNum("cp-box-radius", 0, 24, 4, (v) => { boxNow.cornerRadius = v; });
 
   const boxShadowToggle = overlay.querySelector("#cp-box-shadow") as HTMLInputElement | null;
-  const syncBoxShadowFields = (): void => {
-    overlay.querySelectorAll(".cp-box-shadow-fields").forEach((el) => {
-      (el as HTMLElement).hidden = !boxNow.shadowEnabled;
-    });
-  };
   if (boxShadowToggle) {
     boxShadowToggle.checked = boxNow.shadowEnabled;
     boxShadowToggle.addEventListener("change", () => {
       boxNow.shadowEnabled = boxShadowToggle.checked;
-      syncBoxShadowFields();
+      syncShadowFields(overlay, boxNow.shadowEnabled);
       paintBox();
     });
   }
-  syncBoxShadowFields();
+  syncShadowFields(overlay, boxNow.shadowEnabled);
 
   boxInitNum("cp-box-shadow-distance", boxNow.shadowDistance);
   boxNum("cp-box-shadow-distance", 0, 40, 6, (v) => { boxNow.shadowDistance = v; });
