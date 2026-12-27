@@ -32,6 +32,33 @@ function dismissOcrAiWizard(modal: HTMLElement | null): void {
 let currentStep: "welcome" | "hardware" | "download" | "done" = "welcome";
 let vramInfo: VramInfo | null = null;
 
+function hardwareReportHtml(vramInfo: VramInfo | null): string {
+  if (vramInfo && vramInfo.vram_available_bytes !== null) {
+    const vramGb = (vramInfo.vram_available_bytes / 1024 / 1024 / 1024).toFixed(1);
+    return `
+            <div style="margin-bottom:12px;">
+              <strong>GPU VRAM available:</strong> ${vramGb} GB<br>
+              <strong>Status:</strong> ${vramInfo.vram_sufficient
+                ? '<span style="color:#4caf50;">Sufficient for OCR AI</span>'
+                : '<span style="color:#ff9800;">May be insufficient — OCR AI will use CPU (slower)</span>'}
+            </div>
+            <p class="preference-hint">
+              LightOnOCR requires ~1.1 GB free VRAM + 1.5 GB safety margin. If another AI model is using the GPU, free VRAM will be lower.
+            </p>
+          `;
+  }
+  return `
+            <div style="margin-bottom:12px;">
+              <strong>GPU:</strong> No NVIDIA GPU detected<br>
+              <strong>Status:</strong> <span style="color:#ff9800;">OCR AI will use CPU mode (slower)</span>
+            </div>
+            <p class="preference-hint">
+              OCR AI can still run on CPU, but performance will be significantly slower.
+              A dedicated NVIDIA GPU with at least 3 GB VRAM is recommended.
+            </p>
+          `;
+}
+
 function renderOcrWizardStep(): void {
   const title = document.getElementById("ocr-ai-wizard-title");
   const body = document.getElementById("ocr-ai-wizard-body");
@@ -79,31 +106,7 @@ function renderOcrWizardStep(): void {
 
         if (currentStep !== "hardware") return;
 
-        if (vramInfo && vramInfo.vram_available_bytes !== null) {
-          const vramGb = (vramInfo.vram_available_bytes / 1024 / 1024 / 1024).toFixed(1);
-          body.innerHTML = `
-            <div style="margin-bottom:12px;">
-              <strong>GPU VRAM available:</strong> ${vramGb} GB<br>
-              <strong>Status:</strong> ${vramInfo.vram_sufficient
-                ? '<span style="color:#4caf50;">Sufficient for OCR AI</span>'
-                : '<span style="color:#ff9800;">May be insufficient — OCR AI will use CPU (slower)</span>'}
-            </div>
-            <p class="preference-hint">
-              LightOnOCR requires ~1.1 GB free VRAM + 1.5 GB safety margin. If another AI model is using the GPU, free VRAM will be lower.
-            </p>
-          `;
-        } else {
-          body.innerHTML = `
-            <div style="margin-bottom:12px;">
-              <strong>GPU:</strong> No NVIDIA GPU detected<br>
-              <strong>Status:</strong> <span style="color:#ff9800;">OCR AI will use CPU mode (slower)</span>
-            </div>
-            <p class="preference-hint">
-              OCR AI can still run on CPU, but performance will be significantly slower.
-              A dedicated NVIDIA GPU with at least 3 GB VRAM is recommended.
-            </p>
-          `;
-        }
+        body.innerHTML = hardwareReportHtml(vramInfo);
         nextBtn.disabled = false;
         nextBtn.onclick = () => { currentStep = "download"; renderOcrWizardStep(); };
       })();
