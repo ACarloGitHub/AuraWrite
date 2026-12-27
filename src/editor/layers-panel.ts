@@ -230,6 +230,34 @@ function splitLayerRows(entries: FreeGroup["entries"]): {
   return { front: rows.slice(0, textRow), behind: rows.slice(textRow) };
 }
 
+function createLayerSortable(zone: HTMLElement): Sortable {
+  return new Sortable(zone, {
+    // WebView2 does not deliver the native drag events this list needs:
+    // every draggable surface in AuraWrite sets forceFallback, and the
+    // first version of this window forgot it, so the rows looked draggable
+    // and were not.
+    group: "aw-layers",
+    forceFallback: true,
+    fallbackOnBody: true,
+    fallbackTolerance: 3,
+    // An empty half must still accept a row dropped into it.
+    emptyInsertThreshold: 24,
+    animation: 120,
+    draggable: ".aw-layers__row--item",
+    handle: ".aw-layers__grip",
+    ghostClass: "aw-layers__ghost",
+    chosenClass: "aw-layers__chosen",
+    dragClass: "aw-layers__dragging",
+    onStart: () => {
+      afterDragAt = Date.now();
+    },
+    onEnd: () => {
+      afterDragAt = Date.now();
+      commitOrder();
+    },
+  });
+}
+
 function paintList(groups: FreeGroup[]): void {
   const front = ui.front;
   const behind = ui.behind;
@@ -252,35 +280,7 @@ function paintList(groups: FreeGroup[]): void {
 
   // Same group on both: crossing the line becomes a move between containers,
   // which is the pattern the projects panel already uses in this app.
-  for (const zone of [front, behind]) {
-    sortables.push(
-      new Sortable(zone, {
-        // WebView2 does not deliver the native drag events this list needs:
-        // every draggable surface in AuraWrite sets forceFallback, and the
-        // first version of this window forgot it, so the rows looked draggable
-        // and were not.
-        group: "aw-layers",
-        forceFallback: true,
-        fallbackOnBody: true,
-        fallbackTolerance: 3,
-        // An empty half must still accept a row dropped into it.
-        emptyInsertThreshold: 24,
-        animation: 120,
-        draggable: ".aw-layers__row--item",
-        handle: ".aw-layers__grip",
-        ghostClass: "aw-layers__ghost",
-        chosenClass: "aw-layers__chosen",
-        dragClass: "aw-layers__dragging",
-        onStart: () => {
-          afterDragAt = Date.now();
-        },
-        onEnd: () => {
-          afterDragAt = Date.now();
-          commitOrder();
-        },
-      }),
-    );
-  }
+  for (const zone of [front, behind]) sortables.push(createLayerSortable(zone));
 }
 
 function makeRow(entry: { pos: number; label: string; level: number }): HTMLElement {
