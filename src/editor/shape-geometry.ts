@@ -225,6 +225,42 @@ function doubleArrowOutline(
   ];
 }
 
+function curveRibbonOutline(
+  params: ShapeParams,
+  width: number,
+  height: number,
+  inset: number,
+  headLength: number,
+  half: number
+): [number, number][] {
+  const head = headOf(params, { width, height }, inset);
+  const steps = 26;
+  const top: [number, number][] = [];
+  const bottom: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const point = curvePoint(params, { width, height }, inset, t);
+    const ahead = curvePoint(params, { width, height }, inset, Math.min(1, t + 0.01));
+    const behind = curvePoint(params, { width, height }, inset, Math.max(0, t - 0.01));
+    const dx = ahead.x - behind.x;
+    const dy = ahead.y - behind.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    top.push([point.x + nx * half, point.y + ny * half]);
+    bottom.push([point.x - nx * half, point.y - ny * half]);
+  }
+  const tipX = width - inset;
+  const baseX = tipX - headLength;
+  return [
+    ...top,
+    [baseX, head.centreY - head.height / 2],
+    [tipX, head.centreY],
+    [baseX, head.centreY + head.height / 2],
+    ...bottom.reverse(),
+  ];
+}
+
 /** The points of one shape inside its own box. */
 export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry {
   const width = Math.max(1, box.width);
@@ -258,35 +294,7 @@ export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry
 
   if (params.kind === "arrow_curve") {
     // A ribbon around the curved centreline, closed by the head.
-    const head = headOf(params, { width, height }, inset);
-    const steps = 26;
-    const top: [number, number][] = [];
-    const bottom: [number, number][] = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const point = curvePoint(params, { width, height }, inset, t);
-      const ahead = curvePoint(params, { width, height }, inset, Math.min(1, t + 0.01));
-      const behind = curvePoint(params, { width, height }, inset, Math.max(0, t - 0.01));
-      const dx = ahead.x - behind.x;
-      const dy = ahead.y - behind.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const nx = -dy / len;
-      const ny = dx / len;
-      top.push([point.x + nx * half, point.y + ny * half]);
-      bottom.push([point.x - nx * half, point.y - ny * half]);
-    }
-    const tipX = width - inset;
-    const baseX = tipX - headLength;
-    return {
-      shaft: null,
-      outline: [
-        ...top,
-        [baseX, head.centreY - head.height / 2],
-        [tipX, head.centreY],
-        [baseX, head.centreY + head.height / 2],
-        ...bottom.reverse(),
-      ],
-    };
+    return { shaft: null, outline: curveRibbonOutline(params, width, height, inset, headLength, half) };
   }
 
   if (params.kind === "arrow") {
