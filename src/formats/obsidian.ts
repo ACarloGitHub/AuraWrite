@@ -210,7 +210,7 @@ function collectImageSources(docJson: string): string[] {
   const sources: string[] = [];
   const walk = (node: any) => {
     if (!node) return;
-    if (node.type === "image" && typeof node.attrs?.src === "string") {
+    if ((node.type === "image" || node.type === "figure") && typeof node.attrs?.src === "string") {
       const src: string = node.attrs.src;
       if (
         src.startsWith("asset://") ||
