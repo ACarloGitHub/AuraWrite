@@ -10,6 +10,7 @@ import { terminateOcrWorker } from "./ocr-engine";
 import { runOcrAi, isOcrAiLanguageSupported, cancelOcrAi, OCR_AI_SUPPORTED_LANGUAGES, TESSERACT_FALLBACK_LANGUAGES } from "./ocr-ai-engine";
 import { fromMarkdown } from "../formats/markdown";
 import { OcrOptions, OcrQuality, OcrProgress, OcrFileFormat } from "./ocr-types";
+import type { OcrResult } from "./ocr-types";
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { fromMarkdownToDocx, Packer } from "../formats/docx";
@@ -277,6 +278,33 @@ function insertAiResult(fullText: string): void {
   }
 }
 
+async function saveOcrAiResult(
+  filePath: string,
+  result: OcrResult,
+  fullText: string,
+): Promise<void> {
+  const defaultName = defaultResultName(filePath);
+  const savePath = await pickOcrAiSavePath(`${defaultName}_ocr_ai`);
+  if (!savePath) return;
+
+  const ext = savePath.split(".").pop()?.toLowerCase() ?? "txt";
+
+  if (ext === "docx") {
+    const docxDoc = fromMarkdownToDocx(fullText);
+    const base64 = await Packer.toBase64String(docxDoc);
+    await invoke("save_binary_file", { path: savePath, base64Content: base64 });
+  } else if (ext === "md") {
+    await invoke("save_document", { path: savePath, content: fullText });
+  } else {
+    const plainText = result.pages
+      .filter((p) => !p.error)
+      .map((p) => p.text.replace(/[#*_`>()]/g, "").replace(/\[/g, "").replace(/]/g, "").trim())
+      .join("\n\n");
+    await invoke("save_document", { path: savePath, content: plainText });
+  }
+  showModal("OCR AI Complete", `File saved to:\n${savePath}`);
+}
+
 async function runOcrAiAndInsert(
   filePath: string,
   quantization: string,
@@ -315,26 +343,7 @@ async function runOcrAiAndInsert(
   if (outputMode === "insert") {
     insertAiResult(fullText);
   } else {
-    const defaultName = defaultResultName(filePath);
-    const savePath = await pickOcrAiSavePath(`${defaultName}_ocr_ai`);
-    if (!savePath) return;
-
-    const ext = savePath.split(".").pop()?.toLowerCase() ?? "txt";
-
-    if (ext === "docx") {
-      const docxDoc = fromMarkdownToDocx(fullText);
-      const base64 = await Packer.toBase64String(docxDoc);
-      await invoke("save_binary_file", { path: savePath, base64Content: base64 });
-    } else if (ext === "md") {
-      await invoke("save_document", { path: savePath, content: fullText });
-    } else {
-      const plainText = result.pages
-        .filter((p) => !p.error)
-        .map((p) => p.text.replace(/[#*_`>()]/g, "").replace(/\[/g, "").replace(/]/g, "").trim())
-        .join("\n\n");
-      await invoke("save_document", { path: savePath, content: plainText });
-    }
-    showModal("OCR AI Complete", `File saved to:\n${savePath}`);
+    await saveOcrAiResult(filePath, result, fullText);
   }
 }
 
