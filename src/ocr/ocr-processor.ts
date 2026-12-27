@@ -1,5 +1,5 @@
 import { getOcrWorker, terminateOcrWorker, recognizeImage, setProgressContext } from "./ocr-engine";
-import { OcrOptions, OcrResult, OcrPageResult, OcrProgress, OcrFileFormat, OCR_DEFAULTS } from "./ocr-types";
+import { OcrOptions, OcrResult, OcrPageResult, OcrProgress, OcrFileFormat, OcrRawOutput, OCR_DEFAULTS } from "./ocr-types";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { invoke } from "@tauri-apps/api/core";
@@ -57,6 +57,47 @@ async function pdfToImages(
   return pages;
 }
 
+async function recognizePage(
+  worker: Awaited<ReturnType<typeof getOcrWorker>>,
+  source: HTMLCanvasElement | string,
+  pageType: OcrOptions["pageType"],
+  pageNumber: number,
+  results: OcrPageResult[],
+  rawOutputs: OcrRawOutput[],
+  failedPages: number[],
+  onDone?: () => void,
+): Promise<void> {
+  try {
+    const result = await recognizeImage(worker, source, pageType, {
+      hocr: true,
+      tsv: true,
+      pdf: true,
+    });
+    results.push({
+      pageNumber,
+      text: result.text,
+      confidence: result.confidence,
+    });
+    rawOutputs.push({
+      hocr: result.hocr,
+      tsv: result.tsv,
+      pdf: result.pdf,
+    });
+
+    onDone?.();
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : "Unknown error";
+    results.push({
+      pageNumber,
+      text: "",
+      confidence: 0,
+      error: errorMsg,
+    });
+    rawOutputs.push({ hocr: null, tsv: null, pdf: null });
+    failedPages.push(pageNumber);
+  }
+}
+
 export async function runOcr(
   filePath: string,
   options: Partial<OcrOptions>,
@@ -65,7 +106,7 @@ export async function runOcr(
   const opts: OcrOptions = { ...OCR_DEFAULTS, ...options };
   const results: OcrPageResult[] = [];
   const failedPages: number[] = [];
-  const rawOutputs: { hocr: string | null; tsv: string | null; pdf: number[] | null }[] = [];
+  const rawOutputs: OcrRawOutput[] = [];
 
   onProgress?.({
     status: "Loading OCR engine...",
@@ -93,40 +134,14 @@ export async function runOcr(
         totalPages,
       });
 
-      try {
-        const result = await recognizeImage(worker, canvas, opts.pageType, {
-          hocr: true,
-          tsv: true,
-          pdf: true,
-        });
-        results.push({
-          pageNumber,
-          text: result.text,
-          confidence: result.confidence,
-        });
-        rawOutputs.push({
-          hocr: result.hocr,
-          tsv: result.tsv,
-          pdf: result.pdf,
-        });
-
+      await recognizePage(worker, canvas, opts.pageType, pageNumber, results, rawOutputs, failedPages, () => {
         onProgress?.({
           status: `done`,
           progress: 0.1 + ((i + 1) / totalPages) * 0.9,
           currentPage: pageNumber,
           totalPages,
         });
-      } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : "Unknown error";
-        results.push({
-          pageNumber,
-          text: "",
-          confidence: 0,
-          error: errorMsg,
-        });
-        rawOutputs.push({ hocr: null, tsv: null, pdf: null });
-        failedPages.push(pageNumber);
-      }
+      });
     }
   } else {
     setProgressContext(1, 1, 0.1, 0.9);
@@ -137,40 +152,14 @@ export async function runOcr(
       totalPages: 1,
     });
 
-    try {
-      const result = await recognizeImage(worker, filePath, opts.pageType, {
-        hocr: true,
-        tsv: true,
-        pdf: true,
-      });
-      results.push({
-        pageNumber: 1,
-        text: result.text,
-        confidence: result.confidence,
-      });
-      rawOutputs.push({
-        hocr: result.hocr,
-        tsv: result.tsv,
-        pdf: result.pdf,
-      });
-
+    await recognizePage(worker, filePath, opts.pageType, 1, results, rawOutputs, failedPages, () => {
       onProgress?.({
         status: "done",
         progress: 1,
         currentPage: 1,
         totalPages: 1,
       });
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Unknown error";
-      results.push({
-        pageNumber: 1,
-        text: "",
-        confidence: 0,
-        error: errorMsg,
-      });
-      rawOutputs.push({ hocr: null, tsv: null, pdf: null });
-      failedPages.push(1);
-    }
+    });
   }
 
   await terminateOcrWorker();
