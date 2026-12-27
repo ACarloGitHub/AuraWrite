@@ -97,6 +97,30 @@ async function resolveLangPath(language: string, quality: OcrQuality): Promise<s
   return convertFileSrc(tessdataPath);
 }
 
+/** Traduce i messaggi del logger di Tesseract nel progresso del worker attivo. */
+function loggerProgress(m: LoggerMessage): void {
+  if (!activeOnProgress || m.progress === undefined) return;
+  const cumulative = loggerBaseProgress + m.progress * loggerPageSpan;
+  activeOnProgress({
+    status: m.status || "Processing...",
+    progress: cumulative,
+    currentPage: loggerCurrentPage,
+    totalPages: loggerTotalPages,
+  });
+}
+
+/** Le opzioni con cui nasce il worker: percorsi, gzip e logger. */
+function workerOptionsFor(langPath: string): Partial<Tesseract.WorkerOptions> {
+  return {
+    corePath: "/tesseract/tesseract-core-simd.wasm.js",
+    workerPath: "/tesseract/worker.min.js",
+    workerBlobURL: false,
+    langPath,
+    gzip: true,
+    logger: loggerProgress,
+  };
+}
+
 async function ensureModelAvailable(
   language: string,
   quality: OcrQuality,
@@ -178,23 +202,7 @@ export async function getOcrWorker(
   // 4. Create the worker with langPath pointing at the prepared directory.
   //    Pass the language as a string — Tesseract.js will fetch
   //    <langPath>/<lang>.traineddata.gz from there.
-  const workerOptions: Partial<Tesseract.WorkerOptions> = {
-    corePath: "/tesseract/tesseract-core-simd.wasm.js",
-    workerPath: "/tesseract/worker.min.js",
-    workerBlobURL: false,
-    langPath,
-    gzip: true,
-    logger: (m: LoggerMessage) => {
-      if (!activeOnProgress || m.progress === undefined) return;
-      const cumulative = loggerBaseProgress + m.progress * loggerPageSpan;
-      activeOnProgress({
-        status: m.status || "Processing...",
-        progress: cumulative,
-        currentPage: loggerCurrentPage,
-        totalPages: loggerTotalPages,
-      });
-    },
-  };
+  const workerOptions = workerOptionsFor(langPath);
 
   activeWorker = await Tesseract.createWorker(
     language,
