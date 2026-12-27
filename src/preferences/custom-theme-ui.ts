@@ -84,6 +84,22 @@ function setZoneLook(
   });
 }
 
+function appendZoneColorInput(
+  row: HTMLElement,
+  key: CustomZoneKey,
+  name: string,
+  prefs: Preferences,
+  look: { color?: string | null }
+): void {
+  const color = document.createElement("input");
+  color.type = "color";
+  color.value = look.color || prefs.customPanel;
+  color.title = `Colour of ${name}`;
+  color.setAttribute("aria-label", `Colour of ${name}`);
+  color.addEventListener("input", () => setZoneLook(key, { color: color.value }));
+  row.appendChild(color);
+}
+
 function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
   const prefs = getPreferences();
   const look = prefs.customZoneLooks[key] ?? {};
@@ -97,13 +113,7 @@ function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
   label.textContent = name;
   row.appendChild(label);
 
-  const color = document.createElement("input");
-  color.type = "color";
-  color.value = look.color || prefs.customPanel;
-  color.title = `Colour of ${name}`;
-  color.setAttribute("aria-label", `Colour of ${name}`);
-  color.addEventListener("input", () => setZoneLook(key, { color: color.value }));
-  row.appendChild(color);
+  appendZoneColorInput(row, key, name, prefs, look);
 
   const image = document.createElement("button");
   image.type = "button";
