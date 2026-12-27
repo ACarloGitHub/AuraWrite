@@ -138,7 +138,10 @@ export function syncLayersPanel(view: EditorView): void {
 
 function groupsSignature(groups: FreeGroup[], shown: number | null): string {
   const rows = groups
-    .map((g) => `${g.page}:${g.name}:${g.entries.map((e) => `${e.pos}=${e.level}`).join(",")}`)
+    .map(
+      (g) =>
+        `${g.page}:${g.name}:${g.entries.map((e) => `${e.pos}=${e.level}=${e.label}`).join(",")}`,
+    )
     .join("|");
   return `${rows}#${shown}`;
 }
