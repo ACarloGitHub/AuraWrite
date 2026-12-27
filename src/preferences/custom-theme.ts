@@ -205,6 +205,14 @@ export function fitVars(
   }
 }
 
+/** The colour of the zone over the image: `opacity` is how much of the image shows. */
+function imageVeil(color: string | null | undefined, fallback: string, opacity: number): string {
+  const base = (color || "").trim() || fallback;
+  const { r, g, b } = parseHex(base, fallback);
+  const cover = 1 - clamp(opacity, 0, 100) / 100;
+  return `rgba(${r}, ${g}, ${b}, ${cover})`;
+}
+
 /**
  * The background value of a zone image: the zone's colour as a veil over the
  * image, so `opacity` is how much of the image comes through and the colour
@@ -220,10 +228,7 @@ export function imageValue(
   fallback: string,
   opacity: number,
 ): string {
-  const base = (color || "").trim() || fallback;
-  const { r, g, b } = parseHex(base, fallback);
-  const cover = 1 - clamp(opacity, 0, 100) / 100;
-  const veil = `rgba(${r}, ${g}, ${b}, ${cover})`;
+  const veil = imageVeil(color, fallback, opacity);
   return `linear-gradient(${veil}, ${veil}), url("${url}")`;
 }
 
