@@ -100,6 +100,14 @@ function getFirstChildByNS(node: any, ns: string, localName: string): any {
   return null;
 }
 
+/** `w:b` / `w:i`: on unless `w:val` says off (`0` or `false`, any case). */
+function runSwitchOn(rPr: any, name: string): boolean {
+  const el = getFirstChildByNS(rPr, W_NS, name);
+  if (!el) return false;
+  const val = String(el.getAttribute("w:val") || "").toLowerCase();
+  return val !== "0" && val !== "false";
+}
+
 function readTextFromRun(r: any): { text: string; bold: boolean; italic: boolean } {
   let text = "";
   for (let child = r.firstChild; child; child = child.nextSibling) {
@@ -114,12 +122,8 @@ function readTextFromRun(r: any): { text: string; bold: boolean; italic: boolean
     }
   }
   const rPr = getFirstChildByNS(r, W_NS, "rPr");
-  let bold = false;
-  let italic = false;
-  if (rPr) {
-    if (getFirstChildByNS(rPr, W_NS, "b")) bold = true;
-    if (getFirstChildByNS(rPr, W_NS, "i")) italic = true;
-  }
+  const bold = runSwitchOn(rPr, "b");
+  const italic = runSwitchOn(rPr, "i");
   return { text, bold, italic };
 }
 
