@@ -110,6 +110,15 @@ const ROTATION_CONTROLS = [
 
 const OPACITY_CONTROLS = ["elem-opacity"] as const;
 
+const SHADOW_CONTROLS = [
+  "sh-toggle",
+  "sh-distance",
+  "sh-blur",
+  "sh-opacity",
+  "sh-color",
+  "sh-angle",
+] as const;
+
 export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
   { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
   {
@@ -180,7 +189,7 @@ export const BOX_CATEGORIES: readonly CategorySpec[] = [
     id: "shadow",
     label: "Shadow",
     sign: SHADOW_SIGN,
-    controls: ["sh-toggle", "sh-distance", "sh-blur", "sh-opacity", "sh-color", "sh-angle"],
+    controls: SHADOW_CONTROLS,
   },
   { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
 ];
@@ -216,7 +225,7 @@ export const SHAPE_CATEGORIES: readonly CategorySpec[] = [
     id: "shadow",
     label: "Shadow",
     sign: SHADOW_SIGN,
-    controls: ["sh-toggle", "sh-distance", "sh-blur", "sh-opacity", "sh-color", "sh-angle"],
+    controls: SHADOW_CONTROLS,
   },
   { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
 ];
@@ -252,7 +261,7 @@ export const BUBBLE_CATEGORIES: readonly CategorySpec[] = [
     id: "shadow",
     label: "Shadow",
     sign: SHADOW_SIGN,
-    controls: ["sh-toggle", "sh-distance", "sh-blur", "sh-opacity", "sh-color", "sh-angle"],
+    controls: SHADOW_CONTROLS,
   },
   { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
 ];
