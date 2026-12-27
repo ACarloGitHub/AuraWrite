@@ -204,7 +204,7 @@ export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
     nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        overlay.querySelector('[data-cmd="template-dialog" data-cmd-key="create" data-action="create"]')?.dispatchEvent(new Event('click'));
+        overlay.querySelector('[data-cmd="template-dialog"][data-cmd-key="create"][data-action="create"]')?.dispatchEvent(new Event('click'));
       }
     });
 
@@ -312,7 +312,7 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
         if (typeSelect.value === 'custom') {
           customInput?.focus();
         } else {
-          overlay.querySelector('[data-cmd="project-type-dialog" data-cmd-key="create" data-action="create"]')?.dispatchEvent(new Event('click'));
+          overlay.querySelector('[data-cmd="project-type-dialog"][data-cmd-key="create"][data-action="create"]')?.dispatchEvent(new Event('click'));
         }
       }
     });
@@ -321,7 +321,7 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
     customInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        overlay.querySelector('[data-cmd="project-type-dialog" data-cmd-key="create" data-action="create"]')?.dispatchEvent(new Event('click'));
+        overlay.querySelector('[data-cmd="project-type-dialog"][data-cmd-key="create"][data-action="create"]')?.dispatchEvent(new Event('click'));
       }
     });
 
