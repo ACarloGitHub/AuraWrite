@@ -17,26 +17,16 @@ export function showOcrAiWizard(): void {
   if (!modal) return;
   modal.classList.remove("hidden");
 
-  document.getElementById("ocr-ai-wizard-close")?.addEventListener("click", () => {
-    localStorage.setItem(WIZARD_KEY, "1");
-    modal.classList.add("hidden");
-  });
-  document.getElementById("ocr-ai-wizard-skip")?.addEventListener("click", () => {
-    localStorage.setItem(WIZARD_KEY, "1");
-    modal.classList.add("hidden");
-  });
-  modal.querySelector(".modal-overlay")?.addEventListener("click", () => {
-    localStorage.setItem(WIZARD_KEY, "1");
-    modal.classList.add("hidden");
-  });
+  document.getElementById("ocr-ai-wizard-close")?.addEventListener("click", () => dismissOcrAiWizard(modal));
+  document.getElementById("ocr-ai-wizard-skip")?.addEventListener("click", () => dismissOcrAiWizard(modal));
+  modal.querySelector(".modal-overlay")?.addEventListener("click", () => dismissOcrAiWizard(modal));
 
   renderOcrWizardStep();
 }
 
-function hideOcrAiWizard(): void {
-  const modal = document.getElementById("ocr-ai-wizard-modal");
-  if (!modal) return;
-  modal.classList.add("hidden");
+function dismissOcrAiWizard(modal: HTMLElement | null): void {
+  localStorage.setItem(WIZARD_KEY, "1");
+  if (modal) modal.classList.add("hidden");
 }
 
 let currentStep: "welcome" | "hardware" | "download" | "done" = "welcome";
@@ -141,8 +131,7 @@ function renderOcrWizardStep(): void {
           skipBtn.textContent = "Cancel";
           skipBtn.style.display = "";
           skipBtn.onclick = () => {
-            localStorage.setItem(WIZARD_KEY, "1");
-            hideOcrAiWizard();
+            dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
           };
         }
 
@@ -162,8 +151,7 @@ function renderOcrWizardStep(): void {
               nextBtn.disabled = false;
               if (skipBtn) skipBtn.style.display = "none";
               nextBtn.onclick = () => {
-                localStorage.setItem(WIZARD_KEY, "1");
-                hideOcrAiWizard();
+                dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
               };
               return;
             }
@@ -187,8 +175,7 @@ function renderOcrWizardStep(): void {
           nextBtn.disabled = false;
           if (skipBtn) skipBtn.style.display = "none";
           nextBtn.onclick = () => {
-            localStorage.setItem(WIZARD_KEY, "1");
-            hideOcrAiWizard();
+            dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
           };
         }
       };
@@ -206,8 +193,7 @@ function renderOcrWizardStep(): void {
       if (skipBtn) skipBtn.style.display = "none";
       backBtn.style.display = "none";
       nextBtn.onclick = () => {
-        localStorage.setItem(WIZARD_KEY, "1");
-        hideOcrAiWizard();
+        dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
       };
       break;
   }
