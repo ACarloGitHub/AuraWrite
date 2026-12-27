@@ -261,6 +261,14 @@ export interface ProjectTypeResult {
   type: string;
 }
 
+function projectTypeOf(typeSelect: HTMLSelectElement, customInput: HTMLInputElement): string {
+  let type = typeSelect?.value;
+  if (type === 'custom') {
+    type = customInput?.value.trim().toLowerCase() || 'custom';
+  }
+  return type;
+}
+
 // dead code: kept intentionally (superseded by showTemplateDialog; preserved
 // during phase 3 extraction because a pure move must not change behavior).
 export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
@@ -347,11 +355,7 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
             return;
           }
 
-          let type = typeSelect?.value;
-          if (type === 'custom') {
-            type = customInput?.value.trim().toLowerCase() || 'custom';
-          }
-
+          const type = projectTypeOf(typeSelect, customInput);
           overlay.remove();
           resolve({ name, type });
         }
