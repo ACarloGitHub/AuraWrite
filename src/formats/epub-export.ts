@@ -195,6 +195,19 @@ function sectionAncestorsOf(
   return out;
 }
 
+function isIncludedId(
+  id: string,
+  config: EbookExportConfig,
+  sectionById: Map<string, Section>,
+  docById: Map<string, Document>
+): boolean {
+  if (!config.included.includes(id)) return false;
+  for (const anc of sectionAncestorsOf(id, sectionById, docById)) {
+    if (!config.included.includes(anc)) return false;
+  }
+  return true;
+}
+
 export async function exportProjectToEpub(
   projectId: string,
   config: EbookExportConfig,
@@ -211,14 +224,6 @@ export async function exportProjectToEpub(
 
   // A document is included only if it and all its ancestor sections are included
   // (unchecking a section excludes its descendants).
-  const isIncluded = (id: string): boolean => {
-    if (!config.included.includes(id)) return false;
-    for (const anc of sectionAncestorsOf(id, sectionById, docById)) {
-      if (!config.included.includes(anc)) return false;
-    }
-    return true;
-  };
-
   // Ordered list of elements to export (respecting config.order).
   const elements: ExportElement[] = [];
   const seen = new Set<string>();
@@ -227,7 +232,7 @@ export async function exportProjectToEpub(
     seen.add(id);
     if (docById.has(id)) {
       const doc = docById.get(id)!;
-      if (!isIncluded(doc.id)) continue;
+      if (!isIncludedId(doc.id, config, sectionById, docById)) continue;
       const role = config.labels[doc.id] || "chapter";
       if (role === "excluded") continue;
       elements.push({
@@ -240,7 +245,7 @@ export async function exportProjectToEpub(
     } else if (sectionById.has(id)) {
       const section = sectionById.get(id)!;
       const role = config.labels[section.id] || "transparent";
-      if (!isIncluded(section.id) || role === "excluded") continue;
+      if (!isIncludedId(section.id, config, sectionById, docById) || role === "excluded") continue;
       if (role === "transparent" || role === "part") {
         elements.push({ id: section.id, type: "section", title: section.name, role });
       }
