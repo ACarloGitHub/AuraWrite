@@ -59,6 +59,14 @@ export async function exportToAudiobookGenerator(input?: AudiobookExportInput): 
   }
 }
 
+/** File menu: the selected Editor ebook if there is one, otherwise a picked file. */
+async function selectedEbookOrPick(): Promise<string | null> {
+  const { getSelectedEbookFolder } = await import("../ebook/panel");
+  const folder = getSelectedEbookFolder();
+  if (folder) return repackFolder(folder);
+  return pickEbookFile();
+}
+
 /** Determine the ebook to hand over, depending on the entry point. */
 async function resolveEbookPath(input?: AudiobookExportInput): Promise<string | null> {
   if (input && "ebookPath" in input) {
@@ -69,11 +77,7 @@ async function resolveEbookPath(input?: AudiobookExportInput): Promise<string | 
     // Editor: repack the selected ebook.
     return repackFolder(input.folder);
   }
-  // File menu: use a selected Editor ebook if any, otherwise pick a file.
-  const { getSelectedEbookFolder } = await import("../ebook/panel");
-  const folder = getSelectedEbookFolder();
-  if (folder) return repackFolder(folder);
-  return pickEbookFile();
+  return selectedEbookOrPick();
 }
 
 /** Ask where to save the repacked ebook: the chosen path, or null when cancelled. */
