@@ -343,8 +343,6 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
 
   (window as unknown as { _auraWriteEditorView?: EditorViewLike | null })._auraWriteEditorView = editorViewGetter();
 
-  void refreshLanguageDropdown();
-
   const engineSelect = $("ocr-engine") as HTMLSelectElement | null;
   if (engineSelect) {
     engineSelect.addEventListener("change", () => {
@@ -509,6 +507,4 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
       }, 2000);
     }
   });
-
-  updateEngineUI();
 }
