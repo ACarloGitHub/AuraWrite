@@ -117,6 +117,12 @@ export async function ocrAiLlamacppVariant(): Promise<string> {
   return invoke<string>("resources_ocr_llamacpp_variant");
 }
 
+/** Le ultime 10 righe del log del server, o "(empty log)". */
+function serverLogTail(log: string): string {
+  const lastLines = log.trim().split("\n").slice(-10).join("\n");
+  return lastLines || "(empty log)";
+}
+
 async function waitForServer(
   port: number,
   onProgress?: (progress: OcrProgress) => void,
@@ -154,9 +160,8 @@ async function waitForServer(
         if (!status.running) {
           // Process is dead — read the log for the error
           const log = await ocrAiReadLog();
-          const lastLines = log.trim().split("\n").slice(-10).join("\n");
           throw new Error(
-            `OCR AI server crashed during startup.\n\nServer log (last 10 lines):\n${lastLines || "(empty log)"}`,
+            `OCR AI server crashed during startup.\n\nServer log (last 10 lines):\n${serverLogTail(log)}`,
           );
         }
       } catch (e) {
@@ -178,9 +183,8 @@ async function waitForServer(
 
   // Timeout — read the log before throwing
   const log = await ocrAiReadLog();
-  const lastLines = log.trim().split("\n").slice(-10).join("\n");
   throw new Error(
-    `OCR AI server did not become ready within ${OCR_AI_SERVER_READY_TIMEOUT_MS / 1000}s.\n\nServer log (last 10 lines):\n${lastLines || "(empty log)"}`,
+    `OCR AI server did not become ready within ${OCR_AI_SERVER_READY_TIMEOUT_MS / 1000}s.\n\nServer log (last 10 lines):\n${serverLogTail(log)}`,
   );
 }
 
@@ -337,9 +341,8 @@ export async function runOcrAi(
     const spawnResult = await ocrAiSpawnServer(quantization, port);
     if (!spawnResult.running) {
       const log = await ocrAiReadLog();
-      const lastLines = log.trim().split("\n").slice(-10).join("\n");
       throw new Error(
-        `Failed to start OCR AI server.\n\nServer log (last 10 lines):\n${lastLines || "(empty log)"}`,
+        `Failed to start OCR AI server.\n\nServer log (last 10 lines):\n${serverLogTail(log)}`,
       );
     }
     port = spawnResult.port ?? port;
@@ -350,9 +353,8 @@ export async function runOcrAi(
     const quickCheck = await ocrAiServerStatus();
     if (!quickCheck.running) {
       const log = await ocrAiReadLog();
-      const lastLines = log.trim().split("\n").slice(-10).join("\n");
       throw new Error(
-        `OCR AI server process died immediately after launch.\n\nServer log (last 10 lines):\n${lastLines || "(empty log)"}`,
+        `OCR AI server process died immediately after launch.\n\nServer log (last 10 lines):\n${serverLogTail(log)}`,
       );
     }
 
