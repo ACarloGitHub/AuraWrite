@@ -222,31 +222,33 @@ function hideSortPanel(): void {
 }
 
 /** Riempie la colonna e il verso con quelli della cella sotto il cursore. */
-function openSortPanel(view: EditorView, button: HTMLElement): void {
-  const panel = ensureSortPanel(view);
+function fillSortColumns(view: EditorView, columns: HTMLSelectElement): void {
   const { state } = view;
   const rect = selectedRect(state);
-  const columns = el<HTMLSelectElement>("tbl-sort-column");
-  if (columns) {
-    columns.innerHTML = "";
-    for (let col = 0; col < rect.map.width; col++) {
-      const option = document.createElement("option");
-      option.value = String(col);
-      option.textContent = columnName(col);
-      columns.appendChild(option);
-    }
-    // La colonna del cursore, se si riesce a leggerla: la scelta più probabile.
-    let caretCol = 0;
-    const $from = state.selection.$from;
-    for (let depth = $from.depth; depth > 0; depth--) {
-      const node = $from.node(depth);
-      if (node.type.name === "table_cell" || node.type.name === "table_header") {
-        caretCol = rect.map.colCount($from.before(depth) - rect.tableStart);
-        break;
-      }
-    }
-    columns.value = String(Math.max(0, Math.min(rect.map.width - 1, caretCol)));
+  columns.innerHTML = "";
+  for (let col = 0; col < rect.map.width; col++) {
+    const option = document.createElement("option");
+    option.value = String(col);
+    option.textContent = columnName(col);
+    columns.appendChild(option);
   }
+  // La colonna del cursore, se si riesce a leggerla: la scelta più probabile.
+  let caretCol = 0;
+  const $from = state.selection.$from;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name === "table_cell" || node.type.name === "table_header") {
+      caretCol = rect.map.colCount($from.before(depth) - rect.tableStart);
+      break;
+    }
+  }
+  columns.value = String(Math.max(0, Math.min(rect.map.width - 1, caretCol)));
+}
+
+function openSortPanel(view: EditorView, button: HTMLElement): void {
+  const panel = ensureSortPanel(view);
+  const columns = el<HTMLSelectElement>("tbl-sort-column");
+  if (columns) fillSortColumns(view, columns);
   positionPanel(panel, button);
 }
 
