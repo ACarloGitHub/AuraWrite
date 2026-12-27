@@ -304,6 +304,18 @@ class Parser {
     return null;
   }
 
+  /** The non-null numbers of a range's cells, in row-major order. */
+  private rangeValues(from: string, to: string): number[] | null {
+    const cells = rangeCells(from, to);
+    if (!cells) return null;
+    const values: number[] = [];
+    for (const cell of cells) {
+      const value = this.valueAt(cell.row, cell.col);
+      if (value !== null) values.push(value);
+    }
+    return values;
+  }
+
   /** Gli argomenti di una funzione, già valutati. Una direzione porta le sue celle. */
   private argumentsOf(): number[] | null {
     const values: number[] = [];
@@ -315,12 +327,9 @@ class Parser {
         values.push(...directionCells(this.valueAt, this.at, token.name));
       } else if (token?.kind === "range") {
         this.index++;
-        const cells = rangeCells(token.from, token.to);
-        if (!cells) return null;
-        for (const cell of cells) {
-          const value = this.valueAt(cell.row, cell.col);
-          if (value !== null) values.push(value);
-        }
+        const range = this.rangeValues(token.from, token.to);
+        if (!range) return null;
+        values.push(...range);
       } else {
         const value = this.expression();
         if (value === null) return null;
