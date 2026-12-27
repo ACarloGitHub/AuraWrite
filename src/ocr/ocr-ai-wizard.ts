@@ -191,6 +191,30 @@ async function runDownloadFlow(
   }
 }
 
+function renderDownloadStep(
+  title: HTMLElement,
+  body: HTMLElement,
+  backBtn: HTMLButtonElement,
+  nextBtn: HTMLButtonElement,
+  skipBtn: HTMLButtonElement | null,
+): void {
+  title.textContent = "Download Model";
+  body.innerHTML = `
+    <p>Download the OCR AI model (Q8_0 quantization, ~1.1 GB total):</p>
+    <div style="margin:12px 0;padding:8px;border:1px solid var(--border-color);border-radius:4px;">
+      <strong>Q8_0</strong> — Recommended: faster, smaller, good quality
+    </div>
+    <div id="wizard-download-status"></div>
+  `;
+  backBtn.style.display = "";
+  backBtn.onclick = () => { currentStep = "hardware"; renderOcrWizardStep(); };
+  if (skipBtn) skipBtn.style.display = "";
+  nextBtn.textContent = "Download";
+  nextBtn.disabled = false;
+
+  nextBtn.onclick = () => runDownloadFlow(backBtn, nextBtn, skipBtn);
+}
+
 function renderOcrWizardStep(): void {
   const title = document.getElementById("ocr-ai-wizard-title");
   const body = document.getElementById("ocr-ai-wizard-body");
@@ -214,21 +238,7 @@ function renderOcrWizardStep(): void {
       break;
 
     case "download":
-      title.textContent = "Download Model";
-      body.innerHTML = `
-        <p>Download the OCR AI model (Q8_0 quantization, ~1.1 GB total):</p>
-        <div style="margin:12px 0;padding:8px;border:1px solid var(--border-color);border-radius:4px;">
-          <strong>Q8_0</strong> — Recommended: faster, smaller, good quality
-        </div>
-        <div id="wizard-download-status"></div>
-      `;
-      backBtn.style.display = "";
-      backBtn.onclick = () => { currentStep = "hardware"; renderOcrWizardStep(); };
-      if (skipBtn) skipBtn.style.display = "";
-      nextBtn.textContent = "Download";
-      nextBtn.disabled = false;
-
-      nextBtn.onclick = () => runDownloadFlow(backBtn, nextBtn, skipBtn);
+      renderDownloadStep(title, body, backBtn, nextBtn, skipBtn);
       break;
 
     case "done":
