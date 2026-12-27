@@ -320,71 +320,73 @@ function setupDotTrigger(view: EditorView): void {
       if (isAbbreviationToken(tokenBefore(before, before.length))) return;
     }
 
-    setTimeout(() => {
-      const doc = view.state.doc;
-      const fullText = doc.textContent;
-
-      const sentences = tokenizeSentences(fullText);
-
-      // Clamp the watermark to the current document size so a switch to a
-      // smaller document (or a re-load that resets positions) does not
-      // suppress legitimate analysis.
-      const docSize = doc.content.size;
-      if (lastAnalyzedPos > docSize) lastAnalyzedPos = 0;
-
-      for (const { text: sentence, rawLength, index: sentenceIndex } of sentences) {
-        const normalized = sentence.toLowerCase();
-
-        const existingSlot = slots.find(
-          (s) => s.text.toLowerCase() === normalized,
-        );
-        if (existingSlot) continue;
-
-        const existingBox = suggestions.find(
-          (s) => s.original.toLowerCase() === normalized,
-        );
-        if (existingBox) continue;
-
-        const pmFrom = mapTextContentIndexToProseMirrorPos(view, sentenceIndex);
-        if (pmFrom === -1) {
-          log(
-            `SLOT: Could not find position for "${sentence.slice(0, 30)}..."`,
-          );
-          continue;
-        }
-
-        // Monotonic watermark: once a sentence has been analyzed (or reached
-        // by the loop), the analyzer never goes back above its start. The
-        // "x" close action is now folded into this mechanism: dismissing a
-        // suggestion just leaves the slot below the watermark, so it is
-        // never revisited.
-        if (pmFrom < lastAnalyzedPos) continue;
-
-        const slot: SentenceSlot = {
-          id: generateId(),
-          text: sentence,
-          state: "pending",
-          suggestion: null,
-          reason: null,
-        };
-
-        createDecorationForSlot(slot, pmFrom, pmFrom + rawLength);
-
-        slots.push(slot);
-        // Raise the watermark to the end of this sentence so that nothing
-        // earlier than it is ever considered again.
-        if (pmFrom + rawLength > lastAnalyzedPos) {
-          lastAnalyzedPos = pmFrom + rawLength;
-        }
-        log(
-          `SLOT: Created slot ${slot.id} at PM pos ${pmFrom}-${pmFrom + rawLength} for "${sentence.slice(0, 30)}..."`,
-        );
-      }
-
-      createBoxesFromSlots();
-      processNextSlot();
-    }, 10);
+    setTimeout(() => analyzeDocument(view), 10);
   });
+}
+
+function analyzeDocument(view: EditorView): void {
+  const doc = view.state.doc;
+  const fullText = doc.textContent;
+
+  const sentences = tokenizeSentences(fullText);
+
+  // Clamp the watermark to the current document size so a switch to a
+  // smaller document (or a re-load that resets positions) does not
+  // suppress legitimate analysis.
+  const docSize = doc.content.size;
+  if (lastAnalyzedPos > docSize) lastAnalyzedPos = 0;
+
+  for (const { text: sentence, rawLength, index: sentenceIndex } of sentences) {
+    const normalized = sentence.toLowerCase();
+
+    const existingSlot = slots.find(
+      (s) => s.text.toLowerCase() === normalized,
+    );
+    if (existingSlot) continue;
+
+    const existingBox = suggestions.find(
+      (s) => s.original.toLowerCase() === normalized,
+    );
+    if (existingBox) continue;
+
+    const pmFrom = mapTextContentIndexToProseMirrorPos(view, sentenceIndex);
+    if (pmFrom === -1) {
+      log(
+        `SLOT: Could not find position for "${sentence.slice(0, 30)}..."`,
+      );
+      continue;
+    }
+
+    // Monotonic watermark: once a sentence has been analyzed (or reached
+    // by the loop), the analyzer never goes back above its start. The
+    // "x" close action is now folded into this mechanism: dismissing a
+    // suggestion just leaves the slot below the watermark, so it is
+    // never revisited.
+    if (pmFrom < lastAnalyzedPos) continue;
+
+    const slot: SentenceSlot = {
+      id: generateId(),
+      text: sentence,
+      state: "pending",
+      suggestion: null,
+      reason: null,
+    };
+
+    createDecorationForSlot(slot, pmFrom, pmFrom + rawLength);
+
+    slots.push(slot);
+    // Raise the watermark to the end of this sentence so that nothing
+    // earlier than it is ever considered again.
+    if (pmFrom + rawLength > lastAnalyzedPos) {
+      lastAnalyzedPos = pmFrom + rawLength;
+    }
+    log(
+      `SLOT: Created slot ${slot.id} at PM pos ${pmFrom}-${pmFrom + rawLength} for "${sentence.slice(0, 30)}..."`,
+    );
+  }
+
+  createBoxesFromSlots();
+  processNextSlot();
 }
 
 function createBoxesFromSlots(): void {
