@@ -178,6 +178,23 @@ async function docsOfSections(sections: Section[]): Promise<Document[]> {
   return docs;
 }
 
+function sectionAncestorsOf(
+  id: string,
+  sectionById: Map<string, Section>,
+  docById: Map<string, Document>
+): string[] {
+  const out: string[] = [];
+  const doc = docById.get(id);
+  const startId = doc ? doc.section_id : id;
+  if (doc) out.push(startId);
+  let cur = sectionById.get(startId)?.parent_id ?? null;
+  while (cur) {
+    out.push(cur);
+    cur = sectionById.get(cur)?.parent_id ?? null;
+  }
+  return out;
+}
+
 export async function exportProjectToEpub(
   projectId: string,
   config: EbookExportConfig,
@@ -192,24 +209,11 @@ export async function exportProjectToEpub(
   const sectionById = new Map(sections.map((s) => [s.id, s]));
   const docById = new Map(docs.map((d) => [d.id, d]));
 
-  const ancestorsOf = (id: string): string[] => {
-    const out: string[] = [];
-    const doc = docById.get(id);
-    const startId = doc ? doc.section_id : id;
-    if (doc) out.push(startId);
-    let cur = sectionById.get(startId)?.parent_id ?? null;
-    while (cur) {
-      out.push(cur);
-      cur = sectionById.get(cur)?.parent_id ?? null;
-    }
-    return out;
-  };
-
   // A document is included only if it and all its ancestor sections are included
   // (unchecking a section excludes its descendants).
   const isIncluded = (id: string): boolean => {
     if (!config.included.includes(id)) return false;
-    for (const anc of ancestorsOf(id)) {
+    for (const anc of sectionAncestorsOf(id, sectionById, docById)) {
       if (!config.included.includes(anc)) return false;
     }
     return true;
