@@ -322,25 +322,15 @@ function ellipseHandleAnchors(width: number, height: number, midY: number, inset
   };
 }
 
-/** The points the handles are placed on: the drawing's own corners. */
-export function shapeHandleAnchors(params: ShapeParams, box: ShapeBox): ShapeAnchors {
-  const width = Math.max(1, box.width);
-  const height = Math.max(1, box.height);
-  const inset = shapeStrokeInset(params, { width, height });
-  const midY = height / 2;
-
-  if (params.kind === "line") return {};
-
-  if (params.kind === "brace") {
-    return { cusp: { x: inset, y: midY } };
-  }
-
-  if (params.kind === "ellipse" || params.kind === "star") {
-    return ellipseHandleAnchors(width, height, midY, inset);
-  }
-
-  const headLength = headLengthOf(params, { width, height }, inset);
-  const half = bodyHalfHeight(params, { width, height }, inset);
+function arrowHandleAnchors(
+  params: ShapeParams,
+  width: number,
+  height: number,
+  inset: number,
+  midY: number,
+  headLength: number,
+  half: number
+): ShapeAnchors {
   const tipX = width - inset;
   const baseX = tipX - headLength;
   if (params.kind === "arrow_both") {
@@ -369,6 +359,28 @@ export function shapeHandleAnchors(params: ShapeParams, box: ShapeBox): ShapeAnc
     mirror: { x: baseX, y: height - inset },
     body: { x: inset, y: midY - half },
   };
+}
+
+/** The points the handles are placed on: the drawing's own corners. */
+export function shapeHandleAnchors(params: ShapeParams, box: ShapeBox): ShapeAnchors {
+  const width = Math.max(1, box.width);
+  const height = Math.max(1, box.height);
+  const inset = shapeStrokeInset(params, { width, height });
+  const midY = height / 2;
+
+  if (params.kind === "line") return {};
+
+  if (params.kind === "brace") {
+    return { cusp: { x: inset, y: midY } };
+  }
+
+  if (params.kind === "ellipse" || params.kind === "star") {
+    return ellipseHandleAnchors(width, height, midY, inset);
+  }
+
+  const headLength = headLengthOf(params, { width, height }, inset);
+  const half = bodyHalfHeight(params, { width, height }, inset);
+  return arrowHandleAnchors(params, width, height, inset, midY, headLength, half);
 }
 
 /** One shape's numbers after a gesture. */
