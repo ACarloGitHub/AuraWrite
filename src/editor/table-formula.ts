@@ -399,6 +399,13 @@ class Parser {
   }
 }
 
+/** Evaluate the tokens with the parser and drop null or non-finite results. */
+function evaluateTokens(tokens: Token[], at: CellAddress, valueAt: CellValueAt): FormulaResult {
+  const value = new Parser(tokens, valueAt, at).parse();
+  if (value === null || !Number.isFinite(value)) return null;
+  return value;
+}
+
 /**
  * Il numero che la formula produce, nella cella `at` della tabella. `null` quando
  * la formula non si capisce, divide per zero o non ha valori: la cella resta com'è.
@@ -408,9 +415,7 @@ export function evaluateFormula(formula: string, at: CellAddress, valueAt: CellV
   if (!clean) return null;
   const tokens = tokenize(clean);
   if (!tokens || tokens.length === 0) return null;
-  const value = new Parser(tokens, valueAt, at).parse();
-  if (value === null || !Number.isFinite(value)) return null;
-  return value;
+  return evaluateTokens(tokens, at, valueAt);
 }
 
 // ---------------------------------------------------------------------------
