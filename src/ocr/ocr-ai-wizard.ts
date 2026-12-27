@@ -86,6 +86,8 @@ function renderOcrWizardStep(): void {
           vramInfo = null;
         }
 
+        if (currentStep !== "hardware") return;
+
         if (vramInfo && vramInfo.vram_available_bytes !== null) {
           const vramGb = (vramInfo.vram_available_bytes / 1024 / 1024 / 1024).toFixed(1);
           body.innerHTML = `
