@@ -75,44 +75,14 @@ function clampInputNum(input: HTMLInputElement, min: number, max: number, fallba
   return Math.min(max, Math.max(min, v));
 }
 
-export function openColorPicker(options: ColorPickerOptions): void {
-  const {
-    itemType,
-    currentName,
-    currentBg,
-    currentText,
-    currentStyle,
-    styles,
-    currentBoxStyle,
-    targetEl,
-    canExtendToChildren,
-    onSave,
-    onReset,
-  } = options;
-
-  // Live box style: the window edits this copy and paints the row; Save
-  // persists it, closing without saving puts the original back.
-  const boxOriginal = parseItemBoxStyle(currentBoxStyle);
-  const boxNow: ItemBoxStyle = { ...boxOriginal };
-  let boxImageUrl: string | null = null;
-  const paintBox = (): void => {
-    if (!targetEl) return;
-    applyItemBoxStyle(targetEl, boxNow);
-    if (boxNow.bgImage && boxImageUrl) applyItemBoxImage(targetEl, boxNow, boxImageUrl);
-  };
-
-  let selectedBg: string | undefined = currentBg ?? undefined;
-  let selectedText: string | undefined = currentText ?? undefined;
-  let selectedStyle: string | undefined = currentStyle ?? undefined;
-  const showStyle = (itemType === "section" || itemType === "document") && styles && styles.length > 0;
-
-  const overlay = document.createElement("div");
-  overlay.className = "color-picker-overlay active";
-
-  const alpha = ALPHA_MAP[itemType] || 0.12;
+function colorPickerMarkup(
+  options: ColorPickerOptions,
+  showStyle: boolean | undefined,
+  selectedStyle: string | undefined
+): string {
+  const { itemType, currentName, currentBg, currentText, canExtendToChildren, styles } = options;
   const labelMap: Record<string, string> = { project: "Project", section: "Section", document: "Document", ebook: "Ebook", reader: "Reader book" };
-
-  overlay.innerHTML = `
+  return `
     <div class="color-picker-modal">
       <div class="color-picker-header">
         <span>Customize ${labelMap[itemType]}</span>
@@ -205,6 +175,44 @@ export function openColorPicker(options: ColorPickerOptions): void {
       </div>
     </div>
   `;
+}
+
+export function openColorPicker(options: ColorPickerOptions): void {
+  const {
+    itemType,
+    currentName,
+    currentBg,
+    currentText,
+    currentStyle,
+    styles,
+    currentBoxStyle,
+    targetEl,
+    canExtendToChildren,
+    onSave,
+    onReset,
+  } = options;
+
+  // Live box style: the window edits this copy and paints the row; Save
+  // persists it, closing without saving puts the original back.
+  const boxOriginal = parseItemBoxStyle(currentBoxStyle);
+  const boxNow: ItemBoxStyle = { ...boxOriginal };
+  let boxImageUrl: string | null = null;
+  const paintBox = (): void => {
+    if (!targetEl) return;
+    applyItemBoxStyle(targetEl, boxNow);
+    if (boxNow.bgImage && boxImageUrl) applyItemBoxImage(targetEl, boxNow, boxImageUrl);
+  };
+
+  let selectedBg: string | undefined = currentBg ?? undefined;
+  let selectedText: string | undefined = currentText ?? undefined;
+  let selectedStyle: string | undefined = currentStyle ?? undefined;
+  const showStyle = (itemType === "section" || itemType === "document") && styles && styles.length > 0;
+
+  const overlay = document.createElement("div");
+  overlay.className = "color-picker-overlay active";
+
+  const alpha = ALPHA_MAP[itemType] || 0.12;
+  overlay.innerHTML = colorPickerMarkup(options, showStyle, selectedStyle);
 
   document.body.appendChild(overlay);
 
