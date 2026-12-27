@@ -405,6 +405,12 @@ function roleFor(node: TreeNode, doc: Document | null, config: EbookExportConfig
   return doc ? "chapter" : "transparent";
 }
 
+function roleOptions(roles: EbookRole[], current: EbookRole): string {
+  return roles
+    .map((r) => `<option value="${r}" ${r === current ? "selected" : ""}>${ROLE_LABELS[r]}</option>`)
+    .join("");
+}
+
 function renderNode(container: HTMLElement, node: TreeNode, config: EbookExportConfig, depth: number): void {
   const row = document.createElement("div");
   row.className = "ee-row";
@@ -423,7 +429,7 @@ function renderNode(container: HTMLElement, node: TreeNode, config: EbookExportC
     <input type="checkbox" class="ee-check" ${sectionIncluded ? "checked" : ""} />
     <span class="ee-name">📁 ${escapeHtml(node.section.name)}</span>
     <select class="ee-role">
-      ${SECTION_ROLES.map((r) => `<option value="${r}" ${r === sectionRole ? "selected" : ""}>${ROLE_LABELS[r]}</option>`).join("")}
+      ${roleOptions(SECTION_ROLES, sectionRole)}
     </select>
     <span class="ee-drag">⠿</span>
   `;
@@ -446,7 +452,7 @@ function renderNode(container: HTMLElement, node: TreeNode, config: EbookExportC
       <input type="checkbox" class="ee-check" ${included ? "checked" : ""} />
       <span class="ee-name">📄 ${escapeHtml(doc.title)}</span>
       <select class="ee-role">
-        ${DOCUMENT_ROLES.map((r) => `<option value="${r}" ${r === role ? "selected" : ""}>${ROLE_LABELS[r]}</option>`).join("")}
+        ${roleOptions(DOCUMENT_ROLES, role)}
       </select>
       <span class="ee-drag">⠿</span>
     `;
