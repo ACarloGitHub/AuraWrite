@@ -571,14 +571,7 @@ const textColorMark: MarkSpec = {
 function normalizeColor(value: string): string {
   const v = value.toLowerCase().trim();
   if (v === "black") return "#000000";
-  const match = v.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
-  if (match) {
-    const r = parseInt(match[1], 10);
-    const g = parseInt(match[2], 10);
-    const b = parseInt(match[3], 10);
-    return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
-  }
-  return v;
+  return rgbToHex(v) ?? v;
 }
 
 const highlightMark: MarkSpec = {
