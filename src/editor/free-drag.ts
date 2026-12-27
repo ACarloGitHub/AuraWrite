@@ -61,6 +61,37 @@ export interface FreeDragHooks {
  * Start a possible drag of the element rendered by `dom`. Returns true when the
  * press turned into a drag (the caller must then not treat it as a click).
  */
+function createFlightGhost(dom: HTMLElement, width: number, height: number): HTMLElement {
+  const g = dom.cloneNode(true) as HTMLElement;
+  g.classList.remove("aw-box--selected", "image-node-wrapper--selected", "aw-figure--selected");
+  g.classList.add("aw-free-ghost");
+  g.style.position = "fixed";
+  g.style.left = "0px";
+  g.style.top = "0px";
+  // The OWN box, scaled: the clone already carries its own transform, so sizing it to
+  // the painted box here would turn the element a second time (the wrong sagoma).
+  g.style.width = `${width}px`;
+  g.style.height = `${height}px`;
+  g.style.margin = "0";
+  g.style.pointerEvents = "none";
+  g.style.zIndex = "1200";
+  g.style.opacity = "0.75";
+  document.body.appendChild(g);
+  // The original hides during the flight, so the words show the space the
+  // element is about to leave. A class rather than an inline style: a flight
+  // interrupted by a release outside the window must be sweepable by the next
+  // drag, or the picture stays invisible until the document is re-opened.
+  dom.classList.add(FLIGHT_CLASS);
+  return g;
+}
+
+function createFlightGuide(): HTMLElement {
+  const g = document.createElement("div");
+  g.className = "aw-free-guide";
+  document.body.appendChild(g);
+  return g;
+}
+
 function pressBoxGeometry(
   view: EditorView,
   dom: HTMLElement,
@@ -133,35 +164,14 @@ export function startFreeDrag(
 
   const ensureGhost = (): HTMLElement => {
     if (flight.ghost) return flight.ghost;
-    const g = dom.cloneNode(true) as HTMLElement;
-    g.classList.remove("aw-box--selected", "image-node-wrapper--selected", "aw-figure--selected");
-    g.classList.add("aw-free-ghost");
-    g.style.position = "fixed";
-    g.style.left = "0px";
-    g.style.top = "0px";
-    // The OWN box, scaled: the clone already carries its own transform, so sizing it to
-    // the painted box here would turn the element a second time (the wrong sagoma).
-    g.style.width = `${width}px`;
-    g.style.height = `${height}px`;
-    g.style.margin = "0";
-    g.style.pointerEvents = "none";
-    g.style.zIndex = "1200";
-    g.style.opacity = "0.75";
-    document.body.appendChild(g);
-    // The original hides during the flight, so the words show the space the
-    // element is about to leave. A class rather than an inline style: a flight
-    // interrupted by a release outside the window must be sweepable by the next
-    // drag, or the picture stays invisible until the document is re-opened.
-    dom.classList.add(FLIGHT_CLASS);
+    const g = createFlightGhost(dom, width, height);
     flight.ghost = g;
     return g;
   };
 
   const ensureGuide = (): HTMLElement => {
     if (flight.guide) return flight.guide;
-    const g = document.createElement("div");
-    g.className = "aw-free-guide";
-    document.body.appendChild(g);
+    const g = createFlightGuide();
     flight.guide = g;
     return g;
   };
