@@ -206,6 +206,16 @@ function parsePageRange(rangeStr: string, filePath: string | null): { start: num
   return null;
 }
 
+function defaultResultName(filePath: string): string {
+  return (
+    filePath
+      .replace(/\\/g, "/")
+      .split("/")
+      .pop()
+      ?.replace(/\.[^.]+$/, "") ?? "ocr_result"
+  );
+}
+
 function getOptions(): Partial<OcrOptions> {
   const language = ($("ocr-language") as HTMLSelectElement | null)?.value ?? "eng";
   const quality =
@@ -296,12 +306,7 @@ async function runOcrAiAndInsert(
       );
     }
   } else {
-    const defaultName =
-      filePath
-        .replace(/\\/g, "/")
-        .split("/")
-        .pop()
-        ?.replace(/\.[^.]+$/, "") ?? "ocr_result";
+    const defaultName = defaultResultName(filePath);
     const savePath = await pickOcrAiSavePath(`${defaultName}_ocr_ai`);
     if (!savePath) return;
 
@@ -452,12 +457,7 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
             );
           }
         } else {
-          const defaultName =
-            currentFile
-              .replace(/\\/g, "/")
-              .split("/")
-              .pop()
-              ?.replace(/\.[^.]+$/, "") ?? "ocr_result";
+          const defaultName = defaultResultName(currentFile);
           const savePath = await pickSavePath(`${defaultName}_ocr`);
           if (savePath) {
             const format: OcrFileFormat = getFormatFromPath(savePath);
