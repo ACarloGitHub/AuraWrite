@@ -121,6 +121,21 @@ function workerOptionsFor(langPath: string): Partial<Tesseract.WorkerOptions> {
   };
 }
 
+/** I formati di uscita per `recognize`: il testo sempre, gli altri su richiesta. */
+function recognitionOutputs(outputFormats: { hocr?: boolean; tsv?: boolean; pdf?: boolean }): {
+  text: boolean;
+  hocr: boolean;
+  tsv: boolean;
+  pdf: boolean;
+} {
+  return {
+    text: true,
+    hocr: outputFormats.hocr ?? false,
+    tsv: outputFormats.tsv ?? false,
+    pdf: outputFormats.pdf ?? false,
+  };
+}
+
 async function ensureModelAvailable(
   language: string,
   quality: OcrQuality,
@@ -245,12 +260,7 @@ export async function recognizeImage(
   const result = await worker.recognize(
     imageSource,
     {},
-    {
-      text: true,
-      hocr: outputFormats.hocr ?? false,
-      tsv: outputFormats.tsv ?? false,
-      pdf: outputFormats.pdf ?? false,
-    },
+    recognitionOutputs(outputFormats),
   );
 
   return {
