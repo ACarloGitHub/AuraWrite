@@ -323,6 +323,36 @@ export interface ExportOptions {
   onProgress?: (fraction: number, message: string) => void;
 }
 
+/** Copy a document's images into <vaultPath>/attachments; returns how many were copied. */
+async function copyDocumentImages(doc: Document, vaultPath: string): Promise<number> {
+  // Images: write to vault-root /attachments/ with a name that
+  // includes the doc title to avoid collisions across docs.
+  // The .md file uses Obsidian wikilink syntax ![[attachments/<file>]]
+  // which Obsidian resolves reliably regardless of where the .md sits.
+  const imgSources = collectImageSources(doc.content_json);
+  if (imgSources.length === 0) return 0;
+  const vaultAttachmentsDir = joinPath(vaultPath, "attachments");
+  await vaultCreateDir(vaultAttachmentsDir);
+  let copied = 0;
+  for (const src of imgSources) {
+    try {
+      const baseName = srcFilenameFromAssetUrl(src);
+      // Prefix with the doc title to avoid name collisions between docs
+      // (e.g. two docs both have an image named "cover.png")
+      const fileName = `${sanitizeFilename(doc.title)}-${baseName}`;
+      const destPath = joinPath(vaultAttachmentsDir, fileName);
+      await copyAssetToLocal(src, destPath);
+      copied++;
+    } catch (e) {
+      console.warn(
+        `[vault-export] Failed to copy image ${src}:`,
+        (e as Error).message
+      );
+    }
+  }
+  return copied;
+}
+
 /** The target vault path after checking it does not clash with a file or an existing folder. */
 async function ensureVaultTarget(
   parentDir: string,
@@ -410,31 +440,7 @@ export async function exportProjectToVault(
       await vaultWriteFile(docPath, md);
       filesWritten++;
 
-      // Images: write to vault-root /attachments/ with a name that
-      // includes the doc title to avoid collisions across docs.
-      // The .md file uses Obsidian wikilink syntax ![[attachments/<file>]]
-      // which Obsidian resolves reliably regardless of where the .md sits.
-      const imgSources = collectImageSources(doc.content_json);
-      if (imgSources.length > 0) {
-        const vaultAttachmentsDir = joinPath(vaultPath, "attachments");
-        await vaultCreateDir(vaultAttachmentsDir);
-        for (const src of imgSources) {
-          try {
-            const baseName = srcFilenameFromAssetUrl(src);
-            // Prefix with the doc title to avoid name collisions between docs
-            // (e.g. two docs both have an image named "cover.png")
-            const fileName = `${sanitizeFilename(doc.title)}-${baseName}`;
-            const destPath = joinPath(vaultAttachmentsDir, fileName);
-            await copyAssetToLocal(src, destPath);
-            imagesCopied++;
-          } catch (e) {
-            console.warn(
-              `[vault-export] Failed to copy image ${src}:`,
-              (e as Error).message
-            );
-          }
-        }
-      }
+      imagesCopied += await copyDocumentImages(doc, vaultPath);
     }
 
     // Recurse into subsections
