@@ -261,16 +261,8 @@ export function ringNearest(ring: Pt[], at: number[], total: number, p: Pt): { s
   return { s: bestS, tangent: bestT };
 }
 
-/**
- * The point of the outline that `at` names. Rectangles read the four sides as
- * equal quarters (so the number does not lie when the box is long and thin);
- * the ellipse reads four 90-degree quarters.
- */
-export function bubblePointAt(params: BubbleParams, fraction: number): Pt {
-  const f = ((fraction % 1) + 1) % 1;
-  const w = params.width;
-  const h = params.height;
-  if (params.body === "ellipse") {
+function bubblePointFor(body: BubbleBody, w: number, h: number, f: number): Pt {
+  if (body === "ellipse") {
     const a = ((225 + f * 360) * Math.PI) / 180;
     return { x: w / 2 + (w / 2) * Math.cos(a), y: h / 2 + (h / 2) * Math.sin(a) };
   }
@@ -286,6 +278,16 @@ export function bubblePointAt(params: BubbleParams, fraction: number): Pt {
     default:
       return { x: 0, y: h * (1 - local) };
   }
+}
+
+/**
+ * The point of the outline that `at` names. Rectangles read the four sides as
+ * equal quarters (so the number does not lie when the box is long and thin);
+ * the ellipse reads four 90-degree quarters.
+ */
+export function bubblePointAt(params: BubbleParams, fraction: number): Pt {
+  const f = ((fraction % 1) + 1) % 1;
+  return bubblePointFor(params.body, params.width, params.height, f);
 }
 
 // ---------------------------------------------------------------------------
