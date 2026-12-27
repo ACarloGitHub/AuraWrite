@@ -68,6 +68,11 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+/** Clamp one side of a shape box to the size a shape may have. */
+function clampShapeSide(value: number): number {
+  return clamp(value, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+}
+
 /** Half a stroke: the air the drawing must keep from the box's edges. */
 export function shapeStrokeInset(params: ShapeParams, box: ShapeBox): number {
   return Math.min(params.strokeWidth / 2, Math.min(box.width, box.height) / 2);
@@ -400,7 +405,7 @@ function fit(state: ShapeState): ShapeState {
 export function dragShapeTip(start: ShapeState, dx: number): ShapeDrag {
   const headSize = Math.round(start.params.headSize + dx);
   if (start.params.kind === "arrow_both") {
-    const width = clamp(start.box.width + 2 * dx, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+    const width = clampShapeSide(start.box.width + 2 * dx);
     const grown = width - start.box.width;
     const state = fit({
       box: { width: Math.round(width), height: start.box.height },
@@ -408,7 +413,7 @@ export function dragShapeTip(start: ShapeState, dx: number): ShapeDrag {
     });
     return { ...state, shiftX: -Math.round(grown / 2), shiftY: 0 };
   }
-  const width = clamp(start.box.width + dx, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+  const width = clampShapeSide(start.box.width + dx);
   const state = fit({
     box: { width: Math.round(width), height: start.box.height },
     params: { ...start.params, headSize },
@@ -425,7 +430,7 @@ export function dragBraceCusp(start: ShapeState, dx: number): ShapeDrag {
   const outward = -dx;
   const cusp = clamp(start.params.cusp + outward, MIN_CUSP_PX, MAX_CUSP_PX);
   const grown = cusp - start.params.cusp;
-  const width = clamp(start.box.width + grown, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+  const width = clampShapeSide(start.box.width + grown);
   return {
     params: { ...start.params, cusp: Math.round(cusp) },
     box: { width: Math.round(width), height: start.box.height },
@@ -463,7 +468,7 @@ export function dragShapeHead(start: ShapeState, outward: number): ShapeDrag {
  */
 export function dragShapeBody(start: ShapeState, dx: number, dy: number): ShapeDrag {
   if (start.params.kind === "arrow_both") {
-    const width = clamp(start.box.width + 2 * dx, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+    const width = clampShapeSide(start.box.width + 2 * dx);
     const grown = width - start.box.width;
     const state = fit({
       box: { width: Math.round(width), height: start.box.height },
@@ -471,7 +476,7 @@ export function dragShapeBody(start: ShapeState, dx: number, dy: number): ShapeD
     });
     return { ...state, shiftX: -Math.round(grown / 2), shiftY: 0 };
   }
-  const width = clamp(start.box.width - dx, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+  const width = clampShapeSide(start.box.width - dx);
   const state = fit({
     box: { width: Math.round(width), height: start.box.height },
     params: { ...start.params, bodyHeight: Math.round(start.params.bodyHeight - 2 * dy) },
@@ -490,7 +495,7 @@ export function dragShapeEdge(
   dy: number
 ): ShapeDrag {
   if (part === "east") {
-    const width = clamp(start.box.width + dx, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+    const width = clampShapeSide(start.box.width + dx);
     return {
       box: { width: Math.round(width), height: start.box.height },
       params: start.params,
@@ -499,7 +504,7 @@ export function dragShapeEdge(
     };
   }
   if (part === "west") {
-    const width = clamp(start.box.width - dx, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+    const width = clampShapeSide(start.box.width - dx);
     return {
       box: { width: Math.round(width), height: start.box.height },
       params: start.params,
@@ -508,7 +513,7 @@ export function dragShapeEdge(
     };
   }
   if (part === "north") {
-    const height = clamp(start.box.height - dy, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+    const height = clampShapeSide(start.box.height - dy);
     return {
       box: { width: start.box.width, height: Math.round(height) },
       params: start.params,
@@ -516,7 +521,7 @@ export function dragShapeEdge(
       shiftY: start.box.height - height,
     };
   }
-  const height = clamp(start.box.height + dy, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+  const height = clampShapeSide(start.box.height + dy);
   return {
     box: { width: start.box.width, height: Math.round(height) },
     params: start.params,
@@ -536,8 +541,8 @@ export function dragShapeScale(start: ShapeState, dx: number, dy: number): Shape
   const ry = Math.max(1, start.box.height / 2 - inset);
   const reach = Math.hypot(rx, ry) || 1;
   const factor = Math.max(0.1, Math.hypot(rx + dx, ry + dy) / reach);
-  const width = clamp(start.box.width * factor, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
-  const height = clamp(start.box.height * factor, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+  const width = clampShapeSide(start.box.width * factor);
+  const height = clampShapeSide(start.box.height * factor);
   return {
     box: { width: Math.round(width), height: Math.round(height) },
     params: start.params,
