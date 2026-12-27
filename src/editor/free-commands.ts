@@ -538,6 +538,10 @@ export function elementLabel(node: PMNode): string {
     // an image holds none, so it falls through to the file name below.
     return `${kind}: ${truncate(caption)}`;
   }
+  return fileLabel(kind, node);
+}
+
+function fileLabel(kind: string, node: PMNode): string {
   const alt = String(node.attrs.alt ?? "").trim() || String(node.attrs.title ?? "").trim();
   const candidate = alt || originalNameOf(String(node.attrs.src ?? ""));
   // A name that is a hex digest or a machine id tells the writer nothing: those
