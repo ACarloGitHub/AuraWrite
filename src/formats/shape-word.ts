@@ -28,6 +28,12 @@ function marginOf(node: PMNode): number {
   return Math.ceil(params.strokeWidth + 14);
 }
 
+/** L'SVG del disegno come data URL: sorgente serializzato e codificato. */
+function svgDataUrl(svg: SVGSVGElement): string {
+  const source = new XMLSerializer().serializeToString(svg);
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
+}
+
 /** The drawing as a PNG at twice its size; null when the browser cannot paint. */
 export async function shapeBitmap(node: PMNode): Promise<ShapeBitmap | null> {
   const attrs = node.attrs as Record<string, unknown>;
@@ -43,8 +49,7 @@ export async function shapeBitmap(node: PMNode): Promise<ShapeBitmap | null> {
   svg.setAttribute("height", String(heightPx));
   svg.setAttribute("viewBox", `${-pad} ${-pad} ${widthPx} ${heightPx}`);
 
-  const source = new XMLSerializer().serializeToString(svg);
-  const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
+  const url = svgDataUrl(svg);
   const image = await loadImage(url);
   if (!image) return null;
 
