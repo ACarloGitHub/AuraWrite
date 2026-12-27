@@ -251,6 +251,32 @@ function previewBackground(bg: string | undefined, bgAlpha: number | null, defau
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${shownAlpha})`;
 }
 
+function closeColorPickerWithoutSaving(
+  overlay: HTMLElement,
+  targetEl: HTMLElement | null | undefined,
+  boxOriginal: ItemBoxStyle
+): void {
+  if (targetEl) applyItemBoxStyle(targetEl, boxOriginal);
+  overlay.remove();
+}
+
+function bindColorPickerClose(overlay: HTMLElement, onClose: () => void): void {
+  // Close
+  overlay.querySelector(".color-picker-close")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onClose();
+  });
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) onClose();
+  });
+  document.addEventListener("keydown", function onEsc(ev) {
+    if (ev.key === "Escape" && document.body.contains(overlay)) {
+      document.removeEventListener("keydown", onEsc);
+      onClose();
+    }
+  });
+}
+
 export function openColorPicker(options: ColorPickerOptions): void {
   const {
     itemType,
@@ -476,25 +502,8 @@ export function openColorPicker(options: ColorPickerOptions): void {
 
   // Closing without saving puts the row back the way it was: the box style was
   // painted live, so an abandoned visit must not leave a changed row behind.
-  const closeWithoutSaving = (): void => {
-    if (targetEl) applyItemBoxStyle(targetEl, boxOriginal);
-    overlay.remove();
-  };
-
-  // Close
-  overlay.querySelector(".color-picker-close")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    closeWithoutSaving();
-  });
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) closeWithoutSaving();
-  });
-  document.addEventListener("keydown", function onEsc(ev) {
-    if (ev.key === "Escape" && document.body.contains(overlay)) {
-      document.removeEventListener("keydown", onEsc);
-      closeWithoutSaving();
-    }
-  });
+  const closeWithoutSaving = (): void => closeColorPickerWithoutSaving(overlay, targetEl, boxOriginal);
+  bindColorPickerClose(overlay, closeWithoutSaving);
 
   // Reset: name and colours go back to the defaults, and so does the box.
   overlay.querySelector("#cp-reset")?.addEventListener("click", async (e) => {
