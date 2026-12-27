@@ -488,6 +488,14 @@ async function loadProjects(): Promise<void> {
   }
 }
 
+async function loadDocumentsForSections(): Promise<void> {
+  setDocuments([]);
+  for (const section of sections) {
+    const sectionDocs = await getDocuments(section.id);
+    documents.push(...sectionDocs);
+  }
+}
+
 /** Reloads a project's tree from the database: its sections and the documents
  *  of every one of them, then redraws the panel. The whole-panel state is
  *  built here and nowhere else — callers that write rows behind the panel's
@@ -495,11 +503,7 @@ async function loadProjects(): Promise<void> {
 export async function loadSections(projectId: string): Promise<void> {
   try {
     setSections(await getSections(projectId));
-    setDocuments([]);
-    for (const section of sections) {
-      const sectionDocs = await getDocuments(section.id);
-      documents.push(...sectionDocs);
-    }
+    await loadDocumentsForSections();
     // Lo stato di espansione è deciso interamente dall'utente tramite
     // il toggle ▼/▶ o il click sulla sezione. Non forziamo nulla qui.
     // Al primo caricamento di un progetto le sezioni appaiono collassate.
@@ -542,12 +546,8 @@ async function handleNewProject(): Promise<void> {
     setCurrentDocument(null);
     refreshTitleBar();
     setSections(projectResult.sections || []);
-    setDocuments([]);
     // Load documents for all sections created by the template
-    for (const section of sections) {
-      const sectionDocs = await getDocuments(section.id);
-      documents.push(...sectionDocs);
-    }
+    await loadDocumentsForSections();
     lastSavedContent = null;
     expandedSections.clear();
     clearEditor();
