@@ -134,6 +134,21 @@ async function resolveZoneImages(prefs: Preferences): Promise<ResolvedZoneImages
   return { canvasUrl, groupUrl, zoneUrls };
 }
 
+/** Paints the canvas around the sheet: its own image, fit and opacity. */
+function paintCanvasImage(canvas: HTMLElement, prefs: Preferences, canvasUrl: string): void {
+  canvas.style.removeProperty("--theme-canvas-image");
+  if (canvasUrl) {
+    const canvasFit = fitVars(prefs.customBgImageFit, prefs.customBgImageSize);
+    canvas.style.setProperty(
+      "--theme-canvas-image",
+      imageValue(canvasUrl, prefs.customBg, prefs.customPanel, prefs.customBgImageOpacity),
+    );
+    canvas.style.setProperty("--theme-canvas-size", canvasFit.size);
+    canvas.style.setProperty("--theme-canvas-position", canvasFit.position);
+    canvas.style.setProperty("--theme-canvas-repeat", canvasFit.repeat);
+  }
+}
+
 /**
  * Repaints the background images of the canvas and of the zones. Runs after
  * `applyZoneColours`; a change of theme mid-flight discards the result.
@@ -155,19 +170,7 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
   if (mine !== generation) return;
 
   const canvas = canvasElement();
-  if (canvas) {
-    canvas.style.removeProperty("--theme-canvas-image");
-    if (canvasUrl) {
-      const canvasFit = fitVars(prefs.customBgImageFit, prefs.customBgImageSize);
-      canvas.style.setProperty(
-        "--theme-canvas-image",
-        imageValue(canvasUrl, prefs.customBg, prefs.customPanel, prefs.customBgImageOpacity),
-      );
-      canvas.style.setProperty("--theme-canvas-size", canvasFit.size);
-      canvas.style.setProperty("--theme-canvas-position", canvasFit.position);
-      canvas.style.setProperty("--theme-canvas-repeat", canvasFit.repeat);
-    }
-  }
+  if (canvas) paintCanvasImage(canvas, prefs, canvasUrl);
 
   for (const zone of ZONES) {
     const el = zoneElement(zone);
