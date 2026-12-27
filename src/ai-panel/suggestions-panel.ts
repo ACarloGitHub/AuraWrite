@@ -473,6 +473,15 @@ Remember: DO NOT output any thinking, reasoning, explanation, or <thought>/<thin
 }`;
 }
 
+function markSlotFailed(slot: SentenceSlot): void {
+  slot.state = slot.suggestion ? "suggested" : "failed";
+  const existingBox = suggestions.find((b) => b.id === slot.id);
+  if (existingBox) {
+    existingBox.isFailed = true;
+    existingBox.isProcessing = false;
+  }
+}
+
 async function processNextSlot(): Promise<void> {
   if (isCurrentlyProcessing) {
     return;
@@ -559,24 +568,14 @@ async function processNextSlot(): Promise<void> {
     );
 
     if (response.error) {
-      slot.state = slot.suggestion ? "suggested" : "failed";
-      const existingBox = suggestions.find((b) => b.id === slot.id);
-      if (existingBox) {
-        existingBox.isFailed = true;
-        existingBox.isProcessing = false;
-      }
+      markSlotFailed(slot);
       updateAnalysisStatus(`Error: ${response.error}`);
     } else {
       processAIResponse(response.content, slot);
     }
   } catch (error) {
     log(`AI EXCEPTION: ${error}`);
-    slot.state = slot.suggestion ? "suggested" : "failed";
-    const existingBox = suggestions.find((b) => b.id === slot.id);
-    if (existingBox) {
-      existingBox.isFailed = true;
-      existingBox.isProcessing = false;
-    }
+    markSlotFailed(slot);
     updateAnalysisStatus(
       `Error: ${error instanceof Error ? error.message : "Unknown error"}`,
     );
