@@ -248,10 +248,14 @@ function applyZoom(): void {
   if (slider) slider.value = String(currentZoom);
 }
 
-function setZoom(delta: number): void {
-  currentZoom = Math.max(50, Math.min(200, currentZoom + delta));
-  localStorage.setItem(ZOOM_KEY, currentZoom.toString());
+function setZoomValue(value: number): void {
+  currentZoom = Math.max(50, Math.min(200, value));
+  localStorage.setItem(ZOOM_KEY, String(currentZoom));
   applyZoom();
+}
+
+function setZoom(delta: number): void {
+  setZoomValue(currentZoom + delta);
 }
 
 /**
@@ -590,9 +594,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (zoomSlider) {
     zoomSlider.value = String(currentZoom);
     zoomSlider.addEventListener("input", () => {
-      currentZoom = Math.max(50, Math.min(200, Number(zoomSlider.value)));
-      localStorage.setItem(ZOOM_KEY, String(currentZoom));
-      applyZoom();
+      setZoomValue(Number(zoomSlider.value));
       updateFollowCursorVisibility();
     });
   }
