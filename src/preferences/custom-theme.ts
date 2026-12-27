@@ -90,14 +90,16 @@ export function mix(a: string, b: string, weight: number): string {
   });
 }
 
+/** One sRGB channel (0-255) on the linear scale WCAG measures. */
+function linearChannel(value: number): number {
+  const v = value / 255;
+  return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}
+
 /** Relative luminance of a colour, 0 (black) to 1 (white), as WCAG defines it. */
 export function relativeLuminance(hex: string): number {
   const { r, g, b } = parseHex(hex, "#000000");
-  const channel = (value: number) => {
-    const v = value / 255;
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  return 0.2126 * linearChannel(r) + 0.7152 * linearChannel(g) + 0.0722 * linearChannel(b);
 }
 
 /** Contrast ratio between two colours, 1 (identical) to 21 (black on white). */
