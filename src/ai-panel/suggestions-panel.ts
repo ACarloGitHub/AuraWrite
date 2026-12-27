@@ -1013,6 +1013,18 @@ function suggestionItemHtml(s: SentenceSuggestion): string {
     `;
 }
 
+function suggestionsStatusText(processingCount: number, queuedCount: number): string {
+  if (processingCount > 0 && queuedCount > 0) {
+    return `Processing… ${queuedCount} more queued`;
+  } else if (processingCount > 0) {
+    return "Processing…";
+  } else if (queuedCount > 0) {
+    return `${queuedCount} queued`;
+  } else {
+    return "Analysis complete";
+  }
+}
+
 function renderSuggestions(): void {
   const contentEl = document.querySelector(".suggestions-panel__content");
   if (!contentEl) return;
@@ -1033,16 +1045,7 @@ function renderSuggestions(): void {
     (s) => s.state === "pending" || s.state === "discarded",
   ).length;
 
-  let statusText = "";
-  if (processingCount > 0 && queuedCount > 0) {
-    statusText = `Processing… ${queuedCount} more queued`;
-  } else if (processingCount > 0) {
-    statusText = "Processing…";
-  } else if (queuedCount > 0) {
-    statusText = `${queuedCount} queued`;
-  } else {
-    statusText = "Analysis complete";
-  }
+  const statusText = suggestionsStatusText(processingCount, queuedCount);
 
   const statusHtml = `
     <div class="suggestions-status">${escapeHtml(statusText)}</div>
