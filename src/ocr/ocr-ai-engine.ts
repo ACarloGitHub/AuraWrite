@@ -276,6 +276,15 @@ export async function ocrAiEnsureModel(
   }
 }
 
+function ensureVramSufficient(status: OcrAiStatus): void {
+  if (status.vram_available_bytes !== null && !status.vram_sufficient) {
+    const vramGb = (status.vram_available_bytes / 1024 / 1024 / 1024).toFixed(1);
+    throw new Error(
+      `Insufficient free VRAM for OCR AI. Available: ${vramGb} GB. Need at least 2.6 GB free.`,
+    );
+  }
+}
+
 export async function runOcrAi(
   filePath: string,
   quantization: string,
@@ -319,12 +328,7 @@ export async function runOcrAi(
   });
 
   const vramStatus = await ocrAiCheckVram();
-  if (vramStatus.vram_available_bytes !== null && !vramStatus.vram_sufficient) {
-    const vramGb = (vramStatus.vram_available_bytes / 1024 / 1024 / 1024).toFixed(1);
-    throw new Error(
-      `Insufficient free VRAM for OCR AI. Available: ${vramGb} GB. Need at least 2.6 GB free.`,
-    );
-  }
+  ensureVramSufficient(vramStatus);
 
   // Start server (first time)
   const status = await ocrAiServerStatus();
