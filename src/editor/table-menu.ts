@@ -547,6 +547,13 @@ function applyColumnWidthField(view: EditorView): void {
   if (!Number.isFinite(value) || !setColumnPercent(view, value)) syncTableMenu(view);
 }
 
+function applyFormulaField(view: EditorView, formulaInput: HTMLInputElement | null): void {
+  const value = formulaInput?.value.trim() ?? "";
+  const cellPos = formulaTarget ?? cellPosAt(view);
+  if (cellPos === null) return;
+  run(view, setFormulaAt(cellPos, value || null));
+}
+
 /** Bind the table's own controls once. */
 export function setupTableMenu(view: EditorView): void {
   el("tbl-row-before")?.addEventListener("click", () => run(view, insertRowBefore));
@@ -599,12 +606,6 @@ export function setupTableMenu(view: EditorView): void {
   // secondo scatto — l'uscita dal campo, che segue l'Invio — metteva la formula
   // nella cella accanto.
   const formulaInput = el<HTMLInputElement>("tbl-formula");
-  const applyFormula = (): void => {
-    const value = formulaInput?.value.trim() ?? "";
-    const cellPos = formulaTarget ?? cellPosAt(view);
-    if (cellPos === null) return;
-    run(view, setFormulaAt(cellPos, value || null));
-  };
   // Il fuoco fissa la cella: da qui in poi il campo scrive su quella, anche se il
   // cursore nell'editor si muove perché il risultato è stato riscritto.
   formulaInput?.addEventListener("focus", () => {
@@ -613,14 +614,14 @@ export function setupTableMenu(view: EditorView): void {
   formulaInput?.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      applyFormula();
+      applyFormulaField(view, formulaInput);
     } else if (event.key === "Escape") {
       event.preventDefault();
       formulaInput.value = "";
       view.focus();
     }
   });
-  formulaInput?.addEventListener("blur", applyFormula);
+  formulaInput?.addEventListener("blur", () => applyFormulaField(view, formulaInput));
   // Σ: somma quello che sta sopra (o dove sono i numeri), in un clic.
   el("tbl-sum")?.addEventListener("click", (event) => {
     event.preventDefault();
