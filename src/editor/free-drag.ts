@@ -144,6 +144,22 @@ function dispatchFreePositionPreview(
   );
 }
 
+function resolveReleaseAnchor(
+  view: EditorView,
+  wasFreeAtPress: boolean,
+  startTop: number,
+  clientX: number,
+  clientY: number,
+): {
+  released: { index: number; top: number } | null;
+  releasedPrecise: { pos: number; lineTop: number } | null;
+} {
+  const anchorY = wasFreeAtPress ? startTop + 2 : clientY;
+  const released = findAnchorAt(view, anchorY);
+  const releasedPrecise = wasFreeAtPress ? null : preciseDropPos(view, clientX, clientY);
+  return { released, releasedPrecise };
+}
+
 function sweepStaleFlight(): void {
   document.querySelectorAll(`.${FLIGHT_CLASS}`).forEach((stale) => stale.classList.remove(FLIGHT_CLASS));
   document.querySelectorAll(".aw-free-ghost, .aw-free-guide").forEach((stale) => stale.remove());
@@ -321,9 +337,13 @@ export function startFreeDrag(
     // starting above it, so the distance is never negative and the band begins
     // at the picture, whatever the hand is holding. An element still IN THE FLOW
     // keeps the pointer rule (the drop there is a place in the text).
-    const anchorY = wasFreeAtPress ? startTop + 2 : ev.clientY;
-    const released = findAnchorAt(view, anchorY);
-    const releasedPrecise = wasFreeAtPress ? null : preciseDropPos(view, ev.clientX, ev.clientY);
+    const { released, releasedPrecise } = resolveReleaseAnchor(
+      view,
+      wasFreeAtPress,
+      startTop,
+      ev.clientX,
+      ev.clientY,
+    );
     applyDrop(view, getPos, {
       layoutWidth: dom.offsetWidth,
       startLeft,
