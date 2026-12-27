@@ -638,17 +638,39 @@ const highlightMark: MarkSpec = {
  * plain copied text; treating those as highlights painted spurious yellow
  * marks on paste (Carlo, 2026-08-26).
  */
+/** `#rgb` or `#rrggbb` expanded to lowercase `#rrggbb`, or null. */
+function hexColorOf(value: string): string | null {
+  const match = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+  if (!match) return null;
+  const digits = match[1].length === 3 ? match[1].replace(/./g, "$&$&") : match[1];
+  return `#${digits}`;
+}
+
+/** True when the hex fill is near-white (every channel above 245). */
+function isNearWhiteHex(hex: string): boolean {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return r > 245 && g > 245 && b > 245;
+}
+
 function highlightColorFromCss(bg: string): { color: string } | false {
   if (!bg) return false;
   const v = bg.trim().toLowerCase();
   if (!v || v === "transparent" || v === "none" || v === "inherit" || v === "initial") {
     return false;
   }
+  if (v === "white") return false;
   const hex = rgbToHex(v);
   if (hex) {
     // Near-white fills are not highlights.
-    if (/^#f[f]{6}$/i.test(hex)) return false;
+    if (isNearWhiteHex(hex)) return false;
     return { color: hex };
+  }
+  const hexColor = hexColorOf(v);
+  if (hexColor) {
+    if (isNearWhiteHex(hexColor)) return false;
+    return { color: v };
   }
   // rgb()/rgba(): reject transparent or near-white, accept the rest as hex.
   const rgba = v.match(/rgba?\(([^)]+)\)/);
