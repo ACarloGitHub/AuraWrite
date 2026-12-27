@@ -178,6 +178,53 @@ function ellipseOutline(cx: number, cy: number, rx: number, ry: number): [number
   return points;
 }
 
+function arrowOutline(
+  inset: number,
+  width: number,
+  height: number,
+  midY: number,
+  headLength: number,
+  half: number
+): [number, number][] {
+  const tipX = width - inset;
+  const baseX = tipX - headLength;
+  return [
+    [inset, midY - half],
+    [baseX, midY - half],
+    [baseX, inset],
+    [tipX, midY],
+    [baseX, height - inset],
+    [baseX, midY + half],
+    [inset, midY + half],
+  ];
+}
+
+function doubleArrowOutline(
+  inset: number,
+  width: number,
+  height: number,
+  midY: number,
+  headLength: number,
+  half: number
+): [number, number][] {
+  const leftTip = inset;
+  const rightTip = width - inset;
+  const leftBase = leftTip + headLength;
+  const rightBase = rightTip - headLength;
+  return [
+    [leftTip, midY],
+    [leftBase, inset],
+    [leftBase, midY - half],
+    [rightBase, midY - half],
+    [rightBase, inset],
+    [rightTip, midY],
+    [rightBase, height - inset],
+    [rightBase, midY + half],
+    [leftBase, midY + half],
+    [leftBase, height - inset],
+  ];
+}
+
 /** The points of one shape inside its own box. */
 export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry {
   const width = Math.max(1, box.width);
@@ -243,42 +290,11 @@ export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry
   }
 
   if (params.kind === "arrow") {
-    const tipX = width - inset;
-    const baseX = tipX - headLength;
-    return {
-      shaft: null,
-      outline: [
-        [inset, midY - half],
-        [baseX, midY - half],
-        [baseX, inset],
-        [tipX, midY],
-        [baseX, height - inset],
-        [baseX, midY + half],
-        [inset, midY + half],
-      ],
-    };
+    return { shaft: null, outline: arrowOutline(inset, width, height, midY, headLength, half) };
   }
 
   // arrow_both: two heads, one at each end, and the body between them.
-  const leftTip = inset;
-  const rightTip = width - inset;
-  const leftBase = leftTip + headLength;
-  const rightBase = rightTip - headLength;
-  return {
-    shaft: null,
-    outline: [
-      [leftTip, midY],
-      [leftBase, inset],
-      [leftBase, midY - half],
-      [rightBase, midY - half],
-      [rightBase, inset],
-      [rightTip, midY],
-      [rightBase, height - inset],
-      [rightBase, midY + half],
-      [leftBase, midY + half],
-      [leftBase, height - inset],
-    ],
-  };
+  return { shaft: null, outline: doubleArrowOutline(inset, width, height, midY, headLength, half) };
 }
 
 /** The points the handles are placed on: the drawing's own corners. */
