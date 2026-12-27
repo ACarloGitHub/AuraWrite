@@ -21,6 +21,24 @@ function isPdfFile(file: string): boolean {
   return file.toLowerCase().endsWith(".pdf");
 }
 
+interface PdfPageLike {
+  getViewport(options: { scale: number }): { width: number; height: number };
+  render(options: {
+    canvasContext: CanvasRenderingContext2D;
+    viewport: { width: number; height: number };
+  }): { promise: Promise<void> };
+}
+
+async function renderPdfPageCanvas(page: PdfPageLike): Promise<HTMLCanvasElement> {
+  const viewport = page.getViewport({ scale: 2.0 });
+  const canvas = document.createElement("canvas");
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext("2d")!;
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return canvas;
+}
+
 async function pdfToImages(
   pdfPath: string,
   pageRange: { start: number; end: number } | null,
@@ -45,12 +63,7 @@ async function pdfToImages(
     });
 
     const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 2.0 });
-    const canvas = document.createElement("canvas");
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    const ctx = canvas.getContext("2d")!;
-    await page.render({ canvasContext: ctx, viewport }).promise;
+    const canvas = await renderPdfPageCanvas(page);
     pages.push({ canvas, pageNumber: i, total: endPage - startPage + 1 });
   }
 
