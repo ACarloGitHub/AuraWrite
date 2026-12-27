@@ -14,7 +14,7 @@ import { Node } from "prosemirror-model";
 import { schema } from "../editor/editor";
 import { toHTML } from "./html";
 import { getProject, getSections, getDocuments } from "../database/db";
-import type { Document } from "../types/database";
+import type { Document, Section } from "../types/database";
 
 /** Role of an element in the exported book (Scrivener-inspired labels). */
 export type EbookRole =
@@ -169,6 +169,15 @@ interface ExportElement {
   contentJson?: string;
 }
 
+async function docsOfSections(sections: Section[]): Promise<Document[]> {
+  const docs: Document[] = [];
+  for (const s of sections) {
+    const list = await getDocuments(s.id);
+    for (const d of list) docs.push(d);
+  }
+  return docs;
+}
+
 export async function exportProjectToEpub(
   projectId: string,
   config: EbookExportConfig,
@@ -178,11 +187,7 @@ export async function exportProjectToEpub(
   if (!project) throw new Error("Project not found");
 
   const sections = await getSections(projectId);
-  const docs: Document[] = [];
-  for (const s of sections) {
-    const list = await getDocuments(s.id);
-    for (const d of list) docs.push(d);
-  }
+  const docs = await docsOfSections(sections);
 
   const sectionById = new Map(sections.map((s) => [s.id, s]));
   const docById = new Map(docs.map((d) => [d.id, d]));
