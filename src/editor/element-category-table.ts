@@ -119,6 +119,10 @@ const SHADOW_CONTROLS = [
   "sh-angle",
 ] as const;
 
+function shadowCategory(): CategorySpec {
+  return { id: "shadow", label: "Shadow", sign: SHADOW_SIGN, controls: SHADOW_CONTROLS };
+}
+
 export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
   { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
   {
@@ -185,12 +189,7 @@ export const BOX_CATEGORIES: readonly CategorySpec[] = [
     sign: FRAME_SIGN,
     controls: ["box-border-style", "box-border-width", "box-border-color", "box-radius"],
   },
-  {
-    id: "shadow",
-    label: "Shadow",
-    sign: SHADOW_SIGN,
-    controls: SHADOW_CONTROLS,
-  },
+  shadowCategory(),
   { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
 ];
 
@@ -221,12 +220,7 @@ export const SHAPE_CATEGORIES: readonly CategorySpec[] = [
       "shape-depth",
     ],
   },
-  {
-    id: "shadow",
-    label: "Shadow",
-    sign: SHADOW_SIGN,
-    controls: SHADOW_CONTROLS,
-  },
+  shadowCategory(),
   { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
 ];
 
@@ -257,12 +251,7 @@ export const BUBBLE_CATEGORIES: readonly CategorySpec[] = [
     sign: FRAME_SIGN,
     controls: ["bubble-border-style", "bubble-border-width", "bubble-border-color", "bubble-radius"],
   },
-  {
-    id: "shadow",
-    label: "Shadow",
-    sign: SHADOW_SIGN,
-    controls: SHADOW_CONTROLS,
-  },
+  shadowCategory(),
   { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
 ];
 
