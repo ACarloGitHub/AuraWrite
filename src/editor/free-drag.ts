@@ -61,6 +61,11 @@ export interface FreeDragHooks {
  * Start a possible drag of the element rendered by `dom`. Returns true when the
  * press turned into a drag (the caller must then not treat it as a click).
  */
+function sweepStaleFlight(): void {
+  document.querySelectorAll(`.${FLIGHT_CLASS}`).forEach((stale) => stale.classList.remove(FLIGHT_CLASS));
+  document.querySelectorAll(".aw-free-ghost, .aw-free-guide").forEach((stale) => stale.remove());
+}
+
 export function startFreeDrag(
   view: EditorView,
   getPos: () => number | undefined,
@@ -76,8 +81,7 @@ export function startFreeDrag(
   // Sweep whatever a previous interrupted flight left behind, BEFORE reading
   // any geometry: a stale copy would keep floating over the page, and an
   // original still marked as flying would look like a missing image.
-  document.querySelectorAll(`.${FLIGHT_CLASS}`).forEach((stale) => stale.classList.remove(FLIGHT_CLASS));
-  document.querySelectorAll(".aw-free-ghost, .aw-free-guide").forEach((stale) => stale.remove());
+  sweepStaleFlight();
 
   const originX = event.clientX;
   const originY = event.clientY;
