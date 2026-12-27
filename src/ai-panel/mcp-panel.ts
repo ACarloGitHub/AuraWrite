@@ -24,142 +24,10 @@ export function setupMCPPanel(): void {
   });
 
   wirePlanSection(panel, planSelect, newPlanForm);
-
-  // Wiki & Web panel setup
-  const btnWikiRefresh = document.getElementById("mcp-wiki-refresh");
-  const btnWikiNew = document.getElementById("mcp-wiki-new");
-  const wikiNewForm = document.getElementById("mcp-wiki-new-form") as HTMLDivElement | null;
-
-  btnWikiRefresh?.addEventListener("click", () => loadWikiList());
-
-  btnWikiNew?.addEventListener("click", () => {
-    if (wikiNewForm) {
-      wikiNewForm.classList.toggle("active");
-      const nameInput = wikiNewForm.querySelector("input");
-      if (nameInput) nameInput.focus();
-    }
-  });
-
-  const wikiNewConfirm = document.getElementById("mcp-wiki-new-confirm");
-  const wikiNewNameInput = document.getElementById("mcp-wiki-new-name") as HTMLInputElement | null;
-
-  wikiNewConfirm?.addEventListener("click", async () => {
-    const name = wikiNewNameInput?.value.trim();
-    if (!name) return;
-    await createWikiPage(name);
-    wikiNewForm?.classList.remove("active");
-    if (wikiNewNameInput) wikiNewNameInput.value = "";
-  });
-
-  wikiNewNameInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      wikiNewConfirm?.click();
-    }
-  });
-
-  window.addEventListener("aurawrite:wiki-changed", (() => {
-    loadWikiList();
-    loadMemoryStats();
-    setPanelOpen("mcp", true);
-  }) as EventListener);
-
-  window.addEventListener("aurawrite:web-activity", ((e: CustomEvent) => {
-    const { type, query } = e.detail as { type: "search" | "fetch" | "images"; query: string };
-    logWebActivity(type, query);
-    setPanelOpen("mcp", true);
-  }) as EventListener);
-
-  // Memory section
-  loadMemoryStats();
-  const memoryGuide = document.getElementById("mcp-memory-guide") as HTMLDivElement | null;
-  const memoryGuideToggle = document.getElementById("mcp-memory-guide-toggle");
-  memoryGuideToggle?.addEventListener("click", async () => {
-    if (!memoryGuide) return;
-    const opening = memoryGuide.hidden;
-    memoryGuide.hidden = !opening;
-    if (opening && !memoryGuide.textContent) {
-      try {
-        const guide = await invoke<string>("wiki_read", { name: "guida-memoria", scope: null, scopeId: null, projectId: null });
-        memoryGuide.textContent = guide.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
-      } catch (e) {
-        memoryGuide.textContent = "Memory guide not available: " + (e as Error).message;
-      }
-    }
-  });
-
-  // Data & Privacy section
-  loadDataPrivacyStats();
-
-  document.getElementById("mcp-data-chat-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete chat history", "This deletes all chat messages and their semantic vectors. This cannot be undone."))) return;
-    try {
-      const result = await invoke<string>("chat_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-    } catch (e) {
-      console.error("[mcp] chat reset failed:", e);
-      showErrorToast("Failed to delete chat history: " + (e as Error).message);
-    }
-  });
-
-  document.getElementById("mcp-data-rag-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete memory index", "This removes the semantic index of documents and wiki pages. Documents and wiki pages stay; documents are indexed again when saved. This cannot be undone."))) return;
-    try {
-      const result = await invoke<string>("rag_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-    } catch (e) {
-      console.error("[mcp] memory reset failed:", e);
-      showErrorToast("Failed to delete memory index: " + (e as Error).message);
-    }
-  });
-
-  document.getElementById("mcp-data-wiki-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete wiki pages", "This deletes every wiki page and their semantic index. The guide, index and log are recreated. This cannot be undone."))) return;
-    try {
-      const result = await invoke<string>("wiki_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-      loadWikiList();
-    } catch (e) {
-      console.error("[mcp] wiki reset failed:", e);
-      showErrorToast("Failed to delete wiki pages: " + (e as Error).message);
-    }
-  });
-
-  document.getElementById("mcp-data-plans-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete plans", "This cannot be undone."))) return;
-    try {
-      const result = await invoke<string>("plan_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-      loadPlanList();
-    } catch (e) {
-      console.error("[mcp] plans reset failed:", e);
-      showErrorToast("Failed to delete plans: " + (e as Error).message);
-    }
-  });
-
-  document.getElementById("mcp-data-delete-all")?.addEventListener("click", async () => {
-    const everything =
-      "This includes chat history, memory index, wiki pages and plans. This CANNOT be undone.";
-    if (!(await showConfirmDialog("Delete ALL AI data", everything))) return;
-    try {
-      const result = await invoke<string>("data_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-      loadPlanList();
-      loadWikiList();
-    } catch (e) {
-      console.error("[mcp] data reset all failed:", e);
-      showErrorToast("Failed to delete all AI data: " + (e as Error).message);
-    }
-  });
+  wireWikiSection();
+  wireWebActivityEvent();
+  wireMemorySection();
+  wireDataPrivacySection();
 }
 
 function wirePlanSection(
@@ -252,6 +120,149 @@ function wirePlanSection(
       setPanelOpen("mcp", true);
     }
   }) as EventListener);
+}
+
+function wireWikiSection(): void {
+  const btnWikiRefresh = document.getElementById("mcp-wiki-refresh");
+  const btnWikiNew = document.getElementById("mcp-wiki-new");
+  const wikiNewForm = document.getElementById("mcp-wiki-new-form") as HTMLDivElement | null;
+
+  btnWikiRefresh?.addEventListener("click", () => loadWikiList());
+
+  btnWikiNew?.addEventListener("click", () => {
+    if (wikiNewForm) {
+      wikiNewForm.classList.toggle("active");
+      const nameInput = wikiNewForm.querySelector("input");
+      if (nameInput) nameInput.focus();
+    }
+  });
+
+  const wikiNewConfirm = document.getElementById("mcp-wiki-new-confirm");
+  const wikiNewNameInput = document.getElementById("mcp-wiki-new-name") as HTMLInputElement | null;
+
+  wikiNewConfirm?.addEventListener("click", async () => {
+    const name = wikiNewNameInput?.value.trim();
+    if (!name) return;
+    await createWikiPage(name);
+    wikiNewForm?.classList.remove("active");
+    if (wikiNewNameInput) wikiNewNameInput.value = "";
+  });
+
+  wikiNewNameInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      wikiNewConfirm?.click();
+    }
+  });
+
+  window.addEventListener("aurawrite:wiki-changed", (() => {
+    loadWikiList();
+    loadMemoryStats();
+    setPanelOpen("mcp", true);
+  }) as EventListener);
+}
+
+function wireWebActivityEvent(): void {
+  window.addEventListener("aurawrite:web-activity", ((e: CustomEvent) => {
+    const { type, query } = e.detail as { type: "search" | "fetch" | "images"; query: string };
+    logWebActivity(type, query);
+    setPanelOpen("mcp", true);
+  }) as EventListener);
+}
+
+function wireMemorySection(): void {
+  // Memory section
+  loadMemoryStats();
+  const memoryGuide = document.getElementById("mcp-memory-guide") as HTMLDivElement | null;
+  const memoryGuideToggle = document.getElementById("mcp-memory-guide-toggle");
+  memoryGuideToggle?.addEventListener("click", async () => {
+    if (!memoryGuide) return;
+    const opening = memoryGuide.hidden;
+    memoryGuide.hidden = !opening;
+    if (opening && !memoryGuide.textContent) {
+      try {
+        const guide = await invoke<string>("wiki_read", { name: "guida-memoria", scope: null, scopeId: null, projectId: null });
+        memoryGuide.textContent = guide.replace(/\[INSTRUCTION:.*?\]\s*/, "").trim();
+      } catch (e) {
+        memoryGuide.textContent = "Memory guide not available: " + (e as Error).message;
+      }
+    }
+  });
+}
+
+function wireDataPrivacySection(): void {
+  // Data & Privacy section
+  loadDataPrivacyStats();
+
+  document.getElementById("mcp-data-chat-delete")?.addEventListener("click", async () => {
+    if (!(await showConfirmDialog("Delete chat history", "This deletes all chat messages and their semantic vectors. This cannot be undone."))) return;
+    try {
+      const result = await invoke<string>("chat_reset_all");
+      showErrorToast(result);
+      loadDataPrivacyStats();
+      loadMemoryStats();
+    } catch (e) {
+      console.error("[mcp] chat reset failed:", e);
+      showErrorToast("Failed to delete chat history: " + (e as Error).message);
+    }
+  });
+
+  document.getElementById("mcp-data-rag-delete")?.addEventListener("click", async () => {
+    if (!(await showConfirmDialog("Delete memory index", "This removes the semantic index of documents and wiki pages. Documents and wiki pages stay; documents are indexed again when saved. This cannot be undone."))) return;
+    try {
+      const result = await invoke<string>("rag_reset_all");
+      showErrorToast(result);
+      loadDataPrivacyStats();
+      loadMemoryStats();
+    } catch (e) {
+      console.error("[mcp] memory reset failed:", e);
+      showErrorToast("Failed to delete memory index: " + (e as Error).message);
+    }
+  });
+
+  document.getElementById("mcp-data-wiki-delete")?.addEventListener("click", async () => {
+    if (!(await showConfirmDialog("Delete wiki pages", "This deletes every wiki page and their semantic index. The guide, index and log are recreated. This cannot be undone."))) return;
+    try {
+      const result = await invoke<string>("wiki_reset_all");
+      showErrorToast(result);
+      loadDataPrivacyStats();
+      loadMemoryStats();
+      loadWikiList();
+    } catch (e) {
+      console.error("[mcp] wiki reset failed:", e);
+      showErrorToast("Failed to delete wiki pages: " + (e as Error).message);
+    }
+  });
+
+  document.getElementById("mcp-data-plans-delete")?.addEventListener("click", async () => {
+    if (!(await showConfirmDialog("Delete plans", "This cannot be undone."))) return;
+    try {
+      const result = await invoke<string>("plan_reset_all");
+      showErrorToast(result);
+      loadDataPrivacyStats();
+      loadMemoryStats();
+      loadPlanList();
+    } catch (e) {
+      console.error("[mcp] plans reset failed:", e);
+      showErrorToast("Failed to delete plans: " + (e as Error).message);
+    }
+  });
+
+  document.getElementById("mcp-data-delete-all")?.addEventListener("click", async () => {
+    const everything =
+      "This includes chat history, memory index, wiki pages and plans. This CANNOT be undone.";
+    if (!(await showConfirmDialog("Delete ALL AI data", everything))) return;
+    try {
+      const result = await invoke<string>("data_reset_all");
+      showErrorToast(result);
+      loadDataPrivacyStats();
+      loadMemoryStats();
+      loadPlanList();
+      loadWikiList();
+    } catch (e) {
+      console.error("[mcp] data reset all failed:", e);
+      showErrorToast("Failed to delete all AI data: " + (e as Error).message);
+    }
+  });
 }
 
 function planContentText(raw: string): string {
