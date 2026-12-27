@@ -1215,18 +1215,9 @@ export function parseHTML(html: string): PMNode {
 }
 
 export function toggleCassiePagedMode(view: EditorView): void {
-  const currentlyPaged = getCassiePagedMode();
-  if (currentlyPaged) {
-    setCassiePagedMode(false);
-    syncCassiePagedClass(view, false);
-  } else {
-    if (getCassieMode()) {
-      // Cassie continuous and Cassie paged are mutually exclusive
-      // We just switch to paged
-    }
-    setCassiePagedMode(true);
-    syncCassiePagedClass(view, true);
-  }
+  const nextPaged = !getCassiePagedMode();
+  setCassiePagedMode(nextPaged);
+  syncCassiePagedClass(view, nextPaged);
   const tr = view.state.tr.setMeta("force-cassie-recompute", true);
   view.dispatch(tr);
 }
