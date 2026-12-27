@@ -132,6 +132,18 @@ function fillCategoryGroups(panel: HTMLElement, surface: ElementCategorySurface)
   }
 }
 
+function bindPanelGuards(panel: HTMLElement | null): void {
+  panel?.addEventListener("mousedown", (event) => {
+    const tag = (event.target as HTMLElement).tagName;
+    if (tag === "INPUT" || tag === "SELECT") return;
+    event.preventDefault();
+  });
+  panel?.addEventListener("keydown", (event) => {
+    const tag = (event.target as HTMLElement).tagName;
+    if (tag === "INPUT" || tag === "SELECT") event.stopPropagation();
+  });
+}
+
 /** One open category panel in the whole interface: opening another closes the first. */
 let activePanel: (() => void) | null = null;
 
@@ -165,16 +177,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
     if (listenersBound) return;
     listenersBound = true;
 
-    const panel = el(config.panelId);
-    panel?.addEventListener("mousedown", (event) => {
-      const tag = (event.target as HTMLElement).tagName;
-      if (tag === "INPUT" || tag === "SELECT") return;
-      event.preventDefault();
-    });
-    panel?.addEventListener("keydown", (event) => {
-      const tag = (event.target as HTMLElement).tagName;
-      if (tag === "INPUT" || tag === "SELECT") event.stopPropagation();
-    });
+    bindPanelGuards(el(config.panelId));
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && active && activePanel === closePanel) closePanel();
