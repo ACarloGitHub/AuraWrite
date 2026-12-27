@@ -259,7 +259,10 @@ export async function extractReaderEpub(arrayBuffer: ArrayBuffer, id: string): P
 
   const dirs = epubParentDirs(files);
   for (const d of dirs) await vaultCreateDir(`${dir}/${d}`);
+  await writeEpubEntries(zip, files, dir);
+}
 
+async function writeEpubEntries(zip: JSZip, files: string[], dir: string): Promise<void> {
   for (const name of files) {
     const safe = sanitizeEpubRelativePath(name);
     if (!safe) continue;
