@@ -33,6 +33,16 @@ function closeOnOverlayClick(overlay: HTMLElement, cancel: () => void): void {
   });
 }
 
+/** Submit on Enter by clicking the dialog's named button. */
+function submitOnEnter(input: HTMLInputElement, overlay: HTMLElement, selector: string): void {
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      overlay.querySelector(selector)?.dispatchEvent(new Event('click'));
+    }
+  });
+}
+
 export function showSaveDialog(): Promise<'save' | 'dont-save' | 'cancel'> {
   return new Promise((resolve) => {
     const overlay = createOverlay('save-dialog-overlay', `
@@ -198,12 +208,11 @@ export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
 
     setTimeout(() => nameInput?.focus(), 10);
 
-    nameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        overlay.querySelector('[data-cmd="template-dialog"][data-cmd-key="create"][data-action="create"]')?.dispatchEvent(new Event('click'));
-      }
-    });
+    submitOnEnter(
+      nameInput,
+      overlay,
+      '[data-cmd="template-dialog"][data-cmd-key="create"][data-action="create"]'
+    );
 
     overlay.querySelectorAll('[data-action]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -308,12 +317,11 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
     });
 
     // Handle Enter key on custom type input
-    customInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        overlay.querySelector('[data-cmd="project-type-dialog"][data-cmd-key="create"][data-action="create"]')?.dispatchEvent(new Event('click'));
-      }
-    });
+    submitOnEnter(
+      customInput,
+      overlay,
+      '[data-cmd="project-type-dialog"][data-cmd-key="create"][data-action="create"]'
+    );
 
     // Handle button clicks
     overlay.querySelectorAll('[data-action]').forEach(btn => {
