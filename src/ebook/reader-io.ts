@@ -143,13 +143,7 @@ export async function deobfuscateReaderFonts(dir: string, identifier: string): P
   const targets = obfuscatedFontTargets(xml);
   if (!targets.length) return;
 
-  // Key: SHA-1 of the unique identifier with all XML whitespace removed.
-  let clean = "";
-  for (const ch of identifier) {
-    const code = ch.codePointAt(0) ?? 0;
-    if (code !== 0x20 && code !== 0x09 && code !== 0x0d && code !== 0x0a) clean += ch;
-  }
-  const key = await sha1Bytes(clean);
+  const key = await fontKey(identifier);
   for (const rel of targets) {
     let bytes: Uint8Array;
     try {
@@ -177,6 +171,16 @@ function obfuscatedFontTargets(xml: string): string[] {
     if (uri) targets.push(uri.replace(/^\/+/, ""));
   }
   return targets;
+}
+
+async function fontKey(identifier: string): Promise<Uint8Array> {
+  // SHA-1 of the unique identifier with all XML whitespace removed.
+  let clean = "";
+  for (const ch of identifier) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code !== 0x20 && code !== 0x09 && code !== 0x0d && code !== 0x0a) clean += ch;
+  }
+  return await sha1Bytes(clean);
 }
 
 async function sha1Bytes(text: string): Promise<Uint8Array> {
