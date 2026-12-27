@@ -156,6 +156,21 @@ function tabStopsMarkup(
   if (value) attrs["data-tab-stops"] = value;
 }
 
+/** The line height and the block style markup shared by paragraphs and headings. */
+function blockStyleMarkup(
+  node: { attrs: Record<string, unknown> },
+  attrs: Record<string, string>,
+  styles: string[],
+): void {
+  if (node.attrs.lineHeight != null && node.attrs.lineHeight !== "") {
+    attrs["data-line-height"] = String(node.attrs.lineHeight);
+    styles.push(`--aw-lh: ${node.attrs.lineHeight}`);
+  }
+  spacingMarkup(node, attrs, styles);
+  indentMarkup(node, attrs, styles);
+  tabStopsMarkup(node, attrs);
+}
+
 /** The heading attributes read from the markup, with the level and the align fallback. */
 function headingAttrs(el: HTMLElement, level: number, fallbackAlign: string): Record<string, unknown> {
   const styleAlign = (el.style?.textAlign || "").trim();
@@ -236,13 +251,7 @@ const paragraphWithPageBreak: NodeSpec = {
     // the same number without a probe of its own. The natural line it is
     // multiplied by comes from the host (--aw-natural), serialized too.
     const styles: string[] = [];
-    if (node.attrs.lineHeight != null && node.attrs.lineHeight !== "") {
-      attrs["data-line-height"] = String(node.attrs.lineHeight);
-      styles.push(`--aw-lh: ${node.attrs.lineHeight}`);
-    }
-    spacingMarkup(node, attrs, styles);
-    indentMarkup(node, attrs, styles);
-    tabStopsMarkup(node, attrs);
+    blockStyleMarkup(node, attrs, styles);
     if (styles.length) attrs.style = styles.join("; ");
     if (node.attrs.pageBreakBefore) {
       attrs.class = "page-break-before";
@@ -292,13 +301,7 @@ const headingSpec: NodeSpec = {
     if (node.attrs.align === "center") {
       styles.push("text-align: center");
     }
-    if (node.attrs.lineHeight != null && node.attrs.lineHeight !== "") {
-      attrs["data-line-height"] = String(node.attrs.lineHeight);
-      styles.push(`--aw-lh: ${node.attrs.lineHeight}`);
-    }
-    spacingMarkup(node, attrs, styles);
-    indentMarkup(node, attrs, styles);
-    tabStopsMarkup(node, attrs);
+    blockStyleMarkup(node, attrs, styles);
     if (styles.length) attrs.style = styles.join("; ");
     if (node.attrs.level === 1 && node.attrs.align === "center") {
       attrs.class = "title";
