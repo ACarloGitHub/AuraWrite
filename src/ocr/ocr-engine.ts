@@ -39,20 +39,23 @@ function bytesToBase64(bytes: Uint8Array): string {
 /// missing and the language is bundled (eng/ita) with quality "medium",
 /// installs the bundled file into app_data. Otherwise triggers a full
 /// download of all three variants.
+async function isModelInstalled(language: string, quality: OcrQuality): Promise<boolean> {
+  try {
+    return await invoke<boolean>("ocr_is_installed", {
+      lang: language,
+      quality,
+    });
+  } catch {
+    return false;
+  }
+}
+
 async function ensureModelAvailable(
   language: string,
   quality: OcrQuality,
 ): Promise<boolean> {
   // Check if the requested variant exists in app_data.
-  try {
-    const installed = await invoke<boolean>("ocr_is_installed", {
-      lang: language,
-      quality,
-    });
-    if (installed) return true;
-  } catch {
-    // fall through
-  }
+  if (await isModelInstalled(language, quality)) return true;
 
   // For bundled languages at "medium" quality, install the bundled file.
   if (BUNDLED_LANGUAGES.includes(language)) {
@@ -60,15 +63,7 @@ async function ensureModelAvailable(
     if (ok && quality === "medium") return true;
     if (ok) {
       // Check again after installing medium
-      try {
-        const installed = await invoke<boolean>("ocr_is_installed", {
-          lang: language,
-          quality,
-        });
-        if (installed) return true;
-      } catch {
-        // fall through to download
-      }
+      if (await isModelInstalled(language, quality)) return true;
     }
   }
 
