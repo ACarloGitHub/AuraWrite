@@ -101,6 +101,36 @@ function renderDoneStep(
   };
 }
 
+function renderHardwareStep(
+  title: HTMLElement,
+  body: HTMLElement,
+  backBtn: HTMLButtonElement,
+  nextBtn: HTMLButtonElement,
+  skipBtn: HTMLButtonElement | null,
+): void {
+  title.textContent = "Hardware Check";
+  body.innerHTML = `<p>Detecting GPU...</p>`;
+  backBtn.style.display = "";
+  if (skipBtn) skipBtn.style.display = "";
+  nextBtn.textContent = "Next";
+  nextBtn.disabled = true;
+  backBtn.onclick = () => { currentStep = "welcome"; renderOcrWizardStep(); };
+
+  (async () => {
+    try {
+      vramInfo = await ocrAiCheckVram();
+    } catch {
+      vramInfo = null;
+    }
+
+    if (currentStep !== "hardware") return;
+
+    body.innerHTML = hardwareReportHtml(vramInfo);
+    nextBtn.disabled = false;
+    nextBtn.onclick = () => { currentStep = "download"; renderOcrWizardStep(); };
+  })();
+}
+
 function renderOcrWizardStep(): void {
   const title = document.getElementById("ocr-ai-wizard-title");
   const body = document.getElementById("ocr-ai-wizard-body");
@@ -120,27 +150,7 @@ function renderOcrWizardStep(): void {
       break;
 
     case "hardware":
-      title.textContent = "Hardware Check";
-      body.innerHTML = `<p>Detecting GPU...</p>`;
-      backBtn.style.display = "";
-      if (skipBtn) skipBtn.style.display = "";
-      nextBtn.textContent = "Next";
-      nextBtn.disabled = true;
-      backBtn.onclick = () => { currentStep = "welcome"; renderOcrWizardStep(); };
-
-      (async () => {
-        try {
-          vramInfo = await ocrAiCheckVram();
-        } catch {
-          vramInfo = null;
-        }
-
-        if (currentStep !== "hardware") return;
-
-        body.innerHTML = hardwareReportHtml(vramInfo);
-        nextBtn.disabled = false;
-        nextBtn.onclick = () => { currentStep = "download"; renderOcrWizardStep(); };
-      })();
+      renderHardwareStep(title, body, backBtn, nextBtn, skipBtn);
       break;
 
     case "download":
