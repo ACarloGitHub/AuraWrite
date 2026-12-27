@@ -152,6 +152,12 @@ function buildZoneRow(key: CustomZoneKey, name: string): HTMLElement {
   return row;
 }
 
+function syncImageSizeField(fitId: string, sizeId: string): void {
+  const mode = el<HTMLSelectElement>(fitId)?.value;
+  const size = el<HTMLInputElement>(sizeId);
+  if (size) size.classList.toggle("hidden", mode !== "size" && mode !== "tile");
+}
+
 /** The size field belongs to Size and Tile: Fill, Fit and Stretch already answer
  *  the question of size, and a field that does nothing would be a lie. */
 function updateImageSizeVisibility(): void {
@@ -159,11 +165,7 @@ function updateImageSizeVisibility(): void {
     ["pref-custom-bg-image-fit", "pref-custom-bg-image-size"],
     ["pref-custom-panel-image-fit", "pref-custom-panel-image-size"],
   ];
-  for (const [fitId, sizeId] of pairs) {
-    const mode = el<HTMLSelectElement>(fitId)?.value;
-    const size = el<HTMLInputElement>(sizeId);
-    if (size) size.classList.toggle("hidden", mode !== "size" && mode !== "tile");
-  }
+  for (const [fitId, sizeId] of pairs) syncImageSizeField(fitId, sizeId);
 }
 
 /** Refills the controls of the theme from the stored preferences. */
