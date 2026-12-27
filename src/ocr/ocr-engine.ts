@@ -66,6 +66,37 @@ function clearActiveWorker(): void {
   activeWorkerQuality = null;
 }
 
+/**
+ * Garantisce il modello, lo prepara e converte la cartella tessdata in un URL
+ * asset:// per il worker.
+ */
+async function resolveLangPath(language: string, quality: OcrQuality): Promise<string> {
+  // 1. Ensure the model variant is available on disk.
+  const available = await ensureModelAvailable(language, quality);
+  if (!available) {
+    throw new Error(
+      `Could not load ${language} (${quality}) model. Check your internet connection or install it from Preferences → OCR.`,
+    );
+  }
+
+  // 2. Prepare the model: copy/gzip the requested variant into
+  //    <lang>.traineddata.gz so Tesseract.js can find it.
+  try {
+    await invoke("ocr_prepare_model", { lang: language, quality });
+  } catch (e) {
+    throw new Error(`Failed to prepare ${language} (${quality}) model: ${e}`);
+  }
+
+  // 3. Get the tessdata directory path and convert to an asset:// URL.
+  let tessdataPath: string;
+  try {
+    tessdataPath = await invoke<string>("ocr_get_tessdata_dir");
+  } catch (e) {
+    throw new Error(`Failed to get tessdata directory: ${e}`);
+  }
+  return convertFileSrc(tessdataPath);
+}
+
 async function ensureModelAvailable(
   language: string,
   quality: OcrQuality,
@@ -142,30 +173,7 @@ export async function getOcrWorker(
 
   activeOnProgress = onProgress ?? null;
 
-  // 1. Ensure the model variant is available on disk.
-  const available = await ensureModelAvailable(language, quality);
-  if (!available) {
-    throw new Error(
-      `Could not load ${language} (${quality}) model. Check your internet connection or install it from Preferences → OCR.`,
-    );
-  }
-
-  // 2. Prepare the model: copy/gzip the requested variant into
-  //    <lang>.traineddata.gz so Tesseract.js can find it.
-  try {
-    await invoke("ocr_prepare_model", { lang: language, quality });
-  } catch (e) {
-    throw new Error(`Failed to prepare ${language} (${quality}) model: ${e}`);
-  }
-
-  // 3. Get the tessdata directory path and convert to an asset:// URL.
-  let tessdataPath: string;
-  try {
-    tessdataPath = await invoke<string>("ocr_get_tessdata_dir");
-  } catch (e) {
-    throw new Error(`Failed to get tessdata directory: ${e}`);
-  }
-  const langPath = convertFileSrc(tessdataPath);
+  const langPath = await resolveLangPath(language, quality);
 
   // 4. Create the worker with langPath pointing at the prepared directory.
   //    Pass the language as a string — Tesseract.js will fetch
