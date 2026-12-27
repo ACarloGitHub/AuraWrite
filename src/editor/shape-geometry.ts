@@ -396,6 +396,17 @@ function fit(state: ShapeState): ShapeState {
   return { params: { ...state.params, headSize, bodyHeight }, box: state.box };
 }
 
+/** A drag that grows the double arrow on both sides, around its middle. */
+function symmetricArrowDrag(start: ShapeState, dx: number, params: ShapeParams): ShapeDrag {
+  const width = clampShapeSide(start.box.width + 2 * dx);
+  const grown = width - start.box.width;
+  const state = fit({
+    box: { width: Math.round(width), height: start.box.height },
+    params,
+  });
+  return { ...state, shiftX: -Math.round(grown / 2), shiftY: 0 };
+}
+
 /**
  * The TIP: longer or shorter head. On the single arrow the box's right edge
  * travels with it; on the double arrow the head at the other end grows the same
@@ -405,13 +416,7 @@ function fit(state: ShapeState): ShapeState {
 export function dragShapeTip(start: ShapeState, dx: number): ShapeDrag {
   const headSize = Math.round(start.params.headSize + dx);
   if (start.params.kind === "arrow_both") {
-    const width = clampShapeSide(start.box.width + 2 * dx);
-    const grown = width - start.box.width;
-    const state = fit({
-      box: { width: Math.round(width), height: start.box.height },
-      params: { ...start.params, headSize },
-    });
-    return { ...state, shiftX: -Math.round(grown / 2), shiftY: 0 };
+    return symmetricArrowDrag(start, dx, { ...start.params, headSize });
   }
   const width = clampShapeSide(start.box.width + dx);
   const state = fit({
@@ -468,13 +473,10 @@ export function dragShapeHead(start: ShapeState, outward: number): ShapeDrag {
  */
 export function dragShapeBody(start: ShapeState, dx: number, dy: number): ShapeDrag {
   if (start.params.kind === "arrow_both") {
-    const width = clampShapeSide(start.box.width + 2 * dx);
-    const grown = width - start.box.width;
-    const state = fit({
-      box: { width: Math.round(width), height: start.box.height },
-      params: { ...start.params, bodyHeight: Math.round(start.params.bodyHeight - 2 * dy) },
+    return symmetricArrowDrag(start, dx, {
+      ...start.params,
+      bodyHeight: Math.round(start.params.bodyHeight - 2 * dy),
     });
-    return { ...state, shiftX: -Math.round(grown / 2), shiftY: 0 };
   }
   const width = clampShapeSide(start.box.width - dx);
   const state = fit({
