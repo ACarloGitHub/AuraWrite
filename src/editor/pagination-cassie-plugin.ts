@@ -1383,7 +1383,7 @@ export function createCassiePaginationPlugin(
       },
     },
 
-    view() {
+    view(view) {
       let dom: HTMLElement | null = null;
       const onMetricsChanged = () => {
         conta.metriche++;
@@ -1406,41 +1406,48 @@ export function createCassiePaginationPlugin(
         if (v && !v.isDestroyed) refreshFreeWrapBands(v);
       };
       window.addEventListener("aurawrite:free-painted", onFreePainted);
+      const attach = (v: import("prosemirror-view").EditorView): void => {
+        liveView = v;
+        // The page frame first: the dividers have just been rendered, so this
+        // is the only moment at which "where did the text stop" is readable.
+        closePageHeights(v);
+        // No allowance renewal here on purpose: opening a document builds a new
+        // EditorState, ProseMirror then recreates the plugin views and never
+        // calls this update (verified in prosemirror-view). The allowance for a
+        // new document is given where a new document actually begins -
+        // `state.init` above.
+        refreshFreeWrapBands(v);
+        if (!dom) {
+          dom = v.dom as HTMLElement;
+          editorDom = dom;
+          syncEditorMetricsFromDom(dom);
+          // Fonts may still be loading at startup: re-probe once when they
+          // are ready, and one refresh so a doc opened directly in a paged
+          // mode uses the live metrics even before the first keystroke.
+          const refreshSoon = () => {
+            if (!v.isDestroyed) {
+              v.dispatch(
+                v.state.tr.setMeta("force-cassie-recompute", true).setMeta("addToHistory", false),
+              );
+            }
+          };
+          setTimeout(refreshSoon, 0);
+          if (document.fonts?.ready) {
+            document.fonts.ready.then(() => {
+              if (dom) syncEditorMetricsFromDom(dom);
+              refreshSoon();
+            }).catch(() => { /* metrics stay as probed */ });
+          }
+        }
+      };
+      // Difetto 123: la vista nasce sullo stato che ha appena sostituito il
+      // documento (apertura), e per quel cambio di stato ProseMirror non chiama
+      // `update`: la sonda e la geometria della pagina si fanno qui, alla nascita.
+      attach(view);
       return {
         update(view) {
           conta.aggiornamenti++;
-          liveView = view;
-          // The page frame first: the dividers have just been rendered, so this
-          // is the only moment at which "where did the text stop" is readable.
-          closePageHeights(view);
-          // No allowance renewal here on purpose: opening a document builds a new
-          // EditorState, ProseMirror then recreates the plugin views and never
-          // calls this update (verified in prosemirror-view). The allowance for a
-          // new document is given where a new document actually begins -
-          // `state.init` above.
-          refreshFreeWrapBands(view);
-          if (!dom) {
-            dom = view.dom as HTMLElement;
-            editorDom = dom;
-            syncEditorMetricsFromDom(dom);
-            // Fonts may still be loading at startup: re-probe once when they
-            // are ready, and one refresh so a doc opened directly in a paged
-            // mode uses the live metrics even before the first keystroke.
-            const refreshSoon = () => {
-              if (!view.isDestroyed) {
-                view.dispatch(
-                  view.state.tr.setMeta("force-cassie-recompute", true).setMeta("addToHistory", false),
-                );
-              }
-            };
-            setTimeout(refreshSoon, 0);
-            if (document.fonts?.ready) {
-              document.fonts.ready.then(() => {
-                if (dom) syncEditorMetricsFromDom(dom);
-                refreshSoon();
-              }).catch(() => { /* metrics stay as probed */ });
-            }
-          }
+          attach(view);
         },
         destroy() {
           window.removeEventListener("aurawrite:editor-metrics-changed", onMetricsChanged);
