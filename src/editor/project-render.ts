@@ -197,20 +197,24 @@ export function refreshTitleBar(): void {
   if (!titleEl) return;
   if (!currentProject) {
     // Nothing open: the word the label starts with at boot (index.html:27).
-    titleEl.textContent = "Untitled";
-    writeDocumentCrumbs(null);
-    writeDocumentFormat();
+    setTitleBarText(titleEl, "Untitled", null);
     return;
   }
   if (currentSection && currentDocument) {
     const parti = [currentProject.name, currentSection.name, currentDocument.title];
-    titleEl.textContent = parti.join(" / ");
-    writeDocumentCrumbs(parti);
-    writeDocumentFormat();
+    setTitleBarText(titleEl, parti.join(" / "), parti);
     return;
   }
-  titleEl.textContent = currentProject.name;
-  writeDocumentCrumbs([currentProject.name]);
+  setTitleBarText(titleEl, currentProject.name, [currentProject.name]);
+}
+
+/**
+ * Scrive la barra del titolo in un solo posto: testo, briciole e targhetta
+ * del formato viaggiano insieme.
+ */
+function setTitleBarText(titleEl: HTMLElement, text: string, crumbs: string[] | null): void {
+  titleEl.textContent = text;
+  writeDocumentCrumbs(crumbs);
   writeDocumentFormat();
 }
 
