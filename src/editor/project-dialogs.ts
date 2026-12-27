@@ -392,6 +392,34 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
   });
 }
 
+async function saveProjectOverrides(
+  project: Project,
+  updated: Project,
+  successMessage: string,
+  failureLog: string,
+  failureToast: string
+): Promise<boolean> {
+  try {
+    await updateProject(updated);
+    // Refresh local state
+    const idx = projects.findIndex((p) => p.id === project.id);
+    if (idx >= 0) projects[idx] = updated;
+    if (currentProject && currentProject.id === project.id) {
+      setCurrentProject(updated);
+    }
+    // Dynamic import avoids a static cycle:
+    // project-panel -> project-dialogs -> project-panel
+    const { showNotification } = await import("./project-panel");
+    showNotification(successMessage, "success");
+    return true;
+  } catch (e) {
+    console.error(failureLog, e);
+    const { showNotification } = await import("./project-panel");
+    showNotification(failureToast, "error");
+    return false;
+  }
+}
+
 /**
  * Show a custom confirmation dialog
  * @returns true if confirmed, false otherwise
@@ -459,25 +487,16 @@ export function showProjectAISettingsDialog(project: Project): Promise<void> {
             selected_style: newStyle || undefined,
             updated_at: Date.now(),
           };
-          try {
-            await updateProject(updated);
-            // Refresh local state
-            const idx = projects.findIndex((p) => p.id === project.id);
-            if (idx >= 0) projects[idx] = updated;
-            if (currentProject && currentProject.id === project.id) {
-              setCurrentProject(updated);
-            }
-            // Dynamic import avoids a static cycle:
-            // project-panel -> project-dialogs -> project-panel
-            const { showNotification } = await import("./project-panel");
-            showNotification("AI settings saved", "success");
-            overlay.remove();
-            resolve();
-          } catch (e) {
-            console.error("Failed to save AI settings:", e);
-            const { showNotification } = await import("./project-panel");
-            showNotification("Could not save AI settings", "error");
-          }
+          const saved = await saveProjectOverrides(
+            project,
+            updated,
+            "AI settings saved",
+            "Failed to save AI settings:",
+            "Could not save AI settings"
+          );
+          if (!saved) return;
+          overlay.remove();
+          resolve();
         } else if (action === "reset") {
           const ok = await showConfirmDialog(
             "Reset AI settings?",
@@ -491,22 +510,16 @@ export function showProjectAISettingsDialog(project: Project): Promise<void> {
             selected_style: tpl?.defaultStyleName ?? undefined,
             updated_at: Date.now(),
           };
-          try {
-            await updateProject(updated);
-            const idx = projects.findIndex((p) => p.id === project.id);
-            if (idx >= 0) projects[idx] = updated;
-            if (currentProject && currentProject.id === project.id) {
-              setCurrentProject(updated);
-            }
-            const { showNotification } = await import("./project-panel");
-            showNotification("AI settings reset to template defaults", "success");
-            overlay.remove();
-            resolve();
-          } catch (e) {
-            console.error("Failed to reset AI settings:", e);
-            const { showNotification } = await import("./project-panel");
-            showNotification("Could not reset AI settings", "error");
-          }
+          const saved = await saveProjectOverrides(
+            project,
+            updated,
+            "AI settings reset to template defaults",
+            "Failed to reset AI settings:",
+            "Could not reset AI settings"
+          );
+          if (!saved) return;
+          overlay.remove();
+          resolve();
         }
       });
     });
