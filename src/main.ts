@@ -318,23 +318,27 @@ function setupFollowCursor(): void {
 }
 
 let downloadListenerInstalled = false;
+function downloadProgressOf(payload: any) {
+  const p = payload as any;
+  if (!p || typeof p.id !== "string") return null;
+  return {
+    id: p.id,
+    name: p.name ?? p.id,
+    phase: p.phase ?? "downloading",
+    bytes: typeof p.bytes === "number" ? p.bytes : 0,
+    total: typeof p.total === "number" ? p.total : 0,
+    speed_bps: typeof p.speed_bps === "number" ? p.speed_bps : 0,
+    eta_seconds: typeof p.eta_seconds === "number" ? p.eta_seconds : Infinity,
+    error: p.error,
+  };
+}
+
 function setupDownloadProgressListener(): void {
   if (downloadListenerInstalled) return;
   downloadListenerInstalled = true;
   tauriListen<any>("download-progress", (event) => {
-    const p = event.payload as any;
-    if (p && typeof p.id === "string") {
-      updateDownloadProgress({
-        id: p.id,
-        name: p.name ?? p.id,
-        phase: p.phase ?? "downloading",
-        bytes: typeof p.bytes === "number" ? p.bytes : 0,
-        total: typeof p.total === "number" ? p.total : 0,
-        speed_bps: typeof p.speed_bps === "number" ? p.speed_bps : 0,
-        eta_seconds: typeof p.eta_seconds === "number" ? p.eta_seconds : Infinity,
-        error: p.error,
-      });
-    }
+    const update = downloadProgressOf(event.payload);
+    if (update) updateDownloadProgress(update);
   }).catch((e) => console.warn("[download-toast] listen failed:", e));
 }
 
