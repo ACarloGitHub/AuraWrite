@@ -101,6 +101,35 @@ function readSpine(opf: Document): EpubSpineItem[] {
   return spine;
 }
 
+function findCoverHref(opf: Document, manifest: Record<string, EpubManifestItem>): string | null {
+  let coverHref: string | null = null;
+  for (const item of Object.values(manifest)) {
+    if (item.properties.includes("cover-image")) {
+      coverHref = item.href;
+      break;
+    }
+  }
+  if (!coverHref) {
+    const metaCover = Array.from(opf.querySelectorAll("meta[name='cover']")).find(
+      (m) => m.getAttribute("name") === "cover"
+    );
+    const coverId = metaCover?.getAttribute("content");
+    if (coverId && manifest[coverId]) coverHref = manifest[coverId].href;
+  }
+  return coverHref;
+}
+
+function findNavHref(manifest: Record<string, EpubManifestItem>): string | null {
+  let navHref: string | null = null;
+  for (const item of Object.values(manifest)) {
+    if (item.properties.includes("nav")) {
+      navHref = item.href;
+      break;
+    }
+  }
+  return navHref;
+}
+
 /** Read the EPUB package document (manifest, spine, metadata, cover, layout). */
 export async function parseEpubPackage(dir: string): Promise<EpubPackage> {
   const containerXml = await readRequiredText(
@@ -128,28 +157,8 @@ export async function parseEpubPackage(dir: string): Promise<EpubPackage> {
   const identifierEl = opf.getElementsByTagNameNS(DC_NS, "identifier")[0];
   const identifier = identifierEl?.textContent?.trim() ?? "";
 
-  let coverHref: string | null = null;
-  for (const item of Object.values(manifest)) {
-    if (item.properties.includes("cover-image")) {
-      coverHref = item.href;
-      break;
-    }
-  }
-  if (!coverHref) {
-    const metaCover = Array.from(opf.querySelectorAll("meta[name='cover']")).find(
-      (m) => m.getAttribute("name") === "cover"
-    );
-    const coverId = metaCover?.getAttribute("content");
-    if (coverId && manifest[coverId]) coverHref = manifest[coverId].href;
-  }
-
-  let navHref: string | null = null;
-  for (const item of Object.values(manifest)) {
-    if (item.properties.includes("nav")) {
-      navHref = item.href;
-      break;
-    }
-  }
+  const coverHref = findCoverHref(opf, manifest);
+  const navHref = findNavHref(manifest);
 
   let fixedLayout = false;
   for (const meta of Array.from(opf.querySelectorAll("meta"))) {
