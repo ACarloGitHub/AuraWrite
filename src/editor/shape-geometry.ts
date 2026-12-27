@@ -151,6 +151,23 @@ function bracePath(params: ShapeParams, width: number, height: number, inset: nu
   ].join(" ");
 }
 
+function starOutline(
+  spokes: number,
+  inner: number,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number
+): [number, number][] {
+  const points: [number, number][] = [];
+  for (let i = 0; i < spokes * 2; i++) {
+    const angle = -Math.PI / 2 + (i * Math.PI) / spokes;
+    const k = i % 2 === 0 ? 1 : inner;
+    points.push([cx + rx * k * Math.cos(angle), cy + ry * k * Math.sin(angle)]);
+  }
+  return points;
+}
+
 /** The points of one shape inside its own box. */
 export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry {
   const width = Math.max(1, box.width);
@@ -175,12 +192,7 @@ export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry
     if (params.kind === "star") {
       const spokes = Math.max(3, Math.min(24, Math.round(params.points)));
       const inner = 0.85 - (params.depth / 100) * 0.7;
-      for (let i = 0; i < spokes * 2; i++) {
-        const angle = -Math.PI / 2 + (i * Math.PI) / spokes;
-        const k = i % 2 === 0 ? 1 : inner;
-        points.push([cx + rx * k * Math.cos(angle), cy + ry * k * Math.sin(angle)]);
-      }
-      return { shaft: null, outline: points };
+      return { shaft: null, outline: starOutline(spokes, inner, cx, cy, rx, ry) };
     }
     const steps = 72;
     for (let i = 0; i < steps; i++) {
