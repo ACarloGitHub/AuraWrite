@@ -145,16 +145,7 @@ function pageRanges(view: EditorView): { from: number; to: number }[] {
   const { doc } = view.state;
   const margins = getMargins() as PageMargins;
   const { breaks } = calculatePageBreaks(doc, margins);
-  const ranges: { from: number; to: number }[] = [];
-  let from = 0;
-  for (const b of breaks) {
-    if (b.pos > from && b.pos < doc.content.size) {
-      ranges.push({ from, to: b.pos });
-      from = b.pos;
-    }
-  }
-  ranges.push({ from, to: doc.content.size });
-  return ranges;
+  return rangesFrom(breaks, doc.content.size);
 }
 
 /** 1-based page number holding a position, given precomputed ranges. */
