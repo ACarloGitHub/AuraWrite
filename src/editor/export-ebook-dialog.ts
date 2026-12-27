@@ -389,17 +389,21 @@ function buildTree(projectId: string, sections: Section[]): Promise<TreeNode[]> 
   return build(null);
 }
 
+function createTreeSortable(listEl: HTMLElement): Sortable {
+  return Sortable.create(listEl, {
+    group: "export-ebook",
+    animation: 150,
+    ghostClass: "sortable-ghost",
+    chosenClass: "sortable-chosen",
+    handle: ".ee-drag",
+  });
+}
+
 function renderTree(container: HTMLElement, roots: TreeNode[], config: EbookExportConfig): void {
   for (const node of roots) renderNode(container, node, config, 0);
 
   container.querySelectorAll<HTMLElement>("[data-sortable]").forEach((listEl) => {
-    Sortable.create(listEl, {
-      group: "export-ebook",
-      animation: 150,
-      ghostClass: "sortable-ghost",
-      chosenClass: "sortable-chosen",
-      handle: ".ee-drag",
-    });
+    createTreeSortable(listEl);
   });
 }
 
