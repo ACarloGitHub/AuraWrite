@@ -156,6 +156,20 @@ function markCategoryGroups(panel: HTMLElement | null, activeCategory: string | 
   }
 }
 
+function resetSurfaceDom(config: CategoryBarConfig): void {
+  el(config.barId)?.classList.remove(config.barClass);
+  const strip = el(config.stripId);
+  if (strip) {
+    strip.hidden = true;
+    strip.replaceChildren();
+  }
+  const panel = el(config.panelId);
+  if (panel) {
+    panel.hidden = true;
+    panel.replaceChildren();
+  }
+}
+
 /** One open category panel in the whole interface: opening another closes the first. */
 let activePanel: (() => void) | null = null;
 
@@ -275,17 +289,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
 
     restoreHomes(moved);
 
-    el(config.barId)?.classList.remove(config.barClass);
-    const strip = el(config.stripId);
-    if (strip) {
-      strip.hidden = true;
-      strip.replaceChildren();
-    }
-    const panel = el(config.panelId);
-    if (panel) {
-      panel.hidden = true;
-      panel.replaceChildren();
-    }
+    resetSurfaceDom(config);
     mode = null;
     overflow?.resume();
   }
