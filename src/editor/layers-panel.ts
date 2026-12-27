@@ -121,6 +121,11 @@ function setVisible(next: boolean): void {
   if (open) repaint(true);
 }
 
+function sameViewport(view: EditorView): boolean {
+  const { doc, selection } = view.state;
+  return doc === lastDoc && selection.from === lastSelFrom && selection.to === lastSelTo;
+}
+
 /**
  * Called by the editor on selection and document changes while visible.
  *
@@ -131,8 +136,7 @@ function setVisible(next: boolean): void {
  */
 export function syncLayersPanel(view: EditorView): void {
   if (!open) return;
-  const { doc, selection } = view.state;
-  if (doc === lastDoc && selection.from === lastSelFrom && selection.to === lastSelTo) return;
+  if (sameViewport(view)) return;
   repaint(false);
 }
 
