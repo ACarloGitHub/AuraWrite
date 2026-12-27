@@ -406,6 +406,12 @@ function renderCover(): void {
   if (next) next.disabled = false;
 }
 
+function stripUnsafeElements(doc: Document): void {
+  // Remove potentially unsafe / unwanted elements from injected content.
+  doc.querySelectorAll("script, iframe, object, embed, form, base, noscript").forEach((n) => n.remove());
+  doc.querySelectorAll("a[href^='javascript:'], img[src^='javascript:']").forEach((n) => n.remove());
+}
+
 async function renderChapter(scrollRatio?: number, anchor?: string | null): Promise<void> {
   if (!currentDir) return;
   const dir = currentDir;
@@ -423,9 +429,7 @@ async function renderChapter(scrollRatio?: number, anchor?: string | null): Prom
   const doc = new DOMParser().parseFromString(raw, "text/html");
   const chapterBase = chapter.href.includes("/") ? chapter.href.slice(0, chapter.href.lastIndexOf("/")) : "";
 
-  // Remove potentially unsafe / unwanted elements from injected content.
-  doc.querySelectorAll("script, iframe, object, embed, form, base, noscript").forEach((n) => n.remove());
-  doc.querySelectorAll("a[href^='javascript:'], img[src^='javascript:']").forEach((n) => n.remove());
+  stripUnsafeElements(doc);
 
   // Resolve images relative to the chapter folder into asset:// URLs.
   doc.querySelectorAll("img").forEach((img) => {
