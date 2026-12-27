@@ -216,6 +216,12 @@ function defaultResultName(filePath: string): string {
   );
 }
 
+function insertNodesAtSelection(editorView: EditorViewLike, nodes: Node[]): void {
+  const tr = editorView.state.tr.insert(editorView.state.selection.from, nodes);
+  editorView.dispatch(tr);
+  editorView.focus();
+}
+
 function getOptions(): Partial<OcrOptions> {
   const language = ($("ocr-language") as HTMLSelectElement | null)?.value ?? "eng";
   const quality =
@@ -292,12 +298,7 @@ async function runOcrAiAndInsert(
       }
 
       if (nodes.length > 0) {
-        const tr = editorView.state.tr.insert(
-          editorView.state.selection.from,
-          nodes,
-        );
-        editorView.dispatch(tr);
-        editorView.focus();
+        insertNodesAtSelection(editorView, nodes);
       }
     } else {
       showModal(
@@ -441,12 +442,7 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
               const nodes = lines.map((line: string) =>
                 schema.nodes.paragraph.create(null, line ? schema.text(line) : null)
               );
-              const tr = editorView.state.tr.insert(
-                editorView.state.selection.from,
-                nodes,
-              );
-              editorView.dispatch(tr);
-              editorView.focus();
+              insertNodesAtSelection(editorView, nodes);
             } else {
               showModal("OCR Result", "No text was recognized from the document.");
             }
