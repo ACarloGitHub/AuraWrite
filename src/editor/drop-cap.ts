@@ -46,7 +46,8 @@ export function dropCapOf(node: PMNode): DropCapSpec | null {
   const raw = Number(node.attrs?.dropCapLines);
   if (!Number.isFinite(raw) || raw < DROP_CAP_MIN_LINES) return null;
   const lines = Math.min(DROP_CAP_MAX_LINES, Math.round(raw));
-  const gapCm = Number(node.attrs?.dropCapGap);
+  const rawGap = node.attrs?.dropCapGap;
+  const gapCm = rawGap == null || String(rawGap).trim() === "" ? DEFAULT_DROP_CAP_GAP_CM : Number(rawGap);
   const gap = Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : DEFAULT_DROP_CAP_GAP_CM;
   return { lines, gapPx: gap * CM_TO_PX_DC };
 }
@@ -169,7 +170,8 @@ export function dropCapAtSelection(view: EditorView): { lines: number | null; ga
     const node = $from.node(depth);
     if (node.type.name === "paragraph" || node.type.name === "heading") {
       const raw = Number(node.attrs?.dropCapLines);
-      const gap = Number(node.attrs?.dropCapGap);
+      const rawGap = node.attrs?.dropCapGap;
+      const gap = rawGap == null || String(rawGap).trim() === "" ? NaN : Number(rawGap);
       return {
         lines: Number.isFinite(raw) && raw >= DROP_CAP_MIN_LINES ? Math.round(raw) : null,
         gapCm: Number.isFinite(gap) && gap >= 0 ? gap : null,
@@ -234,8 +236,9 @@ export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean
     }
     const lines = Number(block.getAttribute("data-drop-cap-lines"));
     if (!Number.isFinite(lines) || lines < 2) continue;
-    const gapCm = Number(block.getAttribute("data-drop-cap-gap"));
-    const gap = Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : 0.2;
+    const rawGap = block.getAttribute("data-drop-cap-gap");
+    const gapCm = rawGap === null || rawGap.trim() === "" ? NaN : Number(rawGap);
+    const gap = Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : DEFAULT_DROP_CAP_GAP_CM;
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.nodeValue ?? "";

@@ -2133,7 +2133,8 @@ function dropCapParagraphs(node: any, imageCache?: Map<string, Uint8Array>): Par
   if (index < 0) return nodeToChildren(node, imageCache ?? new Map(), false) as Paragraph[];
   const letter = text[index];
   const rest = text.slice(0, index) + text.slice(index + 1);
-  const gapCm = Number(node.attrs?.dropCapGap);
+  const rawGap = node.attrs?.dropCapGap;
+  const gapCm = rawGap == null || String(rawGap).trim() === "" ? 0.2 : Number(rawGap);
   const gapTwips = Math.round((Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : 0.2) * CM_TO_TWIP);
   // The letter keeps the marks it had, and the rest of the text keeps its own:
   // the first visible character is taken out of the runs, not re-typed.

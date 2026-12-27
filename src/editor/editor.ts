@@ -43,7 +43,7 @@ import { ImageNodeView } from "./image-node-view";
 import { FigureNodeView } from "./figure-node-view";
 import { IMAGE_STYLE_ATTRS, OPACITY_ATTR, STYLED_BOX_NODE_SPEC, FIGURE_NODE_SPEC, imageStyleGetDOM, imageStyleToDOM, FREE_LAYOUT_ATTRS, CAPTION_STYLE_ATTRS, captionMemoryGetDOM, captionMemoryToDOM } from "./enriched-schema";
 import { FIELD_NODE_SPEC } from "./field-node";
-import { DROP_CAP_MAX_LINES, DROP_CAP_MIN_LINES } from "./drop-cap";
+import { DEFAULT_DROP_CAP_GAP_CM, DROP_CAP_MAX_LINES, DROP_CAP_MIN_LINES } from "./drop-cap";
 import { freeLayoutGetDOM, freeLayoutToDOM } from "./free-layout";
 import { StyledBoxNodeView } from "./box-node-view";
 import { SHAPE_NODE_SPEC } from "./shape-node";
@@ -126,8 +126,10 @@ function tabStopsFromDom(el: HTMLElement): { tabStops: string | null } {
 
 /** E7: the drop cap, read from the markup (HTML export, paste). */
 export function dropCapFromDom(dom: HTMLElement): { dropCapLines: number | null; dropCapGap: number | null } {
-  const lines = Number(dom.getAttribute("data-drop-cap-lines"));
-  const gap = Number(dom.getAttribute("data-drop-cap-gap"));
+  const rawLines = dom.getAttribute("data-drop-cap-lines");
+  const rawGap = dom.getAttribute("data-drop-cap-gap");
+  const lines = rawLines === null || rawLines.trim() === "" ? NaN : Number(rawLines);
+  const gap = rawGap === null || rawGap.trim() === "" ? NaN : Number(rawGap);
   return {
     dropCapLines: Number.isFinite(lines) && lines >= DROP_CAP_MIN_LINES
       ? Math.min(DROP_CAP_MAX_LINES, Math.round(lines))
@@ -141,7 +143,8 @@ export function dropCapMarkup(node: { attrs: Record<string, unknown> }, attrs: R
   const lines = Number(node.attrs.dropCapLines);
   if (!Number.isFinite(lines) || lines < DROP_CAP_MIN_LINES) return;
   attrs["data-drop-cap-lines"] = String(Math.min(DROP_CAP_MAX_LINES, Math.round(lines)));
-  const gap = Number(node.attrs.dropCapGap);
+  const rawGap = node.attrs.dropCapGap;
+  const gap = rawGap == null || String(rawGap).trim() === "" ? DEFAULT_DROP_CAP_GAP_CM : Number(rawGap);
   if (Number.isFinite(gap) && gap >= 0) attrs["data-drop-cap-gap"] = String(gap);
 }
 
