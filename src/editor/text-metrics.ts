@@ -399,6 +399,17 @@ function writeNaturalVars(el: Element, naturalBody: number, naturalHeading: numb
 }
 
 /**
+ * Keep a probe result only when it differs from the current metrics, and bump
+ * the generation so the per-block layout caches drop their old numbers.
+ */
+function commitProbedMetrics(next: EditorMetrics): void {
+  if (!editorMetricsEq(metrics, next)) {
+    metrics = next;
+    metricsGen++;
+  }
+}
+
+/**
  * Refresh metrics by probing the real cascade. Attach a hidden sample to the
  * editor's own parent so descendant selectors (`.ProseMirror h1`,
  * `.aw-figure__caption`...) match exactly as in the live editor.
@@ -418,10 +429,7 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
     const { next, naturalHeading } = probeEditorMetrics(host, cs, bodySizePx, naturalBody);
     parent.removeChild(host);
     writeNaturalVars(el, naturalBody, naturalHeading);
-    if (!editorMetricsEq(metrics, next)) {
-      metrics = next;
-      metricsGen++;
-    }
+    commitProbedMetrics(next);
   } catch {
     // keep the last known metrics
   }
