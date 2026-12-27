@@ -257,13 +257,7 @@ export async function extractReaderEpub(arrayBuffer: ArrayBuffer, id: string): P
   const files: string[] = Object.keys(zip.files).filter((n) => !zip.files[n].dir);
   const dir = await readerWorkDir(id);
 
-  const dirs = new Set<string>();
-  for (const name of files) {
-    const safe = sanitizeEpubRelativePath(name);
-    if (!safe) continue;
-    const parts = safe.split("/");
-    for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
-  }
+  const dirs = epubParentDirs(files);
   for (const d of dirs) await vaultCreateDir(`${dir}/${d}`);
 
   for (const name of files) {
@@ -272,6 +266,17 @@ export async function extractReaderEpub(arrayBuffer: ArrayBuffer, id: string): P
     const data = await zip.files[name].async("uint8array");
     await vaultWriteFileBytes(`${dir}/${safe}`, bytesToBase64(data));
   }
+}
+
+function epubParentDirs(files: string[]): Set<string> {
+  const dirs = new Set<string>();
+  for (const name of files) {
+    const safe = sanitizeEpubRelativePath(name);
+    if (!safe) continue;
+    const parts = safe.split("/");
+    for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
+  }
+  return dirs;
 }
 
 /** Read the EPUB reading order (spine) from an unpacked reading folder. */
