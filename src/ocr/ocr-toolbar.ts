@@ -81,7 +81,7 @@ function updateEngineUI(): void {
           fallbackGroup.appendChild(opt);
         }
         select.appendChild(fallbackGroup);
-        select.value = "eng";
+        select.value = "en";
       }
     }
   } else {
