@@ -249,6 +249,16 @@ async function addCoverToZip(
   }
 }
 
+async function zipToBase64(zip: JSZip): Promise<string> {
+  const out = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < out.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, Array.from(out.subarray(i, i + chunk)));
+  }
+  return btoa(binary);
+}
+
 export async function exportProjectToEpub(
   projectId: string,
   config: EbookExportConfig,
@@ -393,11 +403,6 @@ ${tocXml}
 </html>`
   );
 
-  const out = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < out.length; i += chunk) {
-    binary += String.fromCharCode.apply(null, Array.from(out.subarray(i, i + chunk)));
-  }
-  await invoke("save_binary_file", { path: destPath, base64Content: btoa(binary) });
+  const base64Content = await zipToBase64(zip);
+  await invoke("save_binary_file", { path: destPath, base64Content });
 }
