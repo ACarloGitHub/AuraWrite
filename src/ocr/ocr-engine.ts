@@ -50,6 +50,15 @@ async function isModelInstalled(language: string, quality: OcrQuality): Promise<
   }
 }
 
+/** Il worker attivo è già quello per questa lingua e qualità. */
+function matchesActiveWorker(language: string, quality: OcrQuality): boolean {
+  return (
+    activeWorker !== null &&
+    activeWorkerLang === language &&
+    activeWorkerQuality === quality
+  );
+}
+
 async function ensureModelAvailable(
   language: string,
   quality: OcrQuality,
@@ -106,12 +115,7 @@ export async function getOcrWorker(
   quality: OcrQuality,
   onProgress?: (progress: OcrProgress) => void,
 ): Promise<Worker> {
-  const sameAsActive =
-    activeWorker !== null &&
-    activeWorkerLang === language &&
-    activeWorkerQuality === quality;
-
-  if (!sameAsActive) {
+  if (!matchesActiveWorker(language, quality)) {
     if (activeWorker) {
       await activeWorker.terminate();
       activeWorker = null;
