@@ -435,12 +435,15 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
   }
 }
 
+/** Index in `headings` of a heading level attribute: clamped to 1..6, non numeric → 1. */
+function headingIndex(levelAttr: unknown): number {
+  const level = Number(levelAttr);
+  return Number.isFinite(level) ? Math.min(6, Math.max(1, level)) - 1 : 0;
+}
+
 /** The cascade metrics a node type starts from (before its own attrs/marks). */
 export function baseMetricsFor(node: PMNode): TextMetrics {
   if (node.type.name === "code_block") return metrics.code;
-  if (node.type.name === "heading") {
-    const level = Number(node.attrs.level);
-    return metrics.headings[Number.isFinite(level) ? Math.min(6, Math.max(1, level)) - 1 : 0];
-  }
+  if (node.type.name === "heading") return metrics.headings[headingIndex(node.attrs.level)];
   return metrics.body;
 }
