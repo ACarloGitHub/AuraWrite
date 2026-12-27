@@ -258,6 +258,12 @@ export async function exportEpub(folder: string, destPath: string): Promise<void
 // Image src rewriting for chapter XHTML
 // ---------------------------------------------------------------------------
 
+function rewrittenImageSrc(src: string, baseDir: string): string | null {
+  if (/^(https?:|data:|blob:|file:|tauri:|asset:)/i.test(src)) return null;
+  if (/^[a-zA-Z]:[\\/]/.test(src) || src.startsWith("/")) return null;
+  return resolveRelativePath(baseDir, src);
+}
+
 /**
  * Rewrite relative image srcs inside a chapter's XHTML to absolute paths
  * resolved against the working folder, so the existing image pipeline
@@ -270,9 +276,9 @@ export function rewriteRelativeImageSrcs(html: string, baseDir: string): string 
   for (const img of Array.from(imgs)) {
     const src = img.getAttribute("src");
     if (!src) continue;
-    if (/^(https?:|data:|blob:|file:|tauri:|asset:)/i.test(src)) continue;
-    if (/^[a-zA-Z]:[\\/]/.test(src) || src.startsWith("/")) continue;
-    img.setAttribute("src", resolveRelativePath(baseDir, src));
+    const rewritten = rewrittenImageSrc(src, baseDir);
+    if (rewritten === null) continue;
+    img.setAttribute("src", rewritten);
   }
   return doc.documentElement.outerHTML;
 }
