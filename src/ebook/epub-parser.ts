@@ -130,6 +130,15 @@ function findNavHref(manifest: Record<string, EpubManifestItem>): string | null 
   return navHref;
 }
 
+function hasFixedLayout(opf: Document): boolean {
+  for (const meta of Array.from(opf.querySelectorAll("meta"))) {
+    if (meta.getAttribute("property") === "rendition:layout" && meta.textContent?.trim() === "pre-paginated") {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Read the EPUB package document (manifest, spine, metadata, cover, layout). */
 export async function parseEpubPackage(dir: string): Promise<EpubPackage> {
   const containerXml = await readRequiredText(
@@ -160,12 +169,7 @@ export async function parseEpubPackage(dir: string): Promise<EpubPackage> {
   const coverHref = findCoverHref(opf, manifest);
   const navHref = findNavHref(manifest);
 
-  let fixedLayout = false;
-  for (const meta of Array.from(opf.querySelectorAll("meta"))) {
-    if (meta.getAttribute("property") === "rendition:layout" && meta.textContent?.trim() === "pre-paginated") {
-      fixedLayout = true;
-    }
-  }
+  const fixedLayout = hasFixedLayout(opf);
 
   return {
     opfPath,
