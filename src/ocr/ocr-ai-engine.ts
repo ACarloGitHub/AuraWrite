@@ -298,6 +298,17 @@ function pagesInRange(
   return pages;
 }
 
+function recordPageFailure(
+  results: OcrPageResult[],
+  failedPages: number[],
+  pageNumber: number,
+  err: unknown
+): void {
+  const errorMsg = err instanceof Error ? err.message : "Unknown error";
+  results.push({ pageNumber, text: "", confidence: 0, error: errorMsg });
+  failedPages.push(pageNumber);
+}
+
 export async function runOcrAi(
   filePath: string,
   quantization: string,
@@ -454,9 +465,7 @@ export async function runOcrAi(
           await ocrAiStopServer();
           throw new Error("OCR AI cancelled");
         }
-        const errorMsg = err instanceof Error ? err.message : "Unknown error";
-        results.push({ pageNumber: pageNum, text: "", confidence: 0, error: errorMsg });
-        failedPages.push(pageNum);
+        recordPageFailure(results, failedPages, pageNum, err);
       }
     }
   } else {
@@ -498,9 +507,7 @@ export async function runOcrAi(
         await ocrAiStopServer();
         throw new Error("OCR AI cancelled");
       }
-      const errorMsg = err instanceof Error ? err.message : "Unknown error";
-      results.push({ pageNumber: 1, text: "", confidence: 0, error: errorMsg });
-      failedPages.push(1);
+      recordPageFailure(results, failedPages, 1, err);
     }
   }
 
