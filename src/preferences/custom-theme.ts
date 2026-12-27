@@ -57,6 +57,11 @@ const HOVER_SHIFT = 0.14;
  *  of the WCAG rules: less than that and the text is not comfortably read. */
 const CONTRAST_FLOOR = 3;
 
+/** A number kept between `min` and `max`; NaN stays NaN. */
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
 export function parseHex(value: string, fallback: string): Rgb {
   const text = (value || "").trim().replace("#", "");
   const six = text.length === 3 ? text.split("").map((c) => c + c).join("") : text;
@@ -69,7 +74,7 @@ export function parseHex(value: string, fallback: string): Rgb {
 }
 
 export function toHex({ r, g, b }: Rgb): string {
-  const part = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  const part = (v: number) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0");
   return `#${part(r)}${part(g)}${part(b)}`;
 }
 
@@ -77,7 +82,7 @@ export function toHex({ r, g, b }: Rgb): string {
 export function mix(a: string, b: string, weight: number): string {
   const first = parseHex(a, "#000000");
   const second = parseHex(b, "#ffffff");
-  const w = Math.max(0, Math.min(1, weight));
+  const w = clamp(weight, 0, 1);
   return toHex({
     r: first.r * w + second.r * (1 - w),
     g: first.g * w + second.g * (1 - w),
@@ -164,7 +169,7 @@ export const MIN_IMAGE_SIZE = 1;
 /** 1-100, with 100 for a value that was never set or cannot be read. */
 export function clampImageSize(value: number | null | undefined): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return MAX_IMAGE_SIZE;
-  return Math.min(MAX_IMAGE_SIZE, Math.max(MIN_IMAGE_SIZE, Math.round(value)));
+  return clamp(Math.round(value), MIN_IMAGE_SIZE, MAX_IMAGE_SIZE);
 }
 
 /** The three properties a mode turns into: size, position, repeat. `size` is
@@ -207,7 +212,7 @@ export function imageValue(
 ): string {
   const base = (color || "").trim() || fallback;
   const { r, g, b } = parseHex(base, fallback);
-  const cover = 1 - Math.max(0, Math.min(100, opacity)) / 100;
+  const cover = 1 - clamp(opacity, 0, 100) / 100;
   const veil = `rgba(${r}, ${g}, ${b}, ${cover})`;
   return `linear-gradient(${veil}, ${veil}), url("${url}")`;
 }
