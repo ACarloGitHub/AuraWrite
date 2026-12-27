@@ -340,6 +340,50 @@ function readProbedSpacing(host: Element, q: string): BlockSpacing {
 }
 
 /**
+ * Read the mounted probe sample into the metrics object, plus the heading
+ * family's natural line (probed from the sample's own h1).
+ */
+function probeEditorMetrics(
+  host: Element,
+  cs: CSSStyleDeclaration,
+  bodySizePx: number,
+  naturalBody: number,
+): { next: EditorMetrics; naturalHeading: number } {
+  // The BODY base is the paragraph's own cascade (p carries the spacing
+  // formula), not the container's line-height: the container feeds stray
+  // text, the paragraphs are what the pages are made of.
+  const pBase = readProbedText(host, "p", bodySizePx);
+  const headings = HEADING_TAGS.map((tag, i) =>
+    readProbedText(host, tag, metrics.headings[i]?.sizePx ?? bodySizePx),
+  );
+  const h1El = host.querySelector("h1");
+  const headingFamily = h1El ? window.getComputedStyle(h1El).fontFamily : cs.fontFamily;
+  const naturalHeading = naturalLineFactor(headingFamily || metrics.familyStack);
+  const next: EditorMetrics = {
+    familyStack: cs.fontFamily || metrics.familyStack,
+    naturalBody,
+    naturalHeading,
+    body: { font: `${bodySizePx.toFixed(2)}px ${cs.fontFamily}`, sizePx: bodySizePx, linePx: pBase.linePx },
+    caption: readProbedText(host, ".image-caption", 12),
+    headings,
+    code: readProbedText(host, "pre code", 12),
+    spacing: {
+      paragraph: readProbedSpacing(host, "p"),
+      // F1.5: heading margins are per-level (the renderer uses 0.5em of the
+      // heading's own font-size), so one shared heading spacing drifts on
+      // every level >= 2. Read the real cascade per level.
+      heading: readProbedSpacing(host, "h1"),
+      headings: HEADING_TAGS.map((tag) => readProbedSpacing(host, tag)),
+      image: readProbedSpacing(host, ".image-node-wrapper"),
+      figure: readProbedSpacing(host, ".aw-figure"),
+      code: readProbedSpacing(host, "pre"),
+      other: { beforePx: 0, afterPx: 0 },
+    },
+  };
+  return { next, naturalHeading };
+}
+
+/**
  * Refresh metrics by probing the real cascade. Attach a hidden sample to the
  * editor's own parent so descendant selectors (`.ProseMirror h1`,
  * `.aw-figure__caption`...) match exactly as in the live editor.
@@ -356,37 +400,7 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
     const host = createProbeHost(naturalBody);
     const parent = el.parentElement ?? document.body;
     parent.appendChild(host);
-    // The BODY base is the paragraph's own cascade (p carries the spacing
-    // formula), not the container's line-height: the container feeds stray
-    // text, the paragraphs are what the pages are made of.
-    const pBase = readProbedText(host, "p", bodySizePx);
-    const headings = HEADING_TAGS.map((tag, i) =>
-      readProbedText(host, tag, metrics.headings[i]?.sizePx ?? bodySizePx),
-    );
-    const h1El = host.querySelector("h1");
-    const headingFamily = h1El ? window.getComputedStyle(h1El).fontFamily : cs.fontFamily;
-    const naturalHeading = naturalLineFactor(headingFamily || metrics.familyStack);
-    const next: EditorMetrics = {
-      familyStack: cs.fontFamily || metrics.familyStack,
-      naturalBody,
-      naturalHeading,
-      body: { font: `${bodySizePx.toFixed(2)}px ${cs.fontFamily}`, sizePx: bodySizePx, linePx: pBase.linePx },
-      caption: readProbedText(host, ".image-caption", 12),
-      headings,
-      code: readProbedText(host, "pre code", 12),
-      spacing: {
-        paragraph: readProbedSpacing(host, "p"),
-        // F1.5: heading margins are per-level (the renderer uses 0.5em of the
-        // heading's own font-size), so one shared heading spacing drifts on
-        // every level >= 2. Read the real cascade per level.
-        heading: readProbedSpacing(host, "h1"),
-        headings: HEADING_TAGS.map((tag) => readProbedSpacing(host, tag)),
-        image: readProbedSpacing(host, ".image-node-wrapper"),
-        figure: readProbedSpacing(host, ".aw-figure"),
-        code: readProbedSpacing(host, "pre"),
-        other: { beforePx: 0, afterPx: 0 },
-      },
-    };
+    const { next, naturalHeading } = probeEditorMetrics(host, cs, bodySizePx, naturalBody);
     parent.removeChild(host);
     // The live CSS reads these: the paragraphs' calc() multiplies the chosen
     // spacing by the family's natural line. Written only when changed, so an
