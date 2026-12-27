@@ -221,13 +221,16 @@ function renderImageControls(prefs: Preferences): void {
   updateImageSizeVisibility();
 }
 
-export function renderCustomThemeForm(prefs: Preferences): void {
-  renderImageControls(prefs);
-
+function renderZoneRows(): void {
   const list = el<HTMLDivElement>("custom-zone-list");
   if (list) {
     list.replaceChildren(...ZONE_LABELS.map((zone) => buildZoneRow(zone.key, zone.name)));
   }
+}
+
+export function renderCustomThemeForm(prefs: Preferences): void {
+  renderImageControls(prefs);
+  renderZoneRows();
 }
 
 function clampPercent(value: string, fallback: number): number {
