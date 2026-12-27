@@ -393,6 +393,24 @@ function analyzeDocument(view: EditorView): void {
   processNextSlot();
 }
 
+function buildSuggestionBox(slot: SentenceSlot): SentenceSuggestion {
+  return {
+    id: slot.id,
+    sentenceTitle: truncateText(slot.text, 30),
+    original: slot.text,
+    suggested: slot.suggestion,
+    reason: slot.reason,
+    timestamp: Date.now(),
+    isExpanded: true,
+    showingOriginal: false,
+    isAccepted: slot.state === "accepted",
+    isCollapsed: false,
+    isProcessing: slot.state === "processing",
+    isQueued: slot.state === "discarded",
+    isFailed: slot.state === "failed",
+  };
+}
+
 function createBoxesFromSlots(): void {
   const pendingSlots = slots.filter(
     (s) => s.state === "pending" || s.state === "discarded",
@@ -406,23 +424,7 @@ function createBoxesFromSlots(): void {
     );
     if (existingBox) continue;
 
-    const suggestion: SentenceSuggestion = {
-      id: slot.id,
-      sentenceTitle: truncateText(slot.text, 30),
-      original: slot.text,
-      suggested: slot.suggestion,
-      reason: slot.reason,
-      timestamp: Date.now(),
-      isExpanded: true,
-      showingOriginal: false,
-      isAccepted: slot.state === "accepted",
-      isCollapsed: false,
-      isProcessing: slot.state === "processing",
-      isQueued: slot.state === "discarded",
-      isFailed: slot.state === "failed",
-    };
-
-    newSuggestions.push(suggestion);
+    newSuggestions.push(buildSuggestionBox(slot));
   }
 
   if (newSuggestions.length > 0) {
