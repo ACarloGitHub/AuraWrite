@@ -183,6 +183,14 @@ function preparePanelMeasure(panel: HTMLElement, host: DOMRect | undefined, marg
   return wasHidden;
 }
 
+function placePanel(panel: HTMLElement, left: number, top: number, wasHidden: boolean): void {
+  const nextLeft = `${Math.round(left)}px`;
+  const nextTop = `${Math.round(top)}px`;
+  if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
+  if (panel.style.top !== nextTop) panel.style.top = nextTop;
+  if (wasHidden) panel.style.visibility = "";
+}
+
 /** One open category panel in the whole interface: opening another closes the first. */
 let activePanel: (() => void) | null = null;
 
@@ -396,11 +404,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
       let top = bar.bottom + gap;
       top = Math.max(bar.bottom, Math.min(top, bottomLimit - box.height));
 
-      const nextLeft = `${Math.round(left)}px`;
-      const nextTop = `${Math.round(top)}px`;
-      if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
-      if (panel.style.top !== nextTop) panel.style.top = nextTop;
-      if (wasHidden) panel.style.visibility = "";
+      placePanel(panel, left, top, wasHidden);
       return;
     }
 
@@ -440,11 +444,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
     }
     top = Math.max(topLimit, Math.min(top, bottomLimit - box.height));
 
-    const nextLeft = `${Math.round(left)}px`;
-    const nextTop = `${Math.round(top)}px`;
-    if (panel.style.left !== nextLeft) panel.style.left = nextLeft;
-    if (panel.style.top !== nextTop) panel.style.top = nextTop;
-    if (wasHidden) panel.style.visibility = "";
+    placePanel(panel, left, top, wasHidden);
   }
 
   return { setup, sync };
