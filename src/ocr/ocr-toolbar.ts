@@ -54,6 +54,26 @@ function updateStartButton(): void {
   }
 }
 
+function fillAiLanguageOptions(select: HTMLSelectElement): void {
+  select.innerHTML = "";
+  for (const lang of OCR_AI_SUPPORTED_LANGUAGES) {
+    const opt = document.createElement("option");
+    opt.value = lang.code;
+    opt.textContent = lang.name;
+    select.appendChild(opt);
+  }
+  const fallbackGroup = document.createElement("optgroup");
+  fallbackGroup.label = "Fallback to Tesseract";
+  for (const lang of TESSERACT_FALLBACK_LANGUAGES) {
+    const opt = document.createElement("option");
+    opt.value = lang.code;
+    opt.textContent = `${lang.name} (Tesseract)`;
+    fallbackGroup.appendChild(opt);
+  }
+  select.appendChild(fallbackGroup);
+  select.value = "en";
+}
+
 function updateEngineUI(): void {
   const quantWrap = $("ocr-ai-quant-wrap");
   const langWrap = $("ocr-lang-wrap");
@@ -65,23 +85,7 @@ function updateEngineUI(): void {
     if (langWrap) {
       const select = langWrap.querySelector("select") as HTMLSelectElement | null;
       if (select) {
-        select.innerHTML = "";
-        for (const lang of OCR_AI_SUPPORTED_LANGUAGES) {
-          const opt = document.createElement("option");
-          opt.value = lang.code;
-          opt.textContent = lang.name;
-          select.appendChild(opt);
-        }
-        const fallbackGroup = document.createElement("optgroup");
-        fallbackGroup.label = "Fallback to Tesseract";
-        for (const lang of TESSERACT_FALLBACK_LANGUAGES) {
-          const opt = document.createElement("option");
-          opt.value = lang.code;
-          opt.textContent = `${lang.name} (Tesseract)`;
-          fallbackGroup.appendChild(opt);
-        }
-        select.appendChild(fallbackGroup);
-        select.value = "en";
+        fillAiLanguageOptions(select);
       }
     }
   } else {
