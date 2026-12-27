@@ -22,16 +22,21 @@ export function collectFiles(entries: EbookEntry[]): EbookEntry[] {
   return out;
 }
 
-/** Find an entry by its relative path. */
-export function findEntry(entries: EbookEntry[], relativePath: string): EbookEntry | null {
+/** Cerca una voce per percorso relativo, in ordine e in profondità. */
+function findEntryIn(entries: EbookEntry[], relativePath: string): EbookEntry | null {
   for (const entry of entries) {
     if (entry.relative_path === relativePath) return entry;
     if (entry.is_dir) {
-      const found = findEntry(entry.children, relativePath);
+      const found = findEntryIn(entry.children, relativePath);
       if (found) return found;
     }
   }
   return null;
+}
+
+/** Find an entry by its relative path. */
+export function findEntry(entries: EbookEntry[], relativePath: string): EbookEntry | null {
+  return findEntryIn(entries, relativePath);
 }
 
 /** Extension of a relative path, lowercased, without the dot. */
