@@ -452,15 +452,14 @@ async function renderChapter(scrollRatio?: number, anchor?: string | null): Prom
       link.remove();
       continue;
     }
-    const cssAbs = resolveAsset(dir, chapterBase, href);
+    const cssRel = resolveRel(chapterBase, href);
     let css: string;
     try {
-      css = await readFileText(cssAbs);
+      css = await readFileText(joinDir(dir, cssRel));
     } catch {
       link.remove();
       continue;
     }
-    const cssRel = resolveRel(chapterBase, href);
     const cssBase = cssRel.includes("/") ? cssRel.slice(0, cssRel.lastIndexOf("/")) : "";
     const resolved = resolveCssUrls(css, dir, cssBase);
     const style = doc.createElement("style");
