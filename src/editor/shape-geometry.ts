@@ -266,12 +266,24 @@ function curveRibbonOutline(
   ];
 }
 
-/** The points of one shape inside its own box. */
-export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry {
+/** The box as drawn: at least one pixel, with the stroke inset and the midline. */
+interface ShapeFrame {
+  width: number;
+  height: number;
+  inset: number;
+  midY: number;
+}
+
+function shapeFrame(params: ShapeParams, box: ShapeBox): ShapeFrame {
   const width = Math.max(1, box.width);
   const height = Math.max(1, box.height);
   const inset = shapeStrokeInset(params, { width, height });
-  const midY = height / 2;
+  return { width, height, inset, midY: height / 2 };
+}
+
+/** The points of one shape inside its own box. */
+export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry {
+  const { width, height, inset, midY } = shapeFrame(params, box);
 
   if (params.kind === "line") {
     return { shaft: { x1: inset, y1: midY, x2: width - inset, y2: midY }, outline: null };
@@ -363,10 +375,7 @@ function arrowHandleAnchors(
 
 /** The points the handles are placed on: the drawing's own corners. */
 export function shapeHandleAnchors(params: ShapeParams, box: ShapeBox): ShapeAnchors {
-  const width = Math.max(1, box.width);
-  const height = Math.max(1, box.height);
-  const inset = shapeStrokeInset(params, { width, height });
-  const midY = height / 2;
+  const { width, height, inset, midY } = shapeFrame(params, box);
 
   if (params.kind === "line") return {};
 
