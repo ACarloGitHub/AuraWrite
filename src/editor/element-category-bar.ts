@@ -121,6 +121,17 @@ function restoreHomes(moved: Map<HTMLElement, Home>): void {
   moved.clear();
 }
 
+function fillCategoryGroups(panel: HTMLElement, surface: ElementCategorySurface): void {
+  for (const category of surface.categories) {
+    const group = panel.querySelector<HTMLElement>(`[data-category="${category.id}"]`);
+    if (!group) continue;
+    for (const id of category.controls) {
+      const node = movableFor(id);
+      if (node) group.appendChild(node);
+    }
+  }
+}
+
 /** One open category panel in the whole interface: opening another closes the first. */
 let activePanel: (() => void) | null = null;
 
@@ -236,14 +247,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
       if (deleteNode) deleteSlot.appendChild(deleteNode);
     }
 
-    for (const category of surface.categories) {
-      const group = panel.querySelector<HTMLElement>(`[data-category="${category.id}"]`);
-      if (!group) continue;
-      for (const id of category.controls) {
-        const node = movableFor(id);
-        if (node) group.appendChild(node);
-      }
-    }
+    fillCategoryGroups(panel, surface);
 
     strip.hidden = false;
     mode = surface.id;
