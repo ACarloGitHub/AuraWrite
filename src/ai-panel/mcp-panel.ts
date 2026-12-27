@@ -287,6 +287,63 @@ function clearPlanContent(): void {
   if (progressFill) progressFill.style.width = "0%";
 }
 
+function createPlanHeading(text: string): HTMLDivElement {
+  const heading = document.createElement("div");
+  heading.className = "mcp-plan-heading";
+  heading.textContent = text;
+  return heading;
+}
+
+function createPlanTask(
+  name: string,
+  lineIndex: number,
+  text: string,
+  checked: boolean,
+): HTMLDivElement {
+  const taskDiv = document.createElement("div");
+  taskDiv.className = "mcp-plan-task" + (checked ? " mcp-plan-task--done" : "");
+  taskDiv.dataset.lineIndex = String(lineIndex);
+
+  const checkbox = document.createElement("input");
+  checkbox.dataset.cmd = "mcp-plan-check";
+  checkbox.dataset.cmdKey = `${name}:${lineIndex}`;
+  checkbox.type = "checkbox";
+  checkbox.checked = checked;
+  checkbox.setAttribute("aria-label", `Task: ${text}`);
+  checkbox.addEventListener("change", () => {
+    toggleTask(name, lineIndex, checkbox.checked);
+  });
+
+  const textSpan = document.createElement("span");
+  textSpan.className = "mcp-plan-task-text";
+  textSpan.contentEditable = "true";
+  textSpan.textContent = text;
+  textSpan.addEventListener("blur", () => {
+    updateTaskText(name, lineIndex, textSpan.textContent || "");
+  });
+  textSpan.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      textSpan.blur();
+    }
+  });
+
+  taskDiv.appendChild(checkbox);
+  taskDiv.appendChild(textSpan);
+  return taskDiv;
+}
+
+function createPlanTextLine(line: string): HTMLDivElement {
+  const lineDiv = document.createElement("div");
+  lineDiv.className = "mcp-plan-task";
+  const lineText = document.createElement("span");
+  lineText.className = "mcp-plan-task-text";
+  lineText.contentEditable = "true";
+  lineText.textContent = line;
+  lineDiv.appendChild(lineText);
+  return lineDiv;
+}
+
 async function loadPlanContent(name: string): Promise<void> {
   const list = document.getElementById("mcp-plan-list");
   const progress = document.getElementById("mcp-plan-progress");
@@ -309,10 +366,7 @@ async function loadPlanContent(name: string): Promise<void> {
 
       const headingMatch = line.match(/^(#{1,6})\s+(.+)/);
       if (headingMatch) {
-        const heading = document.createElement("div");
-        heading.className = "mcp-plan-heading";
-        heading.textContent = headingMatch[2];
-        list.appendChild(heading);
+        list.appendChild(createPlanHeading(headingMatch[2]));
         continue;
       }
 
@@ -321,51 +375,13 @@ async function loadPlanContent(name: string): Promise<void> {
         total++;
         const checked = taskMatch[1] !== " ";
         if (checked) completed++;
-
-        const taskDiv = document.createElement("div");
-        taskDiv.className = "mcp-plan-task" + (checked ? " mcp-plan-task--done" : "");
-        taskDiv.dataset.lineIndex = String(i);
-
-        const checkbox = document.createElement("input");
-        checkbox.dataset.cmd = "mcp-plan-check";
-        checkbox.dataset.cmdKey = `${name}:${i}`;
-        checkbox.type = "checkbox";
-        checkbox.checked = checked;
-        checkbox.setAttribute("aria-label", `Task: ${taskMatch[2]}`);
-        checkbox.addEventListener("change", () => {
-          toggleTask(name, i, checkbox.checked);
-        });
-
-        const textSpan = document.createElement("span");
-        textSpan.className = "mcp-plan-task-text";
-        textSpan.contentEditable = "true";
-        textSpan.textContent = taskMatch[2];
-        textSpan.addEventListener("blur", () => {
-          updateTaskText(name, i, textSpan.textContent || "");
-        });
-        textSpan.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            textSpan.blur();
-          }
-        });
-
-        taskDiv.appendChild(checkbox);
-        taskDiv.appendChild(textSpan);
-        list.appendChild(taskDiv);
+        list.appendChild(createPlanTask(name, i, taskMatch[2], checked));
         continue;
       }
 
       if (line.trim() === "") continue;
 
-      const lineDiv = document.createElement("div");
-      lineDiv.className = "mcp-plan-task";
-      const lineText = document.createElement("span");
-      lineText.className = "mcp-plan-task-text";
-      lineText.contentEditable = "true";
-      lineText.textContent = line;
-      lineDiv.appendChild(lineText);
-      list.appendChild(lineDiv);
+      list.appendChild(createPlanTextLine(line));
     }
 
     if (progress && progressText && progressFill) {
