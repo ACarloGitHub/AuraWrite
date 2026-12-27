@@ -190,6 +190,27 @@ function writingStyleSection(
         `;
 }
 
+function createColorSwatch(
+  color: string,
+  cmd: string,
+  selected: boolean,
+  onPick: () => void
+): HTMLButtonElement {
+  const swatch = document.createElement("button");
+  swatch.className = "color-swatch";
+  // Nome per l'agente: ruolo + il colore, che è ciò che li distingue.
+  swatch.dataset.cmd = cmd;
+  swatch.dataset.cmdKey = color;
+  if (selected) swatch.classList.add("selected");
+  swatch.style.background = color;
+  swatch.title = color;
+  swatch.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onPick();
+  });
+  return swatch;
+}
+
 export function openColorPicker(options: ColorPickerOptions): void {
   const {
     itemType,
@@ -363,16 +384,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
   // Populate bg swatches
   const bgSwatches = overlay.querySelector("#cp-bg-swatches") as HTMLDivElement;
   PRESET_COLORS.forEach((color) => {
-    const swatch = document.createElement("button");
-    swatch.className = "color-swatch";
-    // Nome per l'agente: ruolo + il colore, che è ciò che li distingue.
-    swatch.dataset.cmd = "color-swatch-bg";
-    swatch.dataset.cmdKey = color;
-    if (color === selectedBg) swatch.classList.add("selected");
-    swatch.style.background = color;
-    swatch.title = color;
-    swatch.addEventListener("click", (e) => {
-      e.stopPropagation();
+    const swatch = createColorSwatch(color, "color-swatch-bg", color === selectedBg, () => {
       selectedBg = color;
       bgSwatches.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
       swatch.classList.add("selected");
@@ -385,15 +397,7 @@ export function openColorPicker(options: ColorPickerOptions): void {
   // Populate text swatches
   const textSwatches = overlay.querySelector("#cp-text-swatches") as HTMLDivElement;
   PRESET_TEXT_COLORS.forEach((color) => {
-    const swatch = document.createElement("button");
-    swatch.className = "color-swatch";
-    swatch.dataset.cmd = "color-swatch-text";
-    swatch.dataset.cmdKey = color;
-    if (color === selectedText) swatch.classList.add("selected");
-    swatch.style.background = color;
-    swatch.title = color;
-    swatch.addEventListener("click", (e) => {
-      e.stopPropagation();
+    const swatch = createColorSwatch(color, "color-swatch-text", color === selectedText, () => {
       selectedText = color;
       textSwatches.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
       swatch.classList.add("selected");
