@@ -95,6 +95,27 @@ function measureRows(nodes: readonly HTMLElement[]): number {
   );
 }
 
+/**
+ * Le larghezze naturali, senza il restringimento che il browser applica quando
+ * la riga è piena. Misurando la larghezza già stretta la barra non manderebbe
+ * mai niente nei puntini: si limiterebbe a schiacciare i campi.
+ *
+ * Si prende il rettangolo, senza i margini: la × della riga ha un margine
+ * automatico che spinge a destra, e il browser lo riporta come *tutto lo spazio
+ * libero* — contarlo faceva sembrare la barra piena e mandava ogni comando nei
+ * puntini. I margini dei separatori restano fuori dal conto: se la stima è un
+ * po' larga, la verifica sulle righe rimanda giù quello che avanza.
+ */
+function naturalWidths(nodes: readonly HTMLElement[]): number[] {
+  const previous = nodes.map((node) => node.style.flexShrink);
+  for (const node of nodes) node.style.flexShrink = "0";
+  const widths = nodes.map((node) => Math.ceil(node.getBoundingClientRect().width));
+  nodes.forEach((node, index) => {
+    node.style.flexShrink = previous[index];
+  });
+  return widths;
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -147,32 +168,6 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
       if (isSeparator(node)) showSeparator(node);
     }
     menu.replaceChildren();
-  };
-
-  /**
-   * La larghezza che un comando occupa. Si prende il rettangolo, senza i margini:
-   * la × della riga ha un margine automatico che spinge a destra, e il browser lo
-   * riporta come *tutto lo spazio libero* — contarlo faceva sembrare la barra
-   * piena e mandava ogni comando nei puntini. I margini dei separatori restano
-   * fuori dal conto: se la stima è un po' larga, la verifica sulle righe rimanda
-   * giù quello che avanza.
-   */
-  const outerWidth = (node: HTMLElement): number =>
-    Math.ceil(node.getBoundingClientRect().width);
-
-  /**
-   * Le larghezze naturali, senza il restringimento che il browser applica quando
-   * la riga è piena. Misurando la larghezza già stretta la barra non manderebbe
-   * mai niente nei puntini: si limiterebbe a schiacciare i campi.
-   */
-  const naturalWidths = (nodes: readonly HTMLElement[]): number[] => {
-    const previous = nodes.map((node) => node.style.flexShrink);
-    for (const node of nodes) node.style.flexShrink = "0";
-    const widths = nodes.map(outerWidth);
-    nodes.forEach((node, index) => {
-      node.style.flexShrink = previous[index];
-    });
-    return widths;
   };
 
   const close = (): void => {
