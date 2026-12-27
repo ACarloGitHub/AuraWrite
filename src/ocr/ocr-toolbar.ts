@@ -347,6 +347,111 @@ async function runOcrAiAndInsert(
   }
 }
 
+async function runOcrFromToolbar(
+  editorViewGetter: () => EditorViewLike | null,
+): Promise<void> {
+  if (!currentFile || isRunning) return;
+  isRunning = true;
+  progressCurrentPage = 0;
+  progressTotalPages = 0;
+  updateStartButton();
+
+  const progressWrap = $("ocr-progress-wrap");
+  const progressFill = $("ocr-progress-fill");
+  if (progressWrap) progressWrap.classList.remove("hidden");
+  if (progressFill) progressFill.style.width = "0%";
+
+  try {
+    let fallbackToTesseract = currentEngine !== "ai";
+    if (currentEngine === "ai") {
+      const quantization = ($("ocr-ai-quant") as HTMLSelectElement | null)?.value ?? "q8_0";
+      const lang = ($("ocr-language") as HTMLSelectElement | null)?.value ?? "eng";
+
+      if (!isOcrAiLanguageSupported(lang)) {
+        showModal(
+          "Language Not Supported by AI",
+          `The language "${lang}" is not supported by LightOnOCR AI. It will fall back to Tesseract.\n\nSupported languages: en, fr, de, es, it, pt, nl, sv, da, zh, ja`,
+        );
+        fallbackToTesseract = true;
+      } else {
+        await runOcrAiAndInsert(currentFile, quantization, onProgress);
+
+        const progressText = $("ocr-progress-text");
+        if (progressText) progressText.textContent = "Done";
+        if (progressFill) progressFill.style.width = "100%";
+      }
+    }
+    if (fallbackToTesseract) {
+      const options = getOptions();
+      const result = await runOcr(currentFile, options, onProgress);
+
+      if (result.failedPages.length > 0) {
+        const failedList = result.failedPages.join(", ");
+        showModal(
+          "OCR Completed with Errors",
+          `OCR finished, but the following pages failed: ${failedList}.\n\nYou can retry the failed pages individually.`,
+        );
+      }
+
+      const editorView = editorViewGetter();
+
+      if (options.outputMode === "insert") {
+        if (editorView) {
+          const text = resultToPlainText(result);
+          if (text) {
+            const schema = editorView.state.schema;
+            const lines = text.split("\n");
+            const nodes = lines.map((line: string) =>
+              schema.nodes.paragraph.create(null, line ? schema.text(line) : null)
+            );
+            insertNodesAtSelection(editorView, nodes);
+          } else {
+            showModal("OCR Result", "No text was recognized from the document.");
+          }
+        } else {
+          showModal(
+            "OCR Result",
+            'No document is open in the editor. Use "Save to disk" instead.',
+          );
+        }
+      } else {
+        const defaultName = defaultResultName(currentFile);
+        const savePath = await pickSavePath(`${defaultName}_ocr`);
+        if (savePath) {
+          const format: OcrFileFormat = getFormatFromPath(savePath);
+          await saveResultToDisk(result, savePath, format);
+          showModal("OCR Complete", `File saved to:\n${savePath}`);
+        }
+      }
+
+      if (result.failedPages.length === 0) {
+        const progressText = $("ocr-progress-text");
+        if (progressText) progressText.textContent = "Done";
+        if (progressFill) progressFill.style.width = "100%";
+      }
+    }
+  } catch (err) {
+    if (ocrCancelled) {
+      showModal("OCR Cancelled", "OCR processing was cancelled.");
+      ocrCancelled = false;
+    } else {
+      const errorMsg = err instanceof Error ? err.message : "Unknown error";
+      showModal(
+        "OCR Error",
+        `An error occurred during OCR:\n${errorMsg}`,
+      );
+    }
+  } finally {
+    isRunning = false;
+    ocrCancelled = false;
+    updateStartButton();
+    const progressWrap = $("ocr-progress-wrap");
+    setTimeout(() => {
+      if (progressWrap) progressWrap.classList.add("hidden");
+    }, 2000);
+  }
+}
+
 export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): void {
   const bar = $("ocr-bar");
   if (!bar) return;
@@ -404,106 +509,7 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
     }
   });
 
-  $("ocr-start")?.addEventListener("click", async () => {
-    if (!currentFile || isRunning) return;
-    isRunning = true;
-    progressCurrentPage = 0;
-    progressTotalPages = 0;
-    updateStartButton();
-
-    const progressWrap = $("ocr-progress-wrap");
-    const progressFill = $("ocr-progress-fill");
-    if (progressWrap) progressWrap.classList.remove("hidden");
-    if (progressFill) progressFill.style.width = "0%";
-
-    try {
-      let fallbackToTesseract = currentEngine !== "ai";
-      if (currentEngine === "ai") {
-        const quantization = ($("ocr-ai-quant") as HTMLSelectElement | null)?.value ?? "q8_0";
-        const lang = ($("ocr-language") as HTMLSelectElement | null)?.value ?? "eng";
-
-        if (!isOcrAiLanguageSupported(lang)) {
-          showModal(
-            "Language Not Supported by AI",
-            `The language "${lang}" is not supported by LightOnOCR AI. It will fall back to Tesseract.\n\nSupported languages: en, fr, de, es, it, pt, nl, sv, da, zh, ja`,
-          );
-          fallbackToTesseract = true;
-        } else {
-          await runOcrAiAndInsert(currentFile, quantization, onProgress);
-
-          const progressText = $("ocr-progress-text");
-          if (progressText) progressText.textContent = "Done";
-          if (progressFill) progressFill.style.width = "100%";
-        }
-      }
-      if (fallbackToTesseract) {
-        const options = getOptions();
-        const result = await runOcr(currentFile, options, onProgress);
-
-        if (result.failedPages.length > 0) {
-          const failedList = result.failedPages.join(", ");
-          showModal(
-            "OCR Completed with Errors",
-            `OCR finished, but the following pages failed: ${failedList}.\n\nYou can retry the failed pages individually.`,
-          );
-        }
-
-        const editorView = editorViewGetter();
-
-        if (options.outputMode === "insert") {
-          if (editorView) {
-            const text = resultToPlainText(result);
-            if (text) {
-              const schema = editorView.state.schema;
-              const lines = text.split("\n");
-              const nodes = lines.map((line: string) =>
-                schema.nodes.paragraph.create(null, line ? schema.text(line) : null)
-              );
-              insertNodesAtSelection(editorView, nodes);
-            } else {
-              showModal("OCR Result", "No text was recognized from the document.");
-            }
-          } else {
-            showModal(
-              "OCR Result",
-              'No document is open in the editor. Use "Save to disk" instead.',
-            );
-          }
-        } else {
-          const defaultName = defaultResultName(currentFile);
-          const savePath = await pickSavePath(`${defaultName}_ocr`);
-          if (savePath) {
-            const format: OcrFileFormat = getFormatFromPath(savePath);
-            await saveResultToDisk(result, savePath, format);
-            showModal("OCR Complete", `File saved to:\n${savePath}`);
-          }
-        }
-
-        if (result.failedPages.length === 0) {
-          const progressText = $("ocr-progress-text");
-          if (progressText) progressText.textContent = "Done";
-          if (progressFill) progressFill.style.width = "100%";
-        }
-      }
-    } catch (err) {
-      if (ocrCancelled) {
-        showModal("OCR Cancelled", "OCR processing was cancelled.");
-        ocrCancelled = false;
-      } else {
-        const errorMsg = err instanceof Error ? err.message : "Unknown error";
-        showModal(
-          "OCR Error",
-          `An error occurred during OCR:\n${errorMsg}`,
-        );
-      }
-    } finally {
-      isRunning = false;
-      ocrCancelled = false;
-      updateStartButton();
-      const progressWrap = $("ocr-progress-wrap");
-      setTimeout(() => {
-        if (progressWrap) progressWrap.classList.add("hidden");
-      }, 2000);
-    }
+  $("ocr-start")?.addEventListener("click", () => {
+    void runOcrFromToolbar(editorViewGetter);
   });
 }
