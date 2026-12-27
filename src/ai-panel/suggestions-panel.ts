@@ -1025,34 +1025,7 @@ function suggestionsStatusText(processingCount: number, queuedCount: number): st
   }
 }
 
-function renderSuggestions(): void {
-  const contentEl = document.querySelector(".suggestions-panel__content");
-  if (!contentEl) return;
-  pruneSuggestionsWithoutMarker();
-
-  if (suggestions.length === 0) {
-    contentEl.innerHTML = `
-      <div class="suggestions-status">Type a sentence ending with . to get suggestions</div>
-      <div class="suggestions-empty">No suggestions yet</div>
-    `;
-    return;
-  }
-
-  const processingCount = slots.filter(
-    (s) => s.state === "processing",
-  ).length;
-  const queuedCount = slots.filter(
-    (s) => s.state === "pending" || s.state === "discarded",
-  ).length;
-
-  const statusText = suggestionsStatusText(processingCount, queuedCount);
-
-  const statusHtml = `
-    <div class="suggestions-status">${escapeHtml(statusText)}</div>
-    ${suggestions.map((s) => suggestionItemHtml(s)).join("")}`;
-
-  contentEl.innerHTML = statusHtml;
-
+function bindSuggestionActionButtons(contentEl: Element): void {
   contentEl.querySelectorAll("button").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       const item = (e.target as HTMLElement).closest(".suggestion-item");
@@ -1089,6 +1062,37 @@ function renderSuggestions(): void {
       }
     });
   });
+}
+
+function renderSuggestions(): void {
+  const contentEl = document.querySelector(".suggestions-panel__content");
+  if (!contentEl) return;
+  pruneSuggestionsWithoutMarker();
+
+  if (suggestions.length === 0) {
+    contentEl.innerHTML = `
+      <div class="suggestions-status">Type a sentence ending with . to get suggestions</div>
+      <div class="suggestions-empty">No suggestions yet</div>
+    `;
+    return;
+  }
+
+  const processingCount = slots.filter(
+    (s) => s.state === "processing",
+  ).length;
+  const queuedCount = slots.filter(
+    (s) => s.state === "pending" || s.state === "discarded",
+  ).length;
+
+  const statusText = suggestionsStatusText(processingCount, queuedCount);
+
+  const statusHtml = `
+    <div class="suggestions-status">${escapeHtml(statusText)}</div>
+    ${suggestions.map((s) => suggestionItemHtml(s)).join("")}`;
+
+  contentEl.innerHTML = statusHtml;
+
+  bindSuggestionActionButtons(contentEl);
 }
 
 function generateId(): string {
