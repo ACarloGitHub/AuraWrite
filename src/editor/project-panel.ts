@@ -223,6 +223,15 @@ function scheduleAutoSave(): void {
   }, SAVE_DEBOUNCE_MS);
 }
 
+function documentWithContent(doc: Document, content: string): Document {
+  return {
+    ...doc,
+    content_json: content,
+    word_count: countWordsInContent(content),
+    updated_at: Date.now(),
+  };
+}
+
 /**
  * Salva il documento nel database
  * @param content Il contenuto JSON da salvare
@@ -232,13 +241,7 @@ async function saveCurrentDocument(content: string, createVersion: boolean = fal
   if (!currentDocument || !currentProject) return false;
 
   try {
-    const wordCount = countWordsInContent(content);
-    const updatedDoc: Document = {
-      ...currentDocument,
-      content_json: content,
-      word_count: wordCount,
-      updated_at: Date.now(),
-    };
+    const updatedDoc: Document = documentWithContent(currentDocument, content);
     
     // Se è salvataggio manuale, crea prima una versione
     if (createVersion) {
@@ -283,12 +286,7 @@ async function handleSaveToDatabase(): Promise<void> {
   if (currentDocument && getEditorContent) {
     const content = getEditorContent();
     if (content) {
-      const updatedDoc: Document = {
-        ...currentDocument,
-        content_json: content,
-        word_count: countWordsInContent(content),
-        updated_at: Date.now(),
-      };
+      const updatedDoc: Document = documentWithContent(currentDocument, content);
       try {
         await saveDocumentVersion(updatedDoc);
         await updateDocument(updatedDoc);
@@ -351,12 +349,7 @@ export async function handleSaveDocument(doc: Document): Promise<void> {
 
   const content = getEditorContent ? getEditorContent() : null;
   if (content && currentDocument) {
-    const updatedDoc: Document = {
-      ...currentDocument,
-      content_json: content,
-      word_count: countWordsInContent(content),
-      updated_at: Date.now(),
-    };
+    const updatedDoc: Document = documentWithContent(currentDocument, content);
     try {
       await saveDocumentVersion(updatedDoc);
       await updateDocument(updatedDoc);
