@@ -112,6 +112,13 @@ async function readAssetFile(src: string, prefix: string): Promise<string> {
   return await invoke<string>("load_binary_file", { path });
 }
 
+async function fetchImageBase64(src: string): Promise<{ base64: string; mime: string }> {
+  const res = await fetch(src);
+  const blob = await res.blob();
+  const base64 = await blobToBase64(blob);
+  return { base64, mime: blob.type || "image/png" };
+}
+
 /** Read an image and return a base64 data URI. Keeps `data:` as-is. */
 export async function imageToDataUri(src: string): Promise<string | null> {
   try {
@@ -128,10 +135,9 @@ export async function imageToDataUri(src: string): Promise<string | null> {
       base64 = await readAssetFile(src, "asset://localhost/");
       mime = mimeFromName(src);
     } else if (/^(https?:|blob:)/.test(src)) {
-      const res = await fetch(src);
-      const blob = await res.blob();
-      base64 = await blobToBase64(blob);
-      mime = blob.type || "image/png";
+      const fetched = await fetchImageBase64(src);
+      base64 = fetched.base64;
+      mime = fetched.mime;
     }
     if (!base64) return null;
     return `data:${mime};base64,${base64}`;
