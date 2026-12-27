@@ -56,6 +56,19 @@ const ROLE_LABELS: Record<EbookRole, string> = {
   transparent: "Transparent",
 };
 
+function wireDialogClose(overlay: HTMLElement): void {
+  overlay.querySelector(".export-ebook-close")?.addEventListener("click", () => overlay.remove());
+  overlay.querySelector(".export-ebook-cancel")?.addEventListener("click", () => overlay.remove());
+
+  const handleEscape = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      overlay.remove();
+      document.removeEventListener("keydown", handleEscape);
+    }
+  };
+  document.addEventListener("keydown", handleEscape);
+}
+
 function dialogMarkup(config: EbookExportConfig): string {
   return `
     <div class="export-ebook-dialog">
@@ -123,16 +136,7 @@ export async function openExportEbookDialog(projectId: string): Promise<void> {
     );
   };
 
-  overlay.querySelector(".export-ebook-close")?.addEventListener("click", () => overlay.remove());
-  overlay.querySelector(".export-ebook-cancel")?.addEventListener("click", () => overlay.remove());
-
-  const handleEscape = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      overlay.remove();
-      document.removeEventListener("keydown", handleEscape);
-    }
-  };
-  document.addEventListener("keydown", handleEscape);
+  wireDialogClose(overlay);
 
   overlay.querySelector(".export-ebook-reset")?.addEventListener("click", () => {
     config = fillDefaults(defaultExportConfig(), project, roots);
