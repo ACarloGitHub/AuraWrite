@@ -170,6 +170,19 @@ function resetSurfaceDom(config: CategoryBarConfig): void {
   }
 }
 
+function preparePanelMeasure(panel: HTMLElement, host: DOMRect | undefined, margin: number): boolean {
+  const wasHidden = panel.hidden;
+  if (wasHidden) {
+    panel.style.visibility = "hidden";
+    panel.hidden = false;
+  }
+  if (host) {
+    const nextMax = `${Math.max(80, Math.round(host.height - margin * 2))}px`;
+    if (panel.style.maxHeight !== nextMax) panel.style.maxHeight = nextMax;
+  }
+  return wasHidden;
+}
+
 /** One open category panel in the whole interface: opening another closes the first. */
 let activePanel: (() => void) | null = null;
 
@@ -371,15 +384,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
         closePanel();
         return;
       }
-      const wasHidden = panel.hidden;
-      if (wasHidden) {
-        panel.style.visibility = "hidden";
-        panel.hidden = false;
-      }
-      if (host) {
-        const nextMax = `${Math.max(80, Math.round(host.height - margin * 2))}px`;
-        if (panel.style.maxHeight !== nextMax) panel.style.maxHeight = nextMax;
-      }
+      const wasHidden = preparePanelMeasure(panel, host, margin);
       const box = panel.getBoundingClientRect();
       const center = (host?.left ?? 0) + (host?.width ?? window.innerWidth) / 2;
       let left = center - box.width / 2;
@@ -411,15 +416,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
       return;
     }
 
-    const wasHidden = panel.hidden;
-    if (wasHidden) {
-      panel.style.visibility = "hidden";
-      panel.hidden = false;
-    }
-    if (host) {
-      const nextMax = `${Math.max(80, Math.round(host.height - margin * 2))}px`;
-      if (panel.style.maxHeight !== nextMax) panel.style.maxHeight = nextMax;
-    }
+    const wasHidden = preparePanelMeasure(panel, host, margin);
     const box = panel.getBoundingClientRect();
 
     let left = anchor.left + anchor.width / 2 - box.width / 2;
