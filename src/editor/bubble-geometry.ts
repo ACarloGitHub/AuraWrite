@@ -153,6 +153,16 @@ export function bubbleFrame(params: BubbleParams): BubbleFrame {
 // The body's outline
 // ---------------------------------------------------------------------------
 
+function ellipseRing(w: number, h: number): Pt[] {
+  const n = 120;
+  const pts: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.PI * 1.25;
+    pts.push({ x: w / 2 + (w / 2) * Math.cos(a), y: h / 2 + (h / 2) * Math.sin(a) });
+  }
+  return pts;
+}
+
 /**
  * The body's outline as a closed ring of points, clockwise, starting at the
  * top-left corner (rectangle) or at the top-left point (ellipse).
@@ -160,15 +170,7 @@ export function bubbleFrame(params: BubbleParams): BubbleFrame {
 export function bubbleBodyRing(body: BubbleBody, width: number, height: number, radius: number): Pt[] {
   const w = Math.max(1, width);
   const h = Math.max(1, height);
-  if (body === "ellipse") {
-    const n = 120;
-    const pts: Pt[] = [];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.PI * 1.25;
-      pts.push({ x: w / 2 + (w / 2) * Math.cos(a), y: h / 2 + (h / 2) * Math.sin(a) });
-    }
-    return pts;
-  }
+  if (body === "ellipse") return ellipseRing(w, h);
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
   if (r < 0.5) {
     return [
