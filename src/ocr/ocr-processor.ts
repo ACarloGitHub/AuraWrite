@@ -32,7 +32,7 @@ async function pdfToImages(
   const totalPages = pdf.numPages;
 
   const startPage = pageRange?.start ?? 1;
-  const endPage = pageRange?.end ?? totalPages;
+  const endPage = Math.min(pageRange?.end ?? totalPages, totalPages);
 
   const pages: { canvas: HTMLCanvasElement; pageNumber: number; total: number }[] = [];
 
