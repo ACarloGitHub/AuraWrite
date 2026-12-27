@@ -107,6 +107,13 @@ function scanNumber(input: string, start: number): { text: string; next: number 
   return { text: input.slice(start, end), next: end };
 }
 
+/** Read one word (letters and digits), uppercased; returns the text and where it ends. */
+function scanWord(input: string, start: number): { text: string; next: number } {
+  let end = start;
+  while (end < input.length && /[A-Za-z0-9]/.test(input[end])) end++;
+  return { text: input.slice(start, end).toUpperCase(), next: end };
+}
+
 function tokenize(input: string): Token[] | null {
   const tokens: Token[] = [];
   let i = 0;
@@ -125,17 +132,15 @@ function tokenize(input: string): Token[] | null {
       continue;
     }
     if (/[A-Za-z]/.test(ch)) {
-      let j = i;
-      while (j < input.length && /[A-Za-z0-9]/.test(input[j])) j++;
-      const word = input.slice(i, j).toUpperCase();
-      i = j;
+      const first = scanWord(input, i);
+      const word = first.text;
+      i = first.next;
       if (input[i] === ":") {
         // Intervallo: A1:B3
         i++;
-        let k = i;
-        while (k < input.length && /[A-Za-z0-9]/.test(input[k])) k++;
-        const to = input.slice(i, k).toUpperCase();
-        i = k;
+        const second = scanWord(input, i);
+        const to = second.text;
+        i = second.next;
         if (!/^[A-Z]+[0-9]+$/.test(word) || !/^[A-Z]+[0-9]+$/.test(to)) return null;
         tokens.push({ kind: "range", from: word, to });
         continue;
