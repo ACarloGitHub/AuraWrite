@@ -1,4 +1,5 @@
 import { ocrAiDownloadModel, ocrAiCheckVram, ocrAiDownloadResources } from "./ocr-ai-engine";
+import { escapeHtml } from "../html-escape";
 
 const WIZARD_KEY = "aurawrite-ocr-ai-wizard-dismissed";
 
@@ -155,7 +156,7 @@ function renderOcrWizardStep(): void {
           } catch (resErr) {
             const resMsg = resErr instanceof Error ? resErr.message : String(resErr);
             if (resMsg.includes("requires a GPU") || resMsg.includes("No compatible GPU")) {
-              if (statusEl) statusEl.innerHTML = `<p style="color:var(--error);">${resMsg}</p><p class="preference-hint">OCR AI requires an NVIDIA, AMD, or Apple GPU.</p>`;
+              if (statusEl) statusEl.innerHTML = `<p style="color:var(--error);">${escapeHtml(resMsg)}</p><p class="preference-hint">OCR AI requires an NVIDIA, AMD, or Apple GPU.</p>`;
               nextBtn.style.display = "";
               nextBtn.textContent = "Close";
               nextBtn.disabled = false;
@@ -178,7 +179,7 @@ function renderOcrWizardStep(): void {
         } catch (e) {
           const errorMsg = e instanceof Error ? e.message : String(e);
           if (statusEl) {
-            statusEl.innerHTML = `<p style="color:var(--error);">Download failed: ${errorMsg}</p>
+            statusEl.innerHTML = `<p style="color:var(--error);">Download failed: ${escapeHtml(errorMsg)}</p>
               <p class="preference-hint">You can try again from Preferences → OCR.</p>`;
           }
           nextBtn.style.display = "";
