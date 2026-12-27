@@ -287,7 +287,6 @@ export function openColorPicker(options: ColorPickerOptions): void {
     styles,
     currentBoxStyle,
     targetEl,
-    canExtendToChildren,
     onSave,
     onReset,
   } = options;
