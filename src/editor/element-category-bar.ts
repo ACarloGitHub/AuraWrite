@@ -100,6 +100,18 @@ function createCategoryButton(
   return button;
 }
 
+function captureHomes(nodes: Set<HTMLElement>): Map<HTMLElement, Home> {
+  const homes = new Map<HTMLElement, Home>();
+  for (const node of nodes) {
+    const parent = node.parentNode;
+    if (!parent) continue;
+    let anchor = node.nextSibling;
+    while (anchor && nodes.has(anchor as HTMLElement)) anchor = anchor.nextSibling;
+    homes.set(node, { parent, anchor });
+  }
+  return homes;
+}
+
 /** One open category panel in the whole interface: opening another closes the first. */
 let activePanel: (() => void) | null = null;
 
@@ -185,14 +197,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
       if (node) moving.add(node);
     }
 
-    moved = new Map();
-    for (const node of moving) {
-      const parent = node.parentNode;
-      if (!parent) continue;
-      let anchor = node.nextSibling;
-      while (anchor && moving.has(anchor as HTMLElement)) anchor = anchor.nextSibling;
-      moved.set(node, { parent, anchor });
-    }
+    moved = captureHomes(moving);
 
     overflow?.pause();
     el(config.barId)?.classList.add(config.barClass);
