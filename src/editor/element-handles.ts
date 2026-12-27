@@ -117,6 +117,23 @@ export interface CornerResize {
   commit: (widthPx: number, heightPx: number) => void;
 }
 
+function turnedPointerRun(
+  ev: MouseEvent,
+  startX: number,
+  startY: number,
+  zoom: number,
+  rotation: number,
+  flipH: boolean,
+  flipV: boolean
+): { dx: number; dy: number } {
+  const turned = pointerInElementAxes(
+    (ev.clientX - startX) / zoom,
+    (ev.clientY - startY) / zoom,
+    rotation
+  );
+  return { dx: flipH ? -turned.dx : turned.dx, dy: flipV ? -turned.dy : turned.dy };
+}
+
 /**
  * Drag a corner: the element follows the hand, along its OWN axes.
  *
@@ -160,13 +177,7 @@ export function startCornerResize(opts: CornerResize): void {
 
   const computeNewSize = (ev: MouseEvent): { width: number; height: number } => {
     // Divided by the zoom FIRST, then turned onto the element's own axes (defect 13).
-    const turned = pointerInElementAxes(
-      (ev.clientX - startX) / zoom,
-      (ev.clientY - startY) / zoom,
-      rotation
-    );
-    const dx = flipH ? -turned.dx : turned.dx;
-    const dy = flipV ? -turned.dy : turned.dy;
+    const { dx, dy } = turnedPointerRun(ev, startX, startY, zoom, rotation, flipH, flipV);
     // After these two signs, both numbers mean "bigger", whichever corner is held.
     const growX = corner === "tl" || corner === "bl" ? -dx : dx;
     const growY = corner === "tl" || corner === "tr" ? -dy : dy;
@@ -360,10 +371,8 @@ export function startShapePartDrag(opts: ShapePartDrag): void {
   const flipH = !!node.attrs.flipH;
   const flipV = !!node.attrs.flipV;
 
-  const turnedRun = (ev: MouseEvent): { dx: number; dy: number } => {
-    const turned = pointerInElementAxes((ev.clientX - startX) / zoom, (ev.clientY - startY) / zoom, rotation);
-    return { dx: flipH ? -turned.dx : turned.dx, dy: flipV ? -turned.dy : turned.dy };
-  };
+  const turnedRun = (ev: MouseEvent): { dx: number; dy: number } =>
+    turnedPointerRun(ev, startX, startY, zoom, rotation, flipH, flipV);
 
   const onPointerMove = (ev: MouseEvent): void => {
     const { dx, dy } = turnedRun(ev);
