@@ -352,8 +352,7 @@ async function loadPlanContent(name: string): Promise<void> {
   if (!list) return;
 
   try {
-    const content = planContentText(await invoke<string>("plan_read", { name }));
-    const lines = content.split("\n");
+    const lines = await readPlanLines(name);
     list.innerHTML = "";
 
     let total = 0;
@@ -395,17 +394,25 @@ async function loadPlanContent(name: string): Promise<void> {
   }
 }
 
+async function readPlanLines(planName: string): Promise<string[]> {
+  const content = planContentText(await invoke<string>("plan_read", { name: planName }));
+  return content.split("\n");
+}
+
+async function savePlanLines(planName: string, lines: string[]): Promise<void> {
+  await invoke("plan_update", { name: planName, content: lines.join("\n") });
+}
+
 async function toggleTask(planName: string, lineIndex: number, checked: boolean): Promise<void> {
   try {
-    const content = planContentText(await invoke<string>("plan_read", { name: planName }));
-    const lines = content.split("\n");
+    const lines = await readPlanLines(planName);
     if (lineIndex >= 0 && lineIndex < lines.length) {
       if (checked) {
         lines[lineIndex] = lines[lineIndex].replace(/^- \[ \]/, "- [x]");
       } else {
         lines[lineIndex] = lines[lineIndex].replace(/^- \[[xX]\]/, "- [ ]");
       }
-      await invoke("plan_update", { name: planName, content: lines.join("\n") });
+      await savePlanLines(planName, lines);
       await loadPlanContent(planName);
     }
   } catch (e) {
@@ -415,14 +422,13 @@ async function toggleTask(planName: string, lineIndex: number, checked: boolean)
 
 async function updateTaskText(planName: string, lineIndex: number, newText: string): Promise<void> {
   try {
-    const content = planContentText(await invoke<string>("plan_read", { name: planName }));
-    const lines = content.split("\n");
+    const lines = await readPlanLines(planName);
     if (lineIndex >= 0 && lineIndex < lines.length) {
       const line = lines[lineIndex];
       const taskMatch = line.match(/^- \[([ xX])\] (.+)/);
       if (taskMatch) {
         lines[lineIndex] = `- [${taskMatch[1]}] ${newText}`;
-        await invoke("plan_update", { name: planName, content: lines.join("\n") });
+        await savePlanLines(planName, lines);
       }
     }
   } catch (e) {
