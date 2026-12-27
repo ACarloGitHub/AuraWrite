@@ -270,8 +270,14 @@ export interface ParagraphStyle {
   style: TextMetrics;
 }
 
-/** v2b: does every text child render with the same font? */
-export function paragraphStyle(node: PMNode, base: TextMetrics): ParagraphStyle {
+/**
+ * v2b: the first text child's font and whether the block mixes fonts. Only
+ * text children with some text count.
+ */
+function firstTextFontOf(
+  node: PMNode,
+  base: TextMetrics,
+): { first: { font: string; sizePx: number } | null; mixed: boolean } {
   let only: { font: string; sizePx: number } | null = null;
   let mixed = false;
   node.forEach((c) => {
@@ -280,7 +286,12 @@ export function paragraphStyle(node: PMNode, base: TextMetrics): ParagraphStyle 
     if (!only) only = f;
     else if (only.font !== f.font) mixed = true;
   });
-  const first = only as { font: string; sizePx: number } | null;
+  return { first: only, mixed };
+}
+
+/** v2b: does every text child render with the same font? */
+export function paragraphStyle(node: PMNode, base: TextMetrics): ParagraphStyle {
+  const { first, mixed } = firstTextFontOf(node, base);
   const sizePx = first ? first.sizePx : base.sizePx;
   // The unitless factor inherits: a run at another size scales it by its own
   // size, exactly as the browser does with the block's computed line-height.
