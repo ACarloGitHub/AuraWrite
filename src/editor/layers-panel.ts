@@ -72,6 +72,22 @@ function cache(): boolean {
   return !!ui.panel;
 }
 
+function wireNameField(): void {
+  ui.name?.addEventListener("focus", () => {
+    editingName = true;
+  });
+  ui.name?.addEventListener("blur", () => {
+    editingName = false;
+    commitName();
+  });
+  ui.name?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      (e.target as HTMLInputElement).blur();
+    }
+  });
+}
+
 /** Wire the window: footer button, ×, drag, resize, dropdown, name field. */
 export function setupLayersPanel(view: EditorView): void {
   viewRef = view;
@@ -93,19 +109,7 @@ export function setupLayersPanel(view: EditorView): void {
     }
   });
 
-  ui.name?.addEventListener("focus", () => {
-    editingName = true;
-  });
-  ui.name?.addEventListener("blur", () => {
-    editingName = false;
-    commitName();
-  });
-  ui.name?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      (e.target as HTMLInputElement).blur();
-    }
-  });
+  wireNameField();
 }
 
 function setVisible(next: boolean): void {
