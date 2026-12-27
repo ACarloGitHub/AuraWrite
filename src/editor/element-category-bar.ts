@@ -20,6 +20,7 @@ import {
   ELEMENT_DELETE_ID,
   controlIdsOfSurface,
   surfaceForSection,
+  type CategorySpec,
   type ElementCategorySurface,
 } from "./element-category-table";
 import { setPressed } from "../ui/pressed";
@@ -78,6 +79,25 @@ function anchorFor(view: EditorView, surface: ElementCategorySurface): HTMLEleme
   if (!info) return null;
   const node = view.nodeDOM(info.pos);
   return node instanceof HTMLElement ? node : null;
+}
+
+function createCategoryButton(
+  category: CategorySpec,
+  onToggle: (id: string) => void
+): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.cmd = "element-category";
+  button.dataset.cmdKey = category.id;
+  button.className = "image-toolbar__btn";
+  button.dataset.category = category.id;
+  setPressed(button, false);
+  button.title = category.label;
+  button.innerHTML =
+    `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">${category.sign}</svg>` +
+    `<span class="toolbar__btn-text">${category.label}</span>`;
+  button.addEventListener("click", () => onToggle(category.id));
+  return button;
 }
 
 /** One open category panel in the whole interface: opening another closes the first. */
@@ -185,18 +205,7 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
     panel.hidden = true;
 
     for (const category of surface.categories) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.cmd = "element-category";
-      button.dataset.cmdKey = category.id;
-      button.className = "image-toolbar__btn";
-      button.dataset.category = category.id;
-      setPressed(button, false);
-      button.title = category.label;
-      button.innerHTML =
-        `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true">${category.sign}</svg>` +
-        `<span class="toolbar__btn-text">${category.label}</span>`;
-      button.addEventListener("click", () => toggleCategory(category.id));
+      const button = createCategoryButton(category, toggleCategory);
       strip.appendChild(button);
 
       const group = document.createElement("div");
