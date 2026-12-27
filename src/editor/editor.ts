@@ -1036,6 +1036,25 @@ function enterKeyCommand(state: EditorState, dispatch?: (tr: Transaction) => voi
   return splitListItem(editorSchema.nodes.list_item)(state, dispatch);
 }
 
+/** Shift-Enter: a newline in a code block, a hard break inside a paragraph. */
+function shiftEnterKeyCommand(state: EditorState, dispatch?: (tr: Transaction) => void): boolean {
+  const { selection } = state;
+  if (!selection.empty) return false;
+  const { $from } = selection;
+  const parent = $from.parent;
+  if (parent.type.spec.code) {
+    if (dispatch) dispatch(state.tr.insertText("\n").scrollIntoView());
+    return true;
+  }
+  const brType = state.schema.nodes.hard_break;
+  if (!brType) return false;
+  if (!parent.contentMatchAt($from.index()).matchType(brType)) return false;
+  if (dispatch) {
+    dispatch(state.tr.replaceSelectionWith(brType.create()).scrollIntoView());
+  }
+  return true;
+}
+
 export function createEditor(element: HTMLElement): EditorViewType {
   initPagedMode();
 
@@ -1065,23 +1084,7 @@ export function createEditor(element: HTMLElement): EditorViewType {
       // browser inserts an <br> unreliably. Code blocks keep the newline text
       // instead (they have no hard_break in content).
       keymap({
-        "Shift-Enter": (state, dispatch) => {
-          const { selection } = state;
-          if (!selection.empty) return false;
-          const { $from } = selection;
-          const parent = $from.parent;
-          if (parent.type.spec.code) {
-            if (dispatch) dispatch(state.tr.insertText("\n").scrollIntoView());
-            return true;
-          }
-          const brType = state.schema.nodes.hard_break;
-          if (!brType) return false;
-          if (!parent.contentMatchAt($from.index()).matchType(brType)) return false;
-          if (dispatch) {
-            dispatch(state.tr.replaceSelectionWith(brType.create()).scrollIntoView());
-          }
-          return true;
-        },
+        "Shift-Enter": shiftEnterKeyCommand,
       }),
       keymap(baseKeymap),
       wordCountPlugin,
