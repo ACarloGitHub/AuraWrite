@@ -120,6 +120,29 @@ function applyThemePreferences(prefs: Preferences): void {
   localStorage.setItem(THEME_KEY, prefs.theme);
 }
 
+function applyFontPreferences(prefs: Preferences): void {
+  const root = document.documentElement;
+  // Apply font preferences (v0.4.0+)
+  if (prefs.fontsUseBundled) {
+    // Use bundled Lora/Inter; CSS fallbacks still resolve to system
+    root.style.setProperty(
+      "--font-editor",
+      `"${prefs.fontEditor || "Lora"}", Georgia, "Times New Roman", serif`
+    );
+    root.style.setProperty(
+      "--font-family",
+      `"${prefs.fontUi || "Inter"}", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
+    );
+  } else {
+    // Skip bundled, go straight to system stack
+    root.style.setProperty("--font-editor", `Georgia, "Times New Roman", serif`);
+    root.style.setProperty(
+      "--font-family",
+      `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
+    );
+  }
+}
+
 function applyPreferences(prefs: Preferences): void {
   const root = document.documentElement;
   applyThemePreferences(prefs);
@@ -140,25 +163,7 @@ function applyPreferences(prefs: Preferences): void {
   root.style.setProperty("--selection-highlight", hexToRgba(hlColor, 0.4));
   root.style.setProperty("--selection-highlight-flash", hexToRgba(hlColor, 0.6));
 
-  // Apply font preferences (v0.4.0+)
-  if (prefs.fontsUseBundled) {
-    // Use bundled Lora/Inter; CSS fallbacks still resolve to system
-    root.style.setProperty(
-      "--font-editor",
-      `"${prefs.fontEditor || "Lora"}", Georgia, "Times New Roman", serif`
-    );
-    root.style.setProperty(
-      "--font-family",
-      `"${prefs.fontUi || "Inter"}", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
-    );
-  } else {
-    // Skip bundled, go straight to system stack
-    root.style.setProperty("--font-editor", `Georgia, "Times New Roman", serif`);
-    root.style.setProperty(
-      "--font-family",
-      `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
-    );
-  }
+  applyFontPreferences(prefs);
 
   // R-b: the editor's rendered font changed - let the pagination plugin
   // re-probe the live metrics and redraw page breaks immediately.
