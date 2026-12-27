@@ -436,6 +436,10 @@ export function setElementDepth(view: EditorView, behind: boolean): boolean {
   return setAttrs(view, target, { ...target.node.attrs, zLevel: overlapDepth(behind) });
 }
 
+function pageGroupOf(view: EditorView, pos: number): FreeGroup | undefined {
+  return collectGroups(view).find((g) => g.entries.some((entry) => entry.pos === pos));
+}
+
 /**
  * Put the selected element at level N of its page group's stack — the rows the
  * Layers window lists, 1 = the top row (the front-most), the fixed text row
