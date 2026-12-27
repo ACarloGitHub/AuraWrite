@@ -540,6 +540,19 @@ function srcFilenameFromAssetUrl(src: string): string {
   return parts[parts.length - 1] || "image";
 }
 
+/** Base64 of a byte array, encoded in chunks to avoid call stack issues. */
+function encodeBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(
+      null,
+      Array.from(bytes.subarray(i, i + chunk))
+    );
+  }
+  return btoa(binary);
+}
+
 /**
  * Copy an image from one of the supported src shapes to a local path.
  * Throws on failure (caller catches and logs a warning).
@@ -571,17 +584,7 @@ async function copyAssetToLocal(
   }
   const blob = await response.blob();
   const buffer = await blob.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  // Convert to base64 in chunks to avoid call stack issues with large images
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode.apply(
-      null,
-      Array.from(bytes.subarray(i, i + chunk))
-    );
-  }
-  const base64 = btoa(binary);
+  const base64 = encodeBase64(new Uint8Array(buffer));
   await invoke("vault_write_file_bytes", { path: destPath, base64 });
 }
 
