@@ -26,6 +26,13 @@ function createOverlay(className: string, html: string): HTMLDivElement {
   return overlay;
 }
 
+/** Close the overlay and call cancel when the click lands on the backdrop itself. */
+function closeOnOverlayClick(overlay: HTMLElement, cancel: () => void): void {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) cancel();
+  });
+}
+
 export function showSaveDialog(): Promise<'save' | 'dont-save' | 'cancel'> {
   return new Promise((resolve) => {
     const overlay = createOverlay('save-dialog-overlay', `
@@ -50,11 +57,9 @@ export function showSaveDialog(): Promise<'save' | 'dont-save' | 'cancel'> {
     });
 
     // Handle overlay click (cancel)
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        overlay.remove();
-        resolve('cancel');
-      }
+    closeOnOverlayClick(overlay, () => {
+      overlay.remove();
+      resolve('cancel');
     });
   });
 }
@@ -86,11 +91,9 @@ export function showDiscardConfirmDialog(): Promise<boolean> {
     });
 
     // Handle overlay click (back)
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        overlay.remove();
-        resolve(false);
-      }
+    closeOnOverlayClick(overlay, () => {
+      overlay.remove();
+      resolve(false);
     });
   });
 }
@@ -228,11 +231,9 @@ export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
       });
     });
 
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        overlay.remove();
-        resolve(null);
-      }
+    closeOnOverlayClick(overlay, () => {
+      overlay.remove();
+      resolve(null);
     });
   });
 }
@@ -341,11 +342,9 @@ export function _showProjectTypeDialog(): Promise<ProjectTypeResult | null> {
     });
 
     // Handle overlay click (cancel)
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        overlay.remove();
-        resolve(null);
-      }
+    closeOnOverlayClick(overlay, () => {
+      overlay.remove();
+      resolve(null);
     });
   });
 }
@@ -469,11 +468,9 @@ export function showProjectAISettingsDialog(project: Project): Promise<void> {
       });
     });
 
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) {
-        overlay.remove();
-        resolve();
-      }
+    closeOnOverlayClick(overlay, () => {
+      overlay.remove();
+      resolve();
     });
   });
 }
