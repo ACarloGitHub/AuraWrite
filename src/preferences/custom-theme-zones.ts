@@ -65,6 +65,14 @@ function clearVars(el: HTMLElement): void {
   for (const name of IMAGE_VARS) el.style.removeProperty(name);
 }
 
+function zoneElement(zone: ZoneElement): HTMLElement | null {
+  return document.querySelector<HTMLElement>(zone.selector);
+}
+
+function canvasElement(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(CANVAS_SELECTOR);
+}
+
 /**
  * Each element gets its own colour only when it differs from the group; the
  * stylesheet falls back to the group variable, so the common case leaves the
@@ -72,7 +80,7 @@ function clearVars(el: HTMLElement): void {
  */
 export function applyZoneColours(prefs: Preferences): void {
   for (const zone of ZONES) {
-    const el = document.querySelector<HTMLElement>(zone.selector);
+    const el = zoneElement(zone);
     if (!el) continue;
     el.style.removeProperty("--zone-color");
     if (prefs.theme !== "custom") continue;
@@ -84,10 +92,10 @@ export function applyZoneColours(prefs: Preferences): void {
 /** Removes every look the theme painted on an element. */
 export function clearZoneLooks(): void {
   generation++;
-  const canvas = document.querySelector<HTMLElement>(CANVAS_SELECTOR);
+  const canvas = canvasElement();
   if (canvas) clearVars(canvas);
   for (const zone of ZONES) {
-    const el = document.querySelector<HTMLElement>(zone.selector);
+    const el = zoneElement(zone);
     if (el) clearVars(el);
   }
 }
@@ -127,7 +135,7 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
   }
   if (mine !== generation) return;
 
-  const canvas = document.querySelector<HTMLElement>(CANVAS_SELECTOR);
+  const canvas = canvasElement();
   if (canvas) {
     canvas.style.removeProperty("--theme-canvas-image");
     if (canvasUrl) {
@@ -143,7 +151,7 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
   }
 
   for (const zone of ZONES) {
-    const el = document.querySelector<HTMLElement>(zone.selector);
+    const el = zoneElement(zone);
     if (!el) continue;
     const isRail = zone.key.startsWith("rail-");
     const own = prefs.customZoneLooks[zone.key];
