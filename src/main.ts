@@ -350,6 +350,28 @@ function isPrintPreviewBoot(): boolean {
   );
 }
 
+function migrateOldAISettings(): void {
+  const oldSettings = localStorage.getItem("aurawrite-ai-settings");
+  if (!oldSettings) return;
+  try {
+    const parsed = JSON.parse(oldSettings);
+    const current = getPreferences();
+    if (parsed.provider && !localStorage.getItem("aurawrite-preferences-migrated")) {
+      const merged: Preferences = {
+        ...current,
+        aiProvider: parsed.provider || current.aiProvider,
+        aiModel: parsed.model || current.aiModel,
+        aiApiKey: parsed.apiKey || current.aiApiKey,
+        aiBaseUrl: parsed.baseUrl || current.aiBaseUrl,
+      };
+      savePreferences(merged);
+      localStorage.setItem("aurawrite-preferences-migrated", "1");
+    }
+  } catch {
+    // Migration failed, keep defaults
+  }
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   // F1.5: the print-preview sibling window must NEVER boot the editor.
   // It recognizes itself by URL flag (first load) or by its window label
@@ -563,27 +585,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupPreferencesModal(modalDeps);
   setupAIProviderTab({ savePreferencesFromModal: () => savePreferencesFromModal(modalDeps), updateSecretsStatus });
 
-  function migrateOldAISettings(): void {
-    const oldSettings = localStorage.getItem("aurawrite-ai-settings");
-    if (!oldSettings) return;
-    try {
-      const parsed = JSON.parse(oldSettings);
-      const current = getPreferences();
-      if (parsed.provider && !localStorage.getItem("aurawrite-preferences-migrated")) {
-        const merged: Preferences = {
-          ...current,
-          aiProvider: parsed.provider || current.aiProvider,
-          aiModel: parsed.model || current.aiModel,
-          aiApiKey: parsed.apiKey || current.aiApiKey,
-          aiBaseUrl: parsed.baseUrl || current.aiBaseUrl,
-        };
-        savePreferences(merged);
-        localStorage.setItem("aurawrite-preferences-migrated", "1");
-      }
-    } catch {
-      // Migration failed, keep defaults
-    }
-  }
   migrateOldAISettings();
 
   // Apply first-load preferences
