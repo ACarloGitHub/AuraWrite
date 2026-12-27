@@ -217,6 +217,15 @@ async function addZipEntry(workDir: string, entry: EbookEntry, parent: JSZip): P
   }
 }
 
+async function addMimetypeToZip(zip: JSZip, workDir: string, rootFiles: EbookEntry[]): Promise<void> {
+  const mimetypeIdx = rootFiles.findIndex((e) => e.name === "mimetype");
+  if (mimetypeIdx !== -1) {
+    const m = rootFiles[mimetypeIdx];
+    const data = await loadBinaryFile(`${workDir}/${m.relative_path}`);
+    zip.file(m.name, data, { compression: "STORE" });
+  }
+}
+
 export async function exportEpub(folder: string, destPath: string): Promise<void> {
   const workDir = await ebookWorkDir(folder);
   const tree = await ebookWorkList(folder);
@@ -227,12 +236,7 @@ export async function exportEpub(folder: string, destPath: string): Promise<void
   // writes files in insertion order, so handle `mimetype` explicitly first.
   // The internal metadata file of the working folder is not part of the book.
   const rootFiles = tree.filter((e) => !e.is_dir && e.name !== EBOOK_META_FILENAME);
-  const mimetypeIdx = rootFiles.findIndex((e) => e.name === "mimetype");
-  if (mimetypeIdx !== -1) {
-    const m = rootFiles[mimetypeIdx];
-    const data = await loadBinaryFile(`${workDir}/${m.relative_path}`);
-    zip.file(m.name, data, { compression: "STORE" });
-  }
+  await addMimetypeToZip(zip, workDir, rootFiles);
 
   const dirs = tree.filter((e) => e.is_dir);
   for (const entry of dirs) await addZipEntry(workDir, entry, zip);
