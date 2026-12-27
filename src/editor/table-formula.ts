@@ -186,16 +186,21 @@ function rangeCells(from: string, to: string): CellAddress[] | null {
   return cells;
 }
 
+/** The step a direction walks: up, down, left, or right by default. */
+function directionStep(direction: string): { row: number; col: number } {
+  return direction === "ABOVE" ? { row: -1, col: 0 }
+    : direction === "BELOW" ? { row: 1, col: 0 }
+      : direction === "LEFT" ? { row: 0, col: -1 }
+        : { row: 0, col: 1 };
+}
+
 /**
  * La direzione da cui arrivano i valori (`SUM(ABOVE)`): le celle contigue in
  * quella direzione, fermandosi alla prima che non è un numero — la regola di Word.
  */
 function directionCells(valueAt: CellValueAt, at: CellAddress, direction: string): number[] {
   const values: number[] = [];
-  const step = direction === "ABOVE" ? { row: -1, col: 0 }
-    : direction === "BELOW" ? { row: 1, col: 0 }
-      : direction === "LEFT" ? { row: 0, col: -1 }
-        : { row: 0, col: 1 };
+  const step = directionStep(direction);
   let row = at.row + step.row;
   let col = at.col + step.col;
   while (row >= 0 && col >= 0) {
