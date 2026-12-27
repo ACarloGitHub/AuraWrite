@@ -151,8 +151,7 @@ export async function deobfuscateReaderFonts(dir: string, identifier: string): P
     } catch {
       continue;
     }
-    const limit = Math.min(1040, bytes.length);
-    for (let i = 0; i < limit; i++) bytes[i] ^= key[i % 20];
+    xorFontHead(bytes, key);
     try {
       await saveBinaryFile(`${dir}/${rel}`, bytes);
     } catch {
@@ -187,6 +186,11 @@ async function sha1Bytes(text: string): Promise<Uint8Array> {
   const data = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest("SHA-1", data);
   return new Uint8Array(digest);
+}
+
+function xorFontHead(bytes: Uint8Array, key: Uint8Array): void {
+  const limit = Math.min(1040, bytes.length);
+  for (let i = 0; i < limit; i++) bytes[i] ^= key[i % 20];
 }
 
 async function saveBinaryFile(path: string, bytes: Uint8Array): Promise<void> {
