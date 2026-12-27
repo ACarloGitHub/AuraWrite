@@ -554,11 +554,7 @@ function joinDir(dir: string, rel: string): string {
 }
 
 /** Apply the global reading settings to the rendered chapter. */
-function applySettings(): void {
-  const contentEl = el().querySelector<HTMLElement>(".reader-content");
-  if (!contentEl) return;
-  contentEl.style.fontSize = settings.fontSize;
-  contentEl.style.lineHeight = settings.lineHeight;
+function applyReaderFontRule(contentEl: HTMLElement): void {
   const style = contentEl.querySelector<HTMLElement>(":scope > style[data-reader-font]") as HTMLStyleElement | null;
   if (settings.fontFamily) {
     const rule = `.reader-content, .reader-content * { font-family: ${settings.fontFamily} !important; }`;
@@ -572,6 +568,14 @@ function applySettings(): void {
   } else if (style) {
     style.remove();
   }
+}
+
+function applySettings(): void {
+  const contentEl = el().querySelector<HTMLElement>(".reader-content");
+  if (!contentEl) return;
+  contentEl.style.fontSize = settings.fontSize;
+  contentEl.style.lineHeight = settings.lineHeight;
+  applyReaderFontRule(contentEl);
 }
 
 /** Restore the reading position (scroll ratio) after a render. */
