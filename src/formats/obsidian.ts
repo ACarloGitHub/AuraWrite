@@ -121,6 +121,22 @@ function buildFrontmatter(doc: Document): string {
 // Document content conversion
 // ---------------------------------------------------------------------------
 
+/** The attachments/ path for an image source, or null to keep it as-is. */
+function vaultImagePath(src: string, safeDocTitle: string): string | null {
+  if (
+    src.startsWith("asset://") ||
+    src.startsWith("http://asset.localhost")
+  ) {
+    const fileName = srcFilenameFromAssetUrl(src);
+    return `attachments/${safeDocTitle}-${fileName}`;
+  }
+  if (src.startsWith("images/")) {
+    const fileName = src.substring("images/".length);
+    return `attachments/${safeDocTitle}-${fileName}`;
+  }
+  return null; // keep as-is for data: or http(s) URLs
+}
+
 /**
  * Convert a single document's ProseMirror JSON content to a .md file string,
  * including the YAML frontmatter and the markdown body.
@@ -150,20 +166,7 @@ function documentToMarkdown(
       // Obsidian resolves it regardless of the .md file's depth in the
       // vault tree.
       useObsidianWikilinks: true,
-      imagePathFor: (src: string) => {
-        if (
-          src.startsWith("asset://") ||
-          src.startsWith("http://asset.localhost")
-        ) {
-          const fileName = srcFilenameFromAssetUrl(src);
-          return `attachments/${safeDocTitle}-${fileName}`;
-        }
-        if (src.startsWith("images/")) {
-          const fileName = src.substring("images/".length);
-          return `attachments/${safeDocTitle}-${fileName}`;
-        }
-        return null; // keep as-is for data: or http(s) URLs
-      },
+      imagePathFor: (src: string) => vaultImagePath(src, safeDocTitle),
       // Link: rewrite aurawrite-doc://<id> to [[Title]]
       linkPathFor: (href: string) => {
         const m = href.match(/^aurawrite-doc:\/\/([a-zA-Z0-9-]+)$/);
