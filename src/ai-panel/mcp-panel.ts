@@ -11,9 +11,6 @@ export function setupMCPPanel(): void {
   const btnMcp = document.getElementById("btn-mcp");
   const btnClose = document.getElementById("mcp-close");
   const planSelect = document.getElementById("mcp-plan-select") as HTMLSelectElement | null;
-  const btnNew = document.getElementById("mcp-plan-new");
-  const btnDelete = document.getElementById("mcp-plan-delete");
-  const btnOpenEditor = document.getElementById("mcp-plan-open-editor");
   const newPlanForm = document.getElementById("mcp-plan-new-form") as HTMLDivElement | null;
 
   if (!panel || !btnMcp) return;
@@ -26,87 +23,7 @@ export function setupMCPPanel(): void {
     setPanelOpen("mcp", false);
   });
 
-  planSelect?.addEventListener("change", () => {
-    currentPlanName = planSelect.value || null;
-    if (currentPlanName) {
-      loadPlanContent(currentPlanName);
-    } else {
-      clearPlanContent();
-    }
-  });
-
-  btnNew?.addEventListener("click", () => {
-    newPlanForm?.classList.toggle("active");
-    const nameInput = newPlanForm?.querySelector("input");
-    if (nameInput) nameInput.focus();
-  });
-
-  btnDelete?.addEventListener("click", async () => {
-    if (!currentPlanName) return;
-    const planName = escapeHtml(currentPlanName);
-    const ok = await showConfirmDialog(
-      "Delete plan",
-      `Delete the plan "${planName}"? This cannot be undone.`,
-    );
-    if (!ok) return;
-    try {
-      await invoke("plan_delete", { name: currentPlanName });
-      currentPlanName = null;
-      await loadPlanList();
-      clearPlanContent();
-    } catch (e) {
-      console.error("[mcp] delete plan failed:", e);
-    }
-  });
-
-  btnOpenEditor?.addEventListener("click", async () => {
-    if (!currentPlanName) return;
-    try {
-      await invoke("workspace_open");
-    } catch (e) {
-      console.error("[mcp] open in explorer failed:", e);
-    }
-  });
-
-  if (newPlanForm) {
-    const nameInput = newPlanForm.querySelector("#mcp-new-plan-name") as HTMLInputElement;
-    const confirmBtn = newPlanForm.querySelector("#mcp-new-plan-confirm");
-    confirmBtn?.addEventListener("click", async () => {
-      const name = nameInput?.value.trim();
-      if (!name) return;
-      try {
-        const content = `status: active\n\n# ${name}\n\n- [ ] First task\n- [ ] Second task\n- [ ] Third task`;
-        await invoke("plan_create", { name, content });
-        currentPlanName = name;
-        await loadPlanList();
-        if (planSelect) planSelect.value = name;
-        await loadPlanContent(name);
-        newPlanForm.classList.remove("active");
-        if (nameInput) nameInput.value = "";
-      } catch (e) {
-        console.error("[mcp] create plan failed:", e);
-        showErrorToast("Failed to create plan: " + (e as Error).message);
-      }
-    });
-  }
-
-  window.addEventListener("aurawrite:plan-changed", ((e: CustomEvent) => {
-    console.log("[mcp] plan-changed event received", e.detail);
-    const planName = e.detail?.planName as string | undefined;
-    if (planName) {
-      currentPlanName = planName;
-    }
-    loadPlanList().then(() => {
-      if (currentPlanName) {
-        const planSelect = document.getElementById("mcp-plan-select") as HTMLSelectElement | null;
-        if (planSelect) planSelect.value = currentPlanName;
-        loadPlanContent(currentPlanName);
-      }
-    });
-    if (panel.classList.contains("hidden")) {
-      setPanelOpen("mcp", true);
-    }
-  }) as EventListener);
+  wirePlanSection(panel, planSelect, newPlanForm);
 
   // Wiki & Web panel setup
   const btnWikiRefresh = document.getElementById("mcp-wiki-refresh");
@@ -243,6 +160,98 @@ export function setupMCPPanel(): void {
       showErrorToast("Failed to delete all AI data: " + (e as Error).message);
     }
   });
+}
+
+function wirePlanSection(
+  panel: HTMLElement,
+  planSelect: HTMLSelectElement | null,
+  newPlanForm: HTMLDivElement | null,
+): void {
+  const btnNew = document.getElementById("mcp-plan-new");
+  const btnDelete = document.getElementById("mcp-plan-delete");
+  const btnOpenEditor = document.getElementById("mcp-plan-open-editor");
+
+  planSelect?.addEventListener("change", () => {
+    currentPlanName = planSelect.value || null;
+    if (currentPlanName) {
+      loadPlanContent(currentPlanName);
+    } else {
+      clearPlanContent();
+    }
+  });
+
+  btnNew?.addEventListener("click", () => {
+    newPlanForm?.classList.toggle("active");
+    const nameInput = newPlanForm?.querySelector("input");
+    if (nameInput) nameInput.focus();
+  });
+
+  btnDelete?.addEventListener("click", async () => {
+    if (!currentPlanName) return;
+    const planName = escapeHtml(currentPlanName);
+    const ok = await showConfirmDialog(
+      "Delete plan",
+      `Delete the plan "${planName}"? This cannot be undone.`,
+    );
+    if (!ok) return;
+    try {
+      await invoke("plan_delete", { name: currentPlanName });
+      currentPlanName = null;
+      await loadPlanList();
+      clearPlanContent();
+    } catch (e) {
+      console.error("[mcp] delete plan failed:", e);
+    }
+  });
+
+  btnOpenEditor?.addEventListener("click", async () => {
+    if (!currentPlanName) return;
+    try {
+      await invoke("workspace_open");
+    } catch (e) {
+      console.error("[mcp] open in explorer failed:", e);
+    }
+  });
+
+  if (newPlanForm) {
+    const nameInput = newPlanForm.querySelector("#mcp-new-plan-name") as HTMLInputElement;
+    const confirmBtn = newPlanForm.querySelector("#mcp-new-plan-confirm");
+    confirmBtn?.addEventListener("click", async () => {
+      const name = nameInput?.value.trim();
+      if (!name) return;
+      try {
+        const content = `status: active\n\n# ${name}\n\n- [ ] First task\n- [ ] Second task\n- [ ] Third task`;
+        await invoke("plan_create", { name, content });
+        currentPlanName = name;
+        await loadPlanList();
+        if (planSelect) planSelect.value = name;
+        await loadPlanContent(name);
+        newPlanForm.classList.remove("active");
+        if (nameInput) nameInput.value = "";
+      } catch (e) {
+        console.error("[mcp] create plan failed:", e);
+        showErrorToast("Failed to create plan: " + (e as Error).message);
+      }
+    });
+  }
+
+  window.addEventListener("aurawrite:plan-changed", ((e: CustomEvent) => {
+    console.log("[mcp] plan-changed event received", e.detail);
+    const planName = e.detail?.planName as string | undefined;
+    if (planName) {
+      currentPlanName = planName;
+    }
+    loadPlanList().then(() => {
+      if (currentPlanName) {
+        const planSelect = document.getElementById("mcp-plan-select") as HTMLSelectElement | null;
+        if (planSelect) planSelect.value = currentPlanName;
+        loadPlanContent(currentPlanName);
+      }
+    });
+    if (panel.classList.contains("hidden")) {
+      setPanelOpen("mcp", true);
+    }
+  }) as EventListener);
 }
 
 function planContentText(raw: string): string {
