@@ -135,6 +135,25 @@ function wireInfoDialogLink(overlay: HTMLElement): void {
   });
 }
 
+/** The «Choose the app manually…» button: saves the picked executable and retries the export. */
+function wireInfoDialogChoose(overlay: HTMLElement, input?: AudiobookExportInput): void {
+  overlay.querySelector("#audiobook-gen-choose")?.addEventListener("click", async () => {
+    const picked = await open({ multiple: false });
+    if (!picked || typeof picked !== "string") return;
+    try {
+      await invoke("audiobook_generator_set_path", { path: picked });
+      overlay.remove();
+      void exportToAudiobookGenerator(input);
+    } catch (e) {
+      const errorEl = overlay.querySelector("#audiobook-gen-error") as HTMLElement | null;
+      if (errorEl) {
+        errorEl.textContent = typeof e === "string" ? e : "Could not use the chosen file.";
+        errorEl.style.display = "block";
+      }
+    }
+  });
+}
+
 /** A click on the backdrop (not inside the dialog) closes the dialog. */
 function wireInfoDialogBackdrop(overlay: HTMLElement): void {
   overlay.addEventListener("click", (e) => {
@@ -164,21 +183,7 @@ function showInfoDialog(withDownloadLink: boolean, input?: AudiobookExportInput)
   document.body.appendChild(overlay);
 
   wireInfoDialogOk(overlay);
-  overlay.querySelector("#audiobook-gen-choose")?.addEventListener("click", async () => {
-    const picked = await open({ multiple: false });
-    if (!picked || typeof picked !== "string") return;
-    try {
-      await invoke("audiobook_generator_set_path", { path: picked });
-      overlay.remove();
-      void exportToAudiobookGenerator(input);
-    } catch (e) {
-      const errorEl = overlay.querySelector("#audiobook-gen-error") as HTMLElement | null;
-      if (errorEl) {
-        errorEl.textContent = typeof e === "string" ? e : "Could not use the chosen file.";
-        errorEl.style.display = "block";
-      }
-    }
-  });
+  wireInfoDialogChoose(overlay, input);
   wireInfoDialogLink(overlay);
   wireInfoDialogBackdrop(overlay);
 }
