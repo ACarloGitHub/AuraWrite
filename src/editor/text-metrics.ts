@@ -324,6 +324,22 @@ function readProbedText(host: Element, q: string, sizePx: number): TextMetrics {
 }
 
 /**
+ * Read the vertical margins of one node of the probe sample: only positive,
+ * finite values are kept; a missing node has none.
+ */
+function readProbedSpacing(host: Element, q: string): BlockSpacing {
+  const found = host.querySelector(q) as Element | null;
+  if (!found) return { beforePx: 0, afterPx: 0 };
+  const s = window.getComputedStyle(found);
+  const before = parseFloat(s.marginTop);
+  const after = parseFloat(s.marginBottom);
+  return {
+    beforePx: isFinite(before) && before > 0 ? before : 0,
+    afterPx: isFinite(after) && after > 0 ? after : 0,
+  };
+}
+
+/**
  * Refresh metrics by probing the real cascade. Attach a hidden sample to the
  * editor's own parent so descendant selectors (`.ProseMirror h1`,
  * `.aw-figure__caption`...) match exactly as in the live editor.
@@ -340,17 +356,6 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
     const host = createProbeHost(naturalBody);
     const parent = el.parentElement ?? document.body;
     parent.appendChild(host);
-    const readSpacing = (q: string): BlockSpacing => {
-      const found = host.querySelector(q) as Element | null;
-      if (!found) return { beforePx: 0, afterPx: 0 };
-      const s = window.getComputedStyle(found);
-      const before = parseFloat(s.marginTop);
-      const after = parseFloat(s.marginBottom);
-      return {
-        beforePx: isFinite(before) && before > 0 ? before : 0,
-        afterPx: isFinite(after) && after > 0 ? after : 0,
-      };
-    };
     // The BODY base is the paragraph's own cascade (p carries the spacing
     // formula), not the container's line-height: the container feeds stray
     // text, the paragraphs are what the pages are made of.
@@ -370,15 +375,15 @@ export function syncEditorMetricsFromDom(el: Element | null | undefined): void {
       headings,
       code: readProbedText(host, "pre code", 12),
       spacing: {
-        paragraph: readSpacing("p"),
+        paragraph: readProbedSpacing(host, "p"),
         // F1.5: heading margins are per-level (the renderer uses 0.5em of the
         // heading's own font-size), so one shared heading spacing drifts on
         // every level >= 2. Read the real cascade per level.
-        heading: readSpacing("h1"),
-        headings: HEADING_TAGS.map((tag) => readSpacing(tag)),
-        image: readSpacing(".image-node-wrapper"),
-        figure: readSpacing(".aw-figure"),
-        code: readSpacing("pre"),
+        heading: readProbedSpacing(host, "h1"),
+        headings: HEADING_TAGS.map((tag) => readProbedSpacing(host, tag)),
+        image: readProbedSpacing(host, ".image-node-wrapper"),
+        figure: readProbedSpacing(host, ".aw-figure"),
+        code: readProbedSpacing(host, "pre"),
         other: { beforePx: 0, afterPx: 0 },
       },
     };
