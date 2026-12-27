@@ -236,6 +236,21 @@ export function ringPointAt(ring: Pt[], at: number[], total: number, s: number):
   };
 }
 
+function nearestOnSegment(
+  a: Pt,
+  b: Pt,
+  p: Pt,
+): { t: number; dx: number; dy: number; len2: number; d: number } {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+  const qx = a.x + dx * t;
+  const qy = a.y + dy * t;
+  const d = (p.x - qx) ** 2 + (p.y - qy) ** 2;
+  return { t, dx, dy, len2, d };
+}
+
 /** Arc position of the ring point nearest to `p`, and the tangent there. */
 export function ringNearest(ring: Pt[], at: number[], total: number, p: Pt): { s: number; tangent: Pt } {
   let bestS = 0;
@@ -243,14 +258,8 @@ export function ringNearest(ring: Pt[], at: number[], total: number, p: Pt): { s
   let bestT = { x: 1, y: 0 };
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const len2 = dx * dx + dy * dy;
-    const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
-    const qx = a.x + dx * t;
-    const qy = a.y + dy * t;
-    const d = (p.x - qx) ** 2 + (p.y - qy) ** 2;
+    const next = ring[(i + 1) % ring.length];
+    const { t, dx, dy, len2, d } = nearestOnSegment(a, next, p);
     if (d < bestD) {
       bestD = d;
       const len = Math.sqrt(len2) || 1;
