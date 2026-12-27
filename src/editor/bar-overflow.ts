@@ -173,6 +173,15 @@ function trimTrailingSeparators(movable: readonly HTMLElement[], retreating: Set
   }
 }
 
+/** La larghezza dei puntini: si mostra per misurarla, senza dipingerla. */
+function dotsWidthOf(dots: HTMLElement): number {
+  dots.hidden = false;
+  dots.style.visibility = "hidden";
+  const width = Math.ceil(dots.getBoundingClientRect().width);
+  dots.style.visibility = "";
+  return width;
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -296,11 +305,7 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
       }
       retries = 0;
 
-      // La larghezza dei puntini: si mostra per misurarla, senza dipingerla.
-      dots.hidden = false;
-      dots.style.visibility = "hidden";
-      const dotsWidth = Math.ceil(dots.getBoundingClientRect().width);
-      dots.style.visibility = "";
+      const dotsWidth = dotsWidthOf(dots);
 
       const fit = fitBar(widths, { available, gap, dotsWidth });
       const retreating = new Set<number>(fit.retreat.map((id) => Number(id)));
