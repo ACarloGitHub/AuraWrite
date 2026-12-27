@@ -242,7 +242,6 @@ export function resolveVerticalMerges(rows: ImportedTableCell[][]): ImportedTabl
   );
   const open: (ImportedTableCell | null)[] = [];
   for (const row of grown) {
-    const kept: ImportedTableCell[] = [];
     let col = 0;
     for (const cell of row) {
       const span = Math.max(1, cell.colspan);
@@ -257,7 +256,6 @@ export function resolveVerticalMerges(rows: ImportedTableCell[][]): ImportedTabl
         // Le colonne restano aperte: la fusione continua giù.
       } else {
         for (let k = col; k < col + span; k++) open[k] = cell;
-        kept.push(cell);
       }
       col += span;
     }
