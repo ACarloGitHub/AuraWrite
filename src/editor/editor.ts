@@ -391,6 +391,47 @@ const codeBlockSpec: NodeSpec = {
   },
 };
 
+/** The inline style of an image: frame, shadow, opacity, transform and float. */
+function imageStyleDeclaration(node: PMNode): string {
+  // T1.4, D10 rule 1: the frame and the shadow must travel with the image,
+  // or print and the exported HTML would lose them. The editor draws the
+  // frame as an `outline` (it takes no room), so the export does too.
+  const style = normalizeImageStyle(node.attrs as Record<string, unknown>);
+  const css = computeImageCss(style);
+  // Exempt from the generic `.ProseMirror img` decoration (4px radius, 1px
+  // transparent border) and from its max-height cap, exactly like the
+  // editor's own wrapper does; the chosen radius is written even when 0.
+  const styleParts: string[] = [
+    `border-radius: ${style.cornerRadius}px`,
+    "border: 0",
+    "max-height: none",
+  ];
+  if (css.border) {
+    styleParts.push(`outline: ${css.border}`);
+    styleParts.push("outline-offset: 0px");
+  }
+  if (css.boxShadow) styleParts.push(`box-shadow: ${css.boxShadow}`);
+  const opacity = Number(node.attrs.opacity);
+  if (isFinite(opacity) && opacity < 100) styleParts.push(`opacity: ${Math.max(0, opacity) / 100}`);
+  // U5/U6, D10 rule 1: rotation and mirroring travel inline, so the printed
+  // sheet and the exported HTML rotate like the editor does (the box has
+  // done this since U5; the image carried only the markers until now).
+  const transform = transformStyleOf(node.attrs as Record<string, unknown>);
+  if (transform) styleParts.push(`transform: ${transform}`);
+  const align = String(node.attrs.align ?? "center");
+  if (isWrapping(textConditionOf(node)) && (align === "left" || align === "right") && !node.attrs.free) {
+    // Self-contained float: the exported HTML has no stylesheet, so the
+    // float and its air (frame and shadow included) travel inline. The air is
+    // the same number the node views paint and the page counter adds up.
+    const gap = floatGapPx(node.attrs as Record<string, unknown>, node.type.name);
+    styleParts.push(`float: ${align}`);
+    styleParts.push(`${align === "left" ? "margin-right" : "margin-left"}: ${gap}px`);
+    styleParts.push("margin-top: 0");
+    styleParts.push("margin-bottom: 0");
+  }
+  return styleParts.join("; ");
+}
+
 const imageSpec: NodeSpec = {
   inline: false,
   group: "block",
@@ -464,43 +505,8 @@ const imageSpec: NodeSpec = {
     if (!node.attrs.aspectLocked) attrs["data-aspect-unlocked"] = "";
     Object.assign(attrs, imageStyleToDOM(node));
     Object.assign(attrs, captionMemoryToDOM(node.attrs as Record<string, unknown>));
-    // T1.4, D10 rule 1: the frame and the shadow must travel with the image,
-    // or print and the exported HTML would lose them. The editor draws the
-    // frame as an `outline` (it takes no room), so the export does too.
-    const style = normalizeImageStyle(node.attrs as Record<string, unknown>);
-    const css = computeImageCss(style);
-    // Exempt from the generic `.ProseMirror img` decoration (4px radius, 1px
-    // transparent border) and from its max-height cap, exactly like the
-    // editor's own wrapper does; the chosen radius is written even when 0.
-    const styleParts: string[] = [
-      `border-radius: ${style.cornerRadius}px`,
-      "border: 0",
-      "max-height: none",
-    ];
-    if (css.border) {
-      styleParts.push(`outline: ${css.border}`);
-      styleParts.push("outline-offset: 0px");
-    }
-    if (css.boxShadow) styleParts.push(`box-shadow: ${css.boxShadow}`);
-    const opacity = Number(node.attrs.opacity);
-    if (isFinite(opacity) && opacity < 100) styleParts.push(`opacity: ${Math.max(0, opacity) / 100}`);
-    // U5/U6, D10 rule 1: rotation and mirroring travel inline, so the printed
-    // sheet and the exported HTML rotate like the editor does (the box has
-    // done this since U5; the image carried only the markers until now).
-    const transform = transformStyleOf(node.attrs as Record<string, unknown>);
-    if (transform) styleParts.push(`transform: ${transform}`);
-    const align = String(node.attrs.align ?? "center");
-    if (isWrapping(textConditionOf(node)) && (align === "left" || align === "right") && !node.attrs.free) {
-      // Self-contained float: the exported HTML has no stylesheet, so the
-      // float and its air (frame and shadow included) travel inline. The air is
-      // the same number the node views paint and the page counter adds up.
-      const gap = floatGapPx(node.attrs as Record<string, unknown>, node.type.name);
-      styleParts.push(`float: ${align}`);
-      styleParts.push(`${align === "left" ? "margin-right" : "margin-left"}: ${gap}px`);
-      styleParts.push("margin-top: 0");
-      styleParts.push("margin-bottom: 0");
-    }
-    if (styleParts.length) attrs.style = styleParts.join("; ");
+    const styleDeclaration = imageStyleDeclaration(node);
+    if (styleDeclaration) attrs.style = styleDeclaration;
     return ["img", attrs];
   },
 };
