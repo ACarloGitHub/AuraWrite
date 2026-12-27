@@ -76,8 +76,12 @@ export const LANGUAGES: { code: string; name: string }[] = [
   { code: "hin", name: "हिन्दी" },
 ];
 
+const QUALITY_SUFFIXES: Record<OcrQuality, string> = {
+  best: "",
+  medium: "_medium",
+  fast: "_fast",
+};
+
 export function fileSuffixForQuality(q: OcrQuality): string {
-  if (q === "medium") return "_medium";
-  if (q === "fast") return "_fast";
-  return "";
+  return QUALITY_SUFFIXES[q] ?? "";
 }
