@@ -310,6 +310,18 @@ export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry
   return { shaft: null, outline: doubleArrowOutline(inset, width, height, midY, headLength, half) };
 }
 
+function ellipseHandleAnchors(width: number, height: number, midY: number, inset: number): ShapeAnchors {
+  return {
+    east: { x: width - inset, y: midY },
+    west: { x: inset, y: midY },
+    north: { x: width / 2, y: inset },
+    south: { x: width / 2, y: height - inset },
+    // A corner of the box: it grows and shrinks both axes together, which is
+    // how an ellipse becomes a circle and a circle stays one.
+    scale: { x: width - inset, y: inset },
+  };
+}
+
 /** The points the handles are placed on: the drawing's own corners. */
 export function shapeHandleAnchors(params: ShapeParams, box: ShapeBox): ShapeAnchors {
   const width = Math.max(1, box.width);
@@ -324,15 +336,7 @@ export function shapeHandleAnchors(params: ShapeParams, box: ShapeBox): ShapeAnc
   }
 
   if (params.kind === "ellipse" || params.kind === "star") {
-    return {
-      east: { x: width - inset, y: midY },
-      west: { x: inset, y: midY },
-      north: { x: width / 2, y: inset },
-      south: { x: width / 2, y: height - inset },
-      // A corner of the box: it grows and shrinks both axes together, which is
-      // how an ellipse becomes a circle and a circle stays one.
-      scale: { x: width - inset, y: inset },
-    };
+    return ellipseHandleAnchors(width, height, midY, inset);
   }
 
   const headLength = headLengthOf(params, { width, height }, inset);
