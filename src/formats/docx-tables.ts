@@ -310,29 +310,34 @@ function readTable(tbl: any): ImportedTable {
   return { rows: resolveVerticalMerges(rows), gridCols, rowHeights };
 }
 
-export async function extractTablesFromDocx(
-  arrayBuffer: ArrayBuffer
-): Promise<ImportedTable[]> {
+/** The `w:body` of the Word document inside the zip, or null when there is none. */
+async function readDocumentBody(arrayBuffer: ArrayBuffer): Promise<any> {
   let docXml: string;
   try {
     const zip = await JSZip.loadAsync(arrayBuffer);
     const file = zip.file("word/document.xml");
-    if (!file) return [];
+    if (!file) return null;
     docXml = await file.async("text");
   } catch {
-    return [];
+    return null;
   }
 
   const parser = getDOMParser();
-  if (!parser) return [];
+  if (!parser) return null;
   let xmlDoc: any;
   try {
     xmlDoc = parser.parseFromString(docXml, "application/xml");
   } catch {
-    return [];
+    return null;
   }
 
-  const body = getFirstChildByNS(xmlDoc.documentElement, W_NS, "body");
+  return getFirstChildByNS(xmlDoc.documentElement, W_NS, "body");
+}
+
+export async function extractTablesFromDocx(
+  arrayBuffer: ArrayBuffer
+): Promise<ImportedTable[]> {
+  const body = await readDocumentBody(arrayBuffer);
   if (!body) return [];
 
   const tblNodes = getElementsByTagNameNS(body, W_NS, "tbl");
