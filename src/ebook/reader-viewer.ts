@@ -107,6 +107,13 @@ async function exportReaderToAudiobook(): Promise<void> {
   await exportToAudiobookGenerator({ ebookPath: book.path });
 }
 
+function updateReaderSetting(field: keyof ReaderSettings, value: string): void {
+  settings = { ...settings, [field]: value };
+  readerSettingsSave(settings);
+  applySettings();
+  restoreScroll();
+}
+
 function buildViewer(): void {
   const node = el();
   node.classList.remove("hidden");
@@ -165,32 +172,17 @@ function buildViewer(): void {
   const fontEl = node.querySelector<HTMLSelectElement>("#reader-font");
   if (fontEl) {
     fontEl.value = settings.fontFamily;
-    fontEl.addEventListener("change", () => {
-      settings = { ...settings, fontFamily: fontEl.value };
-      readerSettingsSave(settings);
-      applySettings();
-      restoreScroll();
-    });
+    fontEl.addEventListener("change", () => updateReaderSetting("fontFamily", fontEl.value));
   }
   const sizeEl = node.querySelector<HTMLSelectElement>("#reader-font-size");
   if (sizeEl) {
     sizeEl.value = settings.fontSize;
-    sizeEl.addEventListener("change", () => {
-      settings = { ...settings, fontSize: sizeEl.value };
-      readerSettingsSave(settings);
-      applySettings();
-      restoreScroll();
-    });
+    sizeEl.addEventListener("change", () => updateReaderSetting("fontSize", sizeEl.value));
   }
   const lhEl = node.querySelector<HTMLSelectElement>("#reader-line-height");
   if (lhEl) {
     lhEl.value = settings.lineHeight;
-    lhEl.addEventListener("change", () => {
-      settings = { ...settings, lineHeight: lhEl.value };
-      readerSettingsSave(settings);
-      applySettings();
-      restoreScroll();
-    });
+    lhEl.addEventListener("change", () => updateReaderSetting("lineHeight", lhEl.value));
   }
 
   if (fixedLayout) {
