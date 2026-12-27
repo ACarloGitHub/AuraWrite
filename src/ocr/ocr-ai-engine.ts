@@ -285,6 +285,19 @@ function ensureVramSufficient(status: OcrAiStatus): void {
   }
 }
 
+function pagesInRange(
+  totalPages: number,
+  pageRange?: { start: number; end: number } | null
+): number[] {
+  const rangeStart = pageRange?.start ?? 1;
+  const rangeEnd = pageRange?.end ?? totalPages;
+  const pages: number[] = [];
+  for (let p = rangeStart; p <= Math.min(rangeEnd, totalPages); p++) {
+    pages.push(p);
+  }
+  return pages;
+}
+
 export async function runOcrAi(
   filePath: string,
   quantization: string,
@@ -388,11 +401,7 @@ export async function runOcrAi(
     totalPages = pdf.numPages;
 
     // Build list of pages to process based on page range
-    const rangeStart = pageRange?.start ?? 1;
-    const rangeEnd = pageRange?.end ?? totalPages;
-    for (let p = rangeStart; p <= Math.min(rangeEnd, totalPages); p++) {
-      pagesToProcess.push(p);
-    }
+    pagesToProcess.push(...pagesInRange(totalPages, pageRange));
 
     if (pagesToProcess.length === 0) {
       await ocrAiStopServer();
