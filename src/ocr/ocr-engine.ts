@@ -59,6 +59,13 @@ function matchesActiveWorker(language: string, quality: OcrQuality): boolean {
   );
 }
 
+/** Dimentica il worker attivo (dopo che è stato terminato). */
+function clearActiveWorker(): void {
+  activeWorker = null;
+  activeWorkerLang = null;
+  activeWorkerQuality = null;
+}
+
 async function ensureModelAvailable(
   language: string,
   quality: OcrQuality,
@@ -118,9 +125,7 @@ export async function getOcrWorker(
   if (!matchesActiveWorker(language, quality)) {
     if (activeWorker) {
       await activeWorker.terminate();
-      activeWorker = null;
-      activeWorkerLang = null;
-      activeWorkerQuality = null;
+      clearActiveWorker();
     }
   }
 
@@ -244,9 +249,7 @@ export async function recognizeImage(
 export async function terminateOcrWorker(): Promise<void> {
   if (activeWorker) {
     await activeWorker.terminate();
-    activeWorker = null;
-    activeWorkerLang = null;
-    activeWorkerQuality = null;
+    clearActiveWorker();
     activeOnProgress = null;
     loggerCurrentPage = 0;
     loggerTotalPages = 0;
