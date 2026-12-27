@@ -407,6 +407,27 @@ function clearEditor(): void {
   window.dispatchEvent(event);
 }
 
+async function revertDocumentToSaved(doc: Document): Promise<boolean> {
+  try {
+    const latestVersion = await getLatestVersion(doc.id);
+    if (latestVersion && latestVersion.content_json) {
+      // Ripristina il contenuto dal DB
+      doc.content_json = latestVersion.content_json;
+      // Aggiorna il documento nel DB
+      await updateDocument(doc);
+      console.log("Document reverted to last saved version");
+    } else {
+      // Nessuna versione salvata, documento vuoto
+      doc.content_json = "";
+      await updateDocument(doc);
+    }
+    return true;
+  } catch (error) {
+    console.error("Failed to revert document:", error);
+    return false;
+  }
+}
+
 /**
  * Gestisce la chiusura di un documento con modifiche non salvate
  * Mostra i dialog e gestisce le azioni
@@ -448,21 +469,7 @@ export async function handleCloseDocument(): Promise<'proceed' | 'cancel'> {
     
     // Carica l'ultima versione dal database
     if (currentDocument) {
-      try {
-        const latestVersion = await getLatestVersion(currentDocument.id);
-        if (latestVersion && latestVersion.content_json) {
-          // Ripristina il contenuto dal DB
-          currentDocument.content_json = latestVersion.content_json;
-          // Aggiorna il documento nel DB
-          await updateDocument(currentDocument);
-          console.log("Document reverted to last saved version");
-        } else {
-          // Nessuna versione salvata, documento vuoto
-          currentDocument.content_json = "";
-          await updateDocument(currentDocument);
-        }
-      } catch (error) {
-        console.error("Failed to revert document:", error);
+      if (!(await revertDocumentToSaved(currentDocument))) {
         return 'cancel';
       }
     }
