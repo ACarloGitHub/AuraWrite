@@ -222,6 +222,33 @@ function buildTocXml(tocItems: Array<{ label: string; href: string; level: numbe
 </nav>`;
 }
 
+async function addCoverToZip(
+  zip: JSZip,
+  imagesDir: string,
+  OEBPS: string,
+  coverPath: string
+): Promise<string> {
+  try {
+    const coverBase64 = await invoke<string>("load_binary_file", { path: coverPath });
+    const bytes = base64ToBytes(coverBase64);
+    const ext = /\.(\w{2,5})$/.exec(coverPath.toLowerCase())?.[1] || "png";
+    zip.file(`${imagesDir}/cover.${ext}`, bytes);
+    zip.file(
+      `${OEBPS}/cover.xhtml`,
+      `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>Cover</title></head>
+<body><img src="images/cover.${ext}" alt="Cover"/></body>
+</html>`
+    );
+    return `<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml" properties="cover-image"/>`;
+  } catch (e) {
+    console.warn("[epub-export] cover failed:", e);
+    return "";
+  }
+}
+
 export async function exportProjectToEpub(
   projectId: string,
   config: EbookExportConfig,
@@ -287,24 +314,7 @@ export async function exportProjectToEpub(
 
   let coverManifest = "";
   if (config.metadata.coverPath) {
-    try {
-      const coverBase64 = await invoke<string>("load_binary_file", { path: config.metadata.coverPath });
-      const bytes = base64ToBytes(coverBase64);
-      const ext = /\.(\w{2,5})$/.exec(config.metadata.coverPath.toLowerCase())?.[1] || "png";
-      zip.file(`${imagesDir}/cover.${ext}`, bytes);
-      zip.file(
-        `${OEBPS}/cover.xhtml`,
-        `<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
-<head><title>Cover</title></head>
-<body><img src="images/cover.${ext}" alt="Cover"/></body>
-</html>`
-      );
-      coverManifest = `<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml" properties="cover-image"/>`;
-    } catch (e) {
-      console.warn("[epub-export] cover failed:", e);
-    }
+    coverManifest = await addCoverToZip(zip, imagesDir, OEBPS, config.metadata.coverPath);
   }
 
   let chapIndex = 0;
