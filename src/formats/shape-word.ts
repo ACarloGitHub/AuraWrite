@@ -34,6 +34,22 @@ function svgDataUrl(svg: SVGSVGElement): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
 }
 
+/** Dipinge l'immagine in un canvas al doppio delle sue misure; null senza contesto 2D. */
+function paintShapeCanvas(
+  image: HTMLImageElement,
+  widthPx: number,
+  heightPx: number,
+): HTMLCanvasElement | null {
+  const scale = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(widthPx * scale);
+  canvas.height = Math.round(heightPx * scale);
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /** The drawing as a PNG at twice its size; null when the browser cannot paint. */
 export async function shapeBitmap(node: PMNode): Promise<ShapeBitmap | null> {
   const attrs = node.attrs as Record<string, unknown>;
@@ -53,13 +69,8 @@ export async function shapeBitmap(node: PMNode): Promise<ShapeBitmap | null> {
   const image = await loadImage(url);
   if (!image) return null;
 
-  const scale = 2;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(widthPx * scale);
-  canvas.height = Math.round(heightPx * scale);
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const canvas = paintShapeCanvas(image, widthPx, heightPx);
+  if (!canvas) return null;
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) return null;
