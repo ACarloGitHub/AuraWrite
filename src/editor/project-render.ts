@@ -339,6 +339,16 @@ interface RowName {
   set(value: string): void;
 }
 
+/** Pittura l'aspetto di una riga: colori del nome e box. */
+function paintRowLook(
+  header: HTMLElement,
+  itemType: "project" | "section" | "document",
+  item: CustomizableRowItem
+): void {
+  applyItemColors(header, item.bg_color, item.text_color, itemType);
+  paintRowBox(header, item.box_style);
+}
+
 function templateStyleNames(): string[] | undefined {
   const tpl = currentProject?.template_type ? getTemplate(currentProject.template_type) : null;
   const names = tpl?.styles?.map((s) => s.name) || [];
@@ -568,8 +578,7 @@ function createProjectRow(project: Project, active: boolean): HTMLElement {
     div.appendChild(sectionsList);
   }
 
-  applyItemColors(header, project.bg_color, project.text_color, "project");
-  paintRowBox(header, project.box_style);
+  paintRowLook(header, "project", project);
 
   return div;
 }
@@ -804,8 +813,7 @@ export function createSectionElement(section: Section): HTMLElement {
     div.appendChild(docsList);
   }
 
-  applyItemColors(header, section.bg_color, section.text_color, "section");
-  paintRowBox(header, section.box_style);
+  paintRowLook(header, "section", section);
 
   return div;
 }
@@ -942,8 +950,7 @@ export function createDocumentElement(doc: Document): HTMLElement {
   });
   div.appendChild(header);
 
-  applyItemColors(header, doc.bg_color, doc.text_color, "document");
-  paintRowBox(header, doc.box_style);
+  paintRowLook(header, "document", doc);
 
   return div;
 }
