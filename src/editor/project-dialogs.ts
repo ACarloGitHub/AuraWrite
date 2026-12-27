@@ -117,6 +117,32 @@ export interface TemplateDialogResult {
   createDocuments?: boolean;
 }
 
+function refreshTemplateStyleUI(
+  typeSelect: HTMLSelectElement,
+  styleGroup: HTMLDivElement,
+  styleHint: HTMLParagraphElement,
+  styleSelect: HTMLSelectElement,
+  chefVariantGroup: HTMLDivElement
+): void {
+  const tpl = getTemplate(typeSelect.value);
+  if (tpl && tpl.requiresStyleChoice && tpl.styles.length > 0) {
+    styleGroup.style.display = '';
+    styleHint.style.display = '';
+    styleSelect.innerHTML = tpl.styles.map((s) =>
+      `<option value="${s.name}"${s.name === tpl.defaultStyleName ? ' selected' : ''}>${s.name}</option>`
+    ).join('');
+  } else {
+    styleGroup.style.display = 'none';
+    styleHint.style.display = 'none';
+    styleSelect.innerHTML = '';
+  }
+  if (typeSelect.value === 'chef') {
+    chefVariantGroup.style.display = '';
+  } else {
+    chefVariantGroup.style.display = 'none';
+  }
+}
+
 export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
   return new Promise((resolve) => {
     const templateOptions = listTemplates().map((t) =>
@@ -184,25 +210,8 @@ export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
       }
     });
 
-    const refreshStyleOptions = () => {
-      const tpl = getTemplate(typeSelect.value);
-      if (tpl && tpl.requiresStyleChoice && tpl.styles.length > 0) {
-        styleGroup.style.display = '';
-        styleHint.style.display = '';
-        styleSelect.innerHTML = tpl.styles.map((s) =>
-          `<option value="${s.name}"${s.name === tpl.defaultStyleName ? ' selected' : ''}>${s.name}</option>`
-        ).join('');
-      } else {
-        styleGroup.style.display = 'none';
-        styleHint.style.display = 'none';
-        styleSelect.innerHTML = '';
-      }
-      if (typeSelect.value === 'chef') {
-        chefVariantGroup.style.display = '';
-      } else {
-        chefVariantGroup.style.display = 'none';
-      }
-    };
+    const refreshStyleOptions = () =>
+      refreshTemplateStyleUI(typeSelect, styleGroup, styleHint, styleSelect, chefVariantGroup);
     typeSelect.addEventListener('change', refreshStyleOptions);
     refreshStyleOptions();
 
