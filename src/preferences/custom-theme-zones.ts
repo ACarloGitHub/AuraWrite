@@ -32,6 +32,14 @@ interface ResolvedZoneImages {
   zoneUrls: Map<CustomZoneKey, string>;
 }
 
+/** The group's image look: what a panel without a look of its own takes. */
+interface ZoneGroupLook {
+  railColor: string;
+  image: string;
+  opacity: number;
+  fit: { size: string; position: string; repeat: string };
+}
+
 /** The five panels and the two rails, in the order the theme thinks of them. */
 const ZONES: ZoneElement[] = [
   { key: "projects", selector: "#project-panel" },
@@ -149,6 +157,29 @@ function paintCanvasImage(canvas: HTMLElement, prefs: Preferences, canvasUrl: st
   }
 }
 
+/** Paints one zone: its own colour and image, or the group's. */
+function paintZoneImage(
+  el: HTMLElement,
+  zone: ZoneElement,
+  prefs: Preferences,
+  group: ZoneGroupLook,
+  zoneUrls: Map<CustomZoneKey, string>,
+): void {
+  const isRail = zone.key.startsWith("rail-");
+  const own = prefs.customZoneLooks[zone.key];
+  const baseColor = isRail ? group.railColor : prefs.customPanel;
+  const color = own?.color || baseColor;
+  // A rail takes an image only from its own look; a panel also takes the
+  // group's.
+  const url = zoneUrls.get(zone.key) || (isRail ? "" : group.image);
+  clearZoneImageVars(el);
+  if (!url) return;
+  el.style.setProperty("--zone-image", imageValue(url, color, baseColor, group.opacity));
+  el.style.setProperty("--zone-size", group.fit.size);
+  el.style.setProperty("--zone-position", group.fit.position);
+  el.style.setProperty("--zone-repeat", group.fit.repeat);
+}
+
 /**
  * Repaints the background images of the canvas and of the zones. Runs after
  * `applyZoneColours`; a change of theme mid-flight discards the result.
@@ -172,21 +203,15 @@ export async function applyZoneImages(prefs: Preferences): Promise<void> {
   const canvas = canvasElement();
   if (canvas) paintCanvasImage(canvas, prefs, canvasUrl);
 
+  const group: ZoneGroupLook = {
+    railColor: railGroup,
+    image: groupUrl,
+    opacity: groupOpacity,
+    fit: groupFit,
+  };
   for (const zone of ZONES) {
     const el = zoneElement(zone);
     if (!el) continue;
-    const isRail = zone.key.startsWith("rail-");
-    const own = prefs.customZoneLooks[zone.key];
-    const baseColor = isRail ? railGroup : prefs.customPanel;
-    const color = own?.color || baseColor;
-    // A rail takes an image only from its own look; a panel also takes the
-    // group's.
-    const url = zoneUrls.get(zone.key) || (isRail ? "" : groupUrl);
-    clearZoneImageVars(el);
-    if (!url) continue;
-    el.style.setProperty("--zone-image", imageValue(url, color, baseColor, groupOpacity));
-    el.style.setProperty("--zone-size", groupFit.size);
-    el.style.setProperty("--zone-position", groupFit.position);
-    el.style.setProperty("--zone-repeat", groupFit.repeat);
+    paintZoneImage(el, zone, prefs, group, zoneUrls);
   }
 }
