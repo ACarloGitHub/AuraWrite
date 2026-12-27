@@ -121,15 +121,7 @@ function colorPickerMarkup(
             <span class="color-custom-label">Custom</span>
           </div>
         </div>
-        ${showStyle ? `
-        <div class="color-picker-section">
-          <label>Writing Style</label>
-          <select id="cp-style" class="cp-style-select">
-            <option value="" ${!selectedStyle ? 'selected' : ''}>Template default</option>
-            ${(styles || []).map(s => `<option value="${escapeAttr(s)}" ${selectedStyle === s ? 'selected' : ''}>${escapeAttr(s)}</option>`).join('')}
-          </select>
-        </div>
-        ` : ''}
+        ${writingStyleSection(showStyle, styles, selectedStyle)}
         <div class="color-picker-section">
           <label>Box</label>
 ${boxControlsMarkup()}
@@ -179,6 +171,23 @@ function boxControlsMarkup(): string {
               <div class="cp-box-row"><span>Opacity %</span><input type="number" id="cp-box-bg-opacity" min="0" max="100" step="1"></div>
             </div>
           </div>`;
+}
+
+function writingStyleSection(
+  showStyle: boolean | undefined,
+  styles: string[] | undefined,
+  selectedStyle: string | undefined
+): string {
+  if (!showStyle) return '';
+  return `
+        <div class="color-picker-section">
+          <label>Writing Style</label>
+          <select id="cp-style" class="cp-style-select">
+            <option value="" ${!selectedStyle ? 'selected' : ''}>Template default</option>
+            ${(styles || []).map(s => `<option value="${escapeAttr(s)}" ${selectedStyle === s ? 'selected' : ''}>${escapeAttr(s)}</option>`).join('')}
+          </select>
+        </div>
+        `;
 }
 
 export function openColorPicker(options: ColorPickerOptions): void {
