@@ -285,6 +285,21 @@ function readRowHeight(tr: any): number | null {
   return Math.round(twips / 15);
 }
 
+/** The column grid of the table (`w:tblGrid`), or undefined when there is none. */
+function readGridCols(tbl: any): number[] | undefined {
+  const tblGrid = getFirstChildByNS(tbl, W_NS, "tblGrid");
+  if (!tblGrid) return undefined;
+  const cols: number[] = [];
+  for (let c = tblGrid.firstChild; c; c = c.nextSibling) {
+    if (c.namespaceURI === W_NS && c.localName === "gridCol") {
+      const w = c.getAttribute("w:w");
+      const n = w ? parseInt(w, 10) : 0;
+      cols.push(isNaN(n) ? 0 : n);
+    }
+  }
+  return cols.length > 0 ? cols : undefined;
+}
+
 function readTable(tbl: any): ImportedTable {
   const rows: ImportedTableCell[][] = [];
   const rowHeights: (number | null)[] = [];
@@ -294,19 +309,7 @@ function readTable(tbl: any): ImportedTable {
       rowHeights.push(readRowHeight(child));
     }
   }
-  const tblGrid = getFirstChildByNS(tbl, W_NS, "tblGrid");
-  let gridCols: number[] | undefined;
-  if (tblGrid) {
-    const cols: number[] = [];
-    for (let c = tblGrid.firstChild; c; c = c.nextSibling) {
-      if (c.namespaceURI === W_NS && c.localName === "gridCol") {
-        const w = c.getAttribute("w:w");
-        const n = w ? parseInt(w, 10) : 0;
-        cols.push(isNaN(n) ? 0 : n);
-      }
-    }
-    if (cols.length > 0) gridCols = cols;
-  }
+  const gridCols = readGridCols(tbl);
   return { rows: resolveVerticalMerges(rows), gridCols, rowHeights };
 }
 
