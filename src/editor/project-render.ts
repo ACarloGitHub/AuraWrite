@@ -33,7 +33,6 @@ import {
   currentDocument,
   projects,
   documents,
-  sections,
   expandedSections,
   childSectionsOf,
 } from "./project-state";
