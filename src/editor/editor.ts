@@ -945,18 +945,27 @@ export type SchemaMarkType = MarkType;
 
 const wordCountPluginKey = new PluginKey("wordCount");
 
+function notifyWordCount(view: EditorView): void {
+  const updateFn = (window as Window & { updateWordCount?: (view: EditorView) => void }).updateWordCount;
+  if (updateFn) {
+    updateFn(view);
+  }
+}
+
 const wordCountPlugin = new Plugin({
   key: wordCountPluginKey,
-  view: () => ({
-    update(view, prevState) {
-      if (view.state.doc !== prevState.doc) {
-        const updateFn = (window as Window & { updateWordCount?: (view: EditorView) => void }).updateWordCount;
-        if (updateFn) {
-          updateFn(view);
+  view: (view) => {
+    // The plugin views are recreated when a document is replaced with updateState
+    // (opening a document): refresh the count as soon as the view exists.
+    notifyWordCount(view);
+    return {
+      update(view, prevState) {
+        if (view.state.doc !== prevState.doc) {
+          notifyWordCount(view);
         }
-      }
-    },
-  }),
+      },
+    };
+  },
 });
 
 export { wordCountPlugin };
