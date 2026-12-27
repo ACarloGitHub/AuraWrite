@@ -197,6 +197,16 @@ export async function parseEpubToc(dir: string, pkg: EpubPackage): Promise<EpubT
   return null;
 }
 
+function tocNavOf(doc: Document): Element | null {
+  const navs = Array.from(doc.querySelectorAll("nav"));
+  return (
+    navs.find((n) => n.getAttribute("epub:type")?.split(/\s+/).includes("toc")) ??
+    navs.find((n) => n.getAttribute("type") === "toc") ??
+    navs[0] ??
+    null
+  );
+}
+
 async function tryNavToc(dir: string, pkg: EpubPackage): Promise<EpubTocEntry[] | null> {
   if (!pkg.navHref) return null;
   const path = resolveEpubPath(pkg.opfPath, pkg.navHref);
@@ -207,11 +217,7 @@ async function tryNavToc(dir: string, pkg: EpubPackage): Promise<EpubTocEntry[] 
     return null;
   }
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const navs = Array.from(doc.querySelectorAll("nav"));
-  const tocNav =
-    navs.find((n) => n.getAttribute("epub:type")?.split(/\s+/).includes("toc")) ??
-    navs.find((n) => n.getAttribute("type") === "toc") ??
-    navs[0];
+  const tocNav = tocNavOf(doc);
   if (!tocNav) return null;
   const ol = tocNav.querySelector(":scope > ol");
   if (!ol) return null;
