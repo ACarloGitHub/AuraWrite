@@ -137,6 +137,17 @@ function vaultImagePath(src: string, safeDocTitle: string): string | null {
   return null; // keep as-is for data: or http(s) URLs
 }
 
+/** The wikilink for an internal document link, or null to keep it as-is. */
+function vaultLinkPath(href: string, allDocs: Document[]): string | null {
+  const m = href.match(/^aurawrite-doc:\/\/([a-zA-Z0-9-]+)$/);
+  if (m) {
+    const id = m[1];
+    const target = allDocs.find((d) => d.id === id);
+    return `[[${target ? target.title : id}]]`;
+  }
+  return null; // keep as-is for http(s), mailto, etc.
+}
+
 /**
  * Convert a single document's ProseMirror JSON content to a .md file string,
  * including the YAML frontmatter and the markdown body.
@@ -168,15 +179,7 @@ function documentToMarkdown(
       useObsidianWikilinks: true,
       imagePathFor: (src: string) => vaultImagePath(src, safeDocTitle),
       // Link: rewrite aurawrite-doc://<id> to [[Title]]
-      linkPathFor: (href: string) => {
-        const m = href.match(/^aurawrite-doc:\/\/([a-zA-Z0-9-]+)$/);
-        if (m) {
-          const id = m[1];
-          const target = allDocs.find((d) => d.id === id);
-          return `[[${target ? target.title : id}]]`;
-        }
-        return null; // keep as-is for http(s), mailto, etc.
-      },
+      linkPathFor: (href: string) => vaultLinkPath(href, allDocs),
     });
   } catch (e) {
     // Fallback: emit a warning block with the raw JSON
