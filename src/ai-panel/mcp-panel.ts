@@ -551,7 +551,8 @@ function renderWebActivity(): void {
     const div = document.createElement("div");
     div.className = "mcp-plan-task";
     const timeStr = new Date(entry.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    div.innerHTML = `<span class="mcp-plan-task-text">${typeIcons[entry.type] || WEB_UNKNOWN_ICON} <small>${timeStr}</small> ${entry.query.length > 60 ? entry.query.slice(0, 57) + "..." : entry.query}</span>`;
+    const shownQuery = entry.query.length > 60 ? entry.query.slice(0, 57) + "..." : entry.query;
+    div.innerHTML = `<span class="mcp-plan-task-text">${typeIcons[entry.type] || WEB_UNKNOWN_ICON} <small>${timeStr}</small> ${escapeHtml(shownQuery)}</span>`;
     container.appendChild(div);
   }
 }
