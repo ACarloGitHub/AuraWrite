@@ -52,6 +52,16 @@ export function isReaderViewerOpen(): boolean {
   return !!node && !node.classList.contains("hidden");
 }
 
+function readingStartState(
+  saved: ReaderBookState | undefined,
+  total: number,
+): { showingCover: boolean; chapterIndex: number } {
+  const hasPosition = !!saved && (saved.chapterIndex > 0 || saved.scrollRatio > 0);
+  let chapterIndex = saved?.chapterIndex ?? 0;
+  if (chapterIndex >= total) chapterIndex = 0;
+  return { showingCover: !hasPosition, chapterIndex };
+}
+
 /** Open the reader viewer for a book (the EPUB is already unpacked). */
 export async function openReaderViewer(book: ReaderBook): Promise<void> {
   const dir = await readerWorkDir(book.id);
@@ -69,11 +79,9 @@ export async function openReaderViewer(book: ReaderBook): Promise<void> {
   currentReadingList = readingList;
   fixedLayout = pkg.fixedLayout;
 
-  const saved = stateMap[book.id];
-  const hasPosition = !!saved && (saved.chapterIndex > 0 || saved.scrollRatio > 0);
-  showingCover = !hasPosition;
-  currentChapterIndex = saved?.chapterIndex ?? 0;
-  if (currentChapterIndex >= readingList.length) currentChapterIndex = 0;
+  const start = readingStartState(stateMap[book.id], readingList.length);
+  showingCover = start.showingCover;
+  currentChapterIndex = start.chapterIndex;
 
   buildViewer();
   document.body.classList.add("reader-mode");
