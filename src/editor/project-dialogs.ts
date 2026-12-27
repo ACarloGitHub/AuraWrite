@@ -143,6 +143,32 @@ function refreshTemplateStyleUI(
   }
 }
 
+function templateResultOf(
+  overlay: HTMLElement,
+  nameInput: HTMLInputElement,
+  typeSelect: HTMLSelectElement,
+  chefVariantSelect: HTMLSelectElement,
+  styleSelect: HTMLSelectElement,
+  createSectionsCheckbox: HTMLInputElement,
+  createDocumentsCheckbox: HTMLInputElement
+): TemplateDialogResult | null {
+  const name = nameInput?.value.trim();
+  if (!name) {
+    nameInput?.focus();
+    return null;
+  }
+  const tpl = getTemplate(typeSelect.value);
+  overlay.remove();
+  return {
+    name,
+    templateType: typeSelect.value,
+    chefVariant: typeSelect.value === 'chef' ? (chefVariantSelect.value as "a" | "b") : undefined,
+    selectedStyle: (tpl && tpl.requiresStyleChoice && styleSelect.value) ? styleSelect.value : undefined,
+    createSections: createSectionsCheckbox.checked,
+    createDocuments: createDocumentsCheckbox.checked,
+  };
+}
+
 export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
   return new Promise((resolve) => {
     const templateOptions = listTemplates().map((t) =>
@@ -230,21 +256,17 @@ export function showTemplateDialog(): Promise<TemplateDialogResult | null> {
           overlay.remove();
           resolve(null);
         } else if (act === 'create') {
-          const name = nameInput?.value.trim();
-          if (!name) {
-            nameInput?.focus();
-            return;
-          }
-          const tpl = getTemplate(typeSelect.value);
-          overlay.remove();
-          resolve({
-            name,
-            templateType: typeSelect.value,
-            chefVariant: typeSelect.value === 'chef' ? (chefVariantSelect.value as "a" | "b") : undefined,
-            selectedStyle: (tpl && tpl.requiresStyleChoice && styleSelect.value) ? styleSelect.value : undefined,
-            createSections: createSectionsCheckbox.checked,
-            createDocuments: createDocumentsCheckbox.checked,
-          });
+          const result = templateResultOf(
+            overlay,
+            nameInput,
+            typeSelect,
+            chefVariantSelect,
+            styleSelect,
+            createSectionsCheckbox,
+            createDocumentsCheckbox
+          );
+          if (!result) return;
+          resolve(result);
         }
       });
     });
