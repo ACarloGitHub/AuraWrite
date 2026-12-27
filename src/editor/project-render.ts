@@ -88,26 +88,23 @@ export function refreshActiveHighlight(docId: string, sectionId: string | null):
 // RENDERING
 // ============================================================================
 
+/**
+ * Mostra o nasconde i quattro pulsanti d'azione del pannello quando c'è un
+ * progetto aperto: la decisione è una sola per tutti.
+ */
+function setProjectActionButtons(visible: boolean): void {
+  const display = visible ? "inline-flex" : "none";
+  for (const id of ["btn-back-projects", "btn-ai-settings", "btn-read-project", "btn-save-db"]) {
+    const btn = document.getElementById(id);
+    if (btn) btn.style.display = display;
+  }
+}
+
 export function renderProjectsList(): void {
   const container = document.getElementById("projects-list");
   if (!container) return;
 
-  const btnBackProjects = document.getElementById("btn-back-projects");
-  if (btnBackProjects) {
-    btnBackProjects.style.display = currentProject ? "inline-flex" : "none";
-  }
-  const btnAiSettings = document.getElementById("btn-ai-settings");
-  if (btnAiSettings) {
-    btnAiSettings.style.display = currentProject ? "inline-flex" : "none";
-  }
-  const btnReadProject = document.getElementById("btn-read-project");
-  if (btnReadProject) {
-    btnReadProject.style.display = currentProject ? "inline-flex" : "none";
-  }
-  const btnSaveDb = document.getElementById("btn-save-db");
-  if (btnSaveDb) {
-    btnSaveDb.style.display = currentProject ? "inline-flex" : "none";
-  }
+  setProjectActionButtons(!!currentProject);
 
   container.innerHTML = "";
 
