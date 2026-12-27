@@ -85,6 +85,16 @@ function collectFlexItems(bar: HTMLElement, dots: HTMLElement, flatGroups: boole
   return found;
 }
 
+/** Quante righe occupano questi comandi nel documento, nell'ordine dato. */
+function measureRows(nodes: readonly HTMLElement[]): number {
+  return countRows(
+    nodes.map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom };
+    }),
+  );
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -138,14 +148,6 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
     }
     menu.replaceChildren();
   };
-
-  const rows = (nodes: readonly HTMLElement[]): number =>
-    countRows(
-      nodes.map((node) => {
-        const rect = node.getBoundingClientRect();
-        return { top: rect.top, bottom: rect.bottom };
-      }),
-    );
 
   /**
    * La larghezza che un comando occupa. Si prende il rettangolo, senza i margini:
@@ -291,7 +293,7 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
       // righe (un campo più stretto, un margine), scende ancora un comando.
       for (let guard = 0; guard <= movable.length; guard += 1) {
         park();
-        if (rows(keptAll()) <= MAX_BAR_ROWS) break;
+        if (measureRows(keptAll()) <= MAX_BAR_ROWS) break;
         trimSeparators();
         park();
         const last = keptMovable().at(-1);
