@@ -76,12 +76,18 @@ async function resolveEbookPath(input?: AudiobookExportInput): Promise<string | 
   return pickEbookFile();
 }
 
-/** Ask where to save the repacked ebook and return the chosen path. */
-async function repackFolder(folder: string): Promise<string | null> {
+/** Ask where to save the repacked ebook: the chosen path, or null when cancelled. */
+async function askRepackDestination(folder: string): Promise<string | null> {
   const dest = await save({
     defaultPath: `${folder}.epub`,
     filters: [{ name: "EPUB", extensions: ["epub"] }],
   });
+  return dest || null;
+}
+
+/** Ask where to save the repacked ebook and return the chosen path. */
+async function repackFolder(folder: string): Promise<string | null> {
+  const dest = await askRepackDestination(folder);
   if (!dest) return null;
   try {
     await exportEpub(folder, dest);
