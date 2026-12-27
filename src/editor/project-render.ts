@@ -583,56 +583,11 @@ export function createProjectElement(project: Project): HTMLElement {
   return createProjectRow(project, false);
 }
 
-export function createSectionElement(section: Section): HTMLElement {
-  const div = document.createElement("div");
-  div.className = "section-item";
-  if (currentSection?.id === section.id) {
-    div.classList.add("active");
-  }
-  div.dataset.id = section.id;
-  div.dataset.type = "section";
-
-  const header = document.createElement("div");
-  header.className = "item-header";
-
-  const dragHandle = document.createElement("span");
-  // Section handles carry "section-drag-handle" (see createSectionElement):
-  // distinct classes keep the two Sortable engines from cross-matching.
-  dragHandle.className = "drag-handle section-drag-handle";
-  dragHandle.textContent = "⋮";
-  dragHandle.title = "Drag to move";
-
-  const isExpanded = expandedSections.has(section.id);
-  const toggleBtn = document.createElement("button");
-  toggleBtn.dataset.cmd = "section-toggle";
-  toggleBtn.dataset.cmdKey = section.name;
-  toggleBtn.className = "section-toggle-btn";
-  toggleBtn.textContent = isExpanded ? "▼" : "▶";
-  toggleBtn.title = isExpanded ? "Collapse section" : "Expand section";
-  toggleBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    toggleAndSelectSection(section);
-  });
-
-  const nameEl = document.createElement("div");
-  nameEl.className = "item-name";
-  nameEl.textContent = section.name;
-  nameEl.addEventListener("dblclick", (e) => {
-    e.stopPropagation();
-    startInlineRename(nameEl, section.name, async (newName) => {
-      section.name = newName;
-      section.updated_at = Date.now();
-      await updateSection(section);
-      syncOpenRowName("section", section.id, newName);
-      renderProjectsList();
-      refreshTitleBar();
-    });
-  });
-
-  // Container per azioni inline
-  const actionsEl = document.createElement("div");
-  actionsEl.className = "item-actions";
-
+/**
+ * La tendina «+» della sezione: pulsante, menu con «Section» e «Document», e
+ * il toggle che apre verso il basso o verso l'alto se non c'è spazio.
+ */
+function createSectionAddDropdown(section: Section, row: HTMLElement): HTMLElement {
   // Pulsante "+" a tendina: crea sottosezione o documento
   const addDropdown = document.createElement("div");
   addDropdown.className = "section-add-dropdown";
@@ -689,14 +644,68 @@ export function createSectionElement(section: Section): HTMLElement {
       // The row header is a stacking context of its own (`isolation: isolate`,
       // for the box background image): without this the menu's z-index is spent
       // inside it and the later rows, later in the document, paint over it.
-      div.classList.add("menu-open");
+      row.classList.add("menu-open");
       // Near the bottom of the list the menu would be cut by the panel's scroll
       // box: when it does not fit below, it opens upward instead.
       addMenu.classList.toggle("up", !hasRoomBelow(addMenu));
     }
   });
 
-  actionsEl.appendChild(addDropdown);
+  return addDropdown;
+}
+
+export function createSectionElement(section: Section): HTMLElement {
+  const div = document.createElement("div");
+  div.className = "section-item";
+  if (currentSection?.id === section.id) {
+    div.classList.add("active");
+  }
+  div.dataset.id = section.id;
+  div.dataset.type = "section";
+
+  const header = document.createElement("div");
+  header.className = "item-header";
+
+  const dragHandle = document.createElement("span");
+  // Section handles carry "section-drag-handle" (see createSectionElement):
+  // distinct classes keep the two Sortable engines from cross-matching.
+  dragHandle.className = "drag-handle section-drag-handle";
+  dragHandle.textContent = "⋮";
+  dragHandle.title = "Drag to move";
+
+  const isExpanded = expandedSections.has(section.id);
+  const toggleBtn = document.createElement("button");
+  toggleBtn.dataset.cmd = "section-toggle";
+  toggleBtn.dataset.cmdKey = section.name;
+  toggleBtn.className = "section-toggle-btn";
+  toggleBtn.textContent = isExpanded ? "▼" : "▶";
+  toggleBtn.title = isExpanded ? "Collapse section" : "Expand section";
+  toggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleAndSelectSection(section);
+  });
+
+  const nameEl = document.createElement("div");
+  nameEl.className = "item-name";
+  nameEl.textContent = section.name;
+  nameEl.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    startInlineRename(nameEl, section.name, async (newName) => {
+      section.name = newName;
+      section.updated_at = Date.now();
+      await updateSection(section);
+      syncOpenRowName("section", section.id, newName);
+      renderProjectsList();
+      refreshTitleBar();
+    });
+  });
+
+  // Container per azioni inline
+  const actionsEl = document.createElement("div");
+  actionsEl.className = "item-actions";
+
+  // Pulsante "+" a tendina: crea sottosezione o documento
+  actionsEl.appendChild(createSectionAddDropdown(section, div));
 
   // Pulsante "AI": invia i documenti di questa sezione alla chat AI
   const readSectionBtn = document.createElement("button");
