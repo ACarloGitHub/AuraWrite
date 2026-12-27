@@ -226,6 +226,14 @@ async function addMimetypeToZip(zip: JSZip, workDir: string, rootFiles: EbookEnt
   }
 }
 
+async function addRootFilesToZip(zip: JSZip, workDir: string, rootFiles: EbookEntry[]): Promise<void> {
+  for (const entry of rootFiles) {
+    if (entry.name === "mimetype") continue;
+    const data = await loadBinaryFile(`${workDir}/${entry.relative_path}`);
+    zip.file(entry.name, data);
+  }
+}
+
 export async function exportEpub(folder: string, destPath: string): Promise<void> {
   const workDir = await ebookWorkDir(folder);
   const tree = await ebookWorkList(folder);
@@ -240,11 +248,7 @@ export async function exportEpub(folder: string, destPath: string): Promise<void
 
   const dirs = tree.filter((e) => e.is_dir);
   for (const entry of dirs) await addZipEntry(workDir, entry, zip);
-  for (const entry of rootFiles) {
-    if (entry.name === "mimetype") continue;
-    const data = await loadBinaryFile(`${workDir}/${entry.relative_path}`);
-    zip.file(entry.name, data);
-  }
+  await addRootFilesToZip(zip, workDir, rootFiles);
 
   const out = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
   await saveBinaryFile(destPath, out);
