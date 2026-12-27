@@ -95,6 +95,11 @@ function collectImageSrcs(node: any, out: Set<string>): void {
   }
 }
 
+async function readAssetFile(src: string, prefix: string): Promise<string> {
+  const path = decodeURIComponent(src.substring(prefix.length));
+  return await invoke<string>("load_binary_file", { path });
+}
+
 /** Read an image and return a base64 data URI. Keeps `data:` as-is. */
 export async function imageToDataUri(src: string): Promise<string | null> {
   try {
@@ -105,12 +110,10 @@ export async function imageToDataUri(src: string): Promise<string | null> {
       base64 = await invoke<string>("read_image_asset_base64", { relativePath: src });
       mime = mimeFromName(src);
     } else if (src.startsWith("http://asset.localhost/")) {
-      const path = decodeURIComponent(src.substring("http://asset.localhost/".length));
-      base64 = await invoke<string>("load_binary_file", { path });
+      base64 = await readAssetFile(src, "http://asset.localhost/");
       mime = mimeFromName(src);
     } else if (src.startsWith("asset://localhost/")) {
-      const path = decodeURIComponent(src.substring("asset://localhost/".length));
-      base64 = await invoke<string>("load_binary_file", { path });
+      base64 = await readAssetFile(src, "asset://localhost/");
       mime = mimeFromName(src);
     } else if (/^(https?:|blob:)/.test(src)) {
       const res = await fetch(src);
