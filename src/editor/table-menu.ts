@@ -268,6 +268,16 @@ function readPaddingField(id: string, fallback: number): number {
   return Math.max(0, Math.min(5, Math.round(value * 100) / 100));
 }
 
+function applyPaddingPanel(view: EditorView): void {
+  run(view, setTablePadding({
+    top: readPaddingField("tbl-pad-top", 0),
+    right: readPaddingField("tbl-pad-right", 0.19),
+    bottom: readPaddingField("tbl-pad-bottom", 0),
+    left: readPaddingField("tbl-pad-left", 0.19),
+  }));
+  hidePaddingPanel();
+}
+
 function ensurePaddingPanel(view: EditorView): HTMLElement {
   if (paddingPanel) return paddingPanel;
 
@@ -286,13 +296,7 @@ function ensurePaddingPanel(view: EditorView): HTMLElement {
     const target = event.target as HTMLElement;
     if (target.closest("#tbl-pad-apply")) {
       event.preventDefault();
-      run(view, setTablePadding({
-        top: readPaddingField("tbl-pad-top", 0),
-        right: readPaddingField("tbl-pad-right", 0.19),
-        bottom: readPaddingField("tbl-pad-bottom", 0),
-        left: readPaddingField("tbl-pad-left", 0.19),
-      }));
-      hidePaddingPanel();
+      applyPaddingPanel(view);
     } else if (target.closest("#tbl-pad-reset")) {
       event.preventDefault();
       run(view, setTablePadding(null));
