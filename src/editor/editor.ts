@@ -1,4 +1,4 @@
-import { EditorState, Plugin, PluginKey, AllSelection } from "prosemirror-state";
+import { EditorState, Plugin, PluginKey, AllSelection, type Transaction } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import {
   Schema,
@@ -1027,6 +1027,15 @@ function syncCassiePagedClass(view: EditorView, enabled: boolean): void {
   view.dom.parentElement?.classList.toggle("aw-paged-start", enabled);
 }
 
+/** Enter: with the whole document selected it replaces the selection; otherwise splits the list item. */
+function enterKeyCommand(state: EditorState, dispatch?: (tr: Transaction) => void): boolean {
+  if (state.selection instanceof AllSelection) {
+    if (dispatch) dispatch(state.tr.deleteSelection().scrollIntoView());
+    return true;
+  }
+  return splitListItem(editorSchema.nodes.list_item)(state, dispatch);
+}
+
 export function createEditor(element: HTMLElement): EditorViewType {
   initPagedMode();
 
@@ -1039,13 +1048,7 @@ export function createEditor(element: HTMLElement): EditorViewType {
         // Con tutto il documento selezionato non c'è un cursore da dividere: `splitListItem` e
         // `splitBlock` rifiutano, e Invio restava muto (difetto del 2026-12-14). Invio sostituisce
         // la selezione, come negli altri editor.
-        Enter: (state, dispatch) => {
-          if (state.selection instanceof AllSelection) {
-            if (dispatch) dispatch(state.tr.deleteSelection().scrollIntoView());
-            return true;
-          }
-          return splitListItem(editorSchema.nodes.list_item)(state, dispatch);
-        },
+        Enter: enterKeyCommand,
         // E3: Tab writes a tabulation (sinks in a list, moves in a table).
         Tab: tabCommand(false),
         "Shift-Tab": tabCommand(true),
