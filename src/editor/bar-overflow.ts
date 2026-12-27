@@ -24,9 +24,10 @@
 
 import { countRows, fitBar, MAX_BAR_ROWS } from "./bar-fit";
 import { positionDropdown } from "./dropdown-position";
+import { isCommandRow } from "./ribbon";
 
 /** I separatori non entrano nella lista e non si lasciano mai in piedi da soli. */
-const SEPARATOR_CLASSES = ["image-toolbar__separator", "toolbar__separator", "ribbon__sep"];
+const SEPARATOR_CLASSES = ["image-toolbar__separator", "toolbar__separator", "ribbon__sep", "dropdown-divider"];
 
 export interface BarOverflowOptions {
   /** La barra da sistemare. */
@@ -80,11 +81,15 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
     const walk = (root: HTMLElement): void => {
       for (const child of Array.from(root.children) as HTMLElement[]) {
         if (child === dots || dots.contains(child) || child.hidden) continue;
-        if (child.classList.contains("dropdown-menu")) continue;
+        if (child.classList.contains("dropdown-menu") && !isCommandRow(child)) continue;
         if (child.classList.contains("margins-dropdown__panel")) continue;
         const display = getComputedStyle(child).display;
         if (display === "none") continue;
-        if (display === "contents" || (flatGroups && child.classList.contains("toolbar-group"))) {
+        if (
+          display === "contents" ||
+          isCommandRow(child) ||
+          (flatGroups && child.classList.contains("toolbar-group"))
+        ) {
           walk(child);
           continue;
         }
