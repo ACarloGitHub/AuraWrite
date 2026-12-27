@@ -413,12 +413,16 @@ export function setFreePosition(
  * puts the element in front of the words, and the depth buttons can move it
  * behind afterwards.
  */
+function overlapAttrs(target: FreeTarget, condition: TextCondition): Record<string, unknown> {
+  const attrs: Record<string, unknown> = { ...target.node.attrs, wrap: condition };
+  if (condition === "overlap") attrs.zLevel = overlapDepth(false);
+  return attrs;
+}
+
 export function setElementOverlap(view: EditorView, condition: TextCondition): boolean {
   const target = selectedElement(view);
   if (!target) return false;
-  const attrs: Record<string, unknown> = { ...target.node.attrs, wrap: condition };
-  if (condition === "overlap") attrs.zLevel = overlapDepth(false);
-  return setAttrs(view, target, attrs);
+  return setAttrs(view, target, overlapAttrs(target, condition));
 }
 
 /** Put an overlapping element in front of, or behind, the words. */
