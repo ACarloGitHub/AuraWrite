@@ -127,6 +127,14 @@ function infoDialogMarkup(withDownloadLink: boolean): string {
   `;
 }
 
+/** The download link of the «not installed» paragraph: opens the page in a new window. */
+function wireInfoDialogLink(overlay: HTMLElement): void {
+  overlay.querySelector("a")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    window.open(DOWNLOAD_URL, "_blank", "noopener");
+  });
+}
+
 /** The OK button: applies the «Don't show again» choice and closes the dialog. */
 function wireInfoDialogOk(overlay: HTMLElement): void {
   overlay.querySelector("#audiobook-gen-ok")?.addEventListener("click", () => {
@@ -164,10 +172,7 @@ function showInfoDialog(withDownloadLink: boolean, input?: AudiobookExportInput)
       }
     }
   });
-  overlay.querySelector("a")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    window.open(DOWNLOAD_URL, "_blank", "noopener");
-  });
+  wireInfoDialogLink(overlay);
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) overlay.remove();
   });
