@@ -146,6 +146,14 @@ function groupsSignature(groups: FreeGroup[], shown: number | null): string {
   return `${rows}#${shown}`;
 }
 
+function nextShownPage(groups: FreeGroup[], caret: number, current: number | null): number | null {
+  if (groups.some((g) => g.page === caret)) return caret;
+  if (current === null || !groups.some((g) => g.page === current)) {
+    return groups.length > 0 ? groups[0].page : null;
+  }
+  return current;
+}
+
 function repaint(force: boolean): void {
   const view = viewRef;
   if (!view || !cache()) return;
@@ -158,10 +166,7 @@ function repaint(force: boolean): void {
   // then fall back to the first group (contract §7: the dropdown follows the
   // cursor, the user moves it when they want to).
   const caret = caretPage(view, layout.ranges);
-  if (groups.some((g) => g.page === caret)) shownPage = caret;
-  else if (shownPage === null || !groups.some((g) => g.page === shownPage)) {
-    shownPage = groups.length > 0 ? groups[0].page : null;
-  }
+  shownPage = nextShownPage(groups, caret, shownPage);
 
   const sig = groupsSignature(groups, shownPage);
   if (!force && sig === signature) return;
