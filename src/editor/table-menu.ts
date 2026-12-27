@@ -541,6 +541,12 @@ function applyAggregate(view: EditorView, fn: string, direction: AggregateDirect
   }
 }
 
+function applyColumnWidthField(view: EditorView): void {
+  const columnWidth = el<HTMLInputElement>("tbl-col-width");
+  const value = Number((columnWidth?.value ?? "").replace(",", "."));
+  if (!Number.isFinite(value) || !setColumnPercent(view, value)) syncTableMenu(view);
+}
+
 /** Bind the table's own controls once. */
 export function setupTableMenu(view: EditorView): void {
   el("tbl-row-before")?.addEventListener("click", () => run(view, insertRowBefore));
@@ -555,10 +561,7 @@ export function setupTableMenu(view: EditorView): void {
   // Scrive dove scrive il trascinamento (writeColumnWidths), quindi il numero nel
   // campo è la stessa cosa che si vede muovendo il bordo.
   const columnWidth = el<HTMLInputElement>("tbl-col-width");
-  columnWidth?.addEventListener("change", () => {
-    const value = Number(columnWidth.value.replace(",", "."));
-    if (!Number.isFinite(value) || !setColumnPercent(view, value)) syncTableMenu(view);
-  });
+  columnWidth?.addEventListener("change", () => applyColumnWidthField(view));
 
   el("tbl-merge")?.addEventListener("click", () => run(view, mergeCells));
   el("tbl-delete")?.addEventListener("click", () => run(view, deleteTable));
