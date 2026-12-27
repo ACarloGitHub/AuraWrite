@@ -351,6 +351,17 @@ function imageMimeType(filePath: string): string {
           : "image/png";
 }
 
+function bytesToBase64(fileData: ArrayBuffer | Uint8Array): string {
+  const bytes = fileData instanceof ArrayBuffer ? new Uint8Array(fileData) : fileData;
+  let binary = "";
+  const chunkSize = 8192;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    binary += String.fromCharCode.apply(null, Array.from(chunk));
+  }
+  return btoa(binary);
+}
+
 export async function runOcrAi(
   filePath: string,
   quantization: string,
@@ -502,14 +513,7 @@ export async function runOcrAi(
     // Single image — no batching needed
     const mimeType = imageMimeType(filePath);
     const fileData = await readFile(filePath);
-    let binary = "";
-    const chunkSize = 8192;
-    const bytes = fileData instanceof ArrayBuffer ? new Uint8Array(fileData) : fileData;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-      const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
-      binary += String.fromCharCode.apply(null, Array.from(chunk));
-    }
-    const base64 = btoa(binary);
+    const base64 = bytesToBase64(fileData);
 
     totalPages = 1;
     onProgress?.({
