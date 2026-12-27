@@ -45,16 +45,7 @@ export async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string
   // E3: a tabulation's advance does not exist in markup — the same numbers the
   // editor draws are written on a span that KEEPS the character inside, so the
   // file renders like the page and a reimport still reads a tabulation (D10).
-  {
-    const width = getContentWidth(getMargins());
-    let index = 0;
-    doc.forEach((node: any) => {
-      const el = container.children[index++] as HTMLElement | undefined;
-      if (el && (node.textContent ?? "").includes("\t")) {
-        applyTabAdvances(el, tabAdvancesFor(node, width));
-      }
-    });
-  }
+  applyTabStops(container, doc);
 
   // E7: a drop cap is a property of the paragraph in the document (a
   // decoration, not a node), and markup has no decorations: the letter is
@@ -81,6 +72,17 @@ async function dataUriMap(sources: Set<string>): Promise<Map<string, string>> {
     if (dataUri) dataUriBySrc.set(src, dataUri);
   }
   return dataUriBySrc;
+}
+
+function applyTabStops(container: HTMLElement, doc: any): void {
+  const width = getContentWidth(getMargins());
+  let index = 0;
+  doc.forEach((node: any) => {
+    const el = container.children[index++] as HTMLElement | undefined;
+    if (el && (node.textContent ?? "").includes("\t")) {
+      applyTabAdvances(el, tabAdvancesFor(node, width));
+    }
+  });
 }
 
 /** Recursively collect the src of every image (node OR figure attr) in the doc. */
