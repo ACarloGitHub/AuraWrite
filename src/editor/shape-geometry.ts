@@ -168,6 +168,16 @@ function starOutline(
   return points;
 }
 
+function ellipseOutline(cx: number, cy: number, rx: number, ry: number): [number, number][] {
+  const steps = 72;
+  const points: [number, number][] = [];
+  for (let i = 0; i < steps; i++) {
+    const angle = (i / steps) * Math.PI * 2;
+    points.push([cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)]);
+  }
+  return points;
+}
+
 /** The points of one shape inside its own box. */
 export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry {
   const width = Math.max(1, box.width);
@@ -188,18 +198,12 @@ export function shapeGeometry(params: ShapeParams, box: ShapeBox): ShapeGeometry
     const cy = height / 2;
     const rx = Math.max(0.5, width / 2 - inset);
     const ry = Math.max(0.5, height / 2 - inset);
-    const points: [number, number][] = [];
     if (params.kind === "star") {
       const spokes = Math.max(3, Math.min(24, Math.round(params.points)));
       const inner = 0.85 - (params.depth / 100) * 0.7;
       return { shaft: null, outline: starOutline(spokes, inner, cx, cy, rx, ry) };
     }
-    const steps = 72;
-    for (let i = 0; i < steps; i++) {
-      const angle = (i / steps) * Math.PI * 2;
-      points.push([cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)]);
-    }
-    return { shaft: null, outline: points };
+    return { shaft: null, outline: ellipseOutline(cx, cy, rx, ry) };
   }
 
   const headLength = headLengthOf(params, { width, height }, inset);
