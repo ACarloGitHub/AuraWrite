@@ -67,25 +67,28 @@ export function splitFragment(href: string): { path: string; fragment: string | 
   return { path: href.slice(0, idx), fragment: href.slice(idx + 1) || null };
 }
 
+/** Read a required EPUB file or throw the EPUB validation message. */
+async function readRequiredText(dir: string, relPath: string, missingMessage: string): Promise<string> {
+  try {
+    return await readFileText(`${dir}/${relPath}`);
+  } catch {
+    throw new Error(missingMessage);
+  }
+}
+
 /** Read the EPUB package document (manifest, spine, metadata, cover, layout). */
 export async function parseEpubPackage(dir: string): Promise<EpubPackage> {
-  let containerXml = "";
-  try {
-    containerXml = await readFileText(`${dir}/META-INF/container.xml`);
-  } catch {
-    throw new Error("Not a valid EPUB: missing META-INF/container.xml");
-  }
+  const containerXml = await readRequiredText(
+    dir,
+    "META-INF/container.xml",
+    "Not a valid EPUB: missing META-INF/container.xml"
+  );
   const container = new DOMParser().parseFromString(containerXml, "application/xml");
   const rootfile = container.querySelector("rootfile");
   const opfPath = rootfile?.getAttribute("full-path");
   if (!opfPath) throw new Error("Not a valid EPUB: container.xml has no rootfile");
 
-  let opfXml = "";
-  try {
-    opfXml = await readFileText(`${dir}/${opfPath}`);
-  } catch {
-    throw new Error("Not a valid EPUB: OPF not found");
-  }
+  const opfXml = await readRequiredText(dir, opfPath, "Not a valid EPUB: OPF not found");
   const opf = new DOMParser().parseFromString(opfXml, "application/xml");
 
   const manifest: Record<string, EpubManifestItem> = {};
