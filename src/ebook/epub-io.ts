@@ -212,7 +212,8 @@ export async function exportEpub(folder: string, destPath: string): Promise<void
 
   // The EPUB `mimetype` entry must be first and stored uncompressed. JSZip
   // writes files in insertion order, so handle `mimetype` explicitly first.
-  const rootFiles = tree.filter((e) => !e.is_dir);
+  // The internal metadata file of the working folder is not part of the book.
+  const rootFiles = tree.filter((e) => !e.is_dir && e.name !== EBOOK_META_FILENAME);
   const mimetypeIdx = rootFiles.findIndex((e) => e.name === "mimetype");
   if (mimetypeIdx !== -1) {
     const m = rootFiles[mimetypeIdx];
