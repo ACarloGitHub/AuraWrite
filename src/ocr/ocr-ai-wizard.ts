@@ -79,6 +79,28 @@ function renderWelcomeStep(
   nextBtn.onclick = () => { currentStep = "hardware"; renderOcrWizardStep(); };
 }
 
+function renderDoneStep(
+  title: HTMLElement,
+  body: HTMLElement,
+  backBtn: HTMLButtonElement,
+  nextBtn: HTMLButtonElement,
+  skipBtn: HTMLButtonElement | null,
+): void {
+  title.textContent = "OCR AI Ready!";
+  body.innerHTML = `
+    <p style="color:#4caf50;">LightOnOCR is ready to use!</p>
+    <p>When you open the OCR toolbar, select <strong>"AI (LightOnOCR)"</strong> as the engine to use it.</p>
+    <p class="preference-hint">You can always manage the model from Preferences → OCR.</p>
+  `;
+  nextBtn.textContent = "Done";
+  nextBtn.disabled = false;
+  if (skipBtn) skipBtn.style.display = "none";
+  backBtn.style.display = "none";
+  nextBtn.onclick = () => {
+    dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
+  };
+}
+
 function renderOcrWizardStep(): void {
   const title = document.getElementById("ocr-ai-wizard-title");
   const body = document.getElementById("ocr-ai-wizard-body");
@@ -194,19 +216,7 @@ function renderOcrWizardStep(): void {
       break;
 
     case "done":
-      title.textContent = "OCR AI Ready!";
-      body.innerHTML = `
-        <p style="color:#4caf50;">LightOnOCR is ready to use!</p>
-        <p>When you open the OCR toolbar, select <strong>"AI (LightOnOCR)"</strong> as the engine to use it.</p>
-        <p class="preference-hint">You can always manage the model from Preferences → OCR.</p>
-      `;
-      nextBtn.textContent = "Done";
-      nextBtn.disabled = false;
-      if (skipBtn) skipBtn.style.display = "none";
-      backBtn.style.display = "none";
-      nextBtn.onclick = () => {
-        dismissOcrAiWizard(document.getElementById("ocr-ai-wizard-modal"));
-      };
+      renderDoneStep(title, body, backBtn, nextBtn, skipBtn);
       break;
   }
 }
