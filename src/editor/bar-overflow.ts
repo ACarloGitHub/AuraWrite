@@ -182,6 +182,16 @@ function dotsWidthOf(dots: HTMLElement): number {
   return width;
 }
 
+/** La larghezza utile della barra: il contenuto, senza i margini interni né i pinned. */
+function availableBarWidth(bar: HTMLElement, style: CSSStyleDeclaration, pinnedWidth: number): number {
+  return (
+    bar.clientWidth -
+    parseFloat(style.paddingLeft) -
+    parseFloat(style.paddingRight) -
+    pinnedWidth
+  );
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -290,11 +300,7 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
         (sum, width) => sum + width + gap,
         0,
       );
-      const available =
-        bar.clientWidth -
-        parseFloat(style.paddingLeft) -
-        parseFloat(style.paddingRight) -
-        pinnedWidth;
+      const available = availableBarWidth(bar, style, pinnedWidth);
 
       // Una barra appena accesa può non avere ancora la sua larghezza: se si
       // decidesse adesso, scenderebbe tutto nei puntini per finta.
