@@ -446,6 +446,33 @@ export function retrySuggestion(id: string): void {
   }
 }
 
+function buildSuggestionPrompt(
+  promptText: string,
+  previousSuggestion: string,
+  aiInterfaceLanguage: string,
+  sentence: string,
+): string {
+  return `${promptText}
+${previousSuggestion ? `\nIMPORTANT: You must provide a COMPLETELY DIFFERENT suggestion. Do NOT suggest similar wording, synonyms of words used in: "${previousSuggestion}". Think of a completely different approach.` : ""}
+${aiInterfaceLanguage ? `\nIMPORTANT: Write the "reason" field in ${aiInterfaceLanguage}. The suggested text must stay in the original document language.` : ""}
+
+SINGLE SENTENCE TO ANALYZE:
+"${sentence}"
+
+Remember: DO NOT output any thinking, reasoning, explanation, or <thought>/<thinking> tags. You must respond IMMEDIATELY and ONLY with valid JSON in this exact format:
+{
+  "context_understood": "brief summary of tone/style (1 sentence max)",
+  "suggestions": [
+    {
+      "sentence_title": "First 5 words...",
+      "original": "full original sentence",
+      "suggested": "improved version OR null if no change needed",
+      "reason": "why this improves the text OR null"
+    }
+  ]
+}`;
+}
+
 async function processNextSlot(): Promise<void> {
   if (isCurrentlyProcessing) {
     return;
@@ -512,25 +539,12 @@ async function processNextSlot(): Promise<void> {
 
   updateAnalysisStatus(`Analyzing: "${slot.text.slice(0, 30)}..."`);
 
-  const prompt = `${promptText}
-${previousSuggestion ? `\nIMPORTANT: You must provide a COMPLETELY DIFFERENT suggestion. Do NOT suggest similar wording, synonyms of words used in: "${previousSuggestion}". Think of a completely different approach.` : ""}
-${prefs.aiInterfaceLanguage ? `\nIMPORTANT: Write the "reason" field in ${prefs.aiInterfaceLanguage}. The suggested text must stay in the original document language.` : ""}
-
-SINGLE SENTENCE TO ANALYZE:
-"${slot.text}"
-
-Remember: DO NOT output any thinking, reasoning, explanation, or <thought>/<thinking> tags. You must respond IMMEDIATELY and ONLY with valid JSON in this exact format:
-{
-  "context_understood": "brief summary of tone/style (1 sentence max)",
-  "suggestions": [
-    {
-      "sentence_title": "First 5 words...",
-      "original": "full original sentence",
-      "suggested": "improved version OR null if no change needed",
-      "reason": "why this improves the text OR null"
-    }
-  ]
-}`;
+  const prompt = buildSuggestionPrompt(
+    promptText,
+    previousSuggestion,
+    prefs.aiInterfaceLanguage,
+    slot.text,
+  );
 
   try {
     log(`AI: Sending request...`);
