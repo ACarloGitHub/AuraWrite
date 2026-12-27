@@ -642,6 +642,10 @@ export async function handleDeleteDocument(doc: Document): Promise<void> {
 // isIndexing flag, handleIndexDocument/Section/Project, updateIndexIndicators,
 // applyIndexStatus.
 
+function newEntityId(): string {
+  return `${Date.now()}-${crypto.randomUUID().slice(0, 9)}`;
+}
+
 export async function handleNewSection(projectId: string, parentId?: string): Promise<void> {
   // Limite di profondita': una sezione gia' al livello massimo non puo' avere
   // figli (coerente con il drag & drop multibranch, vedi computeDepth).
@@ -667,7 +671,7 @@ export async function handleNewSection(projectId: string, parentId?: string): Pr
     ).length;
 
     const section: Section = {
-      id: `${Date.now()}-${crypto.randomUUID().slice(0, 9)}`,
+      id: newEntityId(),
       project_id: projectId,
       parent_id: (parentId ?? null) as any, // null per sezioni top-level
       name,
@@ -701,7 +705,7 @@ export async function handleNewDocument(sectionId: string): Promise<void> {
 
   try {
     const document: Document = {
-      id: `${Date.now()}-${crypto.randomUUID().slice(0, 9)}`,
+      id: newEntityId(),
       section_id: sectionId,
       title,
       content_json: "",
