@@ -366,11 +366,7 @@ export async function exportProjectToVault(
 
   // 7. Load ALL documents up front
   onProgress?.(0.15, "Loading documents...");
-  const allDocs: Document[] = [];
-  for (const s of sectionsFlat) {
-    const docs = await loadDocumentsForSection(s.id);
-    allDocs.push(...docs);
-  }
+  const allDocs = await loadAllDocuments(sectionsFlat);
 
   // 8. Write all sections + documents
   let filesWritten = 0;
@@ -579,6 +575,15 @@ async function copyAssetToLocal(
 async function loadDocumentsForSection(sectionId: string): Promise<Document[]> {
   const { getDocuments } = await import("../database/db");
   return await getDocuments(sectionId);
+}
+
+async function loadAllDocuments(sections: Section[]): Promise<Document[]> {
+  const allDocs: Document[] = [];
+  for (const s of sections) {
+    const docs = await loadDocumentsForSection(s.id);
+    allDocs.push(...docs);
+  }
+  return allDocs;
 }
 
 async function suggestAvailableName(
