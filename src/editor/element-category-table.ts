@@ -131,6 +131,10 @@ function rotationCategory(): CategorySpec {
   return { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS };
 }
 
+function opacityCategory(): CategorySpec {
+  return { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS };
+}
+
 export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
   wrapCategory(),
   {
@@ -178,7 +182,7 @@ export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
       "img-caption-pad-bottom",
     ],
   },
-  { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
+  opacityCategory(),
 ];
 
 export const BOX_CATEGORIES: readonly CategorySpec[] = [
@@ -198,7 +202,7 @@ export const BOX_CATEGORIES: readonly CategorySpec[] = [
     controls: ["box-border-style", "box-border-width", "box-border-color", "box-radius"],
   },
   shadowCategory(),
-  { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
+  opacityCategory(),
 ];
 
 export const SHAPE_CATEGORIES: readonly CategorySpec[] = [
@@ -229,7 +233,7 @@ export const SHAPE_CATEGORIES: readonly CategorySpec[] = [
     ],
   },
   shadowCategory(),
-  { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
+  opacityCategory(),
 ];
 
 export const BUBBLE_CATEGORIES: readonly CategorySpec[] = [
@@ -260,7 +264,7 @@ export const BUBBLE_CATEGORIES: readonly CategorySpec[] = [
     controls: ["bubble-border-style", "bubble-border-width", "bubble-border-color", "bubble-radius"],
   },
   shadowCategory(),
-  { id: "opacity", label: "Opacity", sign: OPACITY_SIGN, controls: OPACITY_CONTROLS },
+  opacityCategory(),
 ];
 
 export const TABLE_CATEGORIES: readonly CategorySpec[] = [
