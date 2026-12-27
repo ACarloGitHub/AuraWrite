@@ -188,6 +188,24 @@ async function refreshLanguageDropdown(): Promise<void> {
   }
 }
 
+function parsePageRange(rangeStr: string, filePath: string | null): { start: number; end: number } | null {
+  if (!(rangeStr && filePath?.toLowerCase().endsWith(".pdf"))) return null;
+  const hyphenParts = rangeStr.split("-");
+  if (hyphenParts.length === 2) {
+    const start = parseInt(hyphenParts[0], 10);
+    const end = parseInt(hyphenParts[1], 10);
+    if (!isNaN(start) && !isNaN(end) && start > 0 && end >= start) {
+      return { start, end };
+    }
+  } else {
+    const single = parseInt(rangeStr, 10);
+    if (!isNaN(single) && single > 0) {
+      return { start: single, end: single };
+    }
+  }
+  return null;
+}
+
 function getOptions(): Partial<OcrOptions> {
   const language = ($("ocr-language") as HTMLSelectElement | null)?.value ?? "eng";
   const quality =
@@ -196,23 +214,7 @@ function getOptions(): Partial<OcrOptions> {
     ? "insert"
     : "save";
   const rangeStr = ($("ocr-page-range") as HTMLInputElement | null)?.value?.trim() ?? "";
-
-  let pageRange: { start: number; end: number } | null = null;
-  if (rangeStr && currentFile?.toLowerCase().endsWith(".pdf")) {
-    const hyphenParts = rangeStr.split("-");
-    if (hyphenParts.length === 2) {
-      const start = parseInt(hyphenParts[0], 10);
-      const end = parseInt(hyphenParts[1], 10);
-      if (!isNaN(start) && !isNaN(end) && start > 0 && end >= start) {
-        pageRange = { start, end };
-      }
-    } else {
-      const single = parseInt(rangeStr, 10);
-      if (!isNaN(single) && single > 0) {
-        pageRange = { start: single, end: single };
-      }
-    }
-  }
+  const pageRange = parsePageRange(rangeStr, currentFile);
 
   return { language, quality, outputMode, pageRange };
 }
@@ -240,22 +242,7 @@ async function runOcrAiAndInsert(
     : "save";
 
   const pageRangeStr = ($("ocr-page-range") as HTMLInputElement | null)?.value?.trim() ?? "";
-  let pageRange: { start: number; end: number } | null = null;
-  if (pageRangeStr && filePath.toLowerCase().endsWith(".pdf")) {
-    const hyphenParts = pageRangeStr.split("-");
-    if (hyphenParts.length === 2) {
-      const start = parseInt(hyphenParts[0], 10);
-      const end = parseInt(hyphenParts[1], 10);
-      if (!isNaN(start) && !isNaN(end) && start > 0 && end >= start) {
-        pageRange = { start, end };
-      }
-    } else {
-      const single = parseInt(pageRangeStr, 10);
-      if (!isNaN(single) && single > 0) {
-        pageRange = { start: single, end: single };
-      }
-    }
-  }
+  const pageRange = parsePageRange(pageRangeStr, filePath);
 
   const result = await runOcrAi(filePath, quantization, onProgress, pageRange);
 
