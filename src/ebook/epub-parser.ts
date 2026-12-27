@@ -76,6 +76,31 @@ async function readRequiredText(dir: string, relPath: string, missingMessage: st
   }
 }
 
+function readManifest(opf: Document): Record<string, EpubManifestItem> {
+  const manifest: Record<string, EpubManifestItem> = {};
+  opf.querySelectorAll("manifest > item").forEach((item) => {
+    const id = item.getAttribute("id");
+    const href = item.getAttribute("href");
+    if (!id || !href) return;
+    manifest[id] = {
+      href,
+      mediaType: item.getAttribute("media-type") ?? "",
+      properties: (item.getAttribute("properties") ?? "").split(/\s+/).filter(Boolean),
+    };
+  });
+  return manifest;
+}
+
+function readSpine(opf: Document): EpubSpineItem[] {
+  const spine: EpubSpineItem[] = [];
+  opf.querySelectorAll("spine > itemref").forEach((ref) => {
+    const idref = ref.getAttribute("idref");
+    if (!idref) return;
+    spine.push({ idref, linear: (ref.getAttribute("linear") ?? "yes") !== "no" });
+  });
+  return spine;
+}
+
 /** Read the EPUB package document (manifest, spine, metadata, cover, layout). */
 export async function parseEpubPackage(dir: string): Promise<EpubPackage> {
   const containerXml = await readRequiredText(
@@ -91,24 +116,8 @@ export async function parseEpubPackage(dir: string): Promise<EpubPackage> {
   const opfXml = await readRequiredText(dir, opfPath, "Not a valid EPUB: OPF not found");
   const opf = new DOMParser().parseFromString(opfXml, "application/xml");
 
-  const manifest: Record<string, EpubManifestItem> = {};
-  opf.querySelectorAll("manifest > item").forEach((item) => {
-    const id = item.getAttribute("id");
-    const href = item.getAttribute("href");
-    if (!id || !href) return;
-    manifest[id] = {
-      href,
-      mediaType: item.getAttribute("media-type") ?? "",
-      properties: (item.getAttribute("properties") ?? "").split(/\s+/).filter(Boolean),
-    };
-  });
-
-  const spine: EpubSpineItem[] = [];
-  opf.querySelectorAll("spine > itemref").forEach((ref) => {
-    const idref = ref.getAttribute("idref");
-    if (!idref) return;
-    spine.push({ idref, linear: (ref.getAttribute("linear") ?? "yes") !== "no" });
-  });
+  const manifest = readManifest(opf);
+  const spine = readSpine(opf);
 
   const spineEl = opf.querySelector("spine");
   const ncxId = spineEl?.getAttribute("toc") ?? null;
