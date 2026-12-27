@@ -319,6 +319,12 @@ function selectElementAt(pos: number): void {
   }
 }
 
+function zonePositions(zone: HTMLElement): number[] {
+  return [...zone.querySelectorAll<HTMLElement>(".aw-layers__row--item")]
+    .map((row) => Number(row.dataset.pos))
+    .filter((n) => isFinite(n));
+}
+
 /**
  * Read the two halves back and write the levels (ONE transaction). The order is
  * what the user arranged; the numbers are its consequence (contract §3.5).
@@ -331,13 +337,8 @@ function commitOrder(): void {
   const group = collectGroups(view).find((g) => g.page === shownPage);
   if (!group) return;
 
-  const readPositions = (zone: HTMLElement): number[] =>
-    [...zone.querySelectorAll<HTMLElement>(".aw-layers__row--item")]
-      .map((row) => Number(row.dataset.pos))
-      .filter((n) => isFinite(n));
-
-  const frontRows = readPositions(front);
-  const behindRows = readPositions(behind);
+  const frontRows = zonePositions(front);
+  const behindRows = zonePositions(behind);
   const ordered = [...frontRows, ...behindRows];
   if (ordered.length === 0) return;
   setGroupOrder(view, group, ordered, frontRows.length);
