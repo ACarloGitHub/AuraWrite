@@ -407,6 +407,7 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
     if (progressFill) progressFill.style.width = "0%";
 
     try {
+      let fallbackToTesseract = currentEngine !== "ai";
       if (currentEngine === "ai") {
         const quantization = ($("ocr-ai-quant") as HTMLSelectElement | null)?.value ?? "q8_0";
         const lang = ($("ocr-language") as HTMLSelectElement | null)?.value ?? "eng";
@@ -416,18 +417,16 @@ export function initOcrToolbar(editorViewGetter: () => EditorViewLike | null): v
             "Language Not Supported by AI",
             `The language "${lang}" is not supported by LightOnOCR AI. It will fall back to Tesseract.\n\nSupported languages: en, fr, de, es, it, pt, nl, sv, da, zh, ja`,
           );
-          const options = getOptions();
-          await runOcr(currentFile, options, onProgress);
-          // ...handle Tesseract fallback result same as below
-          return;
+          fallbackToTesseract = true;
+        } else {
+          await runOcrAiAndInsert(currentFile, quantization, onProgress);
+
+          const progressText = $("ocr-progress-text");
+          if (progressText) progressText.textContent = "Done";
+          if (progressFill) progressFill.style.width = "100%";
         }
-
-        await runOcrAiAndInsert(currentFile, quantization, onProgress);
-
-        const progressText = $("ocr-progress-text");
-        if (progressText) progressText.textContent = "Done";
-        if (progressFill) progressFill.style.width = "100%";
-      } else {
+      }
+      if (fallbackToTesseract) {
         const options = getOptions();
         const result = await runOcr(currentFile, options, onProgress);
 
