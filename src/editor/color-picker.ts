@@ -222,6 +222,29 @@ function syncShadowFields(overlay: HTMLElement, enabled: boolean): void {
   });
 }
 
+async function chooseBoxBackgroundImage(
+  boxNow: ItemBoxStyle,
+  setBoxImageUrl: (url: string) => void,
+  paintBox: () => void
+): Promise<void> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({
+    multiple: false,
+    filters: [{ name: "Images", extensions: [...IMAGE_EXTENSIONS] }],
+  });
+  if (picked && typeof picked === "string") {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const relativePath = await invoke<string>("copy_image_to_assets", { path: picked });
+      boxNow.bgImage = relativePath;
+      setBoxImageUrl(await resolveImageSrc(relativePath));
+      paintBox();
+    } catch (err) {
+      console.error("[customize] failed to copy background image:", err);
+    }
+  }
+}
+
 export function openColorPicker(options: ColorPickerOptions): void {
   const {
     itemType,
@@ -341,22 +364,13 @@ export function openColorPicker(options: ColorPickerOptions): void {
   const boxBgChoose = overlay.querySelector("#cp-box-bg-choose") as HTMLButtonElement | null;
   boxBgChoose?.addEventListener("click", async (e) => {
     e.stopPropagation();
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const picked = await open({
-      multiple: false,
-      filters: [{ name: "Images", extensions: [...IMAGE_EXTENSIONS] }],
-    });
-    if (picked && typeof picked === "string") {
-      try {
-        const { invoke } = await import("@tauri-apps/api/core");
-        const relativePath = await invoke<string>("copy_image_to_assets", { path: picked });
-        boxNow.bgImage = relativePath;
-        boxImageUrl = await resolveImageSrc(relativePath);
-        paintBox();
-      } catch (err) {
-        console.error("[customize] failed to copy background image:", err);
-      }
-    }
+    await chooseBoxBackgroundImage(
+      boxNow,
+      (url) => {
+        boxImageUrl = url;
+      },
+      paintBox
+    );
   });
 
   // The row background image needs its resolved URL on each paint.
