@@ -123,8 +123,12 @@ function shadowCategory(): CategorySpec {
   return { id: "shadow", label: "Shadow", sign: SHADOW_SIGN, controls: SHADOW_CONTROLS };
 }
 
+function wrapCategory(): CategorySpec {
+  return { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS };
+}
+
 export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
-  { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
+  wrapCategory(),
   {
     id: "size",
     label: "Size",
@@ -174,7 +178,7 @@ export const IMAGE_CATEGORIES: readonly CategorySpec[] = [
 ];
 
 export const BOX_CATEGORIES: readonly CategorySpec[] = [
-  { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
+  wrapCategory(),
   { id: "size", label: "Size", sign: SIZE_SIGN, controls: ["box-width", "box-x-field", "box-y-field"] },
   { id: "rotation", label: "Rotation", sign: ROTATION_SIGN, controls: ROTATION_CONTROLS },
   {
@@ -194,7 +198,7 @@ export const BOX_CATEGORIES: readonly CategorySpec[] = [
 ];
 
 export const SHAPE_CATEGORIES: readonly CategorySpec[] = [
-  { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
+  wrapCategory(),
   {
     id: "size",
     label: "Size",
@@ -225,7 +229,7 @@ export const SHAPE_CATEGORIES: readonly CategorySpec[] = [
 ];
 
 export const BUBBLE_CATEGORIES: readonly CategorySpec[] = [
-  { id: "wrap", label: "Text wrap", sign: WRAP_SIGN, controls: WRAP_CONTROLS },
+  wrapCategory(),
   {
     id: "size",
     label: "Size",
