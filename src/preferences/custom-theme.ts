@@ -125,6 +125,11 @@ export function railColor(input: CustomThemeInput): string {
   return input.rail.trim() || input.panel;
 }
 
+/** The accent away from the background: lighter on a dark canvas, darker on a light one. */
+function accentHover(accent: string, dark: boolean): string {
+  return dark ? mix(accent, "#ffffff", 1 - HOVER_SHIFT) : mix(accent, "#000000", 1 - HOVER_SHIFT);
+}
+
 /**
  * The variables that are not chosen but implied: the surface of windows and
  * form controls, the borders, the muted text and the accent's hover.
@@ -136,9 +141,7 @@ export function derivedThemeVars(input: CustomThemeInput): DerivedThemeVars {
     "--color-border": mix(input.text, input.background, BORDER_TEXT_WEIGHT),
     "--color-text-muted": mix(input.text, input.background, MUTED_TEXT_WEIGHT),
     "--color-primary": input.accent,
-    "--color-primary-hover": dark
-      ? mix(input.accent, "#ffffff", 1 - HOVER_SHIFT)
-      : mix(input.accent, "#000000", 1 - HOVER_SHIFT),
+    "--color-primary-hover": accentHover(input.accent, dark),
   };
 }
 
