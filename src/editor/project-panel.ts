@@ -272,6 +272,34 @@ async function saveCurrentDocument(content: string, createVersion: boolean = fal
   }
 }
 
+async function saveSectionDocuments(projectId: string): Promise<{ saved: number; indexed: number }> {
+  let saved = 0;
+  let indexed = 0;
+
+  // Save all documents that have content in the DB
+  for (const section of sections) {
+    const sectionDocs = await getDocuments(section.id);
+    for (const doc of sectionDocs) {
+      // Skip current doc — already saved above
+      if (currentDocument && doc.id === currentDocument.id) continue;
+      // Only save docs that have content
+      if (doc.content_json && doc.content_json.trim() !== "") {
+        try {
+          await updateDocument(doc);
+          saved++;
+          // Index for semantic search
+          await indexDocumentForSearch(projectId, doc.id, doc.content_json);
+          indexed++;
+        } catch (error) {
+          console.error("Failed to save document:", doc.title, error);
+        }
+      }
+    }
+  }
+
+  return { saved, indexed };
+}
+
 async function handleSaveToDatabase(): Promise<void> {
   if (!currentProject) {
     console.warn("No project selected");
@@ -302,26 +330,9 @@ async function handleSaveToDatabase(): Promise<void> {
     }
   }
 
-  // Save all documents that have content in the DB
-  for (const section of sections) {
-    const sectionDocs = await getDocuments(section.id);
-    for (const doc of sectionDocs) {
-      // Skip current doc — already saved above
-      if (currentDocument && doc.id === currentDocument.id) continue;
-      // Only save docs that have content
-      if (doc.content_json && doc.content_json.trim() !== "") {
-        try {
-          await updateDocument(doc);
-          savedCount++;
-          // Index for semantic search
-          await indexDocumentForSearch(currentProject.id, doc.id, doc.content_json);
-          indexedCount++;
-        } catch (error) {
-          console.error("Failed to save document:", doc.title, error);
-        }
-      }
-    }
-  }
+  const rest = await saveSectionDocuments(currentProject.id);
+  savedCount += rest.saved;
+  indexedCount += rest.indexed;
 
   if (savedCount > 0) {
     showNotification(`Project saved (${savedCount} document${savedCount !== 1 ? "s" : ""}, ${indexedCount} indexed)`, "success");
