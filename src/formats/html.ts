@@ -53,14 +53,7 @@ export async function toHTML(doc: any, opts: ToHtmlOptions = {}): Promise<string
   // N line boxes of the default rhythm (the exact one lives in the app).
   wrapDropCaps(container);
 
-  if (embedImages) {
-    for (const img of container.querySelectorAll("img")) {
-      const src = img.getAttribute("src");
-      if (src && dataUriBySrc.has(src)) {
-        img.setAttribute("src", dataUriBySrc.get(src)!);
-      }
-    }
-  }
+  if (embedImages) applyEmbeddedImages(container, dataUriBySrc);
 
   return wrapInHTMLDocument(container.innerHTML, opts.language);
 }
@@ -83,6 +76,15 @@ function applyTabStops(container: HTMLElement, doc: any): void {
       applyTabAdvances(el, tabAdvancesFor(node, width));
     }
   });
+}
+
+function applyEmbeddedImages(container: HTMLElement, dataUriBySrc: Map<string, string>): void {
+  for (const img of container.querySelectorAll("img")) {
+    const src = img.getAttribute("src");
+    if (src && dataUriBySrc.has(src)) {
+      img.setAttribute("src", dataUriBySrc.get(src)!);
+    }
+  }
 }
 
 /** Recursively collect the src of every image (node OR figure attr) in the doc. */
