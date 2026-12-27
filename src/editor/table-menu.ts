@@ -97,6 +97,13 @@ function toHex(value: unknown): string | null {
   return null;
 }
 
+function positionPanel(panel: HTMLElement, button: HTMLElement): void {
+  const rect = button.getBoundingClientRect();
+  panel.style.left = `${Math.round(rect.left)}px`;
+  panel.style.top = `${Math.round(rect.bottom + 4)}px`;
+  panel.classList.remove("hidden");
+}
+
 function ensureSplitPanel(view: EditorView): HTMLElement {
   if (splitPanel) return splitPanel;
 
@@ -147,10 +154,7 @@ function hideSplitPanel(): void {
 
 function openSplitPanel(view: EditorView, button: HTMLElement): void {
   const panel = ensureSplitPanel(view);
-  const rect = button.getBoundingClientRect();
-  panel.style.left = `${Math.round(rect.left)}px`;
-  panel.style.top = `${Math.round(rect.bottom + 4)}px`;
-  panel.classList.remove("hidden");
+  positionPanel(panel, button);
 
   const cols = el<HTMLInputElement>("table-split-cols");
   cols?.focus();
@@ -243,10 +247,7 @@ function openSortPanel(view: EditorView, button: HTMLElement): void {
     }
     columns.value = String(Math.max(0, Math.min(rect.map.width - 1, caretCol)));
   }
-  const box = button.getBoundingClientRect();
-  panel.style.left = `${Math.round(box.left)}px`;
-  panel.style.top = `${Math.round(box.bottom + 4)}px`;
-  panel.classList.remove("hidden");
+  positionPanel(panel, button);
 }
 
 // ---------------------------------------------------------------------------
@@ -329,10 +330,7 @@ function openPaddingPanel(view: EditorView, button: HTMLElement): void {
   set("tbl-pad-right", padding.right);
   set("tbl-pad-bottom", padding.bottom);
   set("tbl-pad-left", padding.left);
-  const box = button.getBoundingClientRect();
-  panel.style.left = `${Math.round(box.left)}px`;
-  panel.style.top = `${Math.round(box.bottom + 4)}px`;
-  panel.classList.remove("hidden");
+  positionPanel(panel, button);
 }
 
 /** The body rows of the table under the caret, sorted by one column. */
