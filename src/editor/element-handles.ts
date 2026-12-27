@@ -71,6 +71,19 @@ function createHandle(className: string, onDown: (event: MouseEvent) => void): H
   return handle;
 }
 
+function trackPointerDrag(
+  onMove: (event: MouseEvent) => void,
+  onUp: (event: MouseEvent) => void
+): void {
+  const onPointerUp = (event: MouseEvent): void => {
+    document.removeEventListener("mousemove", onMove);
+    document.removeEventListener("mouseup", onPointerUp);
+    onUp(event);
+  };
+  document.addEventListener("mousemove", onMove);
+  document.addEventListener("mouseup", onPointerUp);
+}
+
 /** Create the four corner handles on `host`; `onCorner` gets each mousedown. */
 export function createCornerHandles(
   host: HTMLElement,
@@ -169,15 +182,10 @@ export function startCornerResize(opts: CornerResize): void {
     const { width, height } = computeNewSize(ev);
     paint(width, height);
   };
-  const onUp = (ev: MouseEvent) => {
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", onUp);
+  trackPointerDrag(onMove, (ev) => {
     const { width, height } = computeNewSize(ev);
     commit(Math.round(width), Math.round(height));
-  };
-
-  document.addEventListener("mousemove", onMove);
-  document.addEventListener("mouseup", onUp);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -279,15 +287,10 @@ export function startRotateDrag(
     );
   };
 
-  const onUp = (ev: MouseEvent) => {
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", onUp);
+  trackPointerDrag(onMove, (ev) => {
     const deg = computeRotation(ev);
     setNodeAttrs(view, pos, { ...node.attrs, rotation: deg });
-  };
-
-  document.addEventListener("mousemove", onMove);
-  document.addEventListener("mouseup", onUp);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -366,14 +369,9 @@ export function startShapePartDrag(opts: ShapePartDrag): void {
     const { dx, dy } = turnedRun(ev);
     onMove(dx, dy);
   };
-  const onPointerUp = (ev: MouseEvent): void => {
-    document.removeEventListener("mousemove", onPointerMove);
-    document.removeEventListener("mouseup", onPointerUp);
+  trackPointerDrag(onPointerMove, (ev) => {
     const { dx, dy } = turnedRun(ev);
     onCommit(dx, dy);
-  };
-
-  document.addEventListener("mousemove", onPointerMove);
-  document.addEventListener("mouseup", onPointerUp);
+  });
 }
 
