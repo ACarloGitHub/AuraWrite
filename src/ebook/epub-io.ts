@@ -48,10 +48,7 @@ async function loadDocument(path: string): Promise<string> {
 
 async function loadBinaryFile(path: string): Promise<Uint8Array> {
   const base64 = await invoke<string>("load_binary_file", { path });
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
+  return base64ToBytes(base64);
 }
 
 async function saveDocument(path: string, content: string): Promise<void> {
@@ -102,6 +99,13 @@ export function sanitizeEpubRelativePath(p: string): string {
  */
 export function sanitizeFolderName(name: string): string {
   return name.replace(/[^A-Za-z0-9_-]/g, "_");
+}
+
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
