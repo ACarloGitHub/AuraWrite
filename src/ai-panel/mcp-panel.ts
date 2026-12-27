@@ -189,79 +189,89 @@ function wireMemorySection(): void {
   });
 }
 
+interface DataResetSpec {
+  buttonId: string;
+  dialogTitle: string;
+  dialogMessage: string;
+  command: string;
+  logLabel: string;
+  errorPrefix: string;
+  refreshLists?: () => void;
+}
+
+function wireDataResetButton(spec: DataResetSpec): void {
+  document.getElementById(spec.buttonId)?.addEventListener("click", async () => {
+    if (!(await showConfirmDialog(spec.dialogTitle, spec.dialogMessage))) return;
+    try {
+      const result = await invoke<string>(spec.command);
+      showErrorToast(result);
+      loadDataPrivacyStats();
+      loadMemoryStats();
+      spec.refreshLists?.();
+    } catch (e) {
+      console.error(spec.logLabel, e);
+      showErrorToast(spec.errorPrefix + (e as Error).message);
+    }
+  });
+}
+
 function wireDataPrivacySection(): void {
   // Data & Privacy section
   loadDataPrivacyStats();
 
-  document.getElementById("mcp-data-chat-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete chat history", "This deletes all chat messages and their semantic vectors. This cannot be undone."))) return;
-    try {
-      const result = await invoke<string>("chat_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-    } catch (e) {
-      console.error("[mcp] chat reset failed:", e);
-      showErrorToast("Failed to delete chat history: " + (e as Error).message);
-    }
+  wireDataResetButton({
+    buttonId: "mcp-data-chat-delete",
+    dialogTitle: "Delete chat history",
+    dialogMessage:
+      "This deletes all chat messages and their semantic vectors. This cannot be undone.",
+    command: "chat_reset_all",
+    logLabel: "[mcp] chat reset failed:",
+    errorPrefix: "Failed to delete chat history: ",
   });
 
-  document.getElementById("mcp-data-rag-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete memory index", "This removes the semantic index of documents and wiki pages. Documents and wiki pages stay; documents are indexed again when saved. This cannot be undone."))) return;
-    try {
-      const result = await invoke<string>("rag_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-    } catch (e) {
-      console.error("[mcp] memory reset failed:", e);
-      showErrorToast("Failed to delete memory index: " + (e as Error).message);
-    }
+  wireDataResetButton({
+    buttonId: "mcp-data-rag-delete",
+    dialogTitle: "Delete memory index",
+    dialogMessage:
+      "This removes the semantic index of documents and wiki pages. Documents and wiki pages stay; documents are indexed again when saved. This cannot be undone.",
+    command: "rag_reset_all",
+    logLabel: "[mcp] memory reset failed:",
+    errorPrefix: "Failed to delete memory index: ",
   });
 
-  document.getElementById("mcp-data-wiki-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete wiki pages", "This deletes every wiki page and their semantic index. The guide, index and log are recreated. This cannot be undone."))) return;
-    try {
-      const result = await invoke<string>("wiki_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-      loadWikiList();
-    } catch (e) {
-      console.error("[mcp] wiki reset failed:", e);
-      showErrorToast("Failed to delete wiki pages: " + (e as Error).message);
-    }
+  wireDataResetButton({
+    buttonId: "mcp-data-wiki-delete",
+    dialogTitle: "Delete wiki pages",
+    dialogMessage:
+      "This deletes every wiki page and their semantic index. The guide, index and log are recreated. This cannot be undone.",
+    command: "wiki_reset_all",
+    logLabel: "[mcp] wiki reset failed:",
+    errorPrefix: "Failed to delete wiki pages: ",
+    refreshLists: () => loadWikiList(),
   });
 
-  document.getElementById("mcp-data-plans-delete")?.addEventListener("click", async () => {
-    if (!(await showConfirmDialog("Delete plans", "This cannot be undone."))) return;
-    try {
-      const result = await invoke<string>("plan_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
-      loadPlanList();
-    } catch (e) {
-      console.error("[mcp] plans reset failed:", e);
-      showErrorToast("Failed to delete plans: " + (e as Error).message);
-    }
+  wireDataResetButton({
+    buttonId: "mcp-data-plans-delete",
+    dialogTitle: "Delete plans",
+    dialogMessage: "This cannot be undone.",
+    command: "plan_reset_all",
+    logLabel: "[mcp] plans reset failed:",
+    errorPrefix: "Failed to delete plans: ",
+    refreshLists: () => loadPlanList(),
   });
 
-  document.getElementById("mcp-data-delete-all")?.addEventListener("click", async () => {
-    const everything =
-      "This includes chat history, memory index, wiki pages and plans. This CANNOT be undone.";
-    if (!(await showConfirmDialog("Delete ALL AI data", everything))) return;
-    try {
-      const result = await invoke<string>("data_reset_all");
-      showErrorToast(result);
-      loadDataPrivacyStats();
-      loadMemoryStats();
+  wireDataResetButton({
+    buttonId: "mcp-data-delete-all",
+    dialogTitle: "Delete ALL AI data",
+    dialogMessage:
+      "This includes chat history, memory index, wiki pages and plans. This CANNOT be undone.",
+    command: "data_reset_all",
+    logLabel: "[mcp] data reset all failed:",
+    errorPrefix: "Failed to delete all AI data: ",
+    refreshLists: () => {
       loadPlanList();
       loadWikiList();
-    } catch (e) {
-      console.error("[mcp] data reset all failed:", e);
-      showErrorToast("Failed to delete all AI data: " + (e as Error).message);
-    }
+    },
   });
 }
 
