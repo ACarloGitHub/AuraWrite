@@ -691,16 +691,29 @@ function putSuggestionTextIn(
 ): void {
   const view = editorViewRef!;
   const oldLen = pos.to - pos.from;
+  const newLen = text.length;
 
   const tr = view.state.tr.replaceWith(
     pos.from,
     pos.to,
     view.state.schema.text(text),
   );
+  // The replacement maps the old marker onto the new range: remove it there
+  // before the fresh one is added. The plugin adds before removing, so asking
+  // it to remove the old range would either miss the mapped marker and leave
+  // a duplicate, or match the new marker too and drop it.
+  tr.setMeta(suggestionsMarkerPluginKey, {
+    remove: [
+      Decoration.inline(
+        pos.from,
+        pos.from + newLen,
+        { class: "suggestion-marker", "data-slot-id": id },
+        { id },
+      ),
+    ],
+  });
 
   view.dispatch(tr);
-
-  const newLen = text.length;
 
   const newDeco = createSuggestionDecoration(
     id,
@@ -708,14 +721,6 @@ function putSuggestionTextIn(
     pos.from + newLen,
   );
   const tr2 = view.state.tr.setMeta(suggestionsMarkerPluginKey, {
-    remove: [
-      Decoration.inline(
-        pos.from,
-        pos.to,
-        { class: "suggestion-marker", "data-slot-id": id },
-        { id },
-      ),
-    ],
     add: [newDeco],
   });
   view.dispatch(tr2);
