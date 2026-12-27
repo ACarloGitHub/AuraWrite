@@ -354,6 +354,11 @@ class Parser {
   private call(name: string): number | null {
     const args = this.argumentsOf();
     if (!args) return null;
+    return this.applyFunction(name, args);
+  }
+
+  /** Apply a named function to its already-evaluated arguments. */
+  private applyFunction(name: string, args: number[]): number | null {
     switch (name) {
       case "ABS":
         return args.length === 1 ? Math.abs(args[0]) : null;
