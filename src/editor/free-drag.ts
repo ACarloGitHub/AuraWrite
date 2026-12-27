@@ -607,33 +607,13 @@ function dropInFlowElement(
   focusAnchor(view, anchorless ? 0 : anchorIndex);
 }
 
-function applyDrop(view: EditorView, getPos: () => number | undefined, drop: DropInfo): void {
-  const pos = getPos();
-  if (pos === undefined) return;
-  const node = view.state.doc.nodeAt(pos);
-  if (!node) return;
-
-  const { state } = view;
-  const oldEnd = pos + node.nodeSize;
-  const currentIndex = indexOfPos(view, pos);
-  const wasFree = parseFreeSpec(node.attrs?.free) !== null;
-
-  // The anchor is a TEXT block (contract §2.3). When the pointer sits above
-  // every line there is none: -1 (the caller answers by opening a line, and
-  // only for an element that is leaving the flow).
-  const anchorless = drop.anchorIndex < 0;
-  const anchorIndex = anchorless ? -1 : Math.max(0, Math.min(drop.anchorIndex, state.doc.childCount - 1));
-
-  // T1.1: a gesture MOVES an element, it never changes its nature. An element
-  // that was in the flow STAYS in the flow: the drop only changes which block
-  // it follows, because in flow the order in the document IS the position. The
-  // horizontal is the business of Left/Center/Right, not of the pointer. Only
-  // an explicit command takes an element out of the flow.
-  if (!wasFree) {
-    dropInFlowElement(view, pos, oldEnd, node, drop, anchorless, anchorIndex, currentIndex);
-    return;
-  }
-
+function freeDropAttrs(
+  view: EditorView,
+  node: PMNode,
+  drop: DropInfo,
+  wasFree: boolean,
+  anchorless: boolean,
+): Record<string, unknown> {
   const host = view.dom as HTMLElement;
   const hostRect = host.getBoundingClientRect();
   const column = textColumn(host);
@@ -673,6 +653,38 @@ function applyDrop(view: EditorView, getPos: () => number | undefined, drop: Dro
   if (freeElementWidth(node) === null && elementType) {
     attrs[elementType.widthAttr] = drawnWidth;
   }
+
+  return attrs;
+}
+
+function applyDrop(view: EditorView, getPos: () => number | undefined, drop: DropInfo): void {
+  const pos = getPos();
+  if (pos === undefined) return;
+  const node = view.state.doc.nodeAt(pos);
+  if (!node) return;
+
+  const { state } = view;
+  const oldEnd = pos + node.nodeSize;
+  const currentIndex = indexOfPos(view, pos);
+  const wasFree = parseFreeSpec(node.attrs?.free) !== null;
+
+  // The anchor is a TEXT block (contract §2.3). When the pointer sits above
+  // every line there is none: -1 (the caller answers by opening a line, and
+  // only for an element that is leaving the flow).
+  const anchorless = drop.anchorIndex < 0;
+  const anchorIndex = anchorless ? -1 : Math.max(0, Math.min(drop.anchorIndex, state.doc.childCount - 1));
+
+  // T1.1: a gesture MOVES an element, it never changes its nature. An element
+  // that was in the flow STAYS in the flow: the drop only changes which block
+  // it follows, because in flow the order in the document IS the position. The
+  // horizontal is the business of Left/Center/Right, not of the pointer. Only
+  // an explicit command takes an element out of the flow.
+  if (!wasFree) {
+    dropInFlowElement(view, pos, oldEnd, node, drop, anchorless, anchorIndex, currentIndex);
+    return;
+  }
+
+  const attrs = freeDropAttrs(view, node, drop, wasFree, anchorless);
 
   let tr = state.tr;
   let newElemPos = pos;
