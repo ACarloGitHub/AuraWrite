@@ -144,6 +144,18 @@ function bindPanelGuards(panel: HTMLElement | null): void {
   });
 }
 
+function markCategoryButtons(strip: HTMLElement | null, activeCategory: string | null): void {
+  for (const button of strip?.querySelectorAll<HTMLButtonElement>("[data-category]") ?? []) {
+    setPressed(button, button.dataset.category === activeCategory);
+  }
+}
+
+function markCategoryGroups(panel: HTMLElement | null, activeCategory: string | null): void {
+  for (const group of panel?.querySelectorAll<HTMLElement>("[data-category]") ?? []) {
+    group.classList.toggle("is-active", group.dataset.category === activeCategory);
+  }
+}
+
 /** One open category panel in the whole interface: opening another closes the first. */
 let activePanel: (() => void) | null = null;
 
@@ -286,14 +298,9 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
     }
     if (activePanel && activePanel !== closePanel) activePanel();
     active = category;
-    const strip = el(config.stripId);
-    for (const button of strip?.querySelectorAll<HTMLButtonElement>("[data-category]") ?? []) {
-      setPressed(button, button.dataset.category === category);
-    }
+    markCategoryButtons(el(config.stripId), category);
     const panel = el(config.panelId);
-    for (const group of panel?.querySelectorAll<HTMLElement>("[data-category]") ?? []) {
-      group.classList.toggle("is-active", group.dataset.category === category);
-    }
+    markCategoryGroups(panel, category);
     if (panel) panel.hidden = false;
     activePanel = closePanel;
     positionPanel();
@@ -307,14 +314,9 @@ function createCategoryBar(config: CategoryBarConfig): CategoryBar {
       cancelAnimationFrame(followFrame);
       followFrame = 0;
     }
-    const strip = el(config.stripId);
-    for (const button of strip?.querySelectorAll<HTMLButtonElement>("[data-category]") ?? []) {
-      setPressed(button, false);
-    }
+    markCategoryButtons(el(config.stripId), null);
     const panel = el(config.panelId);
-    for (const group of panel?.querySelectorAll<HTMLElement>("[data-category]") ?? []) {
-      group.classList.remove("is-active");
-    }
+    markCategoryGroups(panel, null);
     if (panel) panel.hidden = true;
   }
 
