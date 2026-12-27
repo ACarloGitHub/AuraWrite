@@ -59,6 +59,26 @@ function hardwareReportHtml(vramInfo: VramInfo | null): string {
           `;
 }
 
+function renderWelcomeStep(
+  title: HTMLElement,
+  body: HTMLElement,
+  skipBtn: HTMLButtonElement | null,
+  nextBtn: HTMLButtonElement,
+): void {
+  title.textContent = "Set Up OCR AI";
+  body.innerHTML = `
+    <p>AuraWrite can use <strong>LightOnOCR 2 1B</strong> — a local AI vision model for reading text from images and PDFs with high accuracy.</p>
+    <p>Supported languages: English, Italian, French, German, Spanish, Portuguese, Dutch, Swedish, Danish, Chinese, Japanese.</p>
+    <p class="preference-hint">
+      The model runs locally via llama.cpp — no cloud service needed, all data stays on your machine.<br>
+      For Russian, Arabic, and Hindi, Tesseract OCR is used as fallback.
+    </p>
+  `;
+  if (skipBtn) skipBtn.style.display = "";
+  nextBtn.textContent = "Get Started";
+  nextBtn.onclick = () => { currentStep = "hardware"; renderOcrWizardStep(); };
+}
+
 function renderOcrWizardStep(): void {
   const title = document.getElementById("ocr-ai-wizard-title");
   const body = document.getElementById("ocr-ai-wizard-body");
@@ -74,18 +94,7 @@ function renderOcrWizardStep(): void {
 
   switch (currentStep) {
     case "welcome":
-      title.textContent = "Set Up OCR AI";
-      body.innerHTML = `
-        <p>AuraWrite can use <strong>LightOnOCR 2 1B</strong> — a local AI vision model for reading text from images and PDFs with high accuracy.</p>
-        <p>Supported languages: English, Italian, French, German, Spanish, Portuguese, Dutch, Swedish, Danish, Chinese, Japanese.</p>
-        <p class="preference-hint">
-          The model runs locally via llama.cpp — no cloud service needed, all data stays on your machine.<br>
-          For Russian, Arabic, and Hindi, Tesseract OCR is used as fallback.
-        </p>
-      `;
-      if (skipBtn) skipBtn.style.display = "";
-      nextBtn.textContent = "Get Started";
-      nextBtn.onclick = () => { currentStep = "hardware"; renderOcrWizardStep(); };
+      renderWelcomeStep(title, body, skipBtn, nextBtn);
       break;
 
     case "hardware":
