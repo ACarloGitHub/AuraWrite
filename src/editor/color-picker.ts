@@ -4,7 +4,7 @@
 
 import { escapeAttr } from "../html-escape";
 import { sign } from "./signs";
-import { IMAGE_EXTENSIONS } from "./image-uploader";
+import { IMAGE_EXTENSIONS, resolveImageSrc } from "./image-uploader";
 import {
   parseItemBoxStyle,
   applyItemBoxStyle,
@@ -14,7 +14,6 @@ import {
   type ItemBoxStyle,
   type ItemBorderStyle,
 } from "./item-box-style";
-import { resolveImageSrc } from "./image-uploader";
 
 const PRESET_COLORS: string[] = [
   "#e74c3c", "#e67e22", "#f39c12", "#f1c40f",
