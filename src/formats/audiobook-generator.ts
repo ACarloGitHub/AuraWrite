@@ -127,6 +127,15 @@ function infoDialogMarkup(withDownloadLink: boolean): string {
   `;
 }
 
+/** The OK button: applies the «Don't show again» choice and closes the dialog. */
+function wireInfoDialogOk(overlay: HTMLElement): void {
+  overlay.querySelector("#audiobook-gen-ok")?.addEventListener("click", () => {
+    const dontShow = (overlay.querySelector("#audiobook-gen-dont-show") as HTMLInputElement | null)?.checked;
+    if (dontShow) localStorage.setItem(INFO_KEY, "1");
+    overlay.remove();
+  });
+}
+
 /**
  * Info dialog (English, Ebook Editor style) explaining the integration.
  * `withDownloadLink` adds the "not installed" download paragraph and the
@@ -139,11 +148,7 @@ function showInfoDialog(withDownloadLink: boolean, input?: AudiobookExportInput)
   overlay.innerHTML = infoDialogMarkup(withDownloadLink);
   document.body.appendChild(overlay);
 
-  overlay.querySelector("#audiobook-gen-ok")?.addEventListener("click", () => {
-    const dontShow = (overlay.querySelector("#audiobook-gen-dont-show") as HTMLInputElement | null)?.checked;
-    if (dontShow) localStorage.setItem(INFO_KEY, "1");
-    overlay.remove();
-  });
+  wireInfoDialogOk(overlay);
   overlay.querySelector("#audiobook-gen-choose")?.addEventListener("click", async () => {
     const picked = await open({ multiple: false });
     if (!picked || typeof picked !== "string") return;
