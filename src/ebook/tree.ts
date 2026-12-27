@@ -6,17 +6,19 @@
 import { CODEMIRROR_EXTENSIONS } from "../editor/codemirror-languages";
 import type { EbookEntry } from "./types";
 
+/** Visita una voce in profondità: le cartelle ricorrono, i file finiscono in out. */
+function walkFiles(entry: EbookEntry, out: EbookEntry[]): void {
+  if (entry.is_dir) {
+    for (const child of entry.children) walkFiles(child, out);
+  } else {
+    out.push(entry);
+  }
+}
+
 /** Collect every file (non-directory) entry in the tree, depth-first. */
 export function collectFiles(entries: EbookEntry[]): EbookEntry[] {
   const out: EbookEntry[] = [];
-  const walk = (entry: EbookEntry): void => {
-    if (entry.is_dir) {
-      for (const child of entry.children) walk(child);
-    } else {
-      out.push(entry);
-    }
-  };
-  for (const entry of entries) walk(entry);
+  for (const entry of entries) walkFiles(entry, out);
   return out;
 }
 
