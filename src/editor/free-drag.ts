@@ -112,6 +112,38 @@ function pressBoxGeometry(
   return { ownLeft, ownTop, width, height, top: rect.top };
 }
 
+interface FreePositionPreview {
+  clientX: number;
+  clientY: number;
+  grabOffsetX: number;
+  grabOffsetY: number;
+  anchorTopClient: number;
+}
+
+function dispatchFreePositionPreview(
+  view: EditorView,
+  pos: number,
+  preview: FreePositionPreview,
+): void {
+  const host = view.dom as HTMLElement;
+  const hostRect = host.getBoundingClientRect();
+  // Document units, not the ones the pointer speaks in: the differences below are
+  // painted pixels and must be divided by the applied magnification BEFORE the
+  // page's own padding comes off, or the readout moves with the visual scale and
+  // stops matching what the release books (defect 18).
+  const liveScale = appliedScale(host) || 1;
+  const padLeft = parseFloat(getComputedStyle(host).paddingLeft) || 0;
+  window.dispatchEvent(
+    new CustomEvent("aurawrite:free-position-preview", {
+      detail: {
+        pos,
+        x: Math.round((preview.clientX - preview.grabOffsetX - hostRect.left) / liveScale - padLeft),
+        y: Math.round((preview.clientY - preview.grabOffsetY - preview.anchorTopClient) / liveScale),
+      },
+    }),
+  );
+}
+
 function sweepStaleFlight(): void {
   document.querySelectorAll(`.${FLIGHT_CLASS}`).forEach((stale) => stale.classList.remove(FLIGHT_CLASS));
   document.querySelectorAll(".aw-free-ghost, .aw-free-guide").forEach((stale) => stale.remove());
@@ -218,23 +250,13 @@ export function startFreeDrag(
     if (wasFreeAtPress) {
       moveLiveBand(ev.clientX - grabOffsetX, ev.clientY - grabOffsetY);
       // Live X/Y for the toolbar: the exact position the release will book.
-      const host = view.dom as HTMLElement;
-      const hostRect = host.getBoundingClientRect();
-      // Document units, not the ones the pointer speaks in: the differences below are
-      // painted pixels and must be divided by the applied magnification BEFORE the
-      // page's own padding comes off, or the readout moves with the visual scale and
-      // stops matching what the release books (defect 18).
-      const liveScale = appliedScale(host) || 1;
-      const padLeft = parseFloat(getComputedStyle(host).paddingLeft) || 0;
-      window.dispatchEvent(
-        new CustomEvent("aurawrite:free-position-preview", {
-          detail: {
-            pos,
-            x: Math.round((ev.clientX - grabOffsetX - hostRect.left) / liveScale - padLeft),
-            y: Math.round((ev.clientY - grabOffsetY - anchorTopClient) / liveScale),
-          },
-        }),
-      );
+      dispatchFreePositionPreview(view, pos, {
+        clientX: ev.clientX,
+        clientY: ev.clientY,
+        grabOffsetX,
+        grabOffsetY,
+        anchorTopClient,
+      });
     }
     // Remember where the copy is, so the release can turn it into distances.
     lastPointerX = ev.clientX;
