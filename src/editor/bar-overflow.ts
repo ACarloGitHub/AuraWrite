@@ -125,6 +125,23 @@ function createHomeBefore(node: HTMLElement): HTMLElement {
   return home;
 }
 
+/** Nasconde l'elenco dei puntini e dice al pulsante che è chiuso. */
+function closeDotsMenu(menu: HTMLElement, button: HTMLElement): void {
+  menu.classList.add("hidden");
+  button.setAttribute("aria-expanded", "false");
+}
+
+/** Apre l'elenco (posizionandolo prima di mostrarlo) o lo chiude. */
+function toggleDotsMenu(button: HTMLElement, menu: HTMLElement): void {
+  if (menu.classList.contains("hidden")) {
+    positionDropdown(button, menu);
+    menu.classList.remove("hidden");
+    button.setAttribute("aria-expanded", "true");
+  } else {
+    closeDotsMenu(menu, button);
+  }
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -175,10 +192,7 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
     menu.replaceChildren();
   };
 
-  const close = (): void => {
-    menu.classList.add("hidden");
-    button.setAttribute("aria-expanded", "false");
-  };
+  const close = (): void => closeDotsMenu(menu, button);
 
   /**
    * Il ricalcolo passa da un timer, non dalla richiesta di disegno: quella può
@@ -325,13 +339,7 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
 
   button.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (menu.classList.contains("hidden")) {
-      positionDropdown(button, menu);
-      menu.classList.remove("hidden");
-      button.setAttribute("aria-expanded", "true");
-    } else {
-      close();
-    }
+    toggleDotsMenu(button, menu);
   });
 
   document.addEventListener("click", (event) => {
