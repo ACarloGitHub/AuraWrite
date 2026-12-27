@@ -216,34 +216,52 @@ function baseStylePrefixOf(base: TextMetrics): string {
 }
 
 /**
+ * The font pieces a text child's marks ask for, layered on the block's base:
+ * size, family, style prefix (italic) and weight prefix (700). Marks are read
+ * in order: `em` clears the weight, `code` replaces the family.
+ */
+function markedFontRecipe(
+  child: PMNode,
+  base: TextMetrics,
+): { sizePx: number; family: string; stylePrefix: string; weightPrefix: string } {
+  const recipe = {
+    sizePx: base.sizePx,
+    family: baseFamilyOf(base),
+    stylePrefix: baseStylePrefixOf(base),
+    weightPrefix: "",
+  };
+  for (const m of child.marks) {
+    switch (m.type.name) {
+      case "fontSize": {
+        const px = parseFloat(String(m.attrs.size));
+        if (isFinite(px) && px > 0) recipe.sizePx = px;
+        break;
+      }
+      case "fontFamily": {
+        const fam = String(m.attrs.font || "").trim();
+        if (fam) recipe.family = fam + ", " + baseFamilyOf(base);
+        break;
+      }
+      case "em": recipe.stylePrefix = "italic "; recipe.weightPrefix = ""; break;
+      case "strong": recipe.weightPrefix = "700 "; break;
+      case "code": recipe.family = '"Courier New", Courier, monospace'; break;
+      default: break;
+    }
+  }
+  return recipe;
+}
+
+/**
  * v2b: the CSS font a text child actually renders with, from its marks
  * (fontSize, fontFamily, em, strong, code) layered on the block's base.
  */
 export function fontOfChild(child: PMNode, base: TextMetrics): { font: string; sizePx: number } {
   if (child.marks.length === 0) return { font: base.font, sizePx: base.sizePx };
-  let sizePx = base.sizePx;
-  let family = baseFamilyOf(base);
-  let stylePrefix = baseStylePrefixOf(base);
-  let weightPrefix = "";
-  for (const m of child.marks) {
-    switch (m.type.name) {
-      case "fontSize": {
-        const px = parseFloat(String(m.attrs.size));
-        if (isFinite(px) && px > 0) sizePx = px;
-        break;
-      }
-      case "fontFamily": {
-        const fam = String(m.attrs.font || "").trim();
-        if (fam) family = fam + ", " + baseFamilyOf(base);
-        break;
-      }
-      case "em": stylePrefix = "italic "; weightPrefix = ""; break;
-      case "strong": weightPrefix = "700 "; break;
-      case "code": family = '"Courier New", Courier, monospace'; break;
-      default: break;
-    }
-  }
-  return { font: stylePrefix + weightPrefix + sizePx.toFixed(2) + "px " + family, sizePx };
+  const recipe = markedFontRecipe(child, base);
+  return {
+    font: recipe.stylePrefix + recipe.weightPrefix + recipe.sizePx.toFixed(2) + "px " + recipe.family,
+    sizePx: recipe.sizePx,
+  };
 }
 
 export interface ParagraphStyle {
