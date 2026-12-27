@@ -241,6 +241,13 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+function joinRawText(result: OcrResult, key: "hocr" | "tsv"): string {
+  return result.rawOutputs
+    .filter((r) => r[key])
+    .map((r) => r[key] as string)
+    .join("\n");
+}
+
 export async function saveResultToDisk(
   result: OcrResult,
   savePath: string,
@@ -250,16 +257,10 @@ export async function saveResultToDisk(
     const text = resultToPlainText(result);
     await invoke("save_document", { path: savePath, content: text });
   } else if (format === "hocr") {
-    const hocrParts = result.rawOutputs
-      .filter((r) => r.hocr)
-      .map((r) => r.hocr as string);
-    const fullHocr = hocrParts.join("\n");
+    const fullHocr = joinRawText(result, "hocr");
     await invoke("save_document", { path: savePath, content: fullHocr });
   } else if (format === "tsv") {
-    const tsvParts = result.rawOutputs
-      .filter((r) => r.tsv)
-      .map((r) => r.tsv as string);
-    const fullTsv = tsvParts.join("\n");
+    const fullTsv = joinRawText(result, "tsv");
     await invoke("save_document", { path: savePath, content: fullTsv });
   } else if (format === "pdf") {
     const pdfParts = result.rawOutputs
