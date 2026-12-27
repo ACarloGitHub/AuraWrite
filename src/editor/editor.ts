@@ -335,6 +335,7 @@ const headingSpec: NodeSpec = {
     if (node.attrs.level === 1 && node.attrs.align === "center") {
       attrs.class = "title";
     }
+    dropCapMarkup(node, attrs);
     return [headingTag, attrs, 0];
   },
 };
