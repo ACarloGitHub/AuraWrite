@@ -179,6 +179,14 @@ function repaint(force: boolean): void {
   paintList(groups);
 }
 
+function paintGroupNameField(groups: FreeGroup[]): void {
+  if (!ui.name) return;
+  const current = groups.find((g) => g.page === shownPage);
+  ui.name.value = current?.name ?? "";
+  ui.name.disabled = !current;
+  ui.name.placeholder = "Unnamed group";
+}
+
 function paintGroupDropdown(groups: FreeGroup[]): void {
   const select = ui.groups;
   if (!select) return;
@@ -193,12 +201,7 @@ function paintGroupDropdown(groups: FreeGroup[]): void {
     select.appendChild(opt);
   }
   select.disabled = groups.length === 0;
-  if (ui.name) {
-    const current = groups.find((g) => g.page === shownPage);
-    ui.name.value = current?.name ?? "";
-    ui.name.disabled = !current;
-    ui.name.placeholder = "Unnamed group";
-  }
+  paintGroupNameField(groups);
 }
 
 function commitName(): void {
