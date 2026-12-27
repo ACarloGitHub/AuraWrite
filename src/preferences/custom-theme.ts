@@ -62,10 +62,15 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export function parseHex(value: string, fallback: string): Rgb {
+/** The six hexadecimal digits of a colour (short form expanded), or "" when invalid. */
+function sixDigits(value: string): string {
   const text = (value || "").trim().replace("#", "");
   const six = text.length === 3 ? text.split("").map((c) => c + c).join("") : text;
-  if (!/^[0-9a-fA-F]{6}$/.test(six)) return parseHex(fallback, "#000000");
+  return /^[0-9a-fA-F]{6}$/.test(six) ? six : "";
+}
+
+export function parseHex(value: string, fallback: string): Rgb {
+  const six = sixDigits(value) || sixDigits(fallback) || "000000";
   return {
     r: parseInt(six.slice(0, 2), 16),
     g: parseInt(six.slice(2, 4), 16),
