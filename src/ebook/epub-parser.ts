@@ -271,9 +271,7 @@ async function tryNcxToc(dir: string, pkg: EpubPackage): Promise<EpubTocEntry[] 
   return out.length ? out : null;
 }
 
-function parseNcxNavPoint(np: Element, depth: number): EpubTocEntry[] {
-  const label = np.querySelector(":scope > navLabel > text")?.textContent?.trim() ?? "";
-  const src = np.querySelector(":scope > content")?.getAttribute("src") ?? "";
+function ncxChildrenOf(np: Element, depth: number): EpubTocEntry[] {
   const childNps = np.querySelector(":scope > navPoint");
   const children: EpubTocEntry[] = [];
   if (childNps) {
@@ -283,6 +281,13 @@ function parseNcxNavPoint(np: Element, depth: number): EpubTocEntry[] {
       children.push(...parseNcxNavPoint(child as Element, depth + 1));
     }
   }
+  return children;
+}
+
+function parseNcxNavPoint(np: Element, depth: number): EpubTocEntry[] {
+  const label = np.querySelector(":scope > navLabel > text")?.textContent?.trim() ?? "";
+  const src = np.querySelector(":scope > content")?.getAttribute("src") ?? "";
+  const children = ncxChildrenOf(np, depth);
   if (label) return [{ title: label, href: src, depth, children }];
   return children;
 }
