@@ -100,6 +100,31 @@ function setProjectActionButtons(visible: boolean): void {
   }
 }
 
+/**
+ * L'header della lista progetti: titolo a sinistra, tendina dell'ordine a
+ * destra. Il cambio riscrive la scelta e ridisegna la lista.
+ */
+function renderProjectSortHeader(mode: ProjectSortMode): HTMLElement {
+  const header = document.createElement("div");
+  header.className = "project-panel__list-header";
+  header.innerHTML = `
+      <span class="project-panel__list-title">Select a project:</span>
+      <select class="project-sort" id="project-sort" aria-label="Sort projects">
+        ${PROJECT_SORT_OPTIONS.map(
+          (o) => `<option value="${o.value}" ${o.value === mode ? "selected" : ""}>${o.label}</option>`
+        ).join("")}
+      </select>
+    `;
+  (header.querySelector("#project-sort") as HTMLSelectElement | null)?.addEventListener(
+    "change",
+    (e) => {
+      setProjectSortMode((e.target as HTMLSelectElement).value as ProjectSortMode);
+      renderProjectsList();
+    }
+  );
+  return header;
+}
+
 export function renderProjectsList(): void {
   const container = document.getElementById("projects-list");
   if (!container) return;
@@ -122,25 +147,7 @@ export function renderProjectsList(): void {
   if (!currentProject) {
     // Header: titolo a sinistra, tendina dell'ordine a destra.
     const mode = getProjectSortMode();
-    const header = document.createElement("div");
-    header.className = "project-panel__list-header";
-    header.innerHTML = `
-      <span class="project-panel__list-title">Select a project:</span>
-      <select class="project-sort" id="project-sort" aria-label="Sort projects">
-        ${PROJECT_SORT_OPTIONS.map(
-          (o) => `<option value="${o.value}" ${o.value === mode ? "selected" : ""}>${o.label}</option>`
-        ).join("")}
-      </select>
-    `;
-    container.appendChild(header);
-
-    (header.querySelector("#project-sort") as HTMLSelectElement | null)?.addEventListener(
-      "change",
-      (e) => {
-        setProjectSortMode((e.target as HTMLSelectElement).value as ProjectSortMode);
-        renderProjectsList();
-      }
-    );
+    container.appendChild(renderProjectSortHeader(mode));
 
     const list = document.createElement("div");
     list.className = "projects-list";
