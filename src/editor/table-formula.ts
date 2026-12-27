@@ -243,6 +243,13 @@ class Parser {
     return true;
   }
 
+  private applyBinary(op: string, left: number, right: number): number | null {
+    if (op === "+") return left + right;
+    if (op === "-") return left - right;
+    if (op === "*") return left * right;
+    return right === 0 ? null : left / right;
+  }
+
   private expression(): number | null {
     let value = this.term();
     while (value !== null && (this.peek({ kind: "op", op: "+" }) || this.peek({ kind: "op", op: "-" }))) {
@@ -250,7 +257,9 @@ class Parser {
       this.index++;
       const right = this.term();
       if (right === null) return null;
-      value = op === "+" ? value + right : value - right;
+      const next = this.applyBinary(op, value, right);
+      if (next === null) return null;
+      value = next;
     }
     return value;
   }
@@ -262,7 +271,9 @@ class Parser {
       this.index++;
       const right = this.factor();
       if (right === null) return null;
-      value = op === "*" ? value * right : right === 0 ? null : value / right;
+      const next = this.applyBinary(op, value, right);
+      if (next === null) return null;
+      value = next;
     }
     return value;
   }
