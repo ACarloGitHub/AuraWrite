@@ -174,6 +174,18 @@ function archiveParentDirs(names: string[]): string[] {
   return Array.from(dirs);
 }
 
+async function writeArchiveFiles(zip: JSZip, workDir: string, names: string[]): Promise<number> {
+  let filesWritten = 0;
+  for (const name of names) {
+    const safe = sanitizeEpubRelativePath(name);
+    if (!safe) continue;
+    const data = await zip.files[name].async("uint8array");
+    await vaultWriteFileBytes(`${workDir}/${safe}`, bytesToBase64(data));
+    filesWritten++;
+  }
+  return filesWritten;
+}
+
 export async function importEpub(arrayBuffer: ArrayBuffer, folder: string): Promise<ImportResult> {
   const zip = await JSZip.loadAsync(arrayBuffer);
   const files: string[] = Object.keys(zip.files).filter((name) => !zip.files[name].dir);
@@ -183,14 +195,7 @@ export async function importEpub(arrayBuffer: ArrayBuffer, folder: string): Prom
   // Create all needed directories first (the write command requires parents).
   for (const d of archiveParentDirs(files)) await vaultCreateDir(`${workDir}/${d}`);
 
-  let filesWritten = 0;
-  for (const name of files) {
-    const safe = sanitizeEpubRelativePath(name);
-    if (!safe) continue;
-    const data = await zip.files[name].async("uint8array");
-    await vaultWriteFileBytes(`${workDir}/${safe}`, bytesToBase64(data));
-    filesWritten++;
-  }
+  const filesWritten = await writeArchiveFiles(zip, workDir, files);
 
   await writeEbookMeta(folder, { name: folder, color: undefined });
   return { folder, filesWritten };
