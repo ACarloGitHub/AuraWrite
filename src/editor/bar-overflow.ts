@@ -116,6 +116,15 @@ function naturalWidths(nodes: readonly HTMLElement[]): number[] {
   return widths;
 }
 
+/** Mette un segnaposto nascosto prima del comando e lo ritorna. */
+function createHomeBefore(node: HTMLElement): HTMLElement {
+  const home = document.createElement("span");
+  home.hidden = true;
+  home.dataset.barHome = "";
+  node.before(home);
+  return home;
+}
+
 export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOverflowOptions): BarOverflow {
   const button = dots.querySelector<HTMLElement>("button") ?? dots;
   /** Un segnaposto al posto di ogni comando: si torna sempre lì, anche da dentro il menu. */
@@ -139,11 +148,7 @@ export function setupBarOverflow({ bar, dots, menu, flatGroups = false }: BarOve
   const remember = (): void => {
     for (const node of collectFlexItems(bar, dots, flatGroups)) {
       if (homes.has(node)) continue;
-      const home = document.createElement("span");
-      home.hidden = true;
-      home.dataset.barHome = "";
-      node.before(home);
-      homes.set(node, home);
+      homes.set(node, createHomeBefore(node));
     }
   };
 
