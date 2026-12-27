@@ -259,6 +259,34 @@ function collectSectionBranch(
 }
 
 /**
+ * Copia l'aspetto su tutte le sezioni del ramo e poi sui loro documenti;
+ * ogni record si aggiorna da solo, in ordine.
+ */
+async function applyLookToBranch(
+  branch: Section[],
+  look: { bg_color: string | null; text_color: string | null; box_style: string | null }
+): Promise<void> {
+  for (const section of branch) {
+    section.bg_color = look.bg_color;
+    section.text_color = look.text_color;
+    section.box_style = look.box_style;
+    section.updated_at = Date.now();
+    await updateSection(section);
+  }
+
+  for (const section of branch) {
+    const docs = await getDocuments(section.id);
+    for (const doc of docs) {
+      doc.bg_color = look.bg_color;
+      doc.text_color = look.text_color;
+      doc.box_style = look.box_style;
+      doc.updated_at = Date.now();
+      await updateDocument(doc);
+    }
+  }
+}
+
+/**
  * «Extend to children»: copies the look of a row onto everything under it.
  * A project reaches its sections, their sub-sections and the documents in
  * them; a section reaches its sub-sections and its documents. The copy is a
@@ -279,24 +307,7 @@ async function extendLookToChildren(
   const projectSections = await getSections(projectId);
   const branch = collectSectionBranch(projectSections, itemType, itemId);
 
-  for (const section of branch) {
-    section.bg_color = look.bg_color;
-    section.text_color = look.text_color;
-    section.box_style = look.box_style;
-    section.updated_at = Date.now();
-    await updateSection(section);
-  }
-
-  for (const section of branch) {
-    const docs = await getDocuments(section.id);
-    for (const doc of docs) {
-      doc.bg_color = look.bg_color;
-      doc.text_color = look.text_color;
-      doc.box_style = look.box_style;
-      doc.updated_at = Date.now();
-      await updateDocument(doc);
-    }
-  }
+  await applyLookToBranch(branch, look);
 
   // The whole panel state is rebuilt from the database: `loadSections` is the
   // only owner of it (sections plus the documents of every section). Refreshing
