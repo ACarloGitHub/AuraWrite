@@ -239,6 +239,39 @@ function clampPercent(value: string, fallback: number): number {
   return Math.min(100, Math.max(0, parsed));
 }
 
+function wireImagePercent(
+  id: string,
+  applyValue: (prefs: Preferences, value: number) => void
+): void {
+  el<HTMLInputElement>(id)?.addEventListener("change", (e) => {
+    const value = clampPercent((e.target as HTMLInputElement).value, 35);
+    update((prefs) => applyValue(prefs, value));
+  });
+}
+
+function wireImageFit(
+  id: string,
+  applyValue: (prefs: Preferences, value: ImageFit) => void
+): void {
+  el<HTMLSelectElement>(id)?.addEventListener("change", (e) => {
+    const value = (e.target as HTMLSelectElement).value as ImageFit;
+    update((prefs) => applyValue(prefs, value));
+    updateImageSizeVisibility();
+  });
+}
+
+function wireImageSize(
+  id: string,
+  applyValue: (prefs: Preferences, value: number) => void
+): void {
+  el<HTMLInputElement>(id)?.addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const value = clampImageSize(parseInt(input.value, 10));
+    input.value = String(value);
+    update((prefs) => applyValue(prefs, value));
+  });
+}
+
 /** Wires the controls once, during the setup of the preferences modal. */
 export function setupCustomThemeControls(tabDeps: CustomThemeUiDeps): void {
   deps = tabDeps;
@@ -252,21 +285,9 @@ export function setupCustomThemeControls(tabDeps: CustomThemeUiDeps): void {
     update((prefs) => { prefs.customBgImage = ""; });
     renderCustomThemeForm(getPreferences());
   });
-  el("pref-custom-bg-image-opacity")?.addEventListener("change", (e) => {
-    const value = clampPercent((e.target as HTMLInputElement).value, 35);
-    update((prefs) => { prefs.customBgImageOpacity = value; });
-  });
-  el("pref-custom-bg-image-fit")?.addEventListener("change", (e) => {
-    const value = (e.target as HTMLSelectElement).value as ImageFit;
-    update((prefs) => { prefs.customBgImageFit = value; });
-    updateImageSizeVisibility();
-  });
-  el("pref-custom-bg-image-size")?.addEventListener("change", (e) => {
-    const input = e.target as HTMLInputElement;
-    const value = clampImageSize(parseInt(input.value, 10));
-    input.value = String(value);
-    update((prefs) => { prefs.customBgImageSize = value; });
-  });
+  wireImagePercent("pref-custom-bg-image-opacity", (prefs, value) => { prefs.customBgImageOpacity = value; });
+  wireImageFit("pref-custom-bg-image-fit", (prefs, value) => { prefs.customBgImageFit = value; });
+  wireImageSize("pref-custom-bg-image-size", (prefs, value) => { prefs.customBgImageSize = value; });
 
   el("pref-custom-panel-image-choose")?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -277,19 +298,7 @@ export function setupCustomThemeControls(tabDeps: CustomThemeUiDeps): void {
     update((prefs) => { prefs.customPanelImage = ""; });
     renderCustomThemeForm(getPreferences());
   });
-  el("pref-custom-panel-image-opacity")?.addEventListener("change", (e) => {
-    const value = clampPercent((e.target as HTMLInputElement).value, 35);
-    update((prefs) => { prefs.customPanelImageOpacity = value; });
-  });
-  el("pref-custom-panel-image-fit")?.addEventListener("change", (e) => {
-    const value = (e.target as HTMLSelectElement).value as ImageFit;
-    update((prefs) => { prefs.customPanelImageFit = value; });
-    updateImageSizeVisibility();
-  });
-  el("pref-custom-panel-image-size")?.addEventListener("change", (e) => {
-    const input = e.target as HTMLInputElement;
-    const value = clampImageSize(parseInt(input.value, 10));
-    input.value = String(value);
-    update((prefs) => { prefs.customPanelImageSize = value; });
-  });
+  wireImagePercent("pref-custom-panel-image-opacity", (prefs, value) => { prefs.customPanelImageOpacity = value; });
+  wireImageFit("pref-custom-panel-image-fit", (prefs, value) => { prefs.customPanelImageFit = value; });
+  wireImageSize("pref-custom-panel-image-size", (prefs, value) => { prefs.customPanelImageSize = value; });
 }
