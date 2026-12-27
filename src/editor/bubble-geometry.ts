@@ -172,16 +172,7 @@ function straightRectRing(w: number, h: number): Pt[] {
   ];
 }
 
-/**
- * The body's outline as a closed ring of points, clockwise, starting at the
- * top-left corner (rectangle) or at the top-left point (ellipse).
- */
-export function bubbleBodyRing(body: BubbleBody, width: number, height: number, radius: number): Pt[] {
-  const w = Math.max(1, width);
-  const h = Math.max(1, height);
-  if (body === "ellipse") return ellipseRing(w, h);
-  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
-  if (r < 0.5) return straightRectRing(w, h);
+function roundedRectRing(w: number, h: number, r: number): Pt[] {
   const pts: Pt[] = [];
   const steps = 10;
   const arc = (cx: number, cy: number, a0: number, a1: number): void => {
@@ -200,6 +191,19 @@ export function bubbleBodyRing(body: BubbleBody, width: number, height: number, 
   pts.push({ x: 0, y: r });
   arc(r, r, Math.PI, Math.PI * 1.5);
   return pts;
+}
+
+/**
+ * The body's outline as a closed ring of points, clockwise, starting at the
+ * top-left corner (rectangle) or at the top-left point (ellipse).
+ */
+export function bubbleBodyRing(body: BubbleBody, width: number, height: number, radius: number): Pt[] {
+  const w = Math.max(1, width);
+  const h = Math.max(1, height);
+  if (body === "ellipse") return ellipseRing(w, h);
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  if (r < 0.5) return straightRectRing(w, h);
+  return roundedRectRing(w, h, r);
 }
 
 /** Cumulative length at each point of a closed ring, plus the total. */
