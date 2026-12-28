@@ -136,18 +136,31 @@ function toastMarkup(): string {
   `;
 }
 
+function toastElementsOf(toastEl: HTMLElement): {
+  barEl: HTMLElement;
+  pctEl: HTMLElement;
+  metaEl: HTMLElement;
+  cancelBtn: HTMLButtonElement;
+  retryBtn: HTMLButtonElement;
+  closeBtn: HTMLButtonElement;
+} {
+  return {
+    barEl: toastEl.querySelector(".download-progress-bar") as HTMLElement,
+    pctEl: toastEl.querySelector(".download-progress-pct") as HTMLElement,
+    metaEl: toastEl.querySelector(".download-progress-meta") as HTMLElement,
+    cancelBtn: toastEl.querySelector(".download-progress-cancel") as HTMLButtonElement,
+    retryBtn: toastEl.querySelector(".download-progress-retry") as HTMLButtonElement,
+    closeBtn: toastEl.querySelector(".download-progress-close") as HTMLButtonElement,
+  };
+}
+
 function attach(id: string, name: string): DownloadState {
   const container = ensureContainer();
   const toastEl = document.createElement("div");
   toastEl.className = "download-progress-toast";
   toastEl.innerHTML = toastMarkup();
   (toastEl.querySelector(".download-progress-name") as HTMLElement).textContent = name;
-  const barEl = toastEl.querySelector(".download-progress-bar") as HTMLElement;
-  const pctEl = toastEl.querySelector(".download-progress-pct") as HTMLElement;
-  const metaEl = toastEl.querySelector(".download-progress-meta") as HTMLElement;
-  const cancelBtn = toastEl.querySelector(".download-progress-cancel") as HTMLButtonElement;
-  const retryBtn = toastEl.querySelector(".download-progress-retry") as HTMLButtonElement;
-  const closeBtn = toastEl.querySelector(".download-progress-close") as HTMLButtonElement;
+  const { barEl, pctEl, metaEl, cancelBtn, retryBtn, closeBtn } = toastElementsOf(toastEl);
 
   const pendingRetry = PENDING_RETRY.get(id);
   PENDING_RETRY.delete(id);
