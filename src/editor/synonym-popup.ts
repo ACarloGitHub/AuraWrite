@@ -117,12 +117,8 @@ function wordFromDocSelection(
   return { text: trimmed, from, to };
 }
 
-function createPopup(view: EditorView, word: string): void {
-  removeSynonymPopup();
-
-  popupEl = document.createElement("div");
-  popupEl.className = "synonym-popup";
-  popupEl.innerHTML = `
+function popupMarkup(word: string): string {
+  return `
     <div class="synonym-popup__header">
       <span class="synonym-popup__title">Synonyms for "${escapeHtml(word)}"</span>
       <button class="synonym-popup__close" title="Close"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
@@ -134,6 +130,14 @@ function createPopup(view: EditorView, word: string): void {
       </div>
     </div>
   `;
+}
+
+function createPopup(view: EditorView, word: string): void {
+  removeSynonymPopup();
+
+  popupEl = document.createElement("div");
+  popupEl.className = "synonym-popup";
+  popupEl.innerHTML = popupMarkup(word);
 
   popupEl.querySelector(".synonym-popup__close")?.addEventListener("click", () => {
     removeSynonymPopup();
