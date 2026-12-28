@@ -1,4 +1,5 @@
 import type { EditorView } from "prosemirror-view";
+import type { EditorState } from "prosemirror-state";
 import { getSynonyms } from "../ai-panel/ai-manager";
 import { buildContextWithTools } from "../ai-panel/ai-manager";
 import { escapeHtml } from "../html-escape";
@@ -23,32 +24,7 @@ export function showSynonymPopup(
     const { from, to, empty } = view.state.selection;
 
     if (empty) {
-      const $pos = view.state.selection.$head;
-      const textBefore = $pos.parent.textContent;
-      const offset = $pos.parentOffset;
-
-      if (!textBefore) return;
-
-      const wordBoundaryRegex = /[\s\u00A0.,;:!?'"(){}\-—–/\\]/;
-      let start = offset;
-      let end = offset;
-
-      while (start > 0 && !wordBoundaryRegex.test(textBefore[start - 1])) {
-        start--;
-      }
-      while (end < textBefore.length && !wordBoundaryRegex.test(textBefore[end])) {
-        end++;
-      }
-
-      if (start === end) return;
-
-      const wordText = textBefore.slice(start, end);
-      if (!wordText.trim()) return;
-
-      const docFrom = from - (offset - start);
-      const docTo = from + (end - offset);
-
-      currentWord = { text: wordText.trim(), from: docFrom, to: docTo };
+      currentWord = wordAtCursor(view.state);
     } else {
       const text = view.state.doc.textBetween(from, to);
       if (!text.trim()) return;
@@ -105,6 +81,38 @@ function wordFromSelection(
   }
   const firstWord = trimmed.split(/\s+/)[0];
   return { text: firstWord, from: adjustedFrom, to: adjustedFrom + firstWord.length };
+}
+
+function wordAtCursor(
+  state: EditorState,
+): { text: string; from: number; to: number } | null {
+  const $pos = state.selection.$head;
+  const textBefore = $pos.parent.textContent;
+  const offset = $pos.parentOffset;
+
+  if (!textBefore) return null;
+
+  const wordBoundaryRegex = /[\s\u00A0.,;:!?'"(){}\-—–/\\]/;
+  let start = offset;
+  let end = offset;
+
+  while (start > 0 && !wordBoundaryRegex.test(textBefore[start - 1])) {
+    start--;
+  }
+  while (end < textBefore.length && !wordBoundaryRegex.test(textBefore[end])) {
+    end++;
+  }
+
+  if (start === end) return null;
+
+  const wordText = textBefore.slice(start, end);
+  if (!wordText.trim()) return null;
+
+  const from = state.selection.from;
+  const docFrom = from - (offset - start);
+  const docTo = from + (end - offset);
+
+  return { text: wordText.trim(), from: docFrom, to: docTo };
 }
 
 function createPopup(view: EditorView, word: string): void {
