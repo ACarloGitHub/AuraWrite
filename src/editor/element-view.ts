@@ -96,6 +96,12 @@ export function pointerInElementAxes(
   return { dx: deltaX * cos - deltaY * sin, dy: deltaX * sin + deltaY * cos };
 }
 
+/** Lo stile dell'opacità dell'elemento: percentuale < 100, limitata a 0; null se piena. */
+function opacityStyleOf(attrs: Record<string, unknown>): string | null {
+  const opacity = Number(attrs.opacity);
+  return isFinite(opacity) && opacity < 100 ? String(Math.max(0, opacity) / 100) : null;
+}
+
 export function applyFrameAndShadow(
   wrapperCache: StyleCache,
   wrapper: HTMLElement,
@@ -120,13 +126,7 @@ export function applyFrameAndShadow(
   setStyleCached(imgCache, img, "box-shadow", null);
 
   // U1: transparency is shared by every element; applied to the whole unit.
-  const opacity = Number(attrs.opacity);
-  setStyleCached(
-    wrapperCache,
-    wrapper,
-    "opacity",
-    isFinite(opacity) && opacity < 100 ? String(Math.max(0, opacity) / 100) : null,
-  );
+  setStyleCached(wrapperCache, wrapper, "opacity", opacityStyleOf(attrs));
 }
 
 /**
