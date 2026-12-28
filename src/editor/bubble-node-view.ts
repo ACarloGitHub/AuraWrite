@@ -51,6 +51,12 @@ import { clampFreeOffset, parseFreeSpec } from "./free-layout";
 const PARTS = ["tip", "base"] as const;
 type BubblePart = (typeof PARTS)[number];
 
+/** The inline opacity value for an element, or null when there is none to write. */
+function opacityStyleOf(attrs: Record<string, unknown>): string | null {
+  const opacity = Number(attrs.opacity);
+  return isFinite(opacity) && opacity < 100 ? String(Math.max(0, opacity) / 100) : null;
+}
+
 export class BubbleNodeView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement;
@@ -119,13 +125,7 @@ export class BubbleNodeView implements NodeView {
     applyWrapMarker(this.dom, attrs);
 
     setStyleCached(this.applied, this.dom, "transform", transformStyleOf(attrs));
-    const opacity = Number(attrs.opacity);
-    setStyleCached(
-      this.applied,
-      this.dom,
-      "opacity",
-      isFinite(opacity) && opacity < 100 ? String(Math.max(0, opacity) / 100) : null,
-    );
+    setStyleCached(this.applied, this.dom, "opacity", opacityStyleOf(attrs));
     const floating =
       !attrs.free && isWrapping(parseTextCondition(attrs.wrap)) && (align === "left" || align === "right");
     setStyleCached(this.applied, this.dom, "--aw-float-gap", floating ? `${floatGapPx(attrs, "bubble")}px` : null);
