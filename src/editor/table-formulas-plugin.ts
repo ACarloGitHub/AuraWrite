@@ -205,6 +205,25 @@ function collectTableUpdates(
 }
 
 /**
+ * Applica le modifiche raccolte: prima gli attributi, che non cambiano la
+ * dimensione del documento, poi i testi dall'ultima cella.
+ */
+function applyCellUpdates(
+  doc: PMNode,
+  tr: Transaction,
+  edits: CellEdit[],
+  attrEdits: AttrEdit[],
+): void {
+  // First the attributes: they do not change the document's size, so every text
+  // position collected on the untouched document stays valid.
+  for (const edit of attrEdits) {
+    tr.setNodeMarkup(edit.pos, undefined, edit.attrs);
+  }
+  edits.sort((a, b) => b.pos - a.pos);
+  for (const edit of edits) writeCellText(doc, tr, edit.pos, edit.text);
+}
+
+/**
  * Bring every cell that carries a formula (or a number format) up to date; true
  * when something changed. Positions are collected on the untouched document and
  * applied from its END backwards, so one change never moves another.
@@ -224,13 +243,7 @@ export function recomputeTables(doc: PMNode, tr: Transaction, skip?: ReadonlySet
     return false;
   });
 
-  // First the attributes: they do not change the document's size, so every text
-  // position collected on the untouched document stays valid.
-  for (const edit of attrEdits) {
-    tr.setNodeMarkup(edit.pos, undefined, edit.attrs);
-  }
-  edits.sort((a, b) => b.pos - a.pos);
-  for (const edit of edits) writeCellText(doc, tr, edit.pos, edit.text);
+  applyCellUpdates(doc, tr, edits, attrEdits);
   return edits.length > 0 || attrEdits.length > 0;
 }
 
