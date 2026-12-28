@@ -262,29 +262,34 @@ function paintFreeElements(view: EditorView): void {
     work.push({ node, dom, geometry });
   });
   for (const { node, dom, geometry } of work) {
-    if (isFreeNode(node)) {
-      clearOverlapLayout(dom);
-      clearFlowDepth(dom);
-      applyFreeLayout(dom, node, geometry);
-    } else if (isOverlap(textConditionOf(node))) {
-      // Overlap in the flow: leaves the page flow but keeps its place.
-      clearFreeLayout(dom);
-      clearFlowDepth(dom);
-      applyOverlapLayout(dom, node, geometry);
-    } else {
-      // In-flow image/figure/box: paint its depth so the Layers order is
-      // effective here too (no layout move, only the stacking).
-      clearFreeLayout(dom);
-      clearOverlapLayout(dom);
-      applyFlowDepth(dom, layerLevelOf(node));
-      // The clears drop the inline width the free/overlap paint had
-      // written. An element that owns its width on its own box (the box)
-      // gets it back: coming back from Overlap it otherwise stayed
-      // full-line. The table says which types those are.
-      if (elementTypeOf(node)?.widthOnOwnBox) {
-        const w = freeElementWidth(node);
-        dom.style.width = w != null ? `${w}px` : "";
-      }
+    paintFreeElement(dom, node, geometry);
+  }
+}
+
+/** Paint one free-capable element according to its state: free, overlap or in flow. */
+function paintFreeElement(dom: HTMLElement, node: PMNode, geometry: PaintGeometry): void {
+  if (isFreeNode(node)) {
+    clearOverlapLayout(dom);
+    clearFlowDepth(dom);
+    applyFreeLayout(dom, node, geometry);
+  } else if (isOverlap(textConditionOf(node))) {
+    // Overlap in the flow: leaves the page flow but keeps its place.
+    clearFreeLayout(dom);
+    clearFlowDepth(dom);
+    applyOverlapLayout(dom, node, geometry);
+  } else {
+    // In-flow image/figure/box: paint its depth so the Layers order is
+    // effective here too (no layout move, only the stacking).
+    clearFreeLayout(dom);
+    clearOverlapLayout(dom);
+    applyFlowDepth(dom, layerLevelOf(node));
+    // The clears drop the inline width the free/overlap paint had
+    // written. An element that owns its width on its own box (the box)
+    // gets it back: coming back from Overlap it otherwise stayed
+    // full-line. The table says which types those are.
+    if (elementTypeOf(node)?.widthOnOwnBox) {
+      const w = freeElementWidth(node);
+      dom.style.width = w != null ? `${w}px` : "";
     }
   }
 }
