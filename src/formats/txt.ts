@@ -1,5 +1,5 @@
 export function toPlainText(doc: any): string {
-  return doc.textContent;
+  return doc.textBetween(0, doc.content.size, "\n");
 }
 
 export function fromPlainText(text: string): any {
