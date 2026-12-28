@@ -217,21 +217,30 @@ export function showTableDropdown(): void {
   // button lives in the overflow menu and has no rect of its own (0x0), so the
   // anchor is the overflow button instead — otherwise the panel opened at the
   // corner of the window, far from the click.
-  const anchor =
-    visibleRect(document.getElementById("btn-table")) ??
-    visibleRect(document.getElementById("overflow-menu")) ??
-    visibleRect(document.getElementById("btn-overflow-menu")) ??
-    visibleRect(document.getElementById("btn-insert-menu"));
+  const anchor = tableDropdownAnchor();
   if (anchor) {
     // Keep the panel inside the window, whatever it hangs from.
     const width = dropdown.offsetWidth || 200;
-    const left = Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8));
+    const left = clampedPanelLeft(anchor.left, width, window.innerWidth);
     const top = Math.max(8, Math.min(anchor.bottom + 4, window.innerHeight - 60));
     dropdown.style.left = `${Math.round(left)}px`;
     dropdown.style.top = `${Math.round(top)}px`;
   }
 
   dropdown.classList.remove("hidden");
+}
+
+function tableDropdownAnchor(): DOMRect | null {
+  return (
+    visibleRect(document.getElementById("btn-table")) ??
+    visibleRect(document.getElementById("overflow-menu")) ??
+    visibleRect(document.getElementById("btn-overflow-menu")) ??
+    visibleRect(document.getElementById("btn-insert-menu"))
+  );
+}
+
+function clampedPanelLeft(anchorLeft: number, width: number, viewportWidth: number): number {
+  return Math.max(8, Math.min(anchorLeft, viewportWidth - width - 8));
 }
 
 /** The element's box, or null when it is not on screen (hidden, or in the overflow). */
