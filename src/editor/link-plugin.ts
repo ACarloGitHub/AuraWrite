@@ -134,11 +134,10 @@ function isValidUrl(url: string): boolean {
   }
 }
 
-function linkRangeForSelection(view: EditorView, href: string): LinkRange | null {
+function linkRangeForPosition(view: EditorView, href: string, pos: number): LinkRange | null {
   const state = view.state;
   const linkType = state.schema.marks.link;
   if (!linkType) return null;
-  const pos = state.selection.from;
   let found: LinkRange | null = null;
   let current: (LinkRange & { mark: { eq(other: unknown): boolean } }) | null = null;
   const closeSpan = () => {
@@ -168,6 +167,19 @@ function linkRangeForSelection(view: EditorView, href: string): LinkRange | null
   return found;
 }
 
+function linkRangeFromDom(view: EditorView, linkEl: Element, href: string): LinkRange | null {
+  const walker = document.createTreeWalker(linkEl, NodeFilter.SHOW_TEXT);
+  const text = walker.nextNode();
+  if (!text) return null;
+  let pos: number;
+  try {
+    pos = view.posAtDOM(text, 0);
+  } catch {
+    return null;
+  }
+  return linkRangeForPosition(view, href, pos);
+}
+
 function positionPopover(view: EditorView): void {
   if (!popoverEl) return;
 
@@ -190,13 +202,15 @@ function positionPopover(view: EditorView): void {
   popoverEl.style.top = `${top}px`;
 }
 
-function showPopover(view: EditorView, existingHref?: string): void {
+function showPopover(view: EditorView, existingHref?: string, existingRange?: LinkRange | null): void {
   const popover = createPopover();
   const input = popover.querySelector(".link-popover__input") as HTMLInputElement;
   const btnRemove = popover.querySelector(".link-popover__btn--remove") as HTMLButtonElement;
 
   currentView = view;
-  currentLinkRange = existingHref ? linkRangeForSelection(view, existingHref) : null;
+  currentLinkRange = existingHref
+    ? existingRange ?? linkRangeForPosition(view, existingHref, view.state.selection.from)
+    : null;
 
   if (existingHref) {
     input.value = existingHref;
@@ -292,7 +306,7 @@ export const linkPopoverPlugin = new Plugin({
           const href = linkEl.getAttribute("href");
           if (href) {
             event.preventDefault();
-            showPopover(view, href);
+            showPopover(view, href, linkRangeFromDom(view, linkEl, href));
           }
         }
         return false;
