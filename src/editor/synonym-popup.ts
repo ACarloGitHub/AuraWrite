@@ -21,22 +21,9 @@ export function showSynonymPopup(
   currentWord = wordFromSelection(selection);
 
   if (!currentWord) {
-    const { from, to, empty } = view.state.selection;
-
-    if (empty) {
-      currentWord = wordAtCursor(view.state);
-    } else {
-      const text = view.state.doc.textBetween(from, to);
-      if (!text.trim()) return;
-
-      const trimmed = text.trim();
-      if (/\s/.test(trimmed)) {
-        const firstWord = trimmed.split(/\s+/)[0];
-        currentWord = { text: firstWord, from, to: from + text.indexOf(firstWord) + firstWord.length };
-      } else {
-        currentWord = { text: trimmed, from, to };
-      }
-    }
+    currentWord = view.state.selection.empty
+      ? wordAtCursor(view.state)
+      : wordFromDocSelection(view.state);
   }
 
   if (!currentWord || !currentWord.text) return;
@@ -113,6 +100,21 @@ function wordAtCursor(
   const docTo = from + (end - offset);
 
   return { text: wordText.trim(), from: docFrom, to: docTo };
+}
+
+function wordFromDocSelection(
+  state: EditorState,
+): { text: string; from: number; to: number } | null {
+  const { from, to } = state.selection;
+  const text = state.doc.textBetween(from, to);
+  if (!text.trim()) return null;
+
+  const trimmed = text.trim();
+  if (/\s/.test(trimmed)) {
+    const firstWord = trimmed.split(/\s+/)[0];
+    return { text: firstWord, from, to: from + text.indexOf(firstWord) + firstWord.length };
+  }
+  return { text: trimmed, from, to };
 }
 
 function createPopup(view: EditorView, word: string): void {
