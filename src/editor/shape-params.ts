@@ -221,6 +221,13 @@ export function defaultShapeBox(kind: ShapeKind): ShapeBox {
   };
 }
 
+function rotationPivotInBox(box: ShapeBox, strokeWidth: number): { x: number; y: number } {
+  // The drawn tip sits half a stroke inside the box, so the stroke's outline
+  // does not spill over the edge: the pivot is that same point.
+  const pad = Math.min(strokeWidth / 2, Math.min(box.width, box.height) / 2);
+  return { x: box.width - pad, y: box.height / 2 };
+}
+
 /**
  * The point a shape turns around, in its own box's coordinates, or null when it
  * turns around the centre like every other element.
@@ -235,8 +242,5 @@ export function shapeRotationPivot(attrs: Record<string, unknown> | undefined): 
   const params = normalizeShapeParams(attrs);
   if (!hasHead(params.kind)) return null;
   const box = shapeBoxSize(attrs);
-  // The drawn tip sits half a stroke inside the box, so the stroke's outline
-  // does not spill over the edge: the pivot is that same point.
-  const pad = Math.min(params.strokeWidth / 2, Math.min(box.width, box.height) / 2);
-  return { x: box.width - pad, y: box.height / 2 };
+  return rotationPivotInBox(box, params.strokeWidth);
 }
