@@ -184,8 +184,11 @@ async function notify(
 
 let isIndexing = false;
 
-export async function handleIndexDocument(doc: Document): Promise<void> {
-  if (!currentProject) return;
+/** Run one extraction under the shared lock, notifying start, failure and the end. */
+async function runIndexing(
+  startMessage: string,
+  work: () => Promise<void>,
+): Promise<void> {
   if (isIndexing) {
     notify("Already indexing, please wait...", "error");
     return;
@@ -193,11 +196,24 @@ export async function handleIndexDocument(doc: Document): Promise<void> {
   isIndexing = true;
 
   try {
-    notify("🗂 Indexing entities...", "indexing");
+    notify(startMessage, "indexing");
+    await work();
+  } catch (error) {
+    notify(`✗ Indexing failed: ${error instanceof Error ? error.message : String(error)}`, "error");
+  } finally {
+    isIndexing = false;
+    updateIndexIndicators();
+  }
+}
+
+export async function handleIndexDocument(doc: Document): Promise<void> {
+  if (!currentProject) return;
+  const project = currentProject;
+  await runIndexing("🗂 Indexing entities...", async () => {
     const result = await extractEntitiesFromDocument(
       doc.id,
-      currentProject.id,
-      currentProject.type || "novel",
+      project.id,
+      project.type || "novel",
       (msg) => notify(`🗂 ${msg}`, "indexing"),
     );
     if (result.skipped) {
@@ -210,60 +226,32 @@ export async function handleIndexDocument(doc: Document): Promise<void> {
     } else {
       notify(`✓ ${doc.title}: ${result.created} created, ${result.updated} updated`, "success");
     }
-  } catch (error) {
-    notify(`✗ Indexing failed: ${error instanceof Error ? error.message : String(error)}`, "error");
-  } finally {
-    isIndexing = false;
-    updateIndexIndicators();
-  }
+  });
 }
 
 export async function handleIndexSection(section: Section): Promise<void> {
   if (!currentProject) return;
-  if (isIndexing) {
-    notify("Already indexing, please wait...", "error");
-    return;
-  }
-  isIndexing = true;
-
-  try {
-    notify("🗂 Indexing section...", "indexing");
+  const project = currentProject;
+  await runIndexing("🗂 Indexing section...", async () => {
     const result = await extractEntitiesFromSection(
       section.id,
-      currentProject.id,
-      currentProject.type || "novel",
+      project.id,
+      project.type || "novel",
       (msg) => notify(`🗂 ${msg}`, "indexing"),
     );
     notify(`✓ ${section.name}: ${result.created} created, ${result.updated} updated`, "success");
-  } catch (error) {
-    notify(`✗ Indexing failed: ${error instanceof Error ? error.message : String(error)}`, "error");
-  } finally {
-    isIndexing = false;
-    updateIndexIndicators();
-  }
+  });
 }
 
 export async function handleIndexProject(project: Project): Promise<void> {
-  if (isIndexing) {
-    notify("Already indexing, please wait...", "error");
-    return;
-  }
-  isIndexing = true;
-
-  try {
-    notify("🗂 Indexing project...", "indexing");
+  await runIndexing("🗂 Indexing project...", async () => {
     const result = await extractEntitiesFromProject(
       project.id,
       project.type || "novel",
       (msg) => notify(`🗂 ${msg}`, "indexing"),
     );
     notify(`✓ Project indexed: ${result.created} created, ${result.updated} updated`, "success");
-  } catch (error) {
-    notify(`✗ Indexing failed: ${error instanceof Error ? error.message : String(error)}`, "error");
-  } finally {
-    isIndexing = false;
-    updateIndexIndicators();
-  }
+  });
 }
 
 export async function updateIndexIndicators(): Promise<void> {
