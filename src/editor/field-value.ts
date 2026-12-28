@@ -229,17 +229,21 @@ export function fromIsoLocal(value: string | null | undefined): Date | null {
 }
 
 /**
+ * The month's name beside the day, in the document's language: asked WITH the
+ * day, so a language that inflects the month (Russian, Greek) gives the
+ * genitive a date is written in, not the stand-alone name.
+ */
+function monthNameOf(style: "long" | "short", when: Date, locale: string): string {
+  const parts = new Intl.DateTimeFormat(locale, { month: style, day: "numeric" }).formatToParts(when);
+  return parts.find((p) => p.type === "month")?.value ?? "";
+}
+
+/**
  * Render a format for a moment, in the document's language. Month and weekday
- * names come from Intl; a month beside a day is asked for WITH the day, so a
- * language that inflects the month (Russian, Greek) gives the genitive a date
- * is written in, not the stand-alone name.
+ * names come from Intl.
  */
 export function renderFormat(fmt: DtFormat, when: Date, locale: string): string {
   const intl = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, opts).format(when);
-  const monthName = (style: "long" | "short"): string => {
-    const parts = new Intl.DateTimeFormat(locale, { month: style, day: "numeric" }).formatToParts(when);
-    return parts.find((p) => p.type === "month")?.value ?? "";
-  };
   let out = "";
   for (const tok of fmt.tokens) {
     switch (tok.t) {
@@ -248,7 +252,7 @@ export function renderFormat(fmt: DtFormat, when: Date, locale: string): string 
       case "month":
         if (tok.style === "num") out += String(when.getMonth() + 1);
         else if (tok.style === "num2") out += pad2(when.getMonth() + 1);
-        else out += monthName(tok.style === "longText" ? "long" : "short");
+        else out += monthNameOf(tok.style === "longText" ? "long" : "short", when, locale);
         break;
       case "day": out += tok.pad ? pad2(when.getDate()) : String(when.getDate()); break;
       case "weekday": out += intl({ weekday: tok.long ? "long" : "short" }); break;
