@@ -211,6 +211,31 @@ function keyedElement(name: string): { element: HTMLElement; role: string; key: 
   return null;
 }
 
+/** L'esito di un comando su un controllo creato dal codice (ruolo@chiave). */
+function keyedCommandOutcome(
+  found: { element: HTMLElement; role: string; key: string },
+  name: string,
+  action: UiCommandAction,
+  value?: UiCommandValue,
+): UiCommandOutcome {
+  try {
+    // Un controllo creato dal codice può essere anche un CAMPO: una finestra
+    // costruita in JS ha i suoi input senza id, e senza la scrittura qui non si
+    // potrebbe riempire (solo premere). Stessa scrittura dei campi del markup.
+    if (action === "set") {
+      if (!isWritableField(found.element)) {
+        return { ok: false, name, action, error: `"${name}" is not a field: use click.` };
+      }
+      writeIntoElement(found.element, value as string | number);
+      return { ok: true, name, action, state: stateOfElement(found.element) };
+    }
+    found.element.click();
+    return { ok: true, name, action, state: stateOfElement(found.element) };
+  } catch (e) {
+    return { ok: false, name, action, error: `"${name}" failed: ${e}` };
+  }
+}
+
 export function runUiCommand(
   name: string,
   action: UiCommandAction = "click",
@@ -223,22 +248,7 @@ export function runUiCommand(
     if (!found) {
       return { ok: false, name, action, error: `"${name}" is not on screen: no ${name.split("@")[0]} with key "${name.split("@").slice(1).join("@")}".` };
     }
-    try {
-      // Un controllo creato dal codice può essere anche un CAMPO: una finestra
-      // costruita in JS ha i suoi input senza id, e senza la scrittura qui non si
-      // potrebbe riempire (solo premere). Stessa scrittura dei campi del markup.
-      if (action === "set") {
-        if (!isWritableField(found.element)) {
-          return { ok: false, name, action, error: `"${name}" is not a field: use click.` };
-        }
-        writeIntoElement(found.element, value as string | number);
-        return { ok: true, name, action, state: stateOfElement(found.element) };
-      }
-      found.element.click();
-      return { ok: true, name, action, state: stateOfElement(found.element) };
-    } catch (e) {
-      return { ok: false, name, action, error: `"${name}" failed: ${e}` };
-    }
+    return keyedCommandOutcome(found, name, action, value);
   }
   const command = getUiCommand(name);
   if (!command) return { ok: false, name, action, error: unknownCommand(name) };
