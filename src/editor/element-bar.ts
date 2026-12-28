@@ -58,6 +58,23 @@ function syncFreeButton(isFree: boolean): void {
   setPressed(freeBtn, isFree);
 }
 
+/** The three alignment buttons: pressed only in flow, with "center" as the default. */
+function syncAlignButtons(isFree: boolean, categoryManaged: boolean, align: unknown): void {
+  const alignButtons: Record<string, HTMLElement | null> = {
+    left: el("elem-align-left"),
+    center: el("elem-align-center"),
+    right: el("elem-align-right"),
+  };
+  for (const [value, btn] of Object.entries(alignButtons)) {
+    setPressed(btn, !isFree && String(align ?? "center") === value);
+  }
+  // Images keep the three alignment buttons as the non-free choice; the other
+  // elements keep the old behaviour (in Free the mouse decides the horizontal).
+  for (const btn of Object.values(alignButtons)) {
+    if (btn) btn.hidden = !categoryManaged && isFree;
+  }
+}
+
 /** Bind the common controls once, at startup. */
 export function setupElementBar(view: EditorView): void {
   el("elem-free")?.addEventListener("click", () => {
@@ -172,20 +189,7 @@ export function syncElementBar(view: EditorView): void {
   const categoryManaged = !!surfaceForSection(type?.toolbarSection);
 
   syncFreeButton(isFree);
-
-  const alignButtons: Record<string, HTMLElement | null> = {
-    left: el("elem-align-left"),
-    center: el("elem-align-center"),
-    right: el("elem-align-right"),
-  };
-  for (const [value, btn] of Object.entries(alignButtons)) {
-    setPressed(btn, !isFree && String(attrs.align ?? "center") === value);
-  }
-  // Images keep the three alignment buttons as the non-free choice; the other
-  // elements keep the old behaviour (in Free the mouse decides the horizontal).
-  for (const btn of Object.values(alignButtons)) {
-    if (btn) btn.hidden = !categoryManaged && isFree;
-  }
+  syncAlignButtons(isFree, categoryManaged, attrs.align);
 
   const condition = textConditionOf(target.node);
   const conditionBtn = el<HTMLButtonElement>("elem-condition");
