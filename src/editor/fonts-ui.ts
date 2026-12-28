@@ -102,14 +102,18 @@ function declareFace(family: string): void {
  */
 let optionCache: HTMLOptionElement[] | null = null;
 
+function newFontOption(family: string, label: string): HTMLOptionElement {
+  const option = document.createElement("option");
+  option.value = family;
+  option.textContent = label;
+  option.dataset.userFont = "true";
+  return option;
+}
+
 function buildOptions(): HTMLOptionElement[] {
   const options: HTMLOptionElement[] = [];
   for (const family of filesByFamily?.keys() ?? []) {
-    const option = document.createElement("option");
-    option.value = family;
-    option.textContent = `\u{1F4C1} ${family}`;
-    option.dataset.userFont = "true";
-    options.push(option);
+    options.push(newFontOption(family, `\u{1F4C1} ${family}`));
   }
   return options;
 }
@@ -136,11 +140,7 @@ export function fillUserFontOptions(select: HTMLSelectElement): void {
  */
 export function ensureFontOption(select: HTMLSelectElement, family: string): void {
   if (!family || Array.from(select.options).some((option) => option.value === family)) return;
-  const option = document.createElement("option");
-  option.value = family;
-  option.textContent = family;
-  option.dataset.userFont = "true";
-  select.appendChild(option);
+  select.appendChild(newFontOption(family, family));
 }
 
 /**
