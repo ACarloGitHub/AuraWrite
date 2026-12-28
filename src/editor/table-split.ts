@@ -221,9 +221,11 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
 
       const own = content.get(id);
       line.push(
-        own && own.length
-          ? source.type.create(attrs, own)
-          : source.type.createAndFill(attrs) ?? source.type.create(attrs, source.content),
+        !content.has(id)
+          ? source.type.create(attrs, source.content)
+          : own && own.length
+            ? source.type.create(attrs, own)
+            : source.type.createAndFill(attrs) ?? source.type.create(attrs, source.content),
       );
     }
     newRowsNodes.push(rowType.create(table.child(sourceRow[r]).attrs, line));
