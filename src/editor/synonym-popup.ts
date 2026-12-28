@@ -174,24 +174,28 @@ function positionPopup(coords: { left: number; top: number; bottom: number }): v
   popupEl.style.top = `${top}px`;
 }
 
+function synonymContext(view: EditorView): AIContext {
+  const prefs = JSON.parse(localStorage.getItem("aurawrite-preferences") || "{}");
+  const context: AIContext = {
+    documentTitle: document.title.replace(" - AuraWrite", ""),
+    documentText: view.state.doc.textContent.slice(0, 2000),
+    projectId: currentProject?.id || undefined,
+    assistantName: prefs.aiAssistantName || undefined,
+    userName: prefs.aiUserName || undefined,
+    interfaceLanguage: prefs.aiInterfaceLanguage || "English",
+    writingLanguage: prefs.aiWritingLanguage || "English",
+  };
+
+  return context.projectId ? buildContextWithTools(context) : context;
+}
+
 async function fetchSynonyms(view: EditorView, word: string): Promise<void> {
   if (isSynonymFetching) return;
   isSynonymFetching = true;
   const run = ++fetchGeneration;
 
   try {
-    const prefs = JSON.parse(localStorage.getItem("aurawrite-preferences") || "{}");
-    const context: AIContext = {
-      documentTitle: document.title.replace(" - AuraWrite", ""),
-      documentText: view.state.doc.textContent.slice(0, 2000),
-      projectId: currentProject?.id || undefined,
-      assistantName: prefs.aiAssistantName || undefined,
-      userName: prefs.aiUserName || undefined,
-      interfaceLanguage: prefs.aiInterfaceLanguage || "English",
-      writingLanguage: prefs.aiWritingLanguage || "English",
-    };
-
-    const enrichedContext = context.projectId ? buildContextWithTools(context) : context;
+    const enrichedContext = synonymContext(view);
 
     const synonyms = await getSynonyms(word, enrichedContext);
 
