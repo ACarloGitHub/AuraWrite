@@ -99,6 +99,24 @@ function saveDocumentEmbeddings(
   });
 }
 
+/** Finish the running semantic job: start the queued one, or free the slot. */
+function finishSemanticJob(): void {
+  const next = queuedSemanticJob;
+  queuedSemanticJob = null;
+  if (next) {
+    next();
+  } else {
+    semanticJobRunning = false;
+  }
+}
+
+/** Run one semantic job, logging rejections and chaining the queue on settle. */
+function runSemanticJob(job: () => Promise<void>, documentId: string): void {
+  job()
+    .catch((err) => console.error(`Document ${documentId} not indexed:`, err))
+    .finally(finishSemanticJob);
+}
+
 /** Log the embedding outcome and keep the per-document text cache in step. */
 function recordEmbeddingOutcome(
   documentId: string,
@@ -144,32 +162,14 @@ export function indexDocumentForSearch(
     recordEmbeddingOutcome(documentId, text, res);
   };
 
-  const finish = () => {
-    const next = queuedSemanticJob;
-    queuedSemanticJob = null;
-    if (next) {
-      next();
-    } else {
-      semanticJobRunning = false;
-    }
-  };
-
   if (semanticJobRunning) {
     // Keep only the newest pending request (older intermediates are useless).
-    queuedSemanticJob = () => {
-      job()
-        .catch((err) =>
-          console.error(`Document ${documentId} not indexed:`, err)
-        )
-        .finally(finish);
-    };
+    queuedSemanticJob = () => runSemanticJob(job, documentId);
     return;
   }
 
   semanticJobRunning = true;
-  job()
-    .catch((err) => console.error(`Document ${documentId} not indexed:`, err))
-    .finally(finish);
+  runSemanticJob(job, documentId);
 }
 
 // Dynamic-import bridge to the panel's notification helper (avoids the static
