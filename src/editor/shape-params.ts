@@ -131,11 +131,15 @@ function clampInt(value: unknown, fallback: number, min: number, max: number): n
   return Math.max(min, Math.min(max, Math.round(n)));
 }
 
+function trimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 /** The parameters of a shape, from whatever its attributes hold. */
 export function normalizeShapeParams(attrs: Record<string, unknown> | undefined): ShapeParams {
   const a = attrs ?? {};
-  const color = typeof a.strokeColor === "string" ? a.strokeColor.trim() : "";
-  const fill = typeof a.fill === "string" ? a.fill.trim() : "";
+  const color = trimmedString(a.strokeColor);
+  const fill = trimmedString(a.fill);
   const dash = (SHAPE_DASHES as readonly string[]).includes(String(a.dash))
     ? (a.dash as ShapeDash)
     : DEFAULT_DASH;
