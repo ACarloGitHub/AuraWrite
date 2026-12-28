@@ -198,10 +198,7 @@ function flushPendingCodeSave(): void {
   }
 }
 
-/** Close the CodeMirror editor, saving pending changes, and restore the UI. */
-export function closeCodeMirror(): void {
-  flushPendingCodeSave();
-
+function resetCodeEditor(): void {
   if (codeView) {
     codeView.destroy();
     codeView = null;
@@ -209,6 +206,12 @@ export function closeCodeMirror(): void {
   codePath = null;
   codeOriginal = null;
   codeSave = null;
+}
+
+/** Close the CodeMirror editor, saving pending changes, and restore the UI. */
+export function closeCodeMirror(): void {
+  flushPendingCodeSave();
+  resetCodeEditor();
 
   applyCodeMirrorShell(false);
 
