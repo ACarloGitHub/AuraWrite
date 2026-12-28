@@ -145,6 +145,23 @@ function regionBlocks(
   return kept;
 }
 
+/**
+ * A new grid line is made by duplicating the region's edge column, so the cells
+ * crossing it simply bridge: the table widens, nothing is lost.
+ */
+function insertGridColumns(
+  owner: number[][],
+  weights: (number | null)[],
+  right: number,
+  extraCols: number,
+): void {
+  for (let r = 0; r < owner.length; r++) {
+    owner[r].splice(right, 0, ...Array(extraCols).fill(owner[r][right - 1]));
+  }
+  const last = weights[right - 1];
+  weights.splice(right, 0, ...Array(extraCols).fill(last));
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -177,15 +194,7 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
   const weights = columnWeights(table, width);
   const sourceRow = Array.from({ length: height }, (_, r) => r);
 
-  // A new grid line is made by duplicating the region's edge column or row, so
-  // the cells crossing it simply bridge: the table widens, nothing is lost.
-  if (extraCols > 0) {
-    for (let r = 0; r < height; r++) {
-      owner[r].splice(right, 0, ...Array(extraCols).fill(owner[r][right - 1]));
-    }
-    const last = weights[right - 1];
-    weights.splice(right, 0, ...Array(extraCols).fill(last));
-  }
+  if (extraCols > 0) insertGridColumns(owner, weights, right, extraCols);
   if (extraRows > 0) {
     const template = owner[bottom - 1];
     for (let k = 0; k < extraRows; k++) {
