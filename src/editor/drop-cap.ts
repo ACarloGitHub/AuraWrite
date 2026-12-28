@@ -41,14 +41,19 @@ export interface DropCapSpec {
   gapPx: number;
 }
 
+/** La distanza in cm del blocco: null se assente, vuota o non valida (mai negativa). */
+function gapCmOf(rawGap: unknown): number | null {
+  if (rawGap == null || String(rawGap).trim() === "") return null;
+  const gap = Number(rawGap);
+  return Number.isFinite(gap) && gap >= 0 ? gap : null;
+}
+
 /** The paragraph's drop cap, or null. Values are clamped to what Word accepts. */
 export function dropCapOf(node: PMNode): DropCapSpec | null {
   const raw = Number(node.attrs?.dropCapLines);
   if (!Number.isFinite(raw) || raw < DROP_CAP_MIN_LINES) return null;
   const lines = Math.min(DROP_CAP_MAX_LINES, Math.round(raw));
-  const rawGap = node.attrs?.dropCapGap;
-  const gapCm = rawGap == null || String(rawGap).trim() === "" ? DEFAULT_DROP_CAP_GAP_CM : Number(rawGap);
-  const gap = Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : DEFAULT_DROP_CAP_GAP_CM;
+  const gap = gapCmOf(node.attrs?.dropCapGap) ?? DEFAULT_DROP_CAP_GAP_CM;
   return { lines, gapPx: gap * CM_TO_PX_DC };
 }
 
@@ -178,11 +183,9 @@ export function dropCapAtSelection(view: EditorView): { lines: number | null; ga
     const node = $from.node(depth);
     if (node.type.name === "paragraph" || node.type.name === "heading") {
       const raw = Number(node.attrs?.dropCapLines);
-      const rawGap = node.attrs?.dropCapGap;
-      const gap = rawGap == null || String(rawGap).trim() === "" ? NaN : Number(rawGap);
       return {
         lines: Number.isFinite(raw) && raw >= DROP_CAP_MIN_LINES ? Math.round(raw) : null,
-        gapCm: Number.isFinite(gap) && gap >= 0 ? gap : null,
+        gapCm: gapCmOf(node.attrs?.dropCapGap),
       };
     }
   }
