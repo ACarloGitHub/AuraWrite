@@ -235,6 +235,29 @@ export function recomputeTables(doc: PMNode, tr: Transaction, skip?: ReadonlySet
 }
 
 /**
+ * Gli attributi di una cella toccata dal writer: azzera il numero conservato e,
+ * se il testo si è accorciato, toglie la formula. Niente da cambiare → null.
+ */
+function cellDropAttrs(
+  cell: PMNode,
+  oldCell: PMNode,
+): { attrs: Record<string, unknown>; dropFormula: boolean } | null {
+  // The writer touched the cell: the number a format kept behind the text
+  // no longer matches it, and a formula goes only when the text shrank
+  // (a deletion) — the same rule that has always dropped formulas.
+  const dropFormula = !!formulaOf(cell) &&
+    cell.textContent.length < oldCell.textContent.trim().length;
+  const clearValue = cell.attrs.cellValue !== null || cell.attrs.cellText !== null;
+  if (!dropFormula && !clearValue) return null;
+  const attrs: Record<string, unknown> = {
+    ...cell.attrs,
+    ...(clearValue ? { cellValue: null, cellText: null } : {}),
+    ...(dropFormula ? { formula: null } : {}),
+  };
+  return { attrs, dropFormula };
+}
+
+/**
  * La formula se ne va quando il testo si accorcia: se l'utente cancella dentro
  * una cella calcolata, la cella torna sua e non si ricalcola più. È il
  * comportamento di Word, dove il campo e il suo testo sono la stessa cosa.
@@ -267,20 +290,10 @@ export function dropFormulasOfEditedCells(
         if (!oldCell) continue;
         // Il testo non è cambiato: nessuno l'ha toccato.
         if (cell.textContent === oldCell.textContent) continue;
-        // The writer touched the cell: the number a format kept behind the text
-        // no longer matches it, and a formula goes only when the text shrank
-        // (a deletion) — the same rule that has always dropped formulas.
-        const dropFormula = !!formulaOf(cell) &&
-          cell.textContent.length < oldCell.textContent.trim().length;
-        const clearValue = cell.attrs.cellValue !== null || cell.attrs.cellText !== null;
-        if (!dropFormula && !clearValue) continue;
-        const attrs: Record<string, unknown> = {
-          ...cell.attrs,
-          ...(clearValue ? { cellValue: null, cellText: null } : {}),
-          ...(dropFormula ? { formula: null } : {}),
-        };
-        tr.setNodeMarkup(abs, undefined, attrs);
-        if (dropFormula) done.add(abs);
+        const edit = cellDropAttrs(cell, oldCell);
+        if (!edit) continue;
+        tr.setNodeMarkup(abs, undefined, edit.attrs);
+        if (edit.dropFormula) done.add(abs);
       }
       return false;
     });
