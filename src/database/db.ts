@@ -16,28 +16,36 @@ import type {
   ProjectType,
 } from "../types/database";
 
+/**
+ * One call to the Rust database commands: the only door out of this module.
+ * A command without arguments is called with the command alone.
+ */
+function dbInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  return args ? invoke<T>(command, args) : invoke<T>(command);
+}
+
 // ============================================================================
 // PROJECTS
 // ============================================================================
 
 export async function createProject(project: Project): Promise<void> {
-  await invoke("db_create_project", { project });
+  await dbInvoke("db_create_project", { project });
 }
 
 export async function getProjects(): Promise<Project[]> {
-  return await invoke("db_get_projects");
+  return await dbInvoke("db_get_projects");
 }
 
 export async function getProject(id: string): Promise<Project | null> {
-  return await invoke("db_get_project", { id });
+  return await dbInvoke("db_get_project", { id });
 }
 
 export async function updateProject(project: Project): Promise<void> {
-  await invoke("db_update_project", { project });
+  await dbInvoke("db_update_project", { project });
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  await invoke("db_delete_project", { id });
+  await dbInvoke("db_delete_project", { id });
 }
 
 // ============================================================================
@@ -45,19 +53,19 @@ export async function deleteProject(id: string): Promise<void> {
 // ============================================================================
 
 export async function createSection(section: Section): Promise<void> {
-  await invoke("db_create_section", { section });
+  await dbInvoke("db_create_section", { section });
 }
 
 export async function getSections(projectId: string): Promise<Section[]> {
-  return await invoke("db_get_sections", { projectId });
+  return await dbInvoke("db_get_sections", { projectId });
 }
 
 export async function updateSection(section: Section): Promise<void> {
-  await invoke("db_update_section", { section });
+  await dbInvoke("db_update_section", { section });
 }
 
 export async function deleteSection(id: string): Promise<void> {
-  await invoke("db_delete_section", { id });
+  await dbInvoke("db_delete_section", { id });
 }
 
 // ============================================================================
@@ -65,23 +73,23 @@ export async function deleteSection(id: string): Promise<void> {
 // ============================================================================
 
 export async function createDocument(document: Document): Promise<void> {
-  await invoke("db_create_document", { document });
+  await dbInvoke("db_create_document", { document });
 }
 
 export async function getDocuments(sectionId: string): Promise<Document[]> {
-  return await invoke("db_get_documents", { sectionId });
+  return await dbInvoke("db_get_documents", { sectionId });
 }
 
 export async function getDocument(id: string): Promise<Document | null> {
-  return await invoke("db_get_document", { id });
+  return await dbInvoke("db_get_document", { id });
 }
 
 export async function updateDocument(document: Document): Promise<void> {
-  await invoke("db_update_document", { document });
+  await dbInvoke("db_update_document", { document });
 }
 
 export async function deleteDocument(id: string): Promise<void> {
-  await invoke("db_delete_document", { id });
+  await dbInvoke("db_delete_document", { id });
 }
 
 // ============================================================================
@@ -89,15 +97,15 @@ export async function deleteDocument(id: string): Promise<void> {
 // ============================================================================
 
 export async function updateProjectsOrder(orders: [string, number][]): Promise<void> {
-  await invoke("db_update_projects_order", { orders });
+  await dbInvoke("db_update_projects_order", { orders });
 }
 
 export async function updateSectionsOrder(orders: [string, number][]): Promise<void> {
-  await invoke("db_update_sections_order", { orders });
+  await dbInvoke("db_update_sections_order", { orders });
 }
 
 export async function updateDocumentsOrder(orders: [string, number][]): Promise<void> {
-  await invoke("db_update_documents_order", { orders });
+  await dbInvoke("db_update_documents_order", { orders });
 }
 
 // ============================================================================
@@ -105,19 +113,19 @@ export async function updateDocumentsOrder(orders: [string, number][]): Promise<
 // ============================================================================
 
 export async function createEntity(entity: Entity): Promise<void> {
-  await invoke("db_create_entity", { entity });
+  await dbInvoke("db_create_entity", { entity });
 }
 
 export async function getEntities(projectId: string): Promise<Entity[]> {
-  return await invoke("db_get_entities", { projectId });
+  return await dbInvoke("db_get_entities", { projectId });
 }
 
 export async function updateEntity(entity: Entity): Promise<void> {
-  await invoke("db_update_entity", { entity });
+  await dbInvoke("db_update_entity", { entity });
 }
 
 export async function deleteEntity(id: string): Promise<void> {
-  await invoke("db_delete_entity", { id });
+  await dbInvoke("db_delete_entity", { id });
 }
 
 // ============================================================================
@@ -125,15 +133,15 @@ export async function deleteEntity(id: string): Promise<void> {
 // ============================================================================
 
 export async function createEntityType(entityType: EntityType): Promise<void> {
-  await invoke("db_create_entity_type", { entityType });
+  await dbInvoke("db_create_entity_type", { entityType });
 }
 
 export async function getEntityTypes(projectId: string): Promise<EntityType[]> {
-  return await invoke("db_get_entity_types", { projectId });
+  return await dbInvoke("db_get_entity_types", { projectId });
 }
 
 export async function deleteEntityType(id: string): Promise<void> {
-  await invoke("db_delete_entity_type", { id });
+  await dbInvoke("db_delete_entity_type", { id });
 }
 
 // ============================================================================
@@ -141,23 +149,23 @@ export async function deleteEntityType(id: string): Promise<void> {
 // ============================================================================
 
 export async function createLink(link: Link): Promise<void> {
-  await invoke("db_create_link", { link });
+  await dbInvoke("db_create_link", { link });
 }
 
 export async function getLinksBySource(sourceType: string, sourceId: string): Promise<Link[]> {
-  return await invoke("db_get_links_by_source", { sourceType, sourceId });
+  return await dbInvoke("db_get_links_by_source", { sourceType, sourceId });
 }
 
 export async function getLinksByTarget(targetType: string, targetId: string): Promise<Link[]> {
-  return await invoke("db_get_links_by_target", { targetType, targetId });
+  return await dbInvoke("db_get_links_by_target", { targetType, targetId });
 }
 
 export async function deleteLinksBySource(sourceType: string, sourceId: string): Promise<number> {
-  return await invoke("db_delete_links_by_source", { sourceType, sourceId });
+  return await dbInvoke("db_delete_links_by_source", { sourceType, sourceId });
 }
 
 export async function getEntityIndexStatus(targetType: string, targetId: string): Promise<IndexStatus> {
-  return await invoke("db_get_entity_index_status", { targetType, targetId });
+  return await dbInvoke("db_get_entity_index_status", { targetType, targetId });
 }
 
 // ============================================================================
@@ -203,15 +211,15 @@ export async function createProjectWithDefaults(
 // ============================================================================
 
 export async function listUserStyles(): Promise<{ id: string; name: string; prompt_fragment: string; created_at: number }[]> {
-  return await invoke("db_list_user_styles");
+  return await dbInvoke("db_list_user_styles");
 }
 
 export async function createUserStyle(style: { id: string; name: string; prompt_fragment: string; created_at: number }): Promise<void> {
-  await invoke("db_create_user_style", { style });
+  await dbInvoke("db_create_user_style", { style });
 }
 
 export async function deleteUserStyle(id: string): Promise<void> {
-  await invoke("db_delete_user_style", { id });
+  await dbInvoke("db_delete_user_style", { id });
 }
 
 /**
@@ -223,7 +231,7 @@ export async function applyTemplate(
   projectId: string,
   template: unknown
 ): Promise<void> {
-  await invoke("apply_template", { projectId, template });
+  await dbInvoke("apply_template", { projectId, template });
 }
 
 export async function createSectionWithDocuments(
@@ -252,19 +260,19 @@ export async function createSectionWithDocuments(
 // ============================================================================
 
 export async function createDocumentVersion(version: DocumentVersion): Promise<void> {
-  await invoke("db_create_document_version", { version });
+  await dbInvoke("db_create_document_version", { version });
 }
 
 export async function getLatestVersion(documentId: string): Promise<DocumentVersion | null> {
-  return await invoke("db_get_latest_version", { documentId });
+  return await dbInvoke("db_get_latest_version", { documentId });
 }
 
 export async function getVersions(documentId: string): Promise<DocumentVersion[]> {
-  return await invoke("db_get_versions", { documentId });
+  return await dbInvoke("db_get_versions", { documentId });
 }
 
 export async function cleanupOldVersions(documentId: string, keepCount: number): Promise<void> {
-  await invoke("db_cleanup_old_versions", { documentId, keepCount });
+  await dbInvoke("db_cleanup_old_versions", { documentId, keepCount });
 }
 
 /**
