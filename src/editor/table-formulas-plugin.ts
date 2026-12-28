@@ -70,6 +70,38 @@ function cellLanguageOf(cell: PMNode, documentLanguage: string): string {
 }
 
 /**
+ * Il valore di una cella: il suo numero, il risultato della sua formula, o
+ * niente. `busy` è la catena in corso: rivedere una cella già in cammino è un
+ * ciclo, e un ciclo vale niente.
+ */
+function createValueOf(table: PMNode, map: TableMap): (cellPos: number) => number | null {
+  const cache = new Map<number, number | null>();
+  const busy = new Set<number>();
+  const valueOf = (cellPos: number): number | null => {
+    if (cache.has(cellPos)) return cache.get(cellPos) ?? null;
+    const cell = table.nodeAt(cellPos);
+    if (!cell) return null;
+    const formula = formulaOf(cell);
+    if (!formula) {
+      const value = storedValueOf(cell) ?? numericValueOf(cell.textContent);
+      cache.set(cellPos, value);
+      return value;
+    }
+    if (busy.has(cellPos)) return null;
+    busy.add(cellPos);
+    const found = map.findCell(cellPos);
+    const value = evaluateFormula(formula, { row: found.top, col: found.left }, (row, col) => {
+      if (row < 0 || col < 0 || row >= map.height || col >= map.width) return null;
+      return valueOf(map.map[row * map.width + col]);
+    });
+    busy.delete(cellPos);
+    cache.set(cellPos, value);
+    return value;
+  };
+  return valueOf;
+}
+
+/**
  * Bring every cell that carries a formula (or a number format) up to date; true
  * when something changed. Positions are collected on the untouched document and
  * applied from its END backwards, so one change never moves another.
@@ -84,32 +116,7 @@ export function recomputeTables(doc: PMNode, tr: Transaction, skip?: ReadonlySet
     if (node.type.name !== "table") return true;
     const table = node;
     const map = TableMap.get(table);
-    // Il valore di una cella: il suo numero, il risultato della sua formula, o
-    // niente. `busy` è la catena in corso: rivedere una cella già in cammino è un
-    // ciclo, e un ciclo vale niente.
-    const cache = new Map<number, number | null>();
-    const busy = new Set<number>();
-    const valueOf = (cellPos: number): number | null => {
-      if (cache.has(cellPos)) return cache.get(cellPos) ?? null;
-      const cell = table.nodeAt(cellPos);
-      if (!cell) return null;
-      const formula = formulaOf(cell);
-      if (!formula) {
-        const value = storedValueOf(cell) ?? numericValueOf(cell.textContent);
-        cache.set(cellPos, value);
-        return value;
-      }
-      if (busy.has(cellPos)) return null;
-      busy.add(cellPos);
-      const found = map.findCell(cellPos);
-      const value = evaluateFormula(formula, { row: found.top, col: found.left }, (row, col) => {
-        if (row < 0 || col < 0 || row >= map.height || col >= map.width) return null;
-        return valueOf(map.map[row * map.width + col]);
-      });
-      busy.delete(cellPos);
-      cache.set(cellPos, value);
-      return value;
-    };
+    const valueOf = createValueOf(table, map);
 
     const newTexts: { cellPos: number; text: string }[] = [];
     const newAttrs: { cellPos: number; attrs: Record<string, unknown> }[] = [];
