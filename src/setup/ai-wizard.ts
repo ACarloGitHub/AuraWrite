@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { MODEL_CATALOG, recommendModelsForHardware, getRecommendedQuantization, type ModelQuantization } from "../ai-panel/model-catalog";
+import { MODEL_CATALOG, recommendModelsForHardware, getRecommendedQuantization, type ModelCatalogEntry, type ModelQuantization } from "../ai-panel/model-catalog";
 import { setDownloadRetryHandler } from "../download-toast";
 import { getHardwareInfo, type HardwareInfo } from "../ai-panel/local-llamacpp-provider";
 import { formatBytes } from "../utils/format";
@@ -90,6 +90,32 @@ function hardwareReportHtml(hw: HardwareInfo): string {
   `;
 }
 
+function modelCardHtml(
+  model: ModelCatalogEntry,
+  isRec: boolean,
+  bestQuant: ModelQuantization | undefined,
+  vram: number,
+  ramTotal: number
+): string {
+  return `
+  <div style="margin-bottom:10px;padding:8px;border:1px solid var(--border-color);border-radius:4px;cursor:pointer;${isRec ? 'border-color:#4caf50;' : ''}" class="wizard-model-card" data-model-id="${model.id}">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <strong>${model.name}</strong> ${isRec ? '<span style="color:#4caf50;">★ Recommended</span>' : ''}
+        <br><span class="preference-hint">${model.description}</span>
+      </div>
+    </div>
+    <div style="margin-top:4px;" class="wizard-quant-list" data-model-id="${model.id}">
+      ${model.quantizations
+        .filter((q) => quantFits(q, vram, ramTotal))
+        .map((q) => `
+          <button class="pref-btn wizard-quant-btn${bestQuant && bestQuant.id === q.id ? ' pref-btn-recommended' : ''}" data-model-id="${model.id}" data-quant-id="${q.id}" style="margin:2px;">${q.name}${bestQuant && bestQuant.id === q.id ? ' ★' : ''}</button>
+        `).join("")}
+    </div>
+  </div>
+`;
+}
+
 function renderStep(): void {
   const title = document.getElementById("ai-wizard-title");
   const body = document.getElementById("ai-wizard-body");
@@ -166,23 +192,7 @@ function renderStep(): void {
               const bestQuant = getRecommendedQuantization(model, vram, hd.ram_total_bytes);
               const canFit = model.quantizations.some((q) => quantFits(q, vram, hd.ram_total_bytes));
               if (!canFit && vram > 0) return "";
-              return `
-                <div style="margin-bottom:10px;padding:8px;border:1px solid var(--border-color);border-radius:4px;cursor:pointer;${isRec ? 'border-color:#4caf50;' : ''}" class="wizard-model-card" data-model-id="${model.id}">
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <div>
-                      <strong>${model.name}</strong> ${isRec ? '<span style="color:#4caf50;">★ Recommended</span>' : ''}
-                      <br><span class="preference-hint">${model.description}</span>
-                    </div>
-                  </div>
-                  <div style="margin-top:4px;" class="wizard-quant-list" data-model-id="${model.id}">
-                    ${model.quantizations
-                      .filter((q) => quantFits(q, vram, hd.ram_total_bytes))
-                      .map((q) => `
-                        <button class="pref-btn wizard-quant-btn${bestQuant && bestQuant.id === q.id ? ' pref-btn-recommended' : ''}" data-model-id="${model.id}" data-quant-id="${q.id}" style="margin:2px;">${q.name}${bestQuant && bestQuant.id === q.id ? ' ★' : ''}</button>
-                      `).join("")}
-                  </div>
-                </div>
-              `;
+              return modelCardHtml(model, isRec, bestQuant, vram, hd.ram_total_bytes);
             }).join("")}
           </div>
           <p class="preference-hint">Or skip this step and add models later from Preferences → Local Models.</p>
