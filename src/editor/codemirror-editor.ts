@@ -137,6 +137,14 @@ export async function saveCodeFile(): Promise<boolean> {
   return true;
 }
 
+function createCodeView(editorArea: HTMLElement, content: string, ext: string): EditorView {
+  const state = EditorState.create({
+    doc: content,
+    extensions: [basicSetup, languageForExtension(ext)],
+  });
+  return new EditorView({ state, parent: editorArea });
+}
+
 /** Open a file in CodeMirror, replacing any previously open code file. */
 export function openFileInCodeMirror(
   path: string,
@@ -151,12 +159,7 @@ export function openFileInCodeMirror(
   const editorArea = document.getElementById("editor");
   if (!editorArea) return;
 
-  const state = EditorState.create({
-    doc: content,
-    extensions: [basicSetup, languageForExtension(ext)],
-  });
-
-  codeView = new EditorView({ state, parent: editorArea });
+  codeView = createCodeView(editorArea, content, ext);
   codePath = path;
   codeOriginal = content;
   codeSave = onSave;
