@@ -39,6 +39,14 @@ export function setStyleCached(
   else el.style.setProperty(prop, v);
 }
 
+/** La scala dei capovolgimenti: entrambi, orizzontale, verticale o nessuna. */
+function flipTransform(flipH: boolean, flipV: boolean): string | undefined {
+  if (flipH && flipV) return "scale(-1, -1)";
+  if (flipH) return "scaleX(-1)";
+  if (flipV) return "scaleY(-1)";
+  return undefined;
+}
+
 /** The CSS transform string for a node's rotation and flips (or undefined). */
 export function transformStyleOf(attrs: Record<string, unknown>): string | undefined {
   const rotation = (attrs.rotation as number) || 0;
@@ -46,18 +54,16 @@ export function transformStyleOf(attrs: Record<string, unknown>): string | undef
   const flipV = attrs.flipV as boolean;
   const parts: string[] = [];
   if (rotation) parts.push(`rotate(${rotation}deg)`);
-  if (flipH && flipV) parts.push("scale(-1, -1)");
-  else if (flipH) parts.push("scaleX(-1)");
-  else if (flipV) parts.push("scaleY(-1)");
+  const flip = flipTransform(flipH, flipV);
+  if (flip) parts.push(flip);
   return parts.length ? parts.join(" ") : undefined;
 }
 
 /** The same transform during a live rotation drag, with an explicit angle. */
 export function transformWithRotation(deg: number, flipH: boolean, flipV: boolean): string {
   const parts: string[] = [`rotate(${deg}deg)`];
-  if (flipH && flipV) parts.push("scale(-1, -1)");
-  else if (flipH) parts.push("scaleX(-1)");
-  else if (flipV) parts.push("scaleY(-1)");
+  const flip = flipTransform(flipH, flipV);
+  if (flip) parts.push(flip);
   return parts.join(" ");
 }
 
