@@ -232,17 +232,28 @@ export function syncDropCapInputs(view: EditorView): void {
 // the DOM, so the letter is written there by hand, with the same numbers.
 // ---------------------------------------------------------------------------
 
+/** Il fattore di riga predefinito di un titolo (h1 1.2, h2 1.3, h3..h6 1.4), o null. */
+function headingFactorOf(block: HTMLElement): number | null {
+  const m = /^H([1-6])$/.exec(block.tagName);
+  if (!m) return null;
+  const level = Number(m[1]);
+  return level === 1 ? 1.2 : level === 2 ? 1.3 : 1.4;
+}
+
 /**
  * La dimensione della lettera nel markup: senza interlinea scelta il ritmo
- * predefinito del foglio (1.5 per riga, in em); con `data-line-height` la stessa
- * formula CSS del blocco (--aw-lh x naturale), cosi' il foglio mostra la
- * lettera che l'editor riserva. I titoli usano la naturale dei titoli.
+ * predefinito del blocco (1.5 per riga per i paragrafi, il fattore del titolo
+ * per i titoli, in em); con `data-line-height` la stessa formula CSS del blocco
+ * (--aw-lh x naturale), cosi' il foglio mostra la lettera che l'editor riserva.
  */
 function dropCapFontSize(lines: number, block: HTMLElement): string {
   const lh = block.getAttribute("data-line-height");
-  if (lh === null || lh.trim() === "") return `${(lines * 1.5).toFixed(2)}em`;
-  const natural = /^H[1-6]$/.test(block.tagName) ? "--aw-natural-h" : "--aw-natural";
-  return `calc(${lines} * 1em * var(--aw-lh, 1.5) * var(${natural}, 1.15))`;
+  if (lh !== null && lh.trim() !== "") {
+    const natural = /^H[1-6]$/.test(block.tagName) ? "--aw-natural-h" : "--aw-natural";
+    return `calc(${lines} * 1em * var(--aw-lh, 1.5) * var(${natural}, 1.15))`;
+  }
+  const factor = headingFactorOf(block) ?? 1.5;
+  return `${(lines * factor).toFixed(2)}em`;
 }
 
 /** E7: `<span class="aw-dropcap">` around the first visible letter of a paragraph. */
