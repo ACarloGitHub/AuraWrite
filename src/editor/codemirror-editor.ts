@@ -187,8 +187,7 @@ function applyCodeMirrorShell(active: boolean): void {
   if (suggestionsBtn) suggestionsBtn.disabled = active;
 }
 
-/** Close the CodeMirror editor, saving pending changes, and restore the UI. */
-export function closeCodeMirror(): void {
+function flushPendingCodeSave(): void {
   if (codeView && codePath && codeSave) {
     const current = codeView.state.doc.toString();
     if (codeOriginal === null || current !== codeOriginal) {
@@ -197,6 +196,11 @@ export function closeCodeMirror(): void {
       );
     }
   }
+}
+
+/** Close the CodeMirror editor, saving pending changes, and restore the UI. */
+export function closeCodeMirror(): void {
+  flushPendingCodeSave();
 
   if (codeView) {
     codeView.destroy();
