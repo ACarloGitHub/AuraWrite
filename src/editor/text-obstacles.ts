@@ -146,11 +146,8 @@ export class ObstacleSet {
    * the caller placing a new float).
    */
   widthAt(y: number): number {
-    let used = 0;
-    for (const o of this.items) {
-      if (y >= o.y0 && y < o.y1) used += o.widthPx;
-    }
-    return Math.max(MIN_LINE_WIDTH_PX, this.columnWidth - used);
+    const { left, right } = this.sidesAt(y);
+    return Math.max(MIN_LINE_WIDTH_PX, this.columnWidth - left - right);
   }
 
   /** E2: the two intrusions separately — an indent clears the part of a
