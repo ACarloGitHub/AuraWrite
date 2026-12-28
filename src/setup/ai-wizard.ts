@@ -116,6 +116,24 @@ function modelCardHtml(
 `;
 }
 
+async function downloadLlamacppRuntime(variant: string, statusEl: HTMLElement | null): Promise<boolean> {
+  try {
+    await invoke("resources_download_llamacpp_variant", { variant });
+    if (statusEl) statusEl.innerHTML = `<p>Step 1/2: llama.cpp ✓</p><p>Step 2/2: Downloading model...</p>`;
+    return true;
+  } catch (e) {
+    if (variant === "cpu") throw e;
+    try {
+      await invoke("resources_download_llamacpp_variant", { variant: "cpu" });
+      if (statusEl) statusEl.innerHTML = `<p>Step 1/2: llama.cpp (CPU fallback) ✓</p><p>Step 2/2: Downloading model...</p>`;
+      return true;
+    } catch (e2) {
+      if (statusEl) statusEl.innerHTML = `<p style="color:var(--error);">Failed to download llama.cpp: ${e2 instanceof Error ? e2.message : String(e2)}</p><p>You can try again from Preferences → Local Models.</p>`;
+      return false;
+    }
+  }
+}
+
 function renderStep(): void {
   const title = document.getElementById("ai-wizard-title");
   const body = document.getElementById("ai-wizard-body");
@@ -252,28 +270,14 @@ function renderStep(): void {
           const runIsCurrent = () => currentStep === "download" && myRun === downloadRun;
           const statusEl = document.getElementById("wizard-download-status");
           try {
-            let variant = hwData?.recommended_llamacpp_variant || "cpu";
-            try {
-              await invoke("resources_download_llamacpp_variant", { variant });
-              if (statusEl) statusEl.innerHTML = `<p>Step 1/2: llama.cpp ✓</p><p>Step 2/2: Downloading model...</p>`;
-            } catch (e) {
-              if (variant !== "cpu") {
-                variant = "cpu";
-                try {
-                  await invoke("resources_download_llamacpp_variant", { variant: "cpu" });
-                  if (statusEl) statusEl.innerHTML = `<p>Step 1/2: llama.cpp (CPU fallback) ✓</p><p>Step 2/2: Downloading model...</p>`;
-                } catch (e2) {
-                  if (!runIsCurrent()) return;
-                  if (statusEl) statusEl.innerHTML = `<p style="color:var(--error);">Failed to download llama.cpp: ${e2 instanceof Error ? e2.message : String(e2)}</p><p>You can try again from Preferences → Local Models.</p>`;
-                  nextBtn.style.display = "";
-                  nextBtn.textContent = "Close";
-                  nextBtn.disabled = false;
-                  nextBtn.onclick = () => hideAIWizard();
-                  return;
-                }
-              } else {
-                throw e;
-              }
+            const variant = hwData?.recommended_llamacpp_variant || "cpu";
+            if (!(await downloadLlamacppRuntime(variant, statusEl))) {
+              if (!runIsCurrent()) return;
+              nextBtn.style.display = "";
+              nextBtn.textContent = "Close";
+              nextBtn.disabled = false;
+              nextBtn.onclick = () => hideAIWizard();
+              return;
             }
 
             setDownloadRetryHandler(selectedModelId!, () => {
