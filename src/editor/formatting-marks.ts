@@ -72,6 +72,20 @@ function spaceDecorations(text: string, pos: number, lo: number, hi: number): De
   return decorations;
 }
 
+/** Zero-width widget carrying the manual line-break arrow before a hard_break. */
+function breakDecoration(pos: number): Decoration {
+  return Decoration.widget(
+    pos,
+    () => {
+      const arrow = document.createElement("span");
+      arrow.className = "aw-fmt-break";
+      arrow.setAttribute("aria-hidden", "true");
+      return arrow;
+    },
+    { side: -1 },
+  );
+}
+
 /** One decoration per space / non-breaking space between `from` and `to`. */
 function build(state: EditorState, from: number, to: number): DecorationSet {
   if (!marksOn) return DecorationSet.empty;
@@ -89,18 +103,7 @@ function build(state: EditorState, from: number, to: number): DecorationSet {
       // A `<br>` has no box to hang a class on (and Chromium does not paint a
       // pseudo-element on it): a zero-width widget before it carries the arrow.
       // The glyph is CSS content, so the DOM text stays the document's own.
-      decorations.push(
-        Decoration.widget(
-          pos,
-          () => {
-            const arrow = document.createElement("span");
-            arrow.className = "aw-fmt-break";
-            arrow.setAttribute("aria-hidden", "true");
-            return arrow;
-          },
-          { side: -1 },
-        ),
-      );
+      decorations.push(breakDecoration(pos));
     }
     return true;
   });
