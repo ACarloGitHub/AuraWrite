@@ -29,6 +29,7 @@ interface DownloadState extends DownloadProgress {
   metaEl: HTMLElement;
   cancelBtn: HTMLButtonElement;
   retryBtn: HTMLButtonElement;
+  closeBtn: HTMLButtonElement;
   cancelled: boolean;
   onRetry?: () => void;
   detachTimer?: ReturnType<typeof setTimeout>;
@@ -170,6 +171,24 @@ function resetForRetry(state: DownloadState): void {
   renderOne(state);
 }
 
+function wireToastButtons(state: DownloadState): void {
+  state.cancelBtn.addEventListener("click", () => {
+    state.cancelled = true;
+    state.phase = "cancelled";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const t = (window as any).__TAURI__;
+    t?.event?.emit?.("download-cancel", { id: state.id });
+    renderOne(state);
+  });
+  state.closeBtn.addEventListener("click", () => {
+    detach(state.id);
+  });
+  state.retryBtn.addEventListener("click", () => {
+    resetForRetry(state);
+    if (state.onRetry) state.onRetry();
+  });
+}
+
 function attach(id: string, name: string): DownloadState {
   const container = ensureContainer();
   const toastEl = document.createElement("div");
@@ -194,25 +213,12 @@ function attach(id: string, name: string): DownloadState {
     metaEl,
     cancelBtn,
     retryBtn,
+    closeBtn,
     cancelled: false,
     onRetry: pendingRetry,
   };
 
-  cancelBtn.addEventListener("click", () => {
-    state.cancelled = true;
-    state.phase = "cancelled";
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const t = (window as any).__TAURI__;
-    t?.event?.emit?.("download-cancel", { id });
-    renderOne(state);
-  });
-  closeBtn.addEventListener("click", () => {
-    detach(id);
-  });
-  retryBtn.addEventListener("click", () => {
-    resetForRetry(state);
-    if (state.onRetry) state.onRetry();
-  });
+  wireToastButtons(state);
 
   container.appendChild(toastEl);
   requestAnimationFrame(() => toastEl.classList.add("download-progress-toast--visible"));
