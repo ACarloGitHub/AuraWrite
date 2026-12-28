@@ -13,6 +13,7 @@
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
 import { TextSelection } from "prosemirror-state";
+import type { Transaction } from "prosemirror-state";
 import { TableMap, isInTable, selectedRect } from "prosemirror-tables";
 
 const MAX_SPLIT = 20;
@@ -280,6 +281,19 @@ function rebuildTable(
   return table.type.create(table.attrs, newRowsNodes);
 }
 
+/** Put the caret at the start of the first new cell, inside the replaced table. */
+function moveCaretInto(
+  tr: Transaction,
+  tablePos: number,
+  newTable: PMNode,
+  top: number,
+  left: number,
+): void {
+  const newMap = TableMap.get(newTable);
+  const cellPos = tablePos + 1 + newMap.positionAt(top, left, newTable);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(cellPos + 1)));
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -327,10 +341,7 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
   const newTable = rebuildTable(table, owner, cells, content, weights, sourceRow, gridWidth, gridHeight);
   const tablePos = tableStart - 1;
   const tr = state.tr.replaceWith(tablePos, tablePos + table.nodeSize, newTable);
-
-  const newMap = TableMap.get(newTable);
-  const cellPos = tablePos + 1 + newMap.positionAt(top, left, newTable);
-  tr.setSelection(TextSelection.near(tr.doc.resolve(cellPos + 1)));
+  moveCaretInto(tr, tablePos, newTable, top, left);
   view.dispatch(tr);
   view.focus();
   return true;
