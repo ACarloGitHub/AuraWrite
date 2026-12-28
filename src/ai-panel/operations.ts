@@ -46,8 +46,6 @@ export type ContentNode =
   | OrderedListNode
   | BlockquoteNode;
 
-export type OperationType = "replace" | "insert" | "delete" | "format";
-
 export interface ReplaceOp {
   op: "replace";
   find: string;
@@ -74,6 +72,8 @@ export interface FormatOp {
 }
 
 export type Operation = ReplaceOp | InsertOp | DeleteOp | FormatOp;
+
+export type OperationType = Operation["op"];
 
 export interface AuraEdit {
   aura_edit?: {
