@@ -184,6 +184,24 @@ function categoryContainer(category: string, blocks: Block[]): HTMLElement {
   return container;
 }
 
+/** Show one category container, mark its tab and let the bar re-measure. */
+function showCategory(
+  bar: HTMLElement,
+  tabs: HTMLButtonElement[],
+  category: string,
+  onCategoryShown?: () => void,
+): void {
+  for (const container of Array.from(bar.querySelectorAll<HTMLElement>(".ribbon-cat"))) {
+    container.classList.toggle("hidden", container.dataset.cat !== category);
+  }
+  for (const tab of tabs) {
+    tab.setAttribute("aria-selected", String(tab.dataset.cat === category));
+  }
+  // Il ricovero misura i gruppi visibili: cambiare categoria è cambiare la misura.
+  window.dispatchEvent(new Event("resize"));
+  onCategoryShown?.();
+}
+
 /** Remove the toolbar groups left without any control after the moves. */
 function removeEmptyGroups(bar: HTMLElement): void {
   // I gruppi che restano nella barra dopo lo spostamento sono gusci: o non hanno più figli,
@@ -217,20 +235,8 @@ export function setupRibbon(onCategoryShown?: () => void): void {
   removeEmptyGroups(bar);
 
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs-row .tab"));
-  const show = (category: string): void => {
-    for (const container of Array.from(bar.querySelectorAll<HTMLElement>(".ribbon-cat"))) {
-      container.classList.toggle("hidden", container.dataset.cat !== category);
-    }
-    for (const tab of tabs) {
-      tab.setAttribute("aria-selected", String(tab.dataset.cat === category));
-    }
-    // Il ricovero misura i gruppi visibili: cambiare categoria è cambiare la misura.
-    window.dispatchEvent(new Event("resize"));
-    onCategoryShown?.();
-  };
-
   for (const tab of tabs) {
-    tab.addEventListener("click", () => show(tab.dataset.cat ?? "home"));
+    tab.addEventListener("click", () => showCategory(bar, tabs, tab.dataset.cat ?? "home", onCategoryShown));
   }
-  show("home");
+  showCategory(bar, tabs, "home", onCategoryShown);
 }
