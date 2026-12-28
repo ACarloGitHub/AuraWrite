@@ -234,6 +234,52 @@ function redistributeWeights(
   }
 }
 
+/** Rebuild the table: every cell is written once, at its own top-left corner. */
+function rebuildTable(
+  table: PMNode,
+  owner: number[][],
+  cells: PMNode[],
+  content: Map<number, PMNode[] | null>,
+  weights: (number | null)[],
+  sourceRow: number[],
+  gridWidth: number,
+  gridHeight: number,
+): PMNode {
+  const rowType = table.child(0).type;
+  const newRowsNodes: PMNode[] = [];
+  for (let r = 0; r < gridHeight; r++) {
+    const line: PMNode[] = [];
+    for (let c = 0; c < gridWidth; c++) {
+      const id = owner[r][c];
+      const isOrigin = (r === 0 || owner[r - 1][c] !== id) && (c === 0 || owner[r][c - 1] !== id);
+      if (!isOrigin) continue;
+
+      let colspan = 1;
+      while (c + colspan < gridWidth && owner[r][c + colspan] === id) colspan++;
+      let rowspan = 1;
+      while (r + rowspan < gridHeight && owner[r + rowspan][c] === id) rowspan++;
+
+      const source = cells[id];
+      const spans = weights.slice(c, c + colspan);
+      const colwidth = spans.some((w) => w !== null)
+        ? spans.map((w) => Math.max(1, Math.round(w ?? 1)))
+        : null;
+      const attrs = { ...source.attrs, colspan, rowspan, colwidth };
+
+      const own = content.get(id);
+      line.push(
+        !content.has(id)
+          ? source.type.create(attrs, source.content)
+          : own && own.length
+            ? source.type.create(attrs, own)
+            : source.type.createAndFill(attrs) ?? source.type.create(attrs, source.content),
+      );
+    }
+    newRowsNodes.push(rowType.create(table.child(sourceRow[r]).attrs, line));
+  }
+  return table.type.create(table.attrs, newRowsNodes);
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -278,42 +324,7 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
 
   redistributeWeights(weights, left, newCols, cols, colAt);
 
-  // Rebuild: every cell is written once, at its own top-left corner, with the
-  // span the grid says it covers.
-  const rowType = table.child(0).type;
-  const newRowsNodes: PMNode[] = [];
-  for (let r = 0; r < gridHeight; r++) {
-    const line: PMNode[] = [];
-    for (let c = 0; c < gridWidth; c++) {
-      const id = owner[r][c];
-      const isOrigin = (r === 0 || owner[r - 1][c] !== id) && (c === 0 || owner[r][c - 1] !== id);
-      if (!isOrigin) continue;
-
-      let colspan = 1;
-      while (c + colspan < gridWidth && owner[r][c + colspan] === id) colspan++;
-      let rowspan = 1;
-      while (r + rowspan < gridHeight && owner[r + rowspan][c] === id) rowspan++;
-
-      const source = cells[id];
-      const spans = weights.slice(c, c + colspan);
-      const colwidth = spans.some((w) => w !== null)
-        ? spans.map((w) => Math.max(1, Math.round(w ?? 1)))
-        : null;
-      const attrs = { ...source.attrs, colspan, rowspan, colwidth };
-
-      const own = content.get(id);
-      line.push(
-        !content.has(id)
-          ? source.type.create(attrs, source.content)
-          : own && own.length
-            ? source.type.create(attrs, own)
-            : source.type.createAndFill(attrs) ?? source.type.create(attrs, source.content),
-      );
-    }
-    newRowsNodes.push(rowType.create(table.child(sourceRow[r]).attrs, line));
-  }
-
-  const newTable = table.type.create(table.attrs, newRowsNodes);
+  const newTable = rebuildTable(table, owner, cells, content, weights, sourceRow, gridWidth, gridHeight);
   const tablePos = tableStart - 1;
   const tr = state.tr.replaceWith(tablePos, tablePos + table.nodeSize, newTable);
 
