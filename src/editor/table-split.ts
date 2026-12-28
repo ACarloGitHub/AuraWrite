@@ -176,6 +176,37 @@ function insertGridRows(
   }
 }
 
+/** The region becomes cols x rows new cells; the first keeps the content. */
+function fillRegionCells(
+  owner: number[][],
+  cells: PMNode[],
+  content: Map<number, PMNode[] | null>,
+  kept: PMNode[],
+  top: number,
+  left: number,
+  cols: number,
+  rows: number,
+  colAt: number[],
+  rowAt: number[],
+): void {
+  let first = true;
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const id = cells.length;
+      cells.push(cells[owner[top][left]]);
+      content.set(id, first ? kept : null);
+      first = false;
+      const from = left + colAt[i];
+      const to = left + colAt[i + 1];
+      const firstRow = top + rowAt[j];
+      const lastRow = top + rowAt[j + 1];
+      for (let r = firstRow; r < lastRow; r++) {
+        for (let c = from; c < to; c++) owner[r][c] = id;
+      }
+    }
+  }
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -213,26 +244,10 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
   const gridWidth = width + extraCols;
   const gridHeight = height + extraRows;
 
-  // The region becomes cols x rows new cells; the first keeps the content.
   const colAt = groupOffsets(newCols, cols);
   const rowAt = groupOffsets(newRows, rows);
   const content = new Map<number, PMNode[] | null>();
-  let first = true;
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const id = cells.length;
-      cells.push(cells[owner[top][left]]);
-      content.set(id, first ? kept : null);
-      first = false;
-      const from = left + colAt[i];
-      const to = left + colAt[i + 1];
-      const firstRow = top + rowAt[j];
-      const lastRow = top + rowAt[j + 1];
-      for (let r = firstRow; r < lastRow; r++) {
-        for (let c = from; c < to; c++) owner[r][c] = id;
-      }
-    }
-  }
+  fillRegionCells(owner, cells, content, kept, top, left, cols, rows, colAt, rowAt);
 
   // The region's width is shared equally between the new cells' column groups,
   // so the table keeps the width it had.
