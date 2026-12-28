@@ -19,16 +19,17 @@
  * - pdf-lib: https://pdf-lib.com/
  */
 
-export async function fromPDF(_arrayBuffer: ArrayBuffer): Promise<string> {
-  throw new Error(
-    "PDF import not yet implemented. " +
+function notImplemented(feature: string): Error {
+  return new Error(
+    `${feature} not yet implemented. ` +
     "This is a placeholder for future enhancement."
   );
 }
 
+export async function fromPDF(_arrayBuffer: ArrayBuffer): Promise<string> {
+  throw notImplemented("PDF import");
+}
+
 export function toPDF(_doc: any): any {
-  throw new Error(
-    "PDF export not yet implemented. " +
-    "This is a placeholder for future enhancement."
-  );
+  throw notImplemented("PDF export");
 }
