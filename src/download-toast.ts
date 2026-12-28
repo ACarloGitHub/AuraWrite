@@ -66,8 +66,12 @@ function formatEta(seconds: number): string {
   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
 }
 
+function progressPercent(bytes: number, total: number): number {
+  return total > 0 ? Math.min(100, Math.round((bytes / total) * 100)) : 0;
+}
+
 function renderOne(s: DownloadState): void {
-  const pct = s.total > 0 ? Math.min(100, Math.round((s.bytes / s.total) * 100)) : 0;
+  const pct = progressPercent(s.bytes, s.total);
   s.barEl.style.width = `${pct}%`;
   s.pctEl.textContent = `${pct}%`;
 
