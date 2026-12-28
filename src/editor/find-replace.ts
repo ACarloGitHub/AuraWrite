@@ -335,11 +335,8 @@ function triggerUpdate(view: EditorView): void {
   view.dispatch(view.state.tr.setMeta(findPluginKey, { findUpdate: true }));
 }
 
-function updateFindCount(): void {
-  const el = document.getElementById("find-count");
-  const input = document.getElementById("find-input");
-  if (input) input.classList.toggle("find-bar__input--invalid", !!findState.regexError);
-  if (!el) return;
+/** Write the counter's text and tooltip for the current search state. */
+function paintFindCount(el: HTMLElement): void {
   if (findState.regexError) {
     el.textContent = "Regex?";
     el.title = findState.regexError;
@@ -348,7 +345,15 @@ function updateFindCount(): void {
   el.title = "";
   if (findState.results.length === 0) {
     el.textContent = findState.query ? "No results" : "";
-  } else {
-    el.textContent = `${findState.activeIndex + 1}/${findState.results.length}`;
+    return;
   }
+  el.textContent = `${findState.activeIndex + 1}/${findState.results.length}`;
+}
+
+function updateFindCount(): void {
+  const el = document.getElementById("find-count");
+  const input = document.getElementById("find-input");
+  if (input) input.classList.toggle("find-bar__input--invalid", !!findState.regexError);
+  if (!el) return;
+  paintFindCount(el);
 }
