@@ -95,6 +95,11 @@ export interface SolidStrip {
   y1: number;
 }
 
+/** True when the range (from, to) and the span (y0, y1) overlap with positive length. */
+function spansRange(range: { y0: number; y1: number }, from: number, to: number): boolean {
+  return from < range.y1 && to > range.y0;
+}
+
 /**
  * The obstacles, indexed for the two questions the page walk asks: "how wide
  * at this height" (thousands of times per walk) and "what is solid" (once).
@@ -167,7 +172,7 @@ export class ObstacleSet {
   /** True when any obstacle overlaps the height range [from, to). */
   overlaps(from: number, to: number): boolean {
     for (const o of this.items) {
-      if (from < o.y1 && to > o.y0) return true;
+      if (spansRange(o, from, to)) return true;
     }
     return false;
   }
@@ -178,7 +183,7 @@ export class ObstacleSet {
 
   /** True when the range [from, to) crosses a strip where no line fits. */
   crossesSolid(from: number, to: number): boolean {
-    return this.solidStrips.some((z) => from < z.y1 && to > z.y0);
+    return this.solidStrips.some((z) => spansRange(z, from, to));
   }
 
   /**
@@ -190,7 +195,7 @@ export class ObstacleSet {
     for (let guard = 0; guard <= this.solidStrips.length; guard++) {
       let moved = false;
       for (const z of this.solidStrips) {
-        if (out < z.y1 && out + lineHeightPx > z.y0) {
+        if (spansRange(z, out, out + lineHeightPx)) {
           out = z.y1;
           moved = true;
         }
@@ -211,7 +216,7 @@ export class ObstacleSet {
   queueBottom(side: ObstacleSide, y: number, heightPx: number): number {
     let bottom = 0;
     for (const o of this.items) {
-      if (o.side === side && o.y0 < y + heightPx && o.y1 > y) bottom = Math.max(bottom, o.y1);
+      if (o.side === side && spansRange(o, y, y + heightPx)) bottom = Math.max(bottom, o.y1);
     }
     return bottom;
   }
