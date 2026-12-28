@@ -231,6 +231,12 @@ export function toggleFormattingMarks(view: EditorView): void {
   setFormattingMarks(view, !marksOn);
 }
 
+/** Ctrl+Shift+8 or Meta+Shift+8: Word's Show/Hide marks shortcut. */
+function isFormattingMarksShortcut(event: KeyboardEvent): boolean {
+  if (!(event.ctrlKey || event.metaKey) || !event.shiftKey) return false;
+  return event.key === "8" || event.code === "Digit8";
+}
+
 /** The commands: the Marks button of the first bar and Word's Ctrl+Shift+8. */
 export function setupFormattingMarks(view: EditorView): void {
   applyFormattingMarks(view);
@@ -238,8 +244,7 @@ export function setupFormattingMarks(view: EditorView): void {
     toggleFormattingMarks(view);
   });
   document.addEventListener("keydown", (e) => {
-    if (!(e.ctrlKey || e.metaKey) || !e.shiftKey) return;
-    if (e.key !== "8" && e.code !== "Digit8") return;
+    if (!isFormattingMarksShortcut(e)) return;
     e.preventDefault();
     toggleFormattingMarks(view);
   });
