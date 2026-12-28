@@ -17,7 +17,7 @@
 import type { EditorView } from "prosemirror-view";
 import { getSelectedElement, removeSelectedElement, setNodeAttrs } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
-import { CONDITION_LABEL, isWrapping, nextCondition, textConditionOf } from "./element-condition";
+import { CONDITION_LABEL, isWrapping, nextCondition, textConditionOf, type TextCondition } from "./element-condition";
 import { nextWrapState, surfaceForSection, toggleOverlap } from "./element-category-table";
 import { isBehindText, layerLevelOf } from "./free-layout";
 import { setPressed } from "../ui/pressed";
@@ -73,6 +73,29 @@ function syncAlignButtons(isFree: boolean, categoryManaged: boolean, align: unkn
   for (const btn of Object.values(alignButtons)) {
     if (btn) btn.hidden = !categoryManaged && isFree;
   }
+}
+
+/** The text-condition button: icon, label, title, pressed state and visibility. */
+function syncConditionButton(condition: TextCondition, categoryManaged: boolean, isFree: boolean): void {
+  const conditionBtn = el<HTMLButtonElement>("elem-condition");
+  if (!conditionBtn) return;
+  // Images split the old three-state cycle into Wrapped and Overlap. The
+  // other elements keep the cycle unchanged.
+  const shownCondition = categoryManaged && condition === "overlap" ? "wrapped" : condition;
+  for (const span of conditionBtn.querySelectorAll<HTMLElement>("[data-wrap-state]")) {
+    span.hidden = span.dataset.wrapState !== shownCondition;
+  }
+  const conditionLabel = conditionBtn.querySelector<HTMLElement>(".toolbar__btn-text");
+  if (conditionLabel) {
+    conditionLabel.textContent = categoryManaged
+      ? condition === "unwrapped"
+        ? "Unwrapped"
+        : "Wrapped"
+      : "Wrapped";
+  }
+  conditionBtn.title = `Text around this element: ${CONDITION_LABEL[condition]}`;
+  setPressed(conditionBtn, categoryManaged ? condition === "wrapped" : isWrapping(condition));
+  conditionBtn.hidden = categoryManaged && isFree;
 }
 
 /** Bind the common controls once, at startup. */
@@ -192,26 +215,7 @@ export function syncElementBar(view: EditorView): void {
   syncAlignButtons(isFree, categoryManaged, attrs.align);
 
   const condition = textConditionOf(target.node);
-  const conditionBtn = el<HTMLButtonElement>("elem-condition");
-  if (conditionBtn) {
-    // Images split the old three-state cycle into Wrapped and Overlap. The
-    // other elements keep the cycle unchanged.
-    const shownCondition = categoryManaged && condition === "overlap" ? "wrapped" : condition;
-    for (const span of conditionBtn.querySelectorAll<HTMLElement>("[data-wrap-state]")) {
-      span.hidden = span.dataset.wrapState !== shownCondition;
-    }
-    const conditionLabel = conditionBtn.querySelector<HTMLElement>(".toolbar__btn-text");
-    if (conditionLabel) {
-      conditionLabel.textContent = categoryManaged
-        ? condition === "unwrapped"
-          ? "Unwrapped"
-          : "Wrapped"
-        : "Wrapped";
-    }
-    conditionBtn.title = `Text around this element: ${CONDITION_LABEL[condition]}`;
-    setPressed(conditionBtn, categoryManaged ? condition === "wrapped" : isWrapping(condition));
-    conditionBtn.hidden = categoryManaged && isFree;
-  }
+  syncConditionButton(condition, categoryManaged, isFree);
 
   const overlapBtn = el<HTMLButtonElement>("elem-overlap");
   if (overlapBtn) {
