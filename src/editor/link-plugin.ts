@@ -35,8 +35,7 @@ function createPopover(): HTMLElement {
       applyLink();
     } else if (e.key === "Escape") {
       e.preventDefault();
-      closePopover();
-      currentView?.focus();
+      closePopoverAndFocus();
     }
   });
 
@@ -52,8 +51,7 @@ function createPopover(): HTMLElement {
 
   btnCancel.addEventListener("click", (e: MouseEvent) => {
     e.preventDefault();
-    closePopover();
-    currentView?.focus();
+    closePopoverAndFocus();
   });
 
   popoverEl.addEventListener("mousedown", (e: MouseEvent) => {
@@ -88,16 +86,14 @@ function applyLink(): void {
   const { from, to } = state.selection;
 
   if (from === to) {
-    closePopover();
-    currentView.focus();
+    closePopoverAndFocus();
     return;
   }
 
   const mark = linkType.create({ href: url });
   const tr = state.tr.addMark(from, to, mark);
   currentView.dispatch(tr);
-  closePopover();
-  currentView.focus();
+  closePopoverAndFocus();
 }
 
 function removeLink(): void {
@@ -111,8 +107,7 @@ function removeLink(): void {
 
   const tr = state.tr.removeMark(from, to, linkType);
   currentView.dispatch(tr);
-  closePopover();
-  currentView.focus();
+  closePopoverAndFocus();
 }
 
 function isValidUrl(url: string): boolean {
@@ -175,6 +170,12 @@ function closePopover(): void {
     popoverEl.classList.add("hidden");
   }
   currentView = null;
+}
+
+function closePopoverAndFocus(): void {
+  const view = currentView;
+  closePopover();
+  view?.focus();
 }
 
 function isInsideLink(view: EditorView): { pos: number; href: string } | null {
