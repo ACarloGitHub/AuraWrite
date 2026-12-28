@@ -272,6 +272,22 @@ function domGapCm(block: HTMLElement): number {
   return Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : DEFAULT_DROP_CAP_GAP_CM;
 }
 
+/** Avvolge la prima lettera visibile del blocco nello span dato; true se l'ha fatto. */
+function wrapFirstLetter(block: HTMLElement, span: HTMLElement): boolean {
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.nodeValue ?? "";
+    const index = text.search(/\S/);
+    if (index < 0) continue;
+    const range = document.createRange();
+    range.setStart(node, index);
+    range.setEnd(node, index + 1);
+    range.surroundContents(span);
+    return true;
+  }
+  return false;
+}
+
 /** E7: `<span class="aw-dropcap">` around the first visible letter of a paragraph. */
 export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean } = {}): void {
   let skipped = !opts.skipFirst;
@@ -285,23 +301,13 @@ export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean
     const lines = Number(block.getAttribute("data-drop-cap-lines"));
     if (!Number.isFinite(lines) || lines < 2) continue;
     const gap = domGapCm(block);
-    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const text = node.nodeValue ?? "";
-      const index = text.search(/\S/);
-      if (index < 0) continue;
-      const range = document.createRange();
-      range.setStart(node, index);
-      range.setEnd(node, index + 1);
-      const span = document.createElement("span");
-      span.className = "aw-dropcap";
-      span.setAttribute(
-        "style",
-        `float: left; font-size: ${dropCapFontSize(lines, block)}; line-height: 1; margin-right: ${gap.toFixed(2)}cm;`,
-      );
-      range.surroundContents(span);
-      break;
-    }
+    const span = document.createElement("span");
+    span.className = "aw-dropcap";
+    span.setAttribute(
+      "style",
+      `float: left; font-size: ${dropCapFontSize(lines, block)}; line-height: 1; margin-right: ${gap.toFixed(2)}cm;`,
+    );
+    wrapFirstLetter(block, span);
   }
 }
 
