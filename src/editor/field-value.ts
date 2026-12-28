@@ -183,6 +183,11 @@ export function docxPicture(fmt: DtFormat): string {
   return out;
 }
 
+/** La voce del catalogo i cui token coincidono con questi, se c'è. */
+function catalogFormatFor(tokens: Token[]): DtFormat | undefined {
+  return ALL_FORMATS.find((f) => JSON.stringify(f.tokens) === JSON.stringify(tokens));
+}
+
 /**
  * A stored format → its tokens. A catalog key wins; otherwise the string is
  * read as a Word picture, which is what a field imported from Word carries.
@@ -195,7 +200,7 @@ export function findFormat(key: string | null | undefined, kind: "date" | "time"
     if (tokens) {
       // A picture that renders exactly like a catalog format IS that format:
       // the key stays stable across a Word file and the panel can point at it.
-      const same = ALL_FORMATS.find((f) => JSON.stringify(f.tokens) === JSON.stringify(tokens));
+      const same = catalogFormatFor(tokens);
       return same ?? { key, kind: pictureKind(tokens), tokens };
     }
   }
