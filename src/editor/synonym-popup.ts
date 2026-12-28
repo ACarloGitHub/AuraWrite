@@ -162,20 +162,20 @@ async function fetchSynonyms(view: EditorView, word: string): Promise<void> {
   isSynonymFetching = true;
   const run = ++fetchGeneration;
 
-  const prefs = JSON.parse(localStorage.getItem("aurawrite-preferences") || "{}");
-  const context: AIContext = {
-    documentTitle: document.title.replace(" - AuraWrite", ""),
-    documentText: view.state.doc.textContent.slice(0, 2000),
-    projectId: currentProject?.id || undefined,
-    assistantName: prefs.aiAssistantName || undefined,
-    userName: prefs.aiUserName || undefined,
-    interfaceLanguage: prefs.aiInterfaceLanguage || "English",
-    writingLanguage: prefs.aiWritingLanguage || "English",
-  };
-
-  const enrichedContext = context.projectId ? buildContextWithTools(context) : context;
-
   try {
+    const prefs = JSON.parse(localStorage.getItem("aurawrite-preferences") || "{}");
+    const context: AIContext = {
+      documentTitle: document.title.replace(" - AuraWrite", ""),
+      documentText: view.state.doc.textContent.slice(0, 2000),
+      projectId: currentProject?.id || undefined,
+      assistantName: prefs.aiAssistantName || undefined,
+      userName: prefs.aiUserName || undefined,
+      interfaceLanguage: prefs.aiInterfaceLanguage || "English",
+      writingLanguage: prefs.aiWritingLanguage || "English",
+    };
+
+    const enrichedContext = context.projectId ? buildContextWithTools(context) : context;
+
     const synonyms = await getSynonyms(word, enrichedContext);
 
     if (run !== fetchGeneration) return;
