@@ -241,6 +241,7 @@ export function createAtomicElementGuardPlugin(nodeName: string): Plugin {
               }
               view.dispatch(tr);
               view.focus();
+              event.preventDefault();
               return true;
             }
             return false;
