@@ -198,7 +198,8 @@ export function initSortable(): void {
         }
 
         let relatedSectionEl: HTMLElement | null = null;
-        if (relatedEl !== lastRelated) {
+        const targetChanged = relatedEl !== lastRelated;
+        if (targetChanged) {
           lastRelated = relatedEl;
           let cur: HTMLElement | null = relatedEl;
           while (cur && cur !== document.body) {
@@ -228,7 +229,7 @@ export function initSortable(): void {
         const y = (originalEvent as MouseEvent).clientY;
         const topHalf = y - gestureHeaderRect.top < gestureHeaderRect.height / 2;
 
-        if (relatedEl === lastRelated && topHalf === lastTopHalf) {
+        if (!targetChanged && topHalf === lastTopHalf) {
           return lastMoveResult;
         }
         lastTopHalf = topHalf;
