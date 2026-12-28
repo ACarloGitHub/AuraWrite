@@ -13,6 +13,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
+import type { NodeType, ResolvedPos } from "prosemirror-model";
 import { TextSelection } from "prosemirror-state";
 
 const GRID_ROWS = 8;
@@ -101,6 +102,18 @@ function createDropdown(): HTMLElement {
   return dropdownEl;
 }
 
+function tableInsertPos(
+  $from: ResolvedPos,
+  table: NodeType,
+): { depth: number; pos: number } | null {
+  for (let d = $from.depth; d >= 0; d--) {
+    const parent = $from.node(d);
+    const match = parent.contentMatchAt($from.index(d)).matchType(table);
+    if (match) return { depth: d, pos: $from.end(d) };
+  }
+  return null;
+}
+
 function createTable(rows: number, cols: number, view: EditorView): void {
   if (!view || !view.state) return;
 
@@ -125,19 +138,13 @@ function createTable(rows: number, cols: number, view: EditorView): void {
   }
 
   const { $from } = state.selection;
-  let foundDepth = -1;
-  for (let d = $from.depth; d >= 0; d--) {
-    const parent = $from.node(d);
-    const match = parent.contentMatchAt($from.index(d)).matchType(table);
-    if (match) { foundDepth = d; break; }
-  }
-
-  if (foundDepth < 0) {
+  const insert = tableInsertPos($from, table);
+  if (!insert) {
     console.error("[table] FAILED: no valid depth found");
     return;
   }
 
-  const insertPos = $from.end(foundDepth);
+  const insertPos = insert.pos;
   const tr = state.tr.insert(insertPos, tableNode);
   if (tr.doc.content.size <= state.doc.content.size) {
     console.error("[table] FAILED: insert did not change doc size");
