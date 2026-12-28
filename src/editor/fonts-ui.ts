@@ -167,9 +167,13 @@ function fontSelects(): HTMLSelectElement[] {
  * the proxies the overflow menu clones out of the toolbar (a clone is filled
  * only when it is opened: `cloneNode` copies the flag along with the options).
  */
+function isFontSelect(target: EventTarget | null): target is HTMLSelectElement {
+  return target instanceof HTMLSelectElement && SELECT_IDS.includes(target.id);
+}
+
 function attachLazyFill(): void {
   const fill = (target: EventTarget | null): void => {
-    if (target instanceof HTMLSelectElement && SELECT_IDS.includes(target.id)) {
+    if (isFontSelect(target)) {
       fillUserFontOptions(target);
     }
   };
@@ -184,7 +188,7 @@ function attachLazyFill(): void {
     "change",
     (e) => {
       const target = e.target;
-      if (target instanceof HTMLSelectElement && SELECT_IDS.includes(target.id)) {
+      if (isFontSelect(target)) {
         declareFace(target.value);
       }
     },
