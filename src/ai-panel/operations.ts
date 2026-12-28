@@ -46,27 +46,27 @@ export type ContentNode =
   | OrderedListNode
   | BlockquoteNode;
 
-export interface ReplaceOp {
-  op: "replace";
+interface BaseOp {
   find: string;
+}
+
+export interface ReplaceOp extends BaseOp {
+  op: "replace";
   content: ContentNode[];
 }
 
-export interface InsertOp {
+export interface InsertOp extends BaseOp {
   op: "insert";
-  find: string;
   position: "before" | "after";
   content: ContentNode[];
 }
 
-export interface DeleteOp {
+export interface DeleteOp extends BaseOp {
   op: "delete";
-  find: string;
 }
 
-export interface FormatOp {
+export interface FormatOp extends BaseOp {
   op: "format";
-  find: string;
   addMark?: MarkType;
   removeMark?: MarkType;
 }
