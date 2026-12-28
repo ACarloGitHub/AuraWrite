@@ -204,7 +204,8 @@ export function showTableDropdown(): void {
   const anchor =
     visibleRect(document.getElementById("btn-table")) ??
     visibleRect(document.getElementById("overflow-menu")) ??
-    visibleRect(document.getElementById("btn-overflow-menu"));
+    visibleRect(document.getElementById("btn-overflow-menu")) ??
+    visibleRect(document.getElementById("btn-insert-menu"));
   if (anchor) {
     // Keep the panel inside the window, whatever it hangs from.
     const width = dropdown.offsetWidth || 200;
