@@ -159,6 +159,12 @@ function buildDecorations(
   return DecorationSet.create(doc, decorations);
 }
 
+/** Forget every result and park the active index before the first. */
+function resetFindResults(): void {
+  findState.results = [];
+  findState.activeIndex = -1;
+}
+
 export const findReplacePlugin = new Plugin({
   key: findPluginKey,
   state: {
@@ -167,8 +173,7 @@ export const findReplacePlugin = new Plugin({
     },
     apply(tr, prev, _oldState, newState) {
       if (!findState.query) {
-        findState.results = [];
-        findState.activeIndex = -1;
+        resetFindResults();
         return DecorationSet.empty;
       }
 
@@ -319,8 +324,7 @@ export function replaceAll(view: EditorView, replacement: string): void {
 
 export function clearFind(view: EditorView): void {
   findState.query = "";
-  findState.results = [];
-  findState.activeIndex = -1;
+  resetFindResults();
   findState.regexError = null;
   triggerUpdate(view);
   updateFindCount();
