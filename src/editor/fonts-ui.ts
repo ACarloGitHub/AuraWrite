@@ -58,13 +58,18 @@ function faceStyle(): HTMLStyleElement {
   return el;
 }
 
+function fileMap(files: UserFontFile[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const file of files) map.set(file.family_guess, file.path);
+  return map;
+}
+
 function loadFiles(): Promise<Map<string, string>> {
   if (filesByFamily) return Promise.resolve(filesByFamily);
   if (!loading) {
     loading = invoke<UserFontFile[]>("list_user_font_files")
       .then((files) => {
-        const map = new Map<string, string>();
-        for (const file of files) map.set(file.family_guess, file.path);
+        const map = fileMap(files);
         filesByFamily = map;
         return map;
       })
