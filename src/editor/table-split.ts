@@ -123,6 +123,28 @@ function regionFits(
   return true;
 }
 
+/** What the first new cell keeps: the region's blocks, in reading order. */
+function regionBlocks(
+  cells: PMNode[],
+  owner: number[][],
+  top: number,
+  left: number,
+  bottom: number,
+  right: number,
+): PMNode[] {
+  const kept: PMNode[] = [];
+  const seen = new Set<number>();
+  for (let r = top; r < bottom; r++) {
+    for (let c = left; c < right; c++) {
+      const id = owner[r][c];
+      if (seen.has(id)) continue;
+      seen.add(id);
+      cells[id].forEach((node) => kept.push(node));
+    }
+  }
+  return kept;
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -143,18 +165,7 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
   const bounds = cellBoundsOf(owner, width, height);
   if (!regionFits(bounds, owner, top, left, bottom, right)) return false;
 
-  // What the first new cell keeps: the region's blocks, in reading order. With a
-  // single cell that is its content; with several it is a merge.
-  const kept: PMNode[] = [];
-  const seen = new Set<number>();
-  for (let r = top; r < bottom; r++) {
-    for (let c = left; c < right; c++) {
-      const id = owner[r][c];
-      if (seen.has(id)) continue;
-      seen.add(id);
-      cells[id].forEach((node) => kept.push(node));
-    }
-  }
+  const kept = regionBlocks(cells, owner, top, left, bottom, right);
 
   // The region grows to at least its own size: asking for fewer cells than it
   // already holds cannot shrink it.
