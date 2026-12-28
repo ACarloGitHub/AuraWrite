@@ -224,9 +224,9 @@ export function createAtomicElementGuardPlugin(nodeName: string): Plugin {
                 const n = $pos.node(d);
                 if (n.type.name !== nodeName) continue;
                 const elemPos = $pos.before(d);
-                const elemStart = elemPos + 1;
-                const elemEnd = elemPos + n.nodeSize - 1;
-                const atEdge = goingBack ? sel.from === elemStart : sel.from === elemEnd;
+                const firstCaret = TextSelection.near(view.state.doc.resolve(elemPos + 1), 1);
+                const lastCaret = TextSelection.near(view.state.doc.resolve(elemPos + n.nodeSize - 1), -1);
+                const atEdge = goingBack ? sel.from === firstCaret.from : sel.from === lastCaret.from;
                 if (atEdge) atomic = { pos: elemPos, node: n };
                 break;
               }
