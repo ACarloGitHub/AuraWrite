@@ -79,6 +79,16 @@ function resizeState(start: ShapeState, width: number, height: number): ShapeSta
   return { box: { width: w, height: h }, params: start.params };
 }
 
+/** Turn a drag's shift from the element's own axes onto the screen's. */
+function rotatedShift(drag: ShapeDrag, rotation: number): { sx: number; sy: number } {
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  return {
+    sx: drag.shiftX * cos - drag.shiftY * sin,
+    sy: drag.shiftX * sin + drag.shiftY * cos,
+  };
+}
+
 export class ShapeNodeView implements NodeView {
   dom: HTMLElement;
   private hit: HTMLElement;
@@ -222,16 +232,6 @@ export class ShapeNodeView implements NodeView {
     const originLeft = parseFloat(this.dom.style.left) || 0;
     const originTop = parseFloat(this.dom.style.top) || 0;
 
-    /** The shift of the box's corner, turned onto the element's own axes. */
-    const shiftFor = (drag: ShapeDrag): { sx: number; sy: number } => {
-      const cos = Math.cos(rotation);
-      const sin = Math.sin(rotation);
-      return {
-        sx: drag.shiftX * cos - drag.shiftY * sin,
-        sy: drag.shiftX * sin + drag.shiftY * cos,
-      };
-    };
-
     startShapePartDrag({
       view: this.view,
       getPos: this.getPos,
@@ -240,7 +240,7 @@ export class ShapeNodeView implements NodeView {
         const drag = this.partState(part, start, dx, dy);
         this.paintState(drag);
         if (freeSpec) {
-          const { sx, sy } = shiftFor(drag);
+          const { sx, sy } = rotatedShift(drag, rotation);
           this.dom.style.left = `${Math.round(originLeft + sx)}px`;
           this.dom.style.top = `${Math.round(originTop + sy)}px`;
         }
@@ -257,7 +257,7 @@ export class ShapeNodeView implements NodeView {
           curve: drag.params.curve,
         };
         if (freeSpec && (drag.shiftX !== 0 || drag.shiftY !== 0)) {
-          const { sx, sy } = shiftFor(drag);
+          const { sx, sy } = rotatedShift(drag, rotation);
           patch.free = {
             ...freeSpec,
             xOff: clampFreeOffset(freeSpec.xOff + sx),
