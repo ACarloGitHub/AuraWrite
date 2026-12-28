@@ -280,6 +280,21 @@ function nextVersionNumber(versions: DocumentVersion[]): number {
   return versions.length > 0 ? Math.max(...versions.map((v) => v.version_number)) + 1 : 1;
 }
 
+/** The snapshot of one document at a given version number. */
+function versionSnapshotFor(document: Document, versionNumber: number): DocumentVersion {
+  return {
+    id: crypto.randomUUID(),
+    document_id: document.id,
+    version_number: versionNumber,
+    backup_path: "",
+    content_json: document.content_json,
+    word_count: document.word_count,
+    note: undefined,
+    size_bytes: document.content_json.length,
+    created_at: Date.now(),
+  };
+}
+
 /**
  * Crea una versione del documento (chiamato solo al salvataggio MANUALE)
  */
@@ -288,17 +303,7 @@ export async function saveDocumentVersion(document: Document): Promise<void> {
   const existingVersions = await getVersions(document.id);
   const nextNumber = nextVersionNumber(existingVersions);
 
-  const version: DocumentVersion = {
-    id: crypto.randomUUID(),
-    document_id: document.id,
-    version_number: nextNumber,
-    backup_path: "",
-    content_json: document.content_json,
-    word_count: document.word_count,
-    note: undefined,
-    size_bytes: document.content_json.length,
-    created_at: Date.now(),
-  };
+  const version = versionSnapshotFor(document, nextNumber);
   await createDocumentVersion(version);
   
   // Mantieni solo le ultime 10 versioni
