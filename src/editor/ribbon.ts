@@ -114,6 +114,13 @@ function el(id: string): HTMLElement | null {
   return document.getElementById(id);
 }
 
+/** A vertical divider between two blocks of a category. */
+function ribbonSeparator(): HTMLDivElement {
+  const separator = document.createElement("div");
+  separator.className = "ribbon__sep";
+  return separator;
+}
+
 /**
  * Costruisce un contenitore per ogni categoria e ci sposta dentro i nodi veri.
  * Si chiama una volta, dopo che il markup è nel documento e prima del primo sync.
@@ -129,11 +136,7 @@ export function setupRibbon(onCategoryShown?: () => void): void {
     container.dataset.cat = category;
 
     blocks.forEach((block, index) => {
-      if (index > 0) {
-        const separator = document.createElement("div");
-        separator.className = "ribbon__sep";
-        container.appendChild(separator);
-      }
+      if (index > 0) container.appendChild(ribbonSeparator());
 
       if (block.flat) {
         const menu = el(block.flat);
