@@ -64,6 +64,17 @@ function floatGapStyleOf(attrs: Record<string, unknown>, align: string): string 
   return floating ? `${floatGapPx(attrs, "bubble")}px` : null;
 }
 
+/** The balloon's layout while a tail handle is dragged: the tip's or the base's move. */
+function draggedBubbleLayout(
+  part: BubblePart,
+  startParams: BubbleParams,
+  dx: number,
+  dy: number,
+): BubbleLayout {
+  const next = part === "tip" ? dragBubbleTip(startParams, dx, dy) : dragBubbleBase(startParams, dx, dy);
+  return bubbleLayout({ ...startParams, ...next });
+}
+
 export class BubbleNodeView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement;
@@ -300,19 +311,12 @@ export class BubbleNodeView implements NodeView {
       return { sx: sx * cos - sy * sin, sy: sx * sin + sy * cos };
     };
 
-    /** The geometry the hand is asking for, at the drag's current run. */
-    const stateFor = (dx: number, dy: number): BubbleLayout => {
-      const next =
-        part === "tip" ? dragBubbleTip(startParams, dx, dy) : dragBubbleBase(startParams, dx, dy);
-      return bubbleLayout({ ...startParams, ...next });
-    };
-
     startShapePartDrag({
       view: this.view,
       getPos: this.getPos,
       event: e,
       onMove: (dx, dy) => {
-        const layout = stateFor(dx, dy);
+        const layout = draggedBubbleLayout(part, startParams, dx, dy);
         this.paint(layout, attrs);
         if (freeSpec) {
           const { sx, sy } = shiftFor(
@@ -324,7 +328,7 @@ export class BubbleNodeView implements NodeView {
         }
       },
       onCommit: (dx, dy) => {
-        const layout = stateFor(dx, dy);
+        const layout = draggedBubbleLayout(part, startParams, dx, dy);
         const params = layout.params;
         const patch: Record<string, unknown> = {
           tailOut: params.tailOut,
