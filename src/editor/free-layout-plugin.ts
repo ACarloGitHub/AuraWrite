@@ -325,6 +325,31 @@ function paintFreeElement(dom: HTMLElement, node: PMNode, geometry: PaintGeometr
   }
 }
 
+/**
+ * One requestAnimationFrame at a time: the paint runs on the next frame and
+ * announces itself with an event (never a transaction: a paint that dispatched
+ * a transaction would schedule the next paint, and that loop has no end).
+ */
+function createPaintScheduler(view: EditorView): { schedule: () => void; cancel: () => void } {
+  let frame = 0;
+  const schedule = (): void => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      paintFreeElements(view);
+      // The bands live on the painted page: whoever paints the pictures has
+      // to say so, or the bands keep the numbers of the previous layout.
+      // An event, not a transaction: a paint that dispatched a transaction
+      // would schedule the next paint, and that loop has no end.
+      window.dispatchEvent(new CustomEvent("aurawrite:free-painted"));
+    });
+  };
+  const cancel = (): void => {
+    if (frame) cancelAnimationFrame(frame);
+  };
+  return { schedule, cancel };
+}
+
 export function createFreeLayoutPlugin(): Plugin {
   return new Plugin({
     key: freeLayoutPluginKey,
@@ -337,44 +362,31 @@ export function createFreeLayoutPlugin(): Plugin {
     },
     appendTransaction: (transactions, _oldState, newState) => orphanedFreeTransaction(transactions, newState),
     view: (view) => {
-      let frame = 0;
+      const scheduler = createPaintScheduler(view);
 
-      const schedule = (): void => {
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          paintFreeElements(view);
-          // The bands live on the painted page: whoever paints the pictures has
-          // to say so, or the bands keep the numbers of the previous layout.
-          // An event, not a transaction: a paint that dispatched a transaction
-          // would schedule the next paint, and that loop has no end.
-          window.dispatchEvent(new CustomEvent("aurawrite:free-painted"));
-        });
-      };
-
-      const onResize = (): void => schedule();
+      const onResize = (): void => scheduler.schedule();
       window.addEventListener("resize", onResize);
       // The reserved space moves the text, and the text is what the pictures hang
       // from: when the bands are (re)published, place the free elements again.
       // No transaction here, only a repaint - the same reason the painter itself
       // announces its work with an event instead of dispatching one.
-      const onBandsPublished = (): void => schedule();
+      const onBandsPublished = (): void => scheduler.schedule();
       window.addEventListener("aurawrite:bands-published", onBandsPublished);
       // Self-healing, same idea as the calculator's style probe: when the user
       // changes the document font or the margins from Preferences, the column
       // and the block heights move without any document change.
-      const onMetrics = (): void => schedule();
+      const onMetrics = (): void => scheduler.schedule();
       window.addEventListener("aurawrite:editor-metrics-changed", onMetrics);
-      schedule(); // first mount: nothing is measurable during construction
+      scheduler.schedule(); // first mount: nothing is measurable during construction
 
       return {
         update: (editorView, prevState) => {
           // PluginView.update receives the VIEW plus the previous state; the
           // document lives behind editorView.state.
-          if (prevState && editorView.state.doc !== prevState.doc) schedule();
+          if (prevState && editorView.state.doc !== prevState.doc) scheduler.schedule();
         },
         destroy: () => {
-          if (frame) cancelAnimationFrame(frame);
+          scheduler.cancel();
           window.removeEventListener("resize", onResize);
           window.removeEventListener("aurawrite:bands-published", onBandsPublished);
           window.removeEventListener("aurawrite:editor-metrics-changed", onMetrics);
