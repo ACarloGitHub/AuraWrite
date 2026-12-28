@@ -132,6 +132,18 @@ function writeCellText(doc: PMNode, tr: Transaction, pos: number, text: string):
   }
 }
 
+/** Le posizioni delle celle della mappa, una per cella (le celle coperte ripetono la loro). */
+function uniqueCellPositions(map: TableMap): number[] {
+  const seen = new Set<number>();
+  const positions: number[] = [];
+  for (const cellPos of map.map) {
+    if (seen.has(cellPos)) continue;
+    seen.add(cellPos);
+    positions.push(cellPos);
+  }
+  return positions;
+}
+
 /** Raccoglie le modifiche di testo e di attributi delle celle di una tabella. */
 function collectTableUpdates(
   table: PMNode,
@@ -145,10 +157,7 @@ function collectTableUpdates(
   const attrEdits: AttrEdit[] = [];
   const newTexts: { cellPos: number; text: string }[] = [];
   const newAttrs: { cellPos: number; attrs: Record<string, unknown> }[] = [];
-  const seen = new Set<number>();
-  for (const cellPos of map.map) {
-    if (seen.has(cellPos)) continue;
-    seen.add(cellPos);
+  for (const cellPos of uniqueCellPositions(map)) {
     // Le celle la cui formula l'utente ha appena cancellato non si ricalcolano:
     // il loro testo ora è roba sua.
     if (skip?.has(tablePos + 1 + cellPos)) continue;
@@ -249,10 +258,7 @@ export function dropFormulasOfEditedCells(
     doc.descendants((node, pos) => {
       if (node.type.name !== "table") return true;
       const map = TableMap.get(node);
-      const seen = new Set<number>();
-      for (const cellPos of map.map) {
-        if (seen.has(cellPos)) continue;
-        seen.add(cellPos);
+      for (const cellPos of uniqueCellPositions(map)) {
         const cell = node.nodeAt(cellPos);
         if (!cell) continue;
         const abs = pos + 1 + cellPos;
