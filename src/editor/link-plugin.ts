@@ -180,10 +180,10 @@ function linkRangeFromDom(view: EditorView, linkEl: Element, href: string): Link
   return linkRangeForPosition(view, href, pos);
 }
 
-function positionPopover(view: EditorView): void {
+function positionPopover(view: EditorView, anchorRange?: LinkRange | null): void {
   if (!popoverEl) return;
 
-  const { from, to } = view.state.selection;
+  const { from, to } = anchorRange ?? view.state.selection;
   const startCoords = view.coordsAtPos(from);
   const endCoords = view.coordsAtPos(to);
 
@@ -202,7 +202,12 @@ function positionPopover(view: EditorView): void {
   popoverEl.style.top = `${top}px`;
 }
 
-function showPopover(view: EditorView, existingHref?: string, existingRange?: LinkRange | null): void {
+function showPopover(
+  view: EditorView,
+  existingHref?: string,
+  existingRange?: LinkRange | null,
+  anchorRange?: LinkRange | null,
+): void {
   const popover = createPopover();
   const input = popover.querySelector(".link-popover__input") as HTMLInputElement;
   const btnRemove = popover.querySelector(".link-popover__btn--remove") as HTMLButtonElement;
@@ -224,7 +229,7 @@ function showPopover(view: EditorView, existingHref?: string, existingRange?: Li
   input.classList.remove("link-popover__input--error");
 
   requestAnimationFrame(() => {
-    positionPopover(view);
+    positionPopover(view, anchorRange ?? null);
     input.focus();
   });
 }
@@ -306,7 +311,8 @@ export const linkPopoverPlugin = new Plugin({
           const href = linkEl.getAttribute("href");
           if (href) {
             event.preventDefault();
-            showPopover(view, href, linkRangeFromDom(view, linkEl, href));
+            const range = linkRangeFromDom(view, linkEl, href);
+            showPopover(view, href, range, range);
           }
         }
         return false;
