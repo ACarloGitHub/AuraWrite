@@ -350,6 +350,28 @@ function createPaintScheduler(view: EditorView): { schedule: () => void; cancel:
   return { schedule, cancel };
 }
 
+/** Bind the three repaint triggers on window; the returned function removes them. */
+function bindPaintEvents(schedule: () => void): () => void {
+  const onResize = (): void => schedule();
+  window.addEventListener("resize", onResize);
+  // The reserved space moves the text, and the text is what the pictures hang
+  // from: when the bands are (re)published, place the free elements again.
+  // No transaction here, only a repaint - the same reason the painter itself
+  // announces its work with an event instead of dispatching one.
+  const onBandsPublished = (): void => schedule();
+  window.addEventListener("aurawrite:bands-published", onBandsPublished);
+  // Self-healing, same idea as the calculator's style probe: when the user
+  // changes the document font or the margins from Preferences, the column
+  // and the block heights move without any document change.
+  const onMetrics = (): void => schedule();
+  window.addEventListener("aurawrite:editor-metrics-changed", onMetrics);
+  return () => {
+    window.removeEventListener("resize", onResize);
+    window.removeEventListener("aurawrite:bands-published", onBandsPublished);
+    window.removeEventListener("aurawrite:editor-metrics-changed", onMetrics);
+  };
+}
+
 export function createFreeLayoutPlugin(): Plugin {
   return new Plugin({
     key: freeLayoutPluginKey,
@@ -364,19 +386,7 @@ export function createFreeLayoutPlugin(): Plugin {
     view: (view) => {
       const scheduler = createPaintScheduler(view);
 
-      const onResize = (): void => scheduler.schedule();
-      window.addEventListener("resize", onResize);
-      // The reserved space moves the text, and the text is what the pictures hang
-      // from: when the bands are (re)published, place the free elements again.
-      // No transaction here, only a repaint - the same reason the painter itself
-      // announces its work with an event instead of dispatching one.
-      const onBandsPublished = (): void => scheduler.schedule();
-      window.addEventListener("aurawrite:bands-published", onBandsPublished);
-      // Self-healing, same idea as the calculator's style probe: when the user
-      // changes the document font or the margins from Preferences, the column
-      // and the block heights move without any document change.
-      const onMetrics = (): void => scheduler.schedule();
-      window.addEventListener("aurawrite:editor-metrics-changed", onMetrics);
+      const unbind = bindPaintEvents(scheduler.schedule);
       scheduler.schedule(); // first mount: nothing is measurable during construction
 
       return {
@@ -387,9 +397,7 @@ export function createFreeLayoutPlugin(): Plugin {
         },
         destroy: () => {
           scheduler.cancel();
-          window.removeEventListener("resize", onResize);
-          window.removeEventListener("aurawrite:bands-published", onBandsPublished);
-          window.removeEventListener("aurawrite:editor-metrics-changed", onMetrics);
+          unbind();
         },
       };
     },
