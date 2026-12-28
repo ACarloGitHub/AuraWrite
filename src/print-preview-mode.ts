@@ -34,6 +34,11 @@ html.aw-pv .pv-empty { padding: 40px; text-align: center; color: #77777f; }
 }
 `;
 
+/** Chiude la finestra dell'anteprima (l'esito della chiusura si ignora). */
+function closePreviewWindow(): void {
+  void getCurrentWindow().close().catch(() => undefined);
+}
+
 /** Apre il pannello di stampa della finestra: focus, poi print (errore loggato). */
 function triggerWindowPrint(): void {
   try {
@@ -268,12 +273,10 @@ export async function startPrintPreviewWindow(): Promise<void> {
   }
 
   printBtn.addEventListener("click", triggerWindowPrint);
-  closeBtn.addEventListener("click", () => {
-    void getCurrentWindow().close().catch(() => undefined);
-  });
+  closeBtn.addEventListener("click", closePreviewWindow);
   zoomSel.addEventListener("change", () => applyDocZoom(doc, zoomSel));
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") void getCurrentWindow().close().catch(() => undefined);
+    if (e.key === "Escape") closePreviewWindow();
     if (e.key === "p" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       triggerWindowPrint();
