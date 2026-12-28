@@ -158,6 +158,18 @@ function toastElementsOf(toastEl: HTMLElement): {
   };
 }
 
+function resetForRetry(state: DownloadState): void {
+  state.cancelled = false;
+  state.phase = "downloading";
+  state.bytes = 0;
+  state.total = 0;
+  state.speed_bps = 0;
+  state.eta_seconds = Infinity;
+  state.error = undefined;
+  cancelDetach(state);
+  renderOne(state);
+}
+
 function attach(id: string, name: string): DownloadState {
   const container = ensureContainer();
   const toastEl = document.createElement("div");
@@ -198,15 +210,7 @@ function attach(id: string, name: string): DownloadState {
     detach(id);
   });
   retryBtn.addEventListener("click", () => {
-    state.cancelled = false;
-    state.phase = "downloading";
-    state.bytes = 0;
-    state.total = 0;
-    state.speed_bps = 0;
-    state.eta_seconds = Infinity;
-    state.error = undefined;
-    cancelDetach(state);
-    renderOne(state);
+    resetForRetry(state);
     if (state.onRetry) state.onRetry();
   });
 
