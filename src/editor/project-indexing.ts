@@ -78,6 +78,27 @@ function semanticSearchEnabled(): boolean {
   return prefs.semanticSearchEnabled !== false;
 }
 
+interface EmbeddingSaveResult {
+  chunks_total: number;
+  chunks_indexed: number;
+  skipped_reason: string | null;
+}
+
+/** Ask the backend to embed and store the document's text. */
+function saveDocumentEmbeddings(
+  projectId: string,
+  documentId: string,
+  contentText: string
+): Promise<EmbeddingSaveResult> {
+  return invoke<EmbeddingSaveResult>("embedding_save_document", {
+    projectId,
+    documentId,
+    contentText,
+    chunkSize: 100,
+    chunkOverlap: 20,
+  });
+}
+
 export function indexDocumentForSearch(
   projectId: string,
   documentId: string,
@@ -98,16 +119,7 @@ export function indexDocumentForSearch(
   const job = async () => {
     // Backend chunks the text, calls the local llama.cpp service per chunk
     // and replaces placeholders. skipped_reason explains partial/failed runs.
-    const res = await invoke<{ chunks_total: number; chunks_indexed: number; skipped_reason: string | null }>(
-      "embedding_save_document",
-      {
-        projectId,
-        documentId,
-        contentText: text,
-        chunkSize: 100,
-        chunkOverlap: 20,
-      }
-    );
+    const res = await saveDocumentEmbeddings(projectId, documentId, text);
 
     if (res.skipped_reason === "service_unavailable") {
       throttledSkipNotice();
