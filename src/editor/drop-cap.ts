@@ -288,6 +288,20 @@ function wrapFirstLetter(block: HTMLElement, span: HTMLElement): boolean {
   return false;
 }
 
+/** Scrive la lettera del capolettera nel markup di un blocco, se ha righe valide. */
+function wrapBlockDropCap(block: HTMLElement): void {
+  const lines = Number(block.getAttribute("data-drop-cap-lines"));
+  if (!Number.isFinite(lines) || lines < 2) return;
+  const gap = domGapCm(block);
+  const span = document.createElement("span");
+  span.className = "aw-dropcap";
+  span.setAttribute(
+    "style",
+    `float: left; font-size: ${dropCapFontSize(lines, block)}; line-height: 1; margin-right: ${gap.toFixed(2)}cm;`,
+  );
+  wrapFirstLetter(block, span);
+}
+
 /** E7: `<span class="aw-dropcap">` around the first visible letter of a paragraph. */
 export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean } = {}): void {
   let skipped = !opts.skipFirst;
@@ -298,16 +312,7 @@ export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean
       skipped = true;
       continue;
     }
-    const lines = Number(block.getAttribute("data-drop-cap-lines"));
-    if (!Number.isFinite(lines) || lines < 2) continue;
-    const gap = domGapCm(block);
-    const span = document.createElement("span");
-    span.className = "aw-dropcap";
-    span.setAttribute(
-      "style",
-      `float: left; font-size: ${dropCapFontSize(lines, block)}; line-height: 1; margin-right: ${gap.toFixed(2)}cm;`,
-    );
-    wrapFirstLetter(block, span);
+    wrapBlockDropCap(block);
   }
 }
 
