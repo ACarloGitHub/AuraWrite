@@ -234,6 +234,51 @@ function handleSectionMove(evt: SectionMoveEvent, originalEvent: Event): boolean
   return false;
 }
 
+/** What the Sortable end event carries for the drop handlers. */
+interface SortableEndEvent {
+  item: HTMLElement;
+  from: HTMLElement;
+  to: HTMLElement;
+  oldIndex?: number;
+  newIndex?: number;
+}
+
+async function handleSectionEnd(evt: SortableEndEvent): Promise<void> {
+  const draggedId = evt.item.dataset.id!;
+  const pendingChildAtEnd = pendingChild;
+  pendingChild = null;
+  resetGestureTracking();
+
+  if (pendingChildAtEnd) {
+    const parentId = pendingChildAtEnd;
+    const ok = await persistMove(draggedId, parentId, 0);
+    if (ok) {
+      expandedSections.add(parentId);
+      renderProjectsList();
+      flashSection(parentId);
+    } else {
+      renderProjectsList();
+    }
+    return;
+  }
+
+  const toEl = evt.to as HTMLElement;
+  const parentRaw = toEl.dataset.parent ?? "";
+  const newParent: string | null = parentRaw === "" ? null : parentRaw;
+  const newIndex = evt.newIndex ?? 0;
+
+  if (
+    newParent &&
+    (newParent === draggedId || isDescendantOf(draggedId, newParent))
+  ) {
+    renderProjectsList();
+    return;
+  }
+
+  const ok = await persistMove(draggedId, newParent, newIndex);
+  if (!ok) renderProjectsList();
+}
+
 export function initSortable(): void {
   const projectEl = document.querySelector(".project-item.active") as HTMLElement;
   if (!projectEl) return;
@@ -268,41 +313,8 @@ export function initSortable(): void {
 
       onMove: (evt, originalEvent) => handleSectionMove(evt, originalEvent),
 
-      onEnd: async (evt) => {
-        const draggedId = evt.item.dataset.id!;
-        const pendingChildAtEnd = pendingChild;
-        pendingChild = null;
-        resetGestureTracking();
+      onEnd: (evt) => handleSectionEnd(evt),
 
-        if (pendingChildAtEnd) {
-          const parentId = pendingChildAtEnd;
-          const ok = await persistMove(draggedId, parentId, 0);
-          if (ok) {
-            expandedSections.add(parentId);
-            renderProjectsList();
-            flashSection(parentId);
-          } else {
-            renderProjectsList();
-          }
-          return;
-        }
-
-        const toEl = evt.to as HTMLElement;
-        const parentRaw = toEl.dataset.parent ?? "";
-        const newParent: string | null = parentRaw === "" ? null : parentRaw;
-        const newIndex = evt.newIndex ?? 0;
-
-        if (
-          newParent &&
-          (newParent === draggedId || isDescendantOf(draggedId, newParent))
-        ) {
-          renderProjectsList();
-          return;
-        }
-
-        const ok = await persistMove(draggedId, newParent, newIndex);
-        if (!ok) renderProjectsList();
-      },
     });
     sectionInstances.push(inst);
   });
