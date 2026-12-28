@@ -67,12 +67,12 @@ function renderStep(): void {
   const body = document.getElementById("ai-wizard-body");
   const backBtn = document.getElementById("ai-wizard-back") as HTMLButtonElement;
   const nextBtn = document.getElementById("ai-wizard-next") as HTMLButtonElement;
-  const skipBtn = document.getElementById("ai-wizard-skip") as HTMLButtonElement;
+  const skipBtn = document.getElementById("ai-wizard-skip") as HTMLButtonElement | null;
   if (!title || !body || !backBtn || !nextBtn) return;
 
   // Reset visibility
   backBtn.style.display = "none";
-  skipBtn.style.display = "none";
+  if (skipBtn) skipBtn.style.display = "none";
   nextBtn.style.display = "";
   nextBtn.disabled = false;
 
@@ -91,7 +91,7 @@ function renderStep(): void {
           <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener">MIT license</a>.
           Model licenses vary and are shown during download.</p>
       `;
-      skipBtn.style.display = "";
+      if (skipBtn) skipBtn.style.display = "";
       nextBtn.textContent = "Get Started";
       nextBtn.onclick = () => { currentStep = "hardware"; renderStep(); };
       break;
@@ -100,7 +100,7 @@ function renderStep(): void {
       title.textContent = "Hardware Detection";
       body.innerHTML = `<p>Detecting your hardware...</p>`;
       backBtn.style.display = "";
-      skipBtn.style.display = "";
+      if (skipBtn) skipBtn.style.display = "";
       nextBtn.textContent = "Next";
       nextBtn.disabled = true;
       backBtn.onclick = () => { currentStep = "welcome"; renderStep(); };
@@ -184,7 +184,7 @@ function renderStep(): void {
         `;
         backBtn.style.display = "";
         backBtn.onclick = () => { currentStep = "hardware"; renderStep(); };
-        skipBtn.style.display = "";
+        if (skipBtn) skipBtn.style.display = "";
         nextBtn.textContent = "Download";
         nextBtn.disabled = !selectedQuantId;
 
@@ -230,7 +230,7 @@ function renderStep(): void {
         `;
         backBtn.style.display = "none";
         nextBtn.style.display = "none";
-        skipBtn.style.display = "none";
+        if (skipBtn) skipBtn.style.display = "none";
 
         (async () => {
           const myRun = ++downloadRun;
