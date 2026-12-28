@@ -161,6 +161,14 @@ function cycleWrap(view: EditorView): void {
   patch(view, { wrap: categoryManaged ? nextWrapState(condition) : nextCondition(condition) });
 }
 
+/** Turn the selected element by a quarter (or any delta), from its current rotation. */
+function rotateSelectedBy(view: EditorView, delta: number): void {
+  const target = selected(view);
+  if (!target) return;
+  const current = Number(target.node.attrs.rotation) || 0;
+  patch(view, { rotation: normalizeAngle(current + delta) });
+}
+
 /** Bind the common controls once, at startup. */
 export function setupElementBar(view: EditorView): void {
   el("elem-free")?.addEventListener("click", () => {
@@ -203,14 +211,8 @@ export function setupElementBar(view: EditorView): void {
     if (isNaN(value)) return;
     patch(view, { rotation: normalizeAngle(value) });
   });
-  const rotateBy = (delta: number): void => {
-    const target = selected(view);
-    if (!target) return;
-    const current = Number(target.node.attrs.rotation) || 0;
-    patch(view, { rotation: normalizeAngle(current + delta) });
-  };
-  el("elem-rotate-left")?.addEventListener("click", () => rotateBy(-90));
-  el("elem-rotate-right")?.addEventListener("click", () => rotateBy(90));
+  el("elem-rotate-left")?.addEventListener("click", () => rotateSelectedBy(view, -90));
+  el("elem-rotate-right")?.addEventListener("click", () => rotateSelectedBy(view, 90));
 
   el("elem-flip-h")?.addEventListener("click", () => {
     const target = selected(view);
