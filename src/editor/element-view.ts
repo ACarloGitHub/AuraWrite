@@ -257,6 +257,18 @@ function atomicElementAt(
   );
 }
 
+/** Cancella l'elemento atomico in una transazione e mette a fuoco la vista. */
+function deleteAtomicElement(view: EditorView, atomic: AtomicElement): void {
+  const size = atomic.node.nodeSize;
+  let tr = view.state.tr.delete(atomic.pos, atomic.pos + size);
+  if (tr.doc.childCount === 0) {
+    const paragraph = view.state.schema.nodes.paragraph;
+    if (paragraph) tr = tr.insert(0, paragraph.create());
+  }
+  view.dispatch(tr);
+  view.focus();
+}
+
 /**
  * The keyboard guard shared by the content-bearing elements (figure, box):
  *  - a printable key over a surface-selected element ENTERS its content instead
@@ -276,14 +288,7 @@ export function createAtomicElementGuardPlugin(nodeName: string): Plugin {
             const atomic = atomicElementAt(view.state, sel, nodeName, goingBack);
 
             if (atomic) {
-              const size = atomic.node.nodeSize;
-              let tr = view.state.tr.delete(atomic.pos, atomic.pos + size);
-              if (tr.doc.childCount === 0) {
-                const paragraph = view.state.schema.nodes.paragraph;
-                if (paragraph) tr = tr.insert(0, paragraph.create());
-              }
-              view.dispatch(tr);
-              view.focus();
+              deleteAtomicElement(view, atomic);
               event.preventDefault();
               return true;
             }
