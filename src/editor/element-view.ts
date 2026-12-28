@@ -223,6 +223,26 @@ function atomicBlockEdgeNeighbour(
   return { pos, node: sibling };
 }
 
+/** Il nodo del tipo dato che contiene il cursore, se è alla prima/ultima posizione di testo. */
+function atomicInsideEdge(
+  state: EditorState,
+  sel: Selection,
+  goingBack: boolean,
+  nodeName: string,
+): AtomicElement | null {
+  const $pos = state.doc.resolve(sel.from);
+  for (let d = $pos.depth; d >= 1; d--) {
+    const n = $pos.node(d);
+    if (n.type.name !== nodeName) continue;
+    const elemPos = $pos.before(d);
+    const firstCaret = TextSelection.near(state.doc.resolve(elemPos + 1), 1);
+    const lastCaret = TextSelection.near(state.doc.resolve(elemPos + n.nodeSize - 1), -1);
+    const atEdge = goingBack ? sel.from === firstCaret.from : sel.from === lastCaret.from;
+    return atEdge ? { pos: elemPos, node: n } : null;
+  }
+  return null;
+}
+
 /**
  * The keyboard guard shared by the content-bearing elements (figure, box):
  *  - a printable key over a surface-selected element ENTERS its content instead
@@ -249,18 +269,7 @@ export function createAtomicElementGuardPlugin(nodeName: string): Plugin {
             if (!atomic) atomic = atomicBlockEdgeNeighbour(view.state, sel, goingBack, nodeName);
 
             // Caret inside the element at its first/last text position.
-            if (!atomic) {
-              for (let d = $pos.depth; d >= 1; d--) {
-                const n = $pos.node(d);
-                if (n.type.name !== nodeName) continue;
-                const elemPos = $pos.before(d);
-                const firstCaret = TextSelection.near(view.state.doc.resolve(elemPos + 1), 1);
-                const lastCaret = TextSelection.near(view.state.doc.resolve(elemPos + n.nodeSize - 1), -1);
-                const atEdge = goingBack ? sel.from === firstCaret.from : sel.from === lastCaret.from;
-                if (atEdge) atomic = { pos: elemPos, node: n };
-                break;
-              }
-            }
+            if (!atomic) atomic = atomicInsideEdge(view.state, sel, goingBack, nodeName);
 
             if (atomic) {
               const size = atomic.node.nodeSize;
