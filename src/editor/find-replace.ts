@@ -267,6 +267,14 @@ function replacementContent(view: EditorView, testo: string): readonly PMNode[] 
   return testo ? [view.state.schema.text(testo)] : [];
 }
 
+/** The first result at or after `at`, or the first of all when there is none. */
+function nextResultIndexAfter(results: FindResult[], at: number): number {
+  for (let i = 0; i < results.length; i++) {
+    if (results[i].from >= at) return i;
+  }
+  return 0;
+}
+
 export function replaceOne(view: EditorView, replacement: string): void {
   if (findState.results.length === 0 || findState.activeIndex < 0) return;
   const r = findState.results[findState.activeIndex];
@@ -280,17 +288,8 @@ export function replaceOne(view: EditorView, replacement: string): void {
   if (findState.results.length === 0) {
     findState.activeIndex = -1;
   } else {
-    let nextIndex = -1;
     const replacedEnd = r.from + testo.length;
-    for (let i = 0; i < findState.results.length; i++) {
-      const res = findState.results[i];
-      if (res.from >= replacedEnd) {
-        nextIndex = i;
-        break;
-      }
-    }
-    if (nextIndex === -1) nextIndex = 0;
-    findState.activeIndex = nextIndex;
+    findState.activeIndex = nextResultIndexAfter(findState.results, replacedEnd);
     selectActiveResult(view, true);
   }
   triggerUpdate(view);
