@@ -65,13 +65,17 @@ function stateOf(name: string): string | undefined {
   }
 }
 
-export function describeUiCommands(): UiCommandDescription[] {
-  return listUiCommands().map((command) => ({
+function describeCommand(command: UiCommand): UiCommandDescription {
+  return {
     name: command.name,
     area: command.area,
     what: command.what,
     takesValue: typeof command.set === "function",
-  }));
+  };
+}
+
+export function describeUiCommands(): UiCommandDescription[] {
+  return listUiCommands().map((command) => describeCommand(command));
 }
 
 /** The registered names, one line per area: what the tool prompt needs so the model does not
