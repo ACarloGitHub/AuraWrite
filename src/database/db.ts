@@ -179,6 +179,11 @@ import {
   DEFAULT_ENTITY_TYPES,
 } from "../types/database";
 
+/** One default entity type copied for a new project, with a fresh id. */
+function newDefaultEntityType(projectId: string, template: EntityType): EntityType {
+  return { ...template, project_id: projectId, id: crypto.randomUUID() };
+}
+
 export async function createProjectWithDefaults(
   name: string,
   type: string = "novel",
@@ -196,8 +201,7 @@ export async function createProjectWithDefaults(
   const entityTypes: EntityType[] = [];
   if (type === "novel") {
     for (const et of DEFAULT_ENTITY_TYPES) {
-      const entityType: EntityType = { ...et, project_id: project.id, id: undefined as unknown as string };
-      entityType.id = crypto.randomUUID();
+      const entityType = newDefaultEntityType(project.id, et);
       await createEntityType(entityType);
       entityTypes.push(entityType);
     }
