@@ -88,6 +88,23 @@ function offsetToPos(map: RunMap[], off: number): number | null {
   return null;
 }
 
+/** A textblock's text with its run map: text runs glued, anything else is a newline. */
+function blockTextMap(node: PMNode, pos: number): { text: string; map: RunMap[] } {
+  let text = "";
+  const map: RunMap[] = [];
+  let cursor = pos + 1;
+  node.forEach((child) => {
+    if (child.isText) {
+      map.push({ at: text.length, pos: cursor, len: child.nodeSize });
+      text += child.text || "";
+    } else {
+      text += "\n";
+    }
+    cursor += child.nodeSize;
+  });
+  return { text, map };
+}
+
 export function searchInDoc(doc: PMNode, query: string, opts: FindOptions): FindResult[] {
   const { re, error } = compileFindMatcher(query, opts);
   findState.regexError = error;
@@ -99,18 +116,7 @@ export function searchInDoc(doc: PMNode, query: string, opts: FindOptions): Find
     // The block's own text, runs glued back together: a word split by a bold
     // mark is one word again. Anything that is not text (a hard break) is a
     // separator character no plain query contains.
-    let text = "";
-    const map: RunMap[] = [];
-    let cursor = pos + 1;
-    node.forEach((child) => {
-      if (child.isText) {
-        map.push({ at: text.length, pos: cursor, len: child.nodeSize });
-        text += child.text || "";
-      } else {
-        text += "\n";
-      }
-      cursor += child.nodeSize;
-    });
+    const { text, map } = blockTextMap(node, pos);
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
