@@ -162,6 +162,20 @@ function insertGridColumns(
   weights.splice(right, 0, ...Array(extraCols).fill(last));
 }
 
+/** A new grid line is made by duplicating the region's edge row, attributes included. */
+function insertGridRows(
+  owner: number[][],
+  sourceRow: number[],
+  bottom: number,
+  extraRows: number,
+): void {
+  const template = owner[bottom - 1];
+  for (let k = 0; k < extraRows; k++) {
+    owner.splice(bottom, 0, template.slice());
+    sourceRow.splice(bottom, 0, sourceRow[bottom - 1]);
+  }
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -195,13 +209,7 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
   const sourceRow = Array.from({ length: height }, (_, r) => r);
 
   if (extraCols > 0) insertGridColumns(owner, weights, right, extraCols);
-  if (extraRows > 0) {
-    const template = owner[bottom - 1];
-    for (let k = 0; k < extraRows; k++) {
-      owner.splice(bottom, 0, template.slice());
-      sourceRow.splice(bottom, 0, sourceRow[bottom - 1]);
-    }
-  }
+  if (extraRows > 0) insertGridRows(owner, sourceRow, bottom, extraRows);
   const gridWidth = width + extraCols;
   const gridHeight = height + extraRows;
 
