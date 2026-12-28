@@ -228,12 +228,16 @@ export function getPageDecor(): PageDecor {
 export function setPageDecor(patch: Partial<PageDecor>): PageDecor {
   const next = normalizePageDecor({ border: current.border, watermark: current.watermark, ...patch });
   current = next;
-  // A headless run (the DOCX proof) has no window: the value still changes,
-  // only nobody is there to redraw.
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(PAGE_DECOR_EVENT, { detail: { decor: next } }));
-  }
+  emitPageDecor(next);
   return next;
+}
+
+// A headless run (the DOCX proof) has no window: the value still changes,
+// only nobody is there to redraw.
+function emitPageDecor(decor: PageDecor): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(PAGE_DECOR_EVENT, { detail: { decor } }));
+  }
 }
 
 /** A page with no decoration: the state of every new or emptied page. */
