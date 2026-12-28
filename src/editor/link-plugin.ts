@@ -12,12 +12,7 @@ let popoverEl: HTMLElement | null = null;
 let currentView: EditorView | null = null;
 let currentLinkRange: LinkRange | null = null;
 
-function createPopover(): HTMLElement {
-  if (popoverEl) return popoverEl;
-
-  popoverEl = document.createElement("div");
-  popoverEl.className = "link-popover hidden";
-  popoverEl.innerHTML = `
+const POPOVER_MARKUP = `
     <div class="link-popover__row">
       <input type="url" class="link-popover__input" placeholder="https://example.com" />
     </div>
@@ -27,6 +22,13 @@ function createPopover(): HTMLElement {
       <button class="link-popover__btn link-popover__btn--cancel" title="Cancel">Cancel</button>
     </div>
   `;
+
+function createPopover(): HTMLElement {
+  if (popoverEl) return popoverEl;
+
+  popoverEl = document.createElement("div");
+  popoverEl.className = "link-popover hidden";
+  popoverEl.innerHTML = POPOVER_MARKUP;
 
   document.body.appendChild(popoverEl);
 
