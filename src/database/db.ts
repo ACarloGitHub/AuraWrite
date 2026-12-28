@@ -275,6 +275,9 @@ export async function cleanupOldVersions(documentId: string, keepCount: number):
   await dbInvoke("db_cleanup_old_versions", { documentId, keepCount });
 }
 
+/** How many versions of a document are kept: the older ones are cleaned up. */
+const VERSION_RETENTION = 10;
+
 /** The next version number of a document: one past the highest, or 1 with no versions. */
 function nextVersionNumber(versions: DocumentVersion[]): number {
   return versions.length > 0 ? Math.max(...versions.map((v) => v.version_number)) + 1 : 1;
@@ -307,5 +310,5 @@ export async function saveDocumentVersion(document: Document): Promise<void> {
   await createDocumentVersion(version);
   
   // Mantieni solo le ultime 10 versioni
-  await cleanupOldVersions(document.id, 10);
+  await cleanupOldVersions(document.id, VERSION_RETENTION);
 }
