@@ -208,11 +208,12 @@ export function findFormat(key: string | null | undefined, kind: "date" | "time"
   return BY_KEY.get(fallback) ?? null;
 }
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
 /** The moment a fresh field captures: local time, no offset, second precision. */
 export function toIsoLocal(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-    + `T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+    + `T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 
 /** An ISO local moment back to a Date; null when the string is not one. */
@@ -226,8 +227,6 @@ export function fromIsoLocal(value: string | null | undefined): Date | null {
   );
   return isNaN(date.getTime()) ? null : date;
 }
-
-const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /**
  * Render a format for a moment, in the document's language. Month and weekday
