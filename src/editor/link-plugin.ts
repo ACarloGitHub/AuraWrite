@@ -105,22 +105,14 @@ function applyLink(): void {
   const linkType = state.schema.marks.link;
   if (!linkType) return;
 
-  const { from, to } = state.selection;
-
-  if (from === to) {
-    if (!currentLinkRange) {
-      closePopoverAndFocus();
-      return;
-    }
-    const mark = linkType.create({ href: url });
-    const tr = state.tr.addMark(currentLinkRange.from, currentLinkRange.to, mark);
-    currentView.dispatch(tr);
+  const range = effectiveLinkRange(state);
+  if (!range) {
     closePopoverAndFocus();
     return;
   }
 
   const mark = linkType.create({ href: url });
-  const tr = state.tr.addMark(from, to, mark);
+  const tr = state.tr.addMark(range.from, range.to, mark);
   currentView.dispatch(tr);
   closePopoverAndFocus();
 }
@@ -132,11 +124,10 @@ function removeLink(): void {
   const linkType = state.schema.marks.link;
   if (!linkType) return;
 
-  const { from, to } = state.selection;
-  const rangeFrom = from === to && currentLinkRange ? currentLinkRange.from : from;
-  const rangeTo = from === to && currentLinkRange ? currentLinkRange.to : to;
+  const range = effectiveLinkRange(state);
+  const { from, to } = range ?? state.selection;
 
-  const tr = state.tr.removeMark(rangeFrom, rangeTo, linkType);
+  const tr = state.tr.removeMark(from, to, linkType);
   currentView.dispatch(tr);
   closePopoverAndFocus();
 }
@@ -203,6 +194,12 @@ function clampedPopoverLeft(centerX: number, width: number, viewportWidth: numbe
     left = viewportWidth - width - 8;
   }
   return left;
+}
+
+function effectiveLinkRange(state: EditorView["state"]): LinkRange | null {
+  const { from, to } = state.selection;
+  if (from !== to) return { from, to };
+  return currentLinkRange;
 }
 
 function positionPopover(view: EditorView, anchorRange?: LinkRange | null): void {
