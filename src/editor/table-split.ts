@@ -207,6 +207,33 @@ function fillRegionCells(
   }
 }
 
+/** The region's width is shared equally between the new cells' column groups. */
+function redistributeWeights(
+  weights: (number | null)[],
+  left: number,
+  newCols: number,
+  cols: number,
+  colAt: number[],
+): void {
+  let regionWeight = 0;
+  let knownWeights = 0;
+  for (let c = left; c < left + newCols; c++) {
+    const w = weights[c];
+    if (w !== null) {
+      regionWeight += w;
+      knownWeights += 1;
+    }
+  }
+  if (knownWeights === 0) return;
+  const perGroup = regionWeight / cols;
+  for (let i = 0; i < cols; i++) {
+    const span = colAt[i + 1] - colAt[i];
+    for (let c = left + colAt[i]; c < left + colAt[i + 1]; c++) {
+      weights[c] = Math.max(1, Math.round(perGroup / span));
+    }
+  }
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -249,26 +276,7 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
   const content = new Map<number, PMNode[] | null>();
   fillRegionCells(owner, cells, content, kept, top, left, cols, rows, colAt, rowAt);
 
-  // The region's width is shared equally between the new cells' column groups,
-  // so the table keeps the width it had.
-  let regionWeight = 0;
-  let knownWeights = 0;
-  for (let c = left; c < left + newCols; c++) {
-    const w = weights[c];
-    if (w !== null) {
-      regionWeight += w;
-      knownWeights += 1;
-    }
-  }
-  if (knownWeights > 0) {
-    const perGroup = regionWeight / cols;
-    for (let i = 0; i < cols; i++) {
-      const span = colAt[i + 1] - colAt[i];
-      for (let c = left + colAt[i]; c < left + colAt[i + 1]; c++) {
-        weights[c] = Math.max(1, Math.round(perGroup / span));
-      }
-    }
-  }
+  redistributeWeights(weights, left, newCols, cols, colAt);
 
   // Rebuild: every cell is written once, at its own top-left corner, with the
   // span the grid says it covers.
