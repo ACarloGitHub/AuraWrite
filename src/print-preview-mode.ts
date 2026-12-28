@@ -174,6 +174,12 @@ function continuedCopy(wrap: HTMLElement, top: number): HTMLElement {
   return clone;
 }
 
+/** Il foglio di stampa adiacente (`next` o `previous`), o null se non c'è. */
+function adjacentSheet(sheet: HTMLElement, dir: "next" | "previous"): HTMLElement | null {
+  const el = dir === "next" ? sheet.nextElementSibling : sheet.previousElementSibling;
+  return el instanceof HTMLElement && el.classList.contains("aw-print-sheet") ? el : null;
+}
+
 /**
  * L'elemento che scavalca il bordo del foglio continua sul foglio vicino.
  *
@@ -197,8 +203,8 @@ function continueOnOtherSheets(wrap: HTMLElement, sheet: HTMLElement): void {
   let top = startTop;
   let current = sheet;
   while (top + height > bottomEdge + 0.5) {
-    const next = current.nextElementSibling;
-    if (!(next instanceof HTMLElement) || !next.classList.contains("aw-print-sheet")) break;
+    const next = adjacentSheet(current, "next");
+    if (!next) break;
     const layer = freeLayerOf(next);
     if (!layer) break;
     top -= pageHeight;
@@ -208,8 +214,8 @@ function continueOnOtherSheets(wrap: HTMLElement, sheet: HTMLElement): void {
   top = startTop;
   current = sheet;
   while (top < -textTop - 0.5) {
-    const prev = current.previousElementSibling;
-    if (!(prev instanceof HTMLElement) || !prev.classList.contains("aw-print-sheet")) break;
+    const prev = adjacentSheet(current, "previous");
+    if (!prev) break;
     const layer = freeLayerOf(prev);
     if (!layer) break;
     top += pageHeight;
