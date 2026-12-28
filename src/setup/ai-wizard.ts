@@ -104,6 +104,7 @@ function renderStep(): void {
       nextBtn.disabled = true;
       backBtn.onclick = () => { currentStep = "welcome"; renderStep(); };
       detectHardware().then(() => {
+        if (currentStep !== "hardware") return;
         if (!hwData) {
           body.innerHTML = `<p style="color:var(--error);">Failed to detect hardware. You can still continue, but model recommendations may not be accurate.</p>`;
           nextBtn.disabled = false;
