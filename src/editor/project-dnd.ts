@@ -317,10 +317,7 @@ async function handleDocumentEnd(evt: SortableEndEvent): Promise<void> {
   renderProjectsList();
 }
 
-export function initSortable(): void {
-  const projectEl = document.querySelector(".project-item.active") as HTMLElement;
-  if (!projectEl) return;
-
+function initSectionSortables(projectEl: HTMLElement): void {
   // Distruggi TUTTE le istanze sezione prima di re-inizializzare (evita ghost
   // duplicati e listener leak).
   sectionInstances.forEach((s) => s.destroy());
@@ -352,10 +349,16 @@ export function initSortable(): void {
       onMove: (evt, originalEvent) => handleSectionMove(evt, originalEvent),
 
       onEnd: (evt) => handleSectionEnd(evt),
-
     });
     sectionInstances.push(inst);
   });
+}
+
+export function initSortable(): void {
+  const projectEl = document.querySelector(".project-item.active") as HTMLElement;
+  if (!projectEl) return;
+
+  initSectionSortables(projectEl);
 
   // Document Sortables — una per ogni sezione
   docSortables.forEach((s) => s.destroy());
