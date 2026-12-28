@@ -31,6 +31,7 @@ interface DownloadState extends DownloadProgress {
   retryBtn: HTMLButtonElement;
   cancelled: boolean;
   onRetry?: () => void;
+  detachTimer?: ReturnType<typeof setTimeout>;
 }
 
 const STATES: Map<string, DownloadState> = new Map();
@@ -183,6 +184,7 @@ function attach(id: string, name: string): DownloadState {
     state.speed_bps = 0;
     state.eta_seconds = Infinity;
     state.error = undefined;
+    cancelDetach(state);
     renderOne(state);
     if (state.onRetry) state.onRetry();
   });
@@ -193,9 +195,22 @@ function attach(id: string, name: string): DownloadState {
   return state;
 }
 
+function cancelDetach(s: DownloadState): void {
+  if (s.detachTimer !== undefined) {
+    clearTimeout(s.detachTimer);
+    s.detachTimer = undefined;
+  }
+}
+
+function scheduleDetach(s: DownloadState, delay: number): void {
+  cancelDetach(s);
+  s.detachTimer = setTimeout(() => detach(s.id), delay);
+}
+
 function detach(id: string): void {
   const s = STATES.get(id);
   if (!s) return;
+  cancelDetach(s);
   s.toastEl.classList.add("download-progress-toast--fade");
   setTimeout(() => s.toastEl.remove(), 300);
   STATES.delete(id);
@@ -216,17 +231,16 @@ export function updateDownloadProgress(p: DownloadProgress & { id: string }): vo
   s.speed_bps = p.speed_bps;
   s.eta_seconds = p.eta_seconds;
   if (p.error) s.error = p.error;
+  cancelDetach(s);
   if (s.cancelled && p.phase === "downloading") {
     return;
   }
   renderOne(s);
 
   if (p.phase === "done") {
-    setTimeout(() => detach(p.id), 3000);
-  } else if (p.phase === "error") {
-    if (s.onRetry === undefined) {
-      setTimeout(() => detach(p.id), 12000);
-    }
+    scheduleDetach(s, 3000);
+  } else if (p.phase === "error" && s.onRetry === undefined) {
+    scheduleDetach(s, 12000);
   }
 }
 
