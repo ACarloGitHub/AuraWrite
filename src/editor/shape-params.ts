@@ -135,14 +135,18 @@ function trimmedString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function normalizeDash(value: unknown): ShapeDash {
+  return (SHAPE_DASHES as readonly string[]).includes(String(value))
+    ? (value as ShapeDash)
+    : DEFAULT_DASH;
+}
+
 /** The parameters of a shape, from whatever its attributes hold. */
 export function normalizeShapeParams(attrs: Record<string, unknown> | undefined): ShapeParams {
   const a = attrs ?? {};
   const color = trimmedString(a.strokeColor);
   const fill = trimmedString(a.fill);
-  const dash = (SHAPE_DASHES as readonly string[]).includes(String(a.dash))
-    ? (a.dash as ShapeDash)
-    : DEFAULT_DASH;
+  const dash = normalizeDash(a.dash);
   return {
     kind: normalizeShapeKind(a.shape),
     strokeWidth: clampInt(a.strokeWidth, DEFAULT_STROKE_WIDTH_PX, MIN_STROKE_WIDTH_PX, MAX_STROKE_WIDTH_PX),
