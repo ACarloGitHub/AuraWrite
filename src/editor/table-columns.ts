@@ -51,6 +51,20 @@ function geometryOf(view: EditorView, cellEl: HTMLElement): CellGeometry | null 
   return { $cell, table, map, start, colStart: map.colCount($cell.pos - start), colspan };
 }
 
+/** Which column lies left of the border under the pointer, or null if it is no border. */
+function leftColumnAt(cell: CellGeometry, cellEl: HTMLElement, clientX: number): number | null {
+  const rect = cellEl.getBoundingClientRect();
+  const onRight = rect.right - clientX <= EDGE_PX;
+  const onLeft = clientX - rect.left <= EDGE_PX;
+  if (!onRight && !onLeft) return null;
+
+  // The right border of a cell is the border after its last column; the left one
+  // is the border before its first. Both name the column on their left.
+  const leftCol = onRight ? cell.colStart + cell.colspan - 1 : cell.colStart - 1;
+  if (leftCol < 0 || leftCol >= cell.map.width - 1) return null;
+  return leftCol;
+}
+
 /** Which border of the hovered cell the pointer is on: the column to its left. */
 function borderAt(view: EditorView, event: MouseEvent): { cell: CellGeometry; leftCol: number } | null {
   const target = event.target as HTMLElement | null;
@@ -59,15 +73,8 @@ function borderAt(view: EditorView, event: MouseEvent): { cell: CellGeometry; le
   const cell = geometryOf(view, cellEl);
   if (!cell) return null;
 
-  const rect = cellEl.getBoundingClientRect();
-  const onRight = rect.right - event.clientX <= EDGE_PX;
-  const onLeft = event.clientX - rect.left <= EDGE_PX;
-  if (!onRight && !onLeft) return null;
-
-  // The right border of a cell is the border after its last column; the left one
-  // is the border before its first. Both name the column on their left.
-  const leftCol = onRight ? cell.colStart + cell.colspan - 1 : cell.colStart - 1;
-  if (leftCol < 0 || leftCol >= cell.map.width - 1) return null;
+  const leftCol = leftColumnAt(cell, cellEl, event.clientX);
+  if (leftCol === null) return null;
   return { cell, leftCol };
 }
 
