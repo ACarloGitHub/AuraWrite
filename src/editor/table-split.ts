@@ -101,6 +101,28 @@ function cellBoundsOf(owner: number[][], width: number, height: number): Map<num
   return bounds;
 }
 
+/**
+ * The region's border may not cut a cell that spans outside it: the same
+ * refusal `mergeCells` makes.
+ */
+function regionFits(
+  bounds: Map<number, CellBounds>,
+  owner: number[][],
+  top: number,
+  left: number,
+  bottom: number,
+  right: number,
+): boolean {
+  for (let r = top; r < bottom; r++) {
+    for (let c = left; c < right; c++) {
+      const b = bounds.get(owner[r][c]);
+      if (!b) return false;
+      if (b.top < top || b.left < left || b.bottom > bottom || b.right > right) return false;
+    }
+  }
+  return true;
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -118,16 +140,8 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
   const regionWidth = right - left;
   const regionHeight = bottom - top;
 
-  // The region's border may not cut a cell that spans outside it: the same
-  // refusal `mergeCells` makes.
   const bounds = cellBoundsOf(owner, width, height);
-  for (let r = top; r < bottom; r++) {
-    for (let c = left; c < right; c++) {
-      const b = bounds.get(owner[r][c]);
-      if (!b) return false;
-      if (b.top < top || b.left < left || b.bottom > bottom || b.right > right) return false;
-    }
-  }
+  if (!regionFits(bounds, owner, top, left, bottom, right)) return false;
 
   // What the first new cell keeps: the region's blocks, in reading order. With a
   // single cell that is its content; with several it is a merge.
