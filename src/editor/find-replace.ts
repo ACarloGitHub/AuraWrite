@@ -212,15 +212,13 @@ export function getFindState(): Readonly<FindState> {
 export function goToFirstMatch(view: EditorView, focusEditor = true): void {
   if (findState.results.length === 0) return;
   findState.activeIndex = 0;
-  selectActiveResult(view, focusEditor);
-  announceFind(view);
+  showActiveResult(view, focusEditor);
 }
 
 export function findNext(view: EditorView, focusEditor = false): void {
   if (findState.results.length === 0) return;
   findState.activeIndex = (findState.activeIndex + 1) % findState.results.length;
-  selectActiveResult(view, focusEditor);
-  announceFind(view);
+  showActiveResult(view, focusEditor);
 }
 
 export function findPrev(view: EditorView, focusEditor = false): void {
@@ -228,6 +226,11 @@ export function findPrev(view: EditorView, focusEditor = false): void {
   findState.activeIndex =
     (findState.activeIndex - 1 + findState.results.length) %
     findState.results.length;
+  showActiveResult(view, focusEditor);
+}
+
+/** Select the active result (with the focus when asked) and say the search changed. */
+function showActiveResult(view: EditorView, focusEditor: boolean): void {
   selectActiveResult(view, focusEditor);
   announceFind(view);
 }
