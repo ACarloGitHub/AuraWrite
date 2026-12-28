@@ -3,8 +3,14 @@ import type { EditorView } from "prosemirror-view";
 
 export const linkPluginKey = new PluginKey("linkPopover");
 
+interface LinkRange {
+  from: number;
+  to: number;
+}
+
 let popoverEl: HTMLElement | null = null;
 let currentView: EditorView | null = null;
+let currentLinkRange: LinkRange | null = null;
 
 function createPopover(): HTMLElement {
   if (popoverEl) return popoverEl;
@@ -86,6 +92,13 @@ function applyLink(): void {
   const { from, to } = state.selection;
 
   if (from === to) {
+    if (!currentLinkRange) {
+      closePopoverAndFocus();
+      return;
+    }
+    const mark = linkType.create({ href: url });
+    const tr = state.tr.addMark(currentLinkRange.from, currentLinkRange.to, mark);
+    currentView.dispatch(tr);
     closePopoverAndFocus();
     return;
   }
@@ -104,8 +117,10 @@ function removeLink(): void {
   if (!linkType) return;
 
   const { from, to } = state.selection;
+  const rangeFrom = from === to && currentLinkRange ? currentLinkRange.from : from;
+  const rangeTo = from === to && currentLinkRange ? currentLinkRange.to : to;
 
-  const tr = state.tr.removeMark(from, to, linkType);
+  const tr = state.tr.removeMark(rangeFrom, rangeTo, linkType);
   currentView.dispatch(tr);
   closePopoverAndFocus();
 }
@@ -117,6 +132,40 @@ function isValidUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+function linkRangeForSelection(view: EditorView, href: string): LinkRange | null {
+  const state = view.state;
+  const linkType = state.schema.marks.link;
+  if (!linkType) return null;
+  const pos = state.selection.from;
+  let found: LinkRange | null = null;
+  let current: (LinkRange & { mark: { eq(other: unknown): boolean } }) | null = null;
+  const closeSpan = () => {
+    if (current && current.from <= pos && pos <= current.to) {
+      found = { from: current.from, to: current.to };
+    }
+    current = null;
+  };
+  state.doc.descendants((node, nodePos) => {
+    if (!node.isInline) return true;
+    const mark = node.marks.find((m) => m.type === linkType && m.attrs.href === href);
+    if (!mark) {
+      closeSpan();
+      return false;
+    }
+    const from = nodePos;
+    const to = nodePos + node.nodeSize;
+    if (current && current.to === from && current.mark.eq(mark)) {
+      current.to = to;
+    } else {
+      closeSpan();
+      current = { from, to, mark };
+    }
+    return false;
+  });
+  closeSpan();
+  return found;
 }
 
 function positionPopover(view: EditorView): void {
@@ -147,6 +196,7 @@ function showPopover(view: EditorView, existingHref?: string): void {
   const btnRemove = popover.querySelector(".link-popover__btn--remove") as HTMLButtonElement;
 
   currentView = view;
+  currentLinkRange = existingHref ? linkRangeForSelection(view, existingHref) : null;
 
   if (existingHref) {
     input.value = existingHref;
@@ -170,6 +220,7 @@ function closePopover(): void {
     popoverEl.classList.add("hidden");
   }
   currentView = null;
+  currentLinkRange = null;
 }
 
 function closePopoverAndFocus(): void {
