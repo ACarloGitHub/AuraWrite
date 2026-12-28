@@ -149,16 +149,26 @@ export function borderBox(area: TextArea, border: PageBorder): BorderBox {
   // The clamp keeps every side inside the sheet even when the margin is
   // smaller than the rule itself (a full-bleed page): the rule then sits on
   // the sheet's edge instead of being cut by it.
-  const left = Math.max(0, area.left - paddingPx - stroke);
-  const top = Math.max(0, area.top - paddingPx - stroke);
-  const right = Math.min(area.sheetWidth, area.left + area.width + paddingPx + stroke);
-  const bottom = Math.min(area.sheetHeight, area.top + area.height + paddingPx + stroke);
+  const sides = clampedBorderSides(area, paddingPx, stroke);
   return {
-    left,
-    top,
-    width: right - left,
-    height: bottom - top,
+    left: sides.left,
+    top: sides.top,
+    width: sides.right - sides.left,
+    height: sides.bottom - sides.top,
     paddingPx,
+  };
+}
+
+function clampedBorderSides(
+  area: TextArea,
+  paddingPx: number,
+  stroke: number,
+): { left: number; top: number; right: number; bottom: number } {
+  return {
+    left: Math.max(0, area.left - paddingPx - stroke),
+    top: Math.max(0, area.top - paddingPx - stroke),
+    right: Math.min(area.sheetWidth, area.left + area.width + paddingPx + stroke),
+    bottom: Math.min(area.sheetHeight, area.top + area.height + paddingPx + stroke),
   };
 }
 
