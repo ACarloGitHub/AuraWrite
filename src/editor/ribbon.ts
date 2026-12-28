@@ -121,6 +121,27 @@ function ribbonSeparator(): HTMLDivElement {
   return separator;
 }
 
+/** Turn a dropdown menu into a visible row of commands inside the ribbon. */
+function flattenMenuInto(container: HTMLElement, menuId: string): void {
+  const menu = el(menuId);
+  // il pulsante che apriva la tendina sparita con lei: non deve restare in barra
+  const gruppoOriginale = menu?.closest(".toolbar-group");
+  const grilletto = gruppoOriginale?.querySelector(":scope > button");
+  grilletto?.remove();
+  if (!menu) return;
+  menu.classList.remove("hidden");
+  menu.classList.add("ribbon-flat");
+  // Da qui in poi è una fila di comandi, non una tendina: nessuno la nasconde.
+  menu.dataset.fila = "1";
+  const group = document.createElement("div");
+  group.className = "toolbar-group";
+  // Id stabile anche per la fila appiattita: il ricovero la trova come
+  // ogni altro gruppo.
+  group.id = `grp-${menuId}`;
+  group.appendChild(menu);
+  container.appendChild(group);
+}
+
 /**
  * Costruisce un contenitore per ogni categoria e ci sposta dentro i nodi veri.
  * Si chiama una volta, dopo che il markup è nel documento e prima del primo sync.
@@ -139,24 +160,7 @@ export function setupRibbon(onCategoryShown?: () => void): void {
       if (index > 0) container.appendChild(ribbonSeparator());
 
       if (block.flat) {
-        const menu = el(block.flat);
-        // il pulsante che apriva la tendina sparita con lei: non deve restare in barra
-        const gruppoOriginale = menu?.closest(".toolbar-group");
-        const grilletto = gruppoOriginale?.querySelector(":scope > button");
-        grilletto?.remove();
-        if (menu) {
-          menu.classList.remove("hidden");
-          menu.classList.add("ribbon-flat");
-          // Da qui in poi è una fila di comandi, non una tendina: nessuno la nasconde.
-          menu.dataset.fila = "1";
-          const group = document.createElement("div");
-          group.className = "toolbar-group";
-          // Id stabile anche per la fila appiattita: il ricovero la trova come
-          // ogni altro gruppo.
-          group.id = `grp-${block.flat}`;
-          group.appendChild(menu);
-          container.appendChild(group);
-        }
+        flattenMenuInto(container, block.flat);
         return;
       }
 
