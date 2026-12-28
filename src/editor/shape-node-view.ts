@@ -256,6 +256,7 @@ export class ShapeNodeView implements NodeView {
           headSize: drag.params.headSize,
           bodyHeight: drag.params.bodyHeight,
           cusp: drag.params.cusp,
+          curve: drag.params.curve,
         };
         if (freeSpec && (drag.shiftX !== 0 || drag.shiftY !== 0)) {
           const { sx, sy } = shiftFor(drag);
