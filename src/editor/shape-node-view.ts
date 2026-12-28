@@ -118,11 +118,15 @@ export class ShapeNodeView implements NodeView {
     );
   }
 
+  /** The node this view is showing right now, or null when the position is gone. */
+  private currentNode(): PMNode | null {
+    const pos = this.getPos();
+    return pos == null ? null : this.view.state.doc.nodeAt(pos);
+  }
+
   /** The attributes of the node this view is showing right now. */
   private currentAttrs(): Record<string, unknown> {
-    const pos = this.getPos();
-    const node = pos == null ? null : this.view.state.doc.nodeAt(pos);
-    return (node?.attrs ?? {}) as Record<string, unknown>;
+    return (this.currentNode()?.attrs ?? {}) as Record<string, unknown>;
   }
 
   private bindEvents(): void {
@@ -159,9 +163,7 @@ export class ShapeNodeView implements NodeView {
   // ------------------------------------------------------------- the line
 
   private onCornerGrab(e: MouseEvent, corner: Corner): void {
-    const pos = this.getPos();
-    if (pos == null) return;
-    const node = this.view.state.doc.nodeAt(pos);
+    const node = this.currentNode();
     if (!node) return;
     const attrs = node.attrs as Record<string, unknown>;
     const params = normalizeShapeParams(attrs);
@@ -199,9 +201,7 @@ export class ShapeNodeView implements NodeView {
   // ------------------------------------------------------- the drawn shape
 
   private onPartGrab(e: MouseEvent, part: ShapePart): void {
-    const pos = this.getPos();
-    if (pos == null) return;
-    const node = this.view.state.doc.nodeAt(pos);
+    const node = this.currentNode();
     if (!node) return;
     const attrs = node.attrs as Record<string, unknown>;
     const start: ShapeState = { params: normalizeShapeParams(attrs), box: shapeBoxSize(attrs) };
