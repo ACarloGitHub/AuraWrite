@@ -249,12 +249,17 @@ function replacementMatcher(): RegExp | null {
   return new RegExp(re.source, re.flags.replace("g", ""));
 }
 
+/** What a match becomes: its text node, or nothing for a delete (empty replacement). */
+function replacementContent(view: EditorView, testo: string): readonly PMNode[] {
+  return testo ? [view.state.schema.text(testo)] : [];
+}
+
 export function replaceOne(view: EditorView, replacement: string): void {
   if (findState.results.length === 0 || findState.activeIndex < 0) return;
   const r = findState.results[findState.activeIndex];
   const reNoG = replacementMatcher();
   const testo = expandedReplacement(r, replacement, reNoG);
-  const tr = view.state.tr.replaceWith(r.from, r.to, view.state.schema.text(testo));
+  const tr = view.state.tr.replaceWith(r.from, r.to, replacementContent(view, testo));
   view.dispatch(tr);
 
   findState.results = searchInDoc(view.state.doc, findState.query, findState);
@@ -285,7 +290,11 @@ export function replaceAll(view: EditorView, replacement: string): void {
   let tr = view.state.tr;
   const results = [...findState.results].sort((a, b) => b.from - a.from);
   for (const r of results) {
-    tr = tr.replaceWith(r.from, r.to, view.state.schema.text(expandedReplacement(r, replacement, reNoG)));
+    tr = tr.replaceWith(
+      r.from,
+      r.to,
+      replacementContent(view, expandedReplacement(r, replacement, reNoG)),
+    );
   }
   view.dispatch(tr);
   findState.query = "";
