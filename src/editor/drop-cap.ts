@@ -196,10 +196,17 @@ export function dropCapAtSelection(view: EditorView): { lines: number | null; ga
 // The Paragraph panel's two fields (the same place Word keeps them).
 // ---------------------------------------------------------------------------
 
+/** I due campi del pannello Paragraph: il select delle righe e il campo della distanza. */
+function dropCapControls(): { select: HTMLSelectElement | null; gap: HTMLInputElement | null } {
+  return {
+    select: document.getElementById("sel-drop-cap") as HTMLSelectElement | null,
+    gap: document.getElementById("inp-drop-cap-gap") as HTMLInputElement | null,
+  };
+}
+
 /** Wire the panel's controls once, at startup. */
 export function setupDropCapPanel(view: EditorView): void {
-  const select = document.getElementById("sel-drop-cap") as HTMLSelectElement | null;
-  const gap = document.getElementById("inp-drop-cap-gap") as HTMLInputElement | null;
+  const { select, gap } = dropCapControls();
   if (!select) return;
   const apply = (): void => {
     const lines = select.value ? Number(select.value) : null;
@@ -217,8 +224,7 @@ export function setupDropCapPanel(view: EditorView): void {
 
 /** The panel follows the caret: the block's own numbers, or "None". */
 export function syncDropCapInputs(view: EditorView): void {
-  const select = document.getElementById("sel-drop-cap") as HTMLSelectElement | null;
-  const gap = document.getElementById("inp-drop-cap-gap") as HTMLInputElement | null;
+  const { select, gap } = dropCapControls();
   if (!select) return;
   const current = dropCapAtSelection(view);
   const value = current.lines === null ? "" : String(current.lines);
