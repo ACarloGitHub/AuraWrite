@@ -40,6 +40,11 @@ interface AttrEdit {
   attrs: Record<string, unknown>;
 }
 
+interface TableUpdates {
+  edits: CellEdit[];
+  attrEdits: AttrEdit[];
+}
+
 /** La formula di una cella, se ne ha una. */
 function formulaOf(cell: PMNode): string | null {
   return typeof cell.attrs.formula === "string" && cell.attrs.formula ? cell.attrs.formula : null;
@@ -127,6 +132,69 @@ function writeCellText(doc: PMNode, tr: Transaction, pos: number, text: string):
   }
 }
 
+/** Raccoglie le modifiche di testo e di attributi delle celle di una tabella. */
+function collectTableUpdates(
+  table: PMNode,
+  tablePos: number,
+  documentLanguage: string,
+  skip?: ReadonlySet<number>,
+): TableUpdates {
+  const map = TableMap.get(table);
+  const valueOf = createValueOf(table, map);
+  const edits: CellEdit[] = [];
+  const attrEdits: AttrEdit[] = [];
+  const newTexts: { cellPos: number; text: string }[] = [];
+  const newAttrs: { cellPos: number; attrs: Record<string, unknown> }[] = [];
+  const seen = new Set<number>();
+  for (const cellPos of map.map) {
+    if (seen.has(cellPos)) continue;
+    seen.add(cellPos);
+    // Le celle la cui formula l'utente ha appena cancellato non si ricalcolano:
+    // il loro testo ora è roba sua.
+    if (skip?.has(tablePos + 1 + cellPos)) continue;
+    const cell = table.nodeAt(cellPos);
+    if (!cell) continue;
+    const formula = formulaOf(cell);
+    const format = formatOf(cell);
+    const cellLanguage = cellLanguageOf(cell, documentLanguage);
+    if (!formula && !format) {
+      // Niente da scrivere: un numero rimasto da un formato tolto se ne va.
+      if (cell.attrs.cellValue !== null || cell.attrs.cellText !== null) {
+        newAttrs.push({ cellPos, attrs: { ...cell.attrs, cellValue: null, cellText: null } });
+      }
+      continue;
+    }
+    let value: number | null;
+    if (formula) {
+      value = valueOf(cellPos);
+    } else {
+      // Senza formula, il formato si applica al numero che c'è scritto. Il
+      // numero conservato vale solo finché il testo è ancora quello scritto
+      // per lui: se il writer l'ha toccato, il testo è la verità. Una data
+      // scritta a mano si legge nella lingua della cella, ma solo quando il
+      // formato della cella è proprio quello della data.
+      value = storedValueOf(cell) ?? numericValueOf(cell.textContent);
+      if (value === null && format === "date") {
+        value = parseDateSerial(cell.textContent, cellLanguage);
+      }
+      if (value === null) continue;
+    }
+    const text = value === null ? FORMULA_ERROR : formatCellValue(value, format, cellLanguage);
+    const attrs = { ...cell.attrs, cellValue: value, cellText: value === null ? null : text };
+    if (text !== cell.textContent) newTexts.push({ cellPos, text });
+    if (cell.attrs.cellValue !== attrs.cellValue || cell.attrs.cellText !== attrs.cellText) {
+      newAttrs.push({ cellPos, attrs });
+    }
+  }
+  for (const { cellPos, text } of newTexts) {
+    edits.push({ pos: tablePos + 1 + cellPos + 1, text });
+  }
+  for (const { cellPos, attrs } of newAttrs) {
+    attrEdits.push({ pos: tablePos + 1 + cellPos, attrs });
+  }
+  return { edits, attrEdits };
+}
+
 /**
  * Bring every cell that carries a formula (or a number format) up to date; true
  * when something changed. Positions are collected on the untouched document and
@@ -140,59 +208,9 @@ export function recomputeTables(doc: PMNode, tr: Transaction, skip?: ReadonlySet
   const documentLanguage = effectiveDocumentLanguage();
   doc.descendants((node, pos) => {
     if (node.type.name !== "table") return true;
-    const table = node;
-    const map = TableMap.get(table);
-    const valueOf = createValueOf(table, map);
-
-    const newTexts: { cellPos: number; text: string }[] = [];
-    const newAttrs: { cellPos: number; attrs: Record<string, unknown> }[] = [];
-    const seen = new Set<number>();
-    for (const cellPos of map.map) {
-      if (seen.has(cellPos)) continue;
-      seen.add(cellPos);
-      // Le celle la cui formula l'utente ha appena cancellato non si ricalcolano:
-      // il loro testo ora è roba sua.
-      if (skip?.has(pos + 1 + cellPos)) continue;
-      const cell = table.nodeAt(cellPos);
-      if (!cell) continue;
-      const formula = formulaOf(cell);
-      const format = formatOf(cell);
-      const cellLanguage = cellLanguageOf(cell, documentLanguage);
-      if (!formula && !format) {
-        // Niente da scrivere: un numero rimasto da un formato tolto se ne va.
-        if (cell.attrs.cellValue !== null || cell.attrs.cellText !== null) {
-          newAttrs.push({ cellPos, attrs: { ...cell.attrs, cellValue: null, cellText: null } });
-        }
-        continue;
-      }
-      let value: number | null;
-      if (formula) {
-        value = valueOf(cellPos);
-      } else {
-        // Senza formula, il formato si applica al numero che c'è scritto. Il
-        // numero conservato vale solo finché il testo è ancora quello scritto
-        // per lui: se il writer l'ha toccato, il testo è la verità. Una data
-        // scritta a mano si legge nella lingua della cella, ma solo quando il
-        // formato della cella è proprio quello della data.
-        value = storedValueOf(cell) ?? numericValueOf(cell.textContent);
-        if (value === null && format === "date") {
-          value = parseDateSerial(cell.textContent, cellLanguage);
-        }
-        if (value === null) continue;
-      }
-      const text = value === null ? FORMULA_ERROR : formatCellValue(value, format, cellLanguage);
-      const attrs = { ...cell.attrs, cellValue: value, cellText: value === null ? null : text };
-      if (text !== cell.textContent) newTexts.push({ cellPos, text });
-      if (cell.attrs.cellValue !== attrs.cellValue || cell.attrs.cellText !== attrs.cellText) {
-        newAttrs.push({ cellPos, attrs });
-      }
-    }
-    for (const { cellPos, text } of newTexts) {
-      edits.push({ pos: pos + 1 + cellPos + 1, text });
-    }
-    for (const { cellPos, attrs } of newAttrs) {
-      attrEdits.push({ pos: pos + 1 + cellPos, attrs });
-    }
+    const updates = collectTableUpdates(node, pos, documentLanguage, skip);
+    edits.push(...updates.edits);
+    attrEdits.push(...updates.attrEdits);
     // Dentro le celle non ci sono altre tabelle da contare per il ricalcolo.
     return false;
   });
