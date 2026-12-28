@@ -150,25 +150,35 @@ function createPopup(view: EditorView, word: string): void {
   isPopupVisible = true;
 }
 
+function popupPlacement(
+  coords: { left: number; top: number; bottom: number },
+  rect: { width: number; height: number },
+  viewportWidth: number,
+  viewportHeight: number,
+): { left: number; top: number } {
+  let left = coords.left;
+  let top = coords.bottom + 8;
+
+  if (left + rect.width > viewportWidth - 16) {
+    left = viewportWidth - rect.width - 16;
+  }
+  if (left < 16) {
+    left = 16;
+  }
+  if (top + rect.height > viewportHeight - 16) {
+    top = coords.top - rect.height - 8;
+  }
+
+  return { left, top };
+}
+
 function positionPopup(coords: { left: number; top: number; bottom: number }): void {
   if (!popupEl) return;
 
   const popupRect = popupEl.getBoundingClientRect();
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
-
-  let left = coords.left;
-  let top = coords.bottom + 8;
-
-  if (left + popupRect.width > viewportWidth - 16) {
-    left = viewportWidth - popupRect.width - 16;
-  }
-  if (left < 16) {
-    left = 16;
-  }
-  if (top + popupRect.height > viewportHeight - 16) {
-    top = coords.top - popupRect.height - 8;
-  }
+  const { left, top } = popupPlacement(coords, popupRect, viewportWidth, viewportHeight);
 
   popupEl.style.left = `${left}px`;
   popupEl.style.top = `${top}px`;
