@@ -34,6 +34,34 @@ html.aw-pv .pv-empty { padding: 40px; text-align: center; color: #77777f; }
 }
 `;
 
+/** La collocazione di un elemento libero nel file dell'anteprima. */
+interface FreePlacement {
+  pos: number;
+  anchorPos: number;
+  yOff: number;
+}
+
+/** Il payload di `aurawrite-print/preview.json` scritto dall'editor. */
+interface PreviewPayload {
+  title?: string;
+  body?: string;
+  autoPrint?: boolean;
+  freePlacement?: FreePlacement[];
+}
+
+/** Legge il file dell'anteprima (null se manca, se non si legge o se non e' JSON). */
+async function readPreviewPayload(): Promise<PreviewPayload | null> {
+  let payload: PreviewPayload | null = null;
+  try {
+    if (await exists(PREVIEW_FILE, { baseDir: BaseDirectory.AppData })) {
+      payload = JSON.parse(await readTextFile(PREVIEW_FILE, { baseDir: BaseDirectory.AppData }));
+    }
+  } catch (e) {
+    console.error("[print-preview] read failed:", e);
+  }
+  return payload;
+}
+
 /** Chiude la finestra dell'anteprima (l'esito della chiusura si ignora). */
 function closePreviewWindow(): void {
   void getCurrentWindow().close().catch(() => undefined);
@@ -155,9 +183,7 @@ function continueOnOtherSheets(wrap: HTMLElement, sheet: HTMLElement): void {
  * (`free-style.ts`: ancora disegnata + spostamento), quindi il foglio
  * ricostruisce la pagina di AuraWrite invece di calcolarla per conto suo.
  */
-function placeFreeElements(payload: {
-  freePlacement?: { pos: number; anchorPos: number; yOff: number }[];
-}): void {
+function placeFreeElements(payload: { freePlacement?: FreePlacement[] }): void {
   // Le copie di continuazione si ricostruiscono da zero a ogni giro.
   document.querySelectorAll(".aw-print-free[data-aw-free-cont]").forEach((old) => old.remove());
   for (const p of payload.freePlacement ?? []) {
@@ -229,19 +255,7 @@ export async function startPrintPreviewWindow(): Promise<void> {
 
   async function load(autoIfAsked: boolean): Promise<void> {
     const run = ++loadRun;
-    let payload: {
-      title?: string;
-      body?: string;
-      autoPrint?: boolean;
-      freePlacement?: { pos: number; anchorPos: number; yOff: number }[];
-    } | null = null;
-    try {
-      if (await exists(PREVIEW_FILE, { baseDir: BaseDirectory.AppData })) {
-        payload = JSON.parse(await readTextFile(PREVIEW_FILE, { baseDir: BaseDirectory.AppData }));
-      }
-    } catch (e) {
-      console.error("[print-preview] read failed:", e);
-    }
+    const payload = await readPreviewPayload();
     if (!payload?.body) {
       stage.innerHTML = '<div class="pv-empty">Nothing to preview yet.</div>';
       document.documentElement.removeAttribute("data-aw-preview");
