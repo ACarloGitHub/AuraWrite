@@ -179,10 +179,14 @@ export interface ShapeBox {
 /** The height an ellipse is born with. */
 export const DEFAULT_ELLIPSE_HEIGHT_PX = 120;
 
+function shapeWidthOf(a: Record<string, unknown>): number {
+  return clampInt(a.width, DEFAULT_SHAPE_WIDTH_PX, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+}
+
 export function shapeBoxSize(attrs: Record<string, unknown> | undefined): ShapeBox {
   const a = attrs ?? {};
   const params = normalizeShapeParams(a);
-  const width = clampInt(a.width, DEFAULT_SHAPE_WIDTH_PX, MIN_SHAPE_WIDTH_PX, MAX_SHAPE_WIDTH_PX);
+  const width = shapeWidthOf(a);
   if (params.kind === "line") return { width, height: params.strokeWidth };
   if (params.kind === "arrow_curve") {
     // The head is its own height (the `Head` number) and the room above it is the
