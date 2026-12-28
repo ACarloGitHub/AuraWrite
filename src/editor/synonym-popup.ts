@@ -11,6 +11,7 @@ let popupEl: HTMLElement | null = null;
 let isPopupVisible = false;
 let currentWord: { text: string; from: number; to: number } | null = null;
 let isSynonymFetching = false;
+let fetchGeneration = 0;
 
 export function showSynonymPopup(
   view: EditorView,
@@ -159,6 +160,7 @@ function positionPopup(coords: { left: number; top: number; bottom: number }): v
 async function fetchSynonyms(view: EditorView, word: string): Promise<void> {
   if (isSynonymFetching) return;
   isSynonymFetching = true;
+  const run = ++fetchGeneration;
 
   const prefs = JSON.parse(localStorage.getItem("aurawrite-preferences") || "{}");
   const context: AIContext = {
@@ -176,6 +178,7 @@ async function fetchSynonyms(view: EditorView, word: string): Promise<void> {
   try {
     const synonyms = await getSynonyms(word, enrichedContext);
 
+    if (run !== fetchGeneration) return;
     if (!isPopupVisible || !popupEl) return;
 
     const body = popupEl.querySelector(".synonym-popup__body");
@@ -202,6 +205,7 @@ async function fetchSynonyms(view: EditorView, word: string): Promise<void> {
       });
     }
   } catch {
+    if (run !== fetchGeneration) return;
     if (isPopupVisible && popupEl) {
       const body = popupEl.querySelector(".synonym-popup__body");
       if (body) {
@@ -209,7 +213,7 @@ async function fetchSynonyms(view: EditorView, word: string): Promise<void> {
       }
     }
   } finally {
-    isSynonymFetching = false;
+    if (run === fetchGeneration) isSynonymFetching = false;
   }
 }
 
