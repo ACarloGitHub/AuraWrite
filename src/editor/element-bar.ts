@@ -141,6 +141,17 @@ function syncElementFields(node: PMNode, attrs: Record<string, unknown>): void {
   }
 }
 
+/** Bring the selected element into the flow and set its alignment. */
+function alignSelected(view: EditorView, value: "left" | "center" | "right"): void {
+  const target = selected(view);
+  if (!target) return;
+  const categoryManaged = !!surfaceForSection(elementTypeOf(target.node)?.toolbarSection);
+  // For the bars with categories the alignment buttons are the non-free
+  // choice: pressing one brings the element back into the text flow and
+  // aligns it. Shape and bubble still have no surface and keep the old rule.
+  patch(view, categoryManaged ? { align: value, free: null } : { align: value });
+}
+
 /** Bind the common controls once, at startup. */
 export function setupElementBar(view: EditorView): void {
   el("elem-free")?.addEventListener("click", () => {
@@ -149,18 +160,9 @@ export function setupElementBar(view: EditorView): void {
     });
   });
 
-  const align = (value: "left" | "center" | "right"): void => {
-    const target = selected(view);
-    if (!target) return;
-    const categoryManaged = !!surfaceForSection(elementTypeOf(target.node)?.toolbarSection);
-    // For the bars with categories the alignment buttons are the non-free
-    // choice: pressing one brings the element back into the text flow and
-    // aligns it. Shape and bubble still have no surface and keep the old rule.
-    patch(view, categoryManaged ? { align: value, free: null } : { align: value });
-  };
-  el("elem-align-left")?.addEventListener("click", () => align("left"));
-  el("elem-align-center")?.addEventListener("click", () => align("center"));
-  el("elem-align-right")?.addEventListener("click", () => align("right"));
+  el("elem-align-left")?.addEventListener("click", () => alignSelected(view, "left"));
+  el("elem-align-center")?.addEventListener("click", () => alignSelected(view, "center"));
+  el("elem-align-right")?.addEventListener("click", () => alignSelected(view, "right"));
 
   el("elem-condition")?.addEventListener("click", () => {
     const target = selected(view);
