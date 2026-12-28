@@ -66,7 +66,7 @@ function leftColumnAt(cell: CellGeometry, cellEl: HTMLElement, clientX: number):
 }
 
 /** Which border of the hovered cell the pointer is on: the column to its left. */
-function borderAt(view: EditorView, event: MouseEvent): { cell: CellGeometry; leftCol: number } | null {
+function borderAt(view: EditorView, event: MouseEvent): BorderHit | null {
   const target = event.target as HTMLElement | null;
   const cellEl = target?.closest("td, th") as HTMLElement | null;
   if (!cellEl) return null;
@@ -92,6 +92,11 @@ interface Drag {
   lastLeft: number;
   lastRight: number;
   moved: boolean;
+}
+
+interface BorderHit {
+  cell: CellGeometry;
+  leftCol: number;
 }
 
 function columnsOf(table: HTMLElement): HTMLElement[] {
@@ -248,6 +253,32 @@ function paintColumnWidths(drag: Drag, left: number, right: number): void {
   if (drag.cols[drag.leftCol + 1]) drag.cols[drag.leftCol + 1].style.width = `${right}%`;
 }
 
+/** Build the drag state at mousedown, or null when the table is not measurable. */
+function beginDrag(view: EditorView, event: MouseEvent, found: BorderHit): Drag | null {
+  const tableEl = (event.target as HTMLElement).closest("table") as HTMLElement | null;
+  if (!tableEl) return null;
+  const tableWidth = tableEl.offsetWidth;
+  if (tableWidth <= 0) return null;
+
+  const percents = columnPercents(columnWeights(found.cell.table));
+  const sum = percents[found.leftCol] + percents[found.leftCol + 1];
+  return {
+    view,
+    cell: found.cell,
+    leftCol: found.leftCol,
+    cols: columnsOf(tableEl),
+    startX: event.clientX,
+    startLeft: percents[found.leftCol],
+    sum,
+    tableWidth,
+    scale: tableEl.getBoundingClientRect().width / tableWidth || 1,
+    minPct: Math.min(sum / 2, (MIN_COL_PX / tableWidth) * 100),
+    lastLeft: percents[found.leftCol],
+    lastRight: percents[found.leftCol + 1],
+    moved: false,
+  };
+}
+
 export function createTableColumnsPlugin(): Plugin {
   let drag: Drag | null = null;
   let lastX = 0;
@@ -281,28 +312,9 @@ export function createTableColumnsPlugin(): Plugin {
           const found = borderAt(view, event);
           if (!found) return false;
 
-          const tableEl = (event.target as HTMLElement).closest("table") as HTMLElement | null;
-          if (!tableEl) return false;
-          const tableWidth = tableEl.offsetWidth;
-          if (tableWidth <= 0) return false;
-
-          const percents = columnPercents(columnWeights(found.cell.table));
-          const sum = percents[found.leftCol] + percents[found.leftCol + 1];
-          drag = {
-            view,
-            cell: found.cell,
-            leftCol: found.leftCol,
-            cols: columnsOf(tableEl),
-            startX: event.clientX,
-            startLeft: percents[found.leftCol],
-            sum,
-            tableWidth,
-            scale: tableEl.getBoundingClientRect().width / tableWidth || 1,
-            minPct: Math.min(sum / 2, (MIN_COL_PX / tableWidth) * 100),
-            lastLeft: percents[found.leftCol],
-            lastRight: percents[found.leftCol + 1],
-            moved: false,
-          };
+          const launched = beginDrag(view, event, found);
+          if (!launched) return false;
+          drag = launched;
           window.addEventListener("mousemove", onMove);
           window.addEventListener("mouseup", onUp);
           event.preventDefault();
