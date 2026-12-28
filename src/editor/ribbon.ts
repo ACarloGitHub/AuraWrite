@@ -157,6 +157,19 @@ function controlsGroup(ids: readonly string[]): HTMLDivElement {
   return group;
 }
 
+/** Remove the toolbar groups left without any control after the moves. */
+function removeEmptyGroups(bar: HTMLElement): void {
+  // I gruppi che restano nella barra dopo lo spostamento sono gusci: o non hanno più figli,
+  // o hanno solo il pulsante che apriva una tendina ormai appiattita nella fila. Non devono
+  // restare — erano la DUPLICAZIONE che si vedeva in barra (List, Align e i loro pulsanti).
+  for (const leftover of Array.from(bar.children)) {
+    if (!(leftover instanceof HTMLElement)) continue;
+    if (leftover.id === "misc-group" || leftover.id === "overflow-dropdown") continue;
+    if (!leftover.classList.contains("toolbar-group")) continue;
+    if (!leftover.querySelector("button, select, input")) leftover.remove();
+  }
+}
+
 /**
  * Costruisce un contenitore per ogni categoria e ci sposta dentro i nodi veri.
  * Si chiama una volta, dopo che il markup è nel documento e prima del primo sync.
@@ -194,15 +207,7 @@ export function setupRibbon(onCategoryShown?: () => void): void {
     bar.insertBefore(container, el("misc-group") ?? overflow ?? null);
   }
 
-  // I gruppi che restano nella barra dopo lo spostamento sono gusci: o non hanno più figli,
-  // o hanno solo il pulsante che apriva una tendina ormai appiattita nella fila. Non devono
-  // restare — erano la DUPLICAZIONE che si vedeva in barra (List, Align e i loro pulsanti).
-  for (const leftover of Array.from(bar.children)) {
-    if (!(leftover instanceof HTMLElement)) continue;
-    if (leftover.id === "misc-group" || leftover.id === "overflow-dropdown") continue;
-    if (!leftover.classList.contains("toolbar-group")) continue;
-    if (!leftover.querySelector("button, select, input")) leftover.remove();
-  }
+  removeEmptyGroups(bar);
 
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs-row .tab"));
   const show = (category: string): void => {
