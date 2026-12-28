@@ -201,6 +201,28 @@ function atomicSeamNeighbour(
   return { pos, node: seamNeighbour };
 }
 
+/** Il fratello del blocco del cursore al bordo del testo, se è un elemento del tipo dato. */
+function atomicBlockEdgeNeighbour(
+  state: EditorState,
+  sel: Selection,
+  goingBack: boolean,
+  nodeName: string,
+): AtomicElement | null {
+  const $pos = state.doc.resolve(sel.from);
+  const atBlockEdge = goingBack
+    ? $pos.parentOffset === 0
+    : $pos.parentOffset === $pos.parent.content.size;
+  if (!atBlockEdge || $pos.depth < 1) return null;
+  const blockStart = $pos.before($pos.depth);
+  const blockEnd = $pos.after($pos.depth);
+  const sibling = goingBack
+    ? state.doc.resolve(blockStart).nodeBefore
+    : state.doc.resolve(blockEnd).nodeAfter;
+  if (!sibling || sibling.type.name !== nodeName) return null;
+  const pos = goingBack ? blockStart - sibling.nodeSize : blockEnd;
+  return { pos, node: sibling };
+}
+
 /**
  * The keyboard guard shared by the content-bearing elements (figure, box):
  *  - a printable key over a surface-selected element ENTERS its content instead
@@ -224,22 +246,7 @@ export function createAtomicElementGuardPlugin(nodeName: string): Plugin {
             // Caret at the boundary of an adjacent textblock: the element sits
             // on the OTHER side of that block (sibling), not inline before or
             // after the caret.
-            if (!atomic) {
-              const atBlockEdge = goingBack
-                ? $pos.parentOffset === 0
-                : $pos.parentOffset === $pos.parent.content.size;
-              if (atBlockEdge && $pos.depth >= 1) {
-                const blockStart = $pos.before($pos.depth);
-                const blockEnd = $pos.after($pos.depth);
-                const sibling = goingBack
-                  ? view.state.doc.resolve(blockStart).nodeBefore
-                  : view.state.doc.resolve(blockEnd).nodeAfter;
-                if (sibling && sibling.type.name === nodeName) {
-                  const pos = goingBack ? blockStart - sibling.nodeSize : blockEnd;
-                  atomic = { pos, node: sibling };
-                }
-              }
-            }
+            if (!atomic) atomic = atomicBlockEdgeNeighbour(view.state, sel, goingBack, nodeName);
 
             // Caret inside the element at its first/last text position.
             if (!atomic) {
