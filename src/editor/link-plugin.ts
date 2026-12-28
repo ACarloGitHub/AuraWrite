@@ -36,11 +36,22 @@ function createPopover(): HTMLElement {
   return popoverEl;
 }
 
+function popoverInput(popover: HTMLElement): HTMLInputElement {
+  return popover.querySelector(".link-popover__input") as HTMLInputElement;
+}
+
+function popoverButton(
+  popover: HTMLElement,
+  kind: "apply" | "remove" | "cancel",
+): HTMLButtonElement {
+  return popover.querySelector(`.link-popover__btn--${kind}`) as HTMLButtonElement;
+}
+
 function wirePopoverEvents(popover: HTMLElement): void {
-  const input = popover.querySelector(".link-popover__input") as HTMLInputElement;
-  const btnApply = popover.querySelector(".link-popover__btn--apply") as HTMLButtonElement;
-  const btnRemove = popover.querySelector(".link-popover__btn--remove") as HTMLButtonElement;
-  const btnCancel = popover.querySelector(".link-popover__btn--cancel") as HTMLButtonElement;
+  const input = popoverInput(popover);
+  const btnApply = popoverButton(popover, "apply");
+  const btnRemove = popoverButton(popover, "remove");
+  const btnCancel = popoverButton(popover, "cancel");
 
   input.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -75,7 +86,7 @@ function wirePopoverEvents(popover: HTMLElement): void {
 function applyLink(): void {
   if (!currentView || !popoverEl) return;
 
-  const input = popoverEl.querySelector(".link-popover__input") as HTMLInputElement;
+  const input = popoverInput(popoverEl);
   let url = input.value.trim();
 
   if (!url) {
@@ -214,8 +225,8 @@ function showPopover(
   anchorRange?: LinkRange | null,
 ): void {
   const popover = createPopover();
-  const input = popover.querySelector(".link-popover__input") as HTMLInputElement;
-  const btnRemove = popover.querySelector(".link-popover__btn--remove") as HTMLButtonElement;
+  const input = popoverInput(popover);
+  const btnRemove = popoverButton(popover, "remove");
 
   currentView = view;
   currentLinkRange = existingHref
