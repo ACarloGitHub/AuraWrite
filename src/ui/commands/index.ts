@@ -96,14 +96,17 @@ export function uiCommandNamesByArea(): { area: string; names: string[] }[] {
  * first defect). So the catalogue stays here and the model asks for the slice it
  * needs: an area, or a word.
  */
+/** La corrispondenza di un comando alla ricerca per area e testo. */
+function matchesCommandQuery(command: UiCommandDescription, area: string, search: string): boolean {
+  if (area && command.area.toLowerCase() !== area) return false;
+  if (search && !`${command.name} ${command.what}`.toLowerCase().includes(search)) return false;
+  return true;
+}
+
 export function findUiCommands(query: { area?: string; search?: string }): UiCommandDescription[] {
   const area = (query.area ?? "").trim().toLowerCase();
   const search = (query.search ?? "").trim().toLowerCase();
-  return describeUiCommands().filter((command) => {
-    if (area && command.area.toLowerCase() !== area) return false;
-    if (search && !`${command.name} ${command.what}`.toLowerCase().includes(search)) return false;
-    return true;
-  });
+  return describeUiCommands().filter((command) => matchesCommandQuery(command, area, search));
 }
 
 /** Just the names, grouped by area: what `list` answers when nobody filters. */
