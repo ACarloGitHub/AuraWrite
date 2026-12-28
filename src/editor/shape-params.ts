@@ -22,7 +22,7 @@ export function hasHead(kind: ShapeKind): boolean {
 
 /** The kinds with a body rectangle behind the head. */
 export function hasBody(kind: ShapeKind): boolean {
-  return kind === "arrow" || kind === "arrow_both" || kind === "arrow_curve";
+  return hasHead(kind);
 }
 
 /** Every kind but the line and the brace is a closed outline: it has an inside to fill. */
