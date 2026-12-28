@@ -112,7 +112,7 @@ const PICTURE_TOKENS: Record<string, Token> = {
 };
 
 // `mm` is a MINUTE and `MM` a month — the letters Word itself reads that way.
-const PICTURE_RE = /yyyy|yy|MMMM|MMM|MM|M|dddd|ddd|dd|d|HH|H|hh|h|mm|m|ss|s|AM\/PM|am\/pm|A\/P|'[^']*'/g;
+const PICTURE_RE = /yyyy|yy|MMMM|MMM|MM|M|dddd|ddd|dd|d|HH|H|hh|h|mm|m|ss|s|AM\/PM|am\/pm|A\/P|'(?:[^']|'')*'/g;
 
 const TIME_TOKENS = ["hour24", "hour12", "minute", "second", "ampm"];
 const DATE_TOKENS = ["year", "month", "day", "weekday"];
@@ -128,8 +128,9 @@ export function parsePicture(picture: string): Token[] | null {
     last = m.index + m[0].length;
     const token = PICTURE_TOKENS[m[0]];
     if (!token) {
-      // A quoted run is a literal, as it is inside the field itself.
-      literal += m[0].slice(1, -1);
+      // A quoted run is a literal, as it is inside the field itself; a
+      // doubled quote inside it is one quote.
+      literal += m[0].slice(1, -1).replace(/''/g, "'");
       continue;
     }
     if (literal) out.push({ t: "lit", s: literal });
@@ -148,12 +149,21 @@ export function pictureKind(tokens: Token[]): "date" | "time" {
   return hasTime && !hasDate ? "time" : "date";
 }
 
+/**
+ * A literal as a picture: quoted in single quotes when it holds a picture
+ * letter or a quote (a quote is doubled), so the picture reads back the same.
+ */
+function pictureLiteral(s: string): string {
+  if (!/[yMdHhmsAP']/.test(s)) return s;
+  return `'${s.replace(/'/g, "''")}'`;
+}
+
 /** The picture Word writes for these tokens, and reads back. */
 export function docxPicture(fmt: DtFormat): string {
   let out = "";
   for (const tok of fmt.tokens) {
     switch (tok.t) {
-      case "lit": out += tok.s; break;
+      case "lit": out += pictureLiteral(tok.s); break;
       case "year": out += tok.long ? "yyyy" : "yy"; break;
       case "month":
         out += tok.style === "num" ? "M" : tok.style === "num2" ? "MM"
