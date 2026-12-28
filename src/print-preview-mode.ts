@@ -62,6 +62,48 @@ async function readPreviewPayload(): Promise<PreviewPayload | null> {
   return payload;
 }
 
+/** Gli elementi del guscio dell'anteprima che `showPreview` riempie. */
+interface PreviewElements {
+  stage: HTMLElement;
+  titleEl: HTMLElement;
+  metaEl: HTMLElement;
+  zoomSel: HTMLSelectElement;
+  doc: HTMLElement;
+}
+
+/** Rende nel guscio il payload appena letto: titolo, meta, corpo, collocazione, zoom. */
+function showPreview(
+  elements: PreviewElements,
+  payload: PreviewPayload & { body: string },
+  autoIfAsked: boolean,
+  run: number,
+): void {
+  const { stage, titleEl, metaEl, zoomSel, doc } = elements;
+  titleEl.textContent = `Print preview - ${payload.title || "Document"}`;
+  // If the user's print panel still has headers/footers on, the top-right
+  // slot shows THIS title: keep it meaningful, never "undefined".
+  document.title = `Print preview - ${payload.title || "Document"}`;
+  metaEl.textContent = pageCountLabel(payload.body);
+  stage.innerHTML = "";
+  doc.className = "aw-print-visible";
+  doc.innerHTML = payload.body;
+  doc.style.zoom = "";
+  stage.appendChild(doc);
+  placeFreeElements(payload);
+  // I caratteri possono arrivare dopo: la stessa collocazione si rifa' quando
+  // l'impaginazione del foglio e' certa.
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => { if (run === loadRun) placeFreeElements(payload); }).catch(() => undefined);
+  }
+  window.requestAnimationFrame(() => { if (run === loadRun) placeFreeElements(payload); });
+  zoomSel.value = "1";
+  applyDocZoom(doc, zoomSel);
+  document.documentElement.removeAttribute("data-aw-preview");
+  if (autoIfAsked && payload.autoPrint) {
+    window.setTimeout(() => triggerWindowPrint(), 250);
+  }
+}
+
 /** Chiude la finestra dell'anteprima (l'esito della chiusura si ignora). */
 function closePreviewWindow(): void {
   void getCurrentWindow().close().catch(() => undefined);
@@ -244,51 +286,31 @@ export async function startPrintPreviewWindow(): Promise<void> {
   root.innerHTML = previewShellHtml();
   document.body.appendChild(root);
 
-  const stage = root.querySelector("#pv-stage") as HTMLElement;
-  const titleEl = root.querySelector("#pv-title") as HTMLElement;
-  const metaEl = root.querySelector("#pv-meta") as HTMLElement;
-  const zoomSel = root.querySelector("#pv-zoom") as HTMLSelectElement;
+  const elements: PreviewElements = {
+    stage: root.querySelector("#pv-stage") as HTMLElement,
+    titleEl: root.querySelector("#pv-title") as HTMLElement,
+    metaEl: root.querySelector("#pv-meta") as HTMLElement,
+    zoomSel: root.querySelector("#pv-zoom") as HTMLSelectElement,
+    doc: document.createElement("div"),
+  };
+  elements.doc.id = "aw-print-doc";
   const printBtn = root.querySelector("#pv-print") as HTMLButtonElement;
   const closeBtn = root.querySelector("#pv-close") as HTMLButtonElement;
-  const doc = document.createElement("div");
-  doc.id = "aw-print-doc";
 
   async function load(autoIfAsked: boolean): Promise<void> {
     const run = ++loadRun;
     const payload = await readPreviewPayload();
-    if (!payload?.body) {
-      stage.innerHTML = '<div class="pv-empty">Nothing to preview yet.</div>';
+    if (!payload || !payload.body) {
+      elements.stage.innerHTML = '<div class="pv-empty">Nothing to preview yet.</div>';
       document.documentElement.removeAttribute("data-aw-preview");
       return;
     }
-    titleEl.textContent = `Print preview - ${payload.title || "Document"}`;
-    // If the user's print panel still has headers/footers on, the top-right
-    // slot shows THIS title: keep it meaningful, never "undefined".
-    document.title = `Print preview - ${payload.title || "Document"}`;
-    metaEl.textContent = pageCountLabel(payload.body);
-    stage.innerHTML = "";
-    doc.className = "aw-print-visible";
-    doc.innerHTML = payload.body;
-    doc.style.zoom = "";
-    stage.appendChild(doc);
-    placeFreeElements(payload);
-    // I caratteri possono arrivare dopo: la stessa collocazione si rifa' quando
-    // l'impaginazione del foglio e' certa.
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => { if (run === loadRun) placeFreeElements(payload!); }).catch(() => undefined);
-    }
-    window.requestAnimationFrame(() => { if (run === loadRun) placeFreeElements(payload!); });
-    zoomSel.value = "1";
-    applyDocZoom(doc, zoomSel);
-    document.documentElement.removeAttribute("data-aw-preview");
-    if (autoIfAsked && payload.autoPrint) {
-      window.setTimeout(() => triggerWindowPrint(), 250);
-    }
+    showPreview(elements, payload as PreviewPayload & { body: string }, autoIfAsked, run);
   }
 
   printBtn.addEventListener("click", triggerWindowPrint);
   closeBtn.addEventListener("click", closePreviewWindow);
-  zoomSel.addEventListener("change", () => applyDocZoom(doc, zoomSel));
+  elements.zoomSel.addEventListener("change", () => applyDocZoom(elements.doc, elements.zoomSel));
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closePreviewWindow();
     if (e.key === "p" && (e.ctrlKey || e.metaKey)) {
