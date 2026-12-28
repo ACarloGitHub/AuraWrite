@@ -162,6 +162,78 @@ function findSectionRow(start: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** What the section drag's onMove needs from the Sortable event. */
+interface SectionMoveEvent {
+  dragged: HTMLElement;
+  related: HTMLElement | null;
+}
+
+function handleSectionMove(evt: SectionMoveEvent, originalEvent: Event): boolean {
+  const draggedId = evt.dragged.dataset.id!;
+
+  // Same target and same half-intent as the last event: nothing to decide.
+  // (evt.related is often a descendant — .item-header, .item-name, button
+  // — so the comparison is on the node, and the walk-up to the ancestor
+  // .section-item runs only when the node changes.)
+  const relatedEl = evt.related as HTMLElement | null;
+  if (!relatedEl) {
+    resetGestureTracking();
+    return true;
+  }
+
+  let relatedSectionEl: HTMLElement | null = null;
+  const targetChanged = relatedEl !== lastRelated;
+  if (targetChanged) {
+    lastRelated = relatedEl;
+    relatedSectionEl = findSectionRow(relatedEl);
+    gestureTarget = relatedSectionEl;
+    if (!relatedSectionEl) {
+      setDropIndicator(null, null);
+      return true;
+    }
+    // One measure per target: the header rect is read when the target
+    // changes and reused while the pointer stays on it.
+    const headerEl = relatedSectionEl.querySelector(".item-header") as HTMLElement | null;
+    gestureHeaderRect = headerEl ? headerEl.getBoundingClientRect() : null;
+  } else {
+    relatedSectionEl = gestureTarget;
+  }
+  if (!relatedSectionEl) return true;
+  const relatedId = relatedSectionEl.dataset.id!;
+
+  // 50/50: meta' alta dell'header del target = intento FIGLIO.
+  if (!gestureHeaderRect) return true;
+  const y = (originalEvent as MouseEvent).clientY;
+  const topHalf = y - gestureHeaderRect.top < gestureHeaderRect.height / 2;
+
+  if (!targetChanged && topHalf === lastTopHalf) {
+    return lastMoveResult;
+  }
+  lastTopHalf = topHalf;
+
+  if (!topHalf) {
+    setDropIndicator(null, null);
+    pendingChild = null;
+    lastMoveResult = true;
+    return true;
+  }
+
+  // Validazioni LIVE (feedback col bordo, non a fine drop)
+  const wouldDepth = computeDepth(relatedId) + subtreeHeight(draggedId);
+  const cycle =
+    draggedId === relatedId || isDescendantOf(draggedId, relatedId);
+  if (wouldDepth > MAX_DEPTH || cycle) {
+    setDropIndicator(relatedSectionEl, "blocked");
+    pendingChild = null;
+    lastMoveResult = false;
+    return false;
+  }
+  setDropIndicator(relatedSectionEl, "child");
+  pendingChild = relatedId;
+  lastMoveResult = false;
+  return false;
+}
+
 export function initSortable(): void {
   const projectEl = document.querySelector(".project-item.active") as HTMLElement;
   if (!projectEl) return;
@@ -194,71 +266,7 @@ export function initSortable(): void {
         resetGestureTracking();
       },
 
-      onMove(evt, originalEvent) {
-        const draggedId = evt.dragged.dataset.id!;
-
-        // Same target and same half-intent as the last event: nothing to decide.
-        // (evt.related is often a descendant — .item-header, .item-name, button
-        // — so the comparison is on the node, and the walk-up to the ancestor
-        // .section-item runs only when the node changes.)
-        const relatedEl = evt.related as HTMLElement | null;
-        if (!relatedEl) {
-          resetGestureTracking();
-          return true;
-        }
-
-        let relatedSectionEl: HTMLElement | null = null;
-        const targetChanged = relatedEl !== lastRelated;
-        if (targetChanged) {
-          lastRelated = relatedEl;
-          relatedSectionEl = findSectionRow(relatedEl);
-          gestureTarget = relatedSectionEl;
-          if (!relatedSectionEl) {
-            setDropIndicator(null, null);
-            return true;
-          }
-          // One measure per target: the header rect is read when the target
-          // changes and reused while the pointer stays on it.
-          const headerEl = relatedSectionEl.querySelector(".item-header") as HTMLElement | null;
-          gestureHeaderRect = headerEl ? headerEl.getBoundingClientRect() : null;
-        } else {
-          relatedSectionEl = gestureTarget;
-        }
-        if (!relatedSectionEl) return true;
-        const relatedId = relatedSectionEl.dataset.id!;
-
-        // 50/50: meta' alta dell'header del target = intento FIGLIO.
-        if (!gestureHeaderRect) return true;
-        const y = (originalEvent as MouseEvent).clientY;
-        const topHalf = y - gestureHeaderRect.top < gestureHeaderRect.height / 2;
-
-        if (!targetChanged && topHalf === lastTopHalf) {
-          return lastMoveResult;
-        }
-        lastTopHalf = topHalf;
-
-        if (!topHalf) {
-          setDropIndicator(null, null);
-          pendingChild = null;
-          lastMoveResult = true;
-          return true;
-        }
-
-        // Validazioni LIVE (feedback col bordo, non a fine drop)
-        const wouldDepth = computeDepth(relatedId) + subtreeHeight(draggedId);
-        const cycle =
-          draggedId === relatedId || isDescendantOf(draggedId, relatedId);
-        if (wouldDepth > MAX_DEPTH || cycle) {
-          setDropIndicator(relatedSectionEl, "blocked");
-          pendingChild = null;
-          lastMoveResult = false;
-          return false;
-        }
-        setDropIndicator(relatedSectionEl, "child");
-        pendingChild = relatedId;
-        lastMoveResult = false;
-        return false;
-      },
+      onMove: (evt, originalEvent) => handleSectionMove(evt, originalEvent),
 
       onEnd: async (evt) => {
         const draggedId = evt.item.dataset.id!;
