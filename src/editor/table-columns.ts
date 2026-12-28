@@ -228,6 +228,20 @@ function commit(view: EditorView, drag: Drag): void {
   writeColumnWidths(view, cell.table, cell.start, percents);
 }
 
+/**
+ * The two percentages a drag asks for, clamped to the pair's floor and sum.
+ *
+ * The drag is in painted pixels; the column is in layout pixels. The page can be
+ * zoomed by a transform (editor-zoom.ts), so the two are converted with the
+ * table's own ruler, never with the number the user asked for.
+ */
+function draggedPercents(drag: Drag, clientX: number): { left: number; right: number } {
+  const delta = (clientX - drag.startX) / drag.scale;
+  const wanted = drag.startLeft + (delta / drag.tableWidth) * 100;
+  const left = Math.max(drag.minPct, Math.min(drag.sum - drag.minPct, wanted));
+  return { left, right: drag.sum - left };
+}
+
 export function createTableColumnsPlugin(): Plugin {
   let drag: Drag | null = null;
   let lastX = 0;
@@ -235,13 +249,7 @@ export function createTableColumnsPlugin(): Plugin {
   const onMove = (event: MouseEvent): void => {
     if (!drag) return;
     event.preventDefault();
-    // The drag is in painted pixels; the column is in layout pixels. The page can
-    // be zoomed by a transform (editor-zoom.ts), so the two are converted with the
-    // table's own ruler, never with the number the user asked for.
-    const delta = (event.clientX - drag.startX) / drag.scale;
-    const wanted = drag.startLeft + (delta / drag.tableWidth) * 100;
-    const left = Math.max(drag.minPct, Math.min(drag.sum - drag.minPct, wanted));
-    const right = drag.sum - left;
+    const { left, right } = draggedPercents(drag, event.clientX);
     if (drag.cols[drag.leftCol]) drag.cols[drag.leftCol].style.width = `${left}%`;
     if (drag.cols[drag.leftCol + 1]) drag.cols[drag.leftCol + 1].style.width = `${right}%`;
     drag.lastLeft = left;
