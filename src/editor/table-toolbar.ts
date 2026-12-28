@@ -20,6 +20,11 @@ const GRID_COLS = 10;
 const MAX_ROWS = 50;
 const MAX_COLS = 20;
 
+const MANUAL_MARKUP =
+  '<label class="table-picker-field">Rows <input id="table-insert-rows" type="text" inputmode="numeric" value="3" /></label>' +
+  '<label class="table-picker-field">Cols <input id="table-insert-cols" type="text" inputmode="numeric" value="3" /></label>' +
+  '<button id="table-insert-apply" type="button" class="table-picker-apply">Insert</button>';
+
 let dropdownEl: HTMLElement | null = null;
 let labelEl: HTMLElement | null = null;
 let gridEl: HTMLElement | null = null;
@@ -83,10 +88,7 @@ function createDropdown(): HTMLElement {
 
   const manual = document.createElement("div");
   manual.className = "table-picker-manual";
-  manual.innerHTML =
-    '<label class="table-picker-field">Rows <input id="table-insert-rows" type="text" inputmode="numeric" value="3" /></label>' +
-    '<label class="table-picker-field">Cols <input id="table-insert-cols" type="text" inputmode="numeric" value="3" /></label>' +
-    '<button id="table-insert-apply" type="button" class="table-picker-apply">Insert</button>';
+  manual.innerHTML = MANUAL_MARKUP;
   dropdownEl.appendChild(manual);
 
   document.body.appendChild(dropdownEl);
