@@ -1,10 +1,7 @@
 /**
- * ODT Import/Export - Placeholder
- * 
- * TODO: Implementare supporto ODT
- * 
- * La libreria 'odf' potrebbe non essere compatibile con il setup attuale.
- * Alternativa: usare JSZip per creare manualmente il file ODT (formato ZIP)
+ * ODT import/export — placeholders.
+ * toOdt throws and fromOdt rejects "not yet implemented".
+ * Plan: wiki/todo/_priorita-5.md, section 11.
  */
 
 function notImplemented(feature: string): Error {
