@@ -118,11 +118,8 @@ function renderOne(s: DownloadState): void {
   s.metaEl.textContent = `${formatBytes(s.bytes)} / ${formatBytes(s.total)} · ${formatSpeed(s.speed_bps)} · ETA ${formatEta(s.eta_seconds)}`;
 }
 
-function attach(id: string, name: string): DownloadState {
-  const container = ensureContainer();
-  const toastEl = document.createElement("div");
-  toastEl.className = "download-progress-toast";
-  toastEl.innerHTML = `
+function toastMarkup(): string {
+  return `
     <div class="download-progress-header">
       <span class="download-progress-name"></span>
       <button class="download-progress-close" aria-label="Dismiss"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
@@ -137,6 +134,13 @@ function attach(id: string, name: string): DownloadState {
       <button class="download-progress-retry" style="display:none;">Retry</button>
     </div>
   `;
+}
+
+function attach(id: string, name: string): DownloadState {
+  const container = ensureContainer();
+  const toastEl = document.createElement("div");
+  toastEl.className = "download-progress-toast";
+  toastEl.innerHTML = toastMarkup();
   (toastEl.querySelector(".download-progress-name") as HTMLElement).textContent = name;
   const barEl = toastEl.querySelector(".download-progress-bar") as HTMLElement;
   const pctEl = toastEl.querySelector(".download-progress-pct") as HTMLElement;
