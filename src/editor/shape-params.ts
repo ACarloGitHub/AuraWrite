@@ -193,7 +193,7 @@ export function shapeBoxSize(attrs: Record<string, unknown> | undefined): ShapeB
 function defaultHeightOf(params: ShapeParams): number {
   if (params.kind === "ellipse") return DEFAULT_ELLIPSE_HEIGHT_PX;
   if (params.kind === "brace") return DEFAULT_BRACE_HEIGHT_PX;
-  if (params.kind === "arrow_curve") return params.headSize + Math.abs(params.curve);
+  if (params.kind === "arrow_curve") return params.headSize + Math.abs(params.curve) + params.strokeWidth;
   return params.headSize;
 }
 
