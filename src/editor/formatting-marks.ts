@@ -250,6 +250,18 @@ export function setupFormattingMarks(view: EditorView): void {
   });
 }
 
+/** Listen to scroll and resize to refresh the window; returns the cleanup. */
+function bindRefreshEvents(editorView: EditorView, host: HTMLElement | null): () => void {
+  const onScroll = (): void => scheduleRefresh(editorView);
+  const onResize = (): void => scheduleRefresh(editorView);
+  host?.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onResize);
+  return () => {
+    host?.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", onResize);
+  };
+}
+
 export function createFormattingMarksPlugin(): Plugin {
   return new Plugin({
     key: marksPluginKey,
@@ -260,18 +272,14 @@ export function createFormattingMarksPlugin(): Plugin {
     },
     view(editorView) {
       const host = editorView.dom.closest("#editor") as HTMLElement | null;
-      const onScroll = (): void => scheduleRefresh(editorView);
-      const onResize = (): void => scheduleRefresh(editorView);
-      host?.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onResize);
+      const unbind = bindRefreshEvents(editorView, host);
       scheduleRefresh(editorView);
       return {
         update() {
           scheduleRefresh(editorView);
         },
         destroy() {
-          host?.removeEventListener("scroll", onScroll);
-          window.removeEventListener("resize", onResize);
+          unbind();
           if (refreshScheduled) {
             cancelAnimationFrame(refreshScheduled);
             refreshScheduled = 0;
