@@ -35,6 +35,7 @@ interface DownloadState extends DownloadProgress {
 
 const STATES: Map<string, DownloadState> = new Map();
 const ORDER: string[] = [];
+const PENDING_RETRY: Map<string, () => void> = new Map();
 
 function ensureContainer(): HTMLElement {
   let c = document.getElementById("download-progress-container");
@@ -143,6 +144,8 @@ function attach(id: string, name: string): DownloadState {
   const retryBtn = toastEl.querySelector(".download-progress-retry") as HTMLButtonElement;
   const closeBtn = toastEl.querySelector(".download-progress-close") as HTMLButtonElement;
 
+  const pendingRetry = PENDING_RETRY.get(id);
+  PENDING_RETRY.delete(id);
   const state: DownloadState = {
     id,
     name,
@@ -158,6 +161,7 @@ function attach(id: string, name: string): DownloadState {
     cancelBtn,
     retryBtn,
     cancelled: false,
+    onRetry: pendingRetry,
   };
 
   cancelBtn.addEventListener("click", () => {
@@ -228,7 +232,11 @@ export function updateDownloadProgress(p: DownloadProgress & { id: string }): vo
 
 export function setDownloadRetryHandler(id: string, handler: () => void): void {
   const s = STATES.get(id);
-  if (s) s.onRetry = handler;
+  if (s) {
+    s.onRetry = handler;
+    return;
+  }
+  PENDING_RETRY.set(id, handler);
 }
 
 export function clearDownload(id: string): void {
