@@ -34,6 +34,16 @@ html.aw-pv .pv-empty { padding: 40px; text-align: center; color: #77777f; }
 }
 `;
 
+/** Apre il pannello di stampa della finestra: focus, poi print (errore loggato). */
+function triggerWindowPrint(): void {
+  try {
+    window.focus();
+    window.print();
+  } catch (e) {
+    console.error("[print-preview] print failed:", e);
+  }
+}
+
 /** Applica allo zoom del documento il valore scelto nel select (valore vuoto → 1). */
 function applyDocZoom(doc: HTMLElement, zoomSel: HTMLSelectElement): void {
   doc.style.zoom = String(Number(zoomSel.value || "1"));
@@ -253,20 +263,11 @@ export async function startPrintPreviewWindow(): Promise<void> {
     applyDocZoom(doc, zoomSel);
     document.documentElement.removeAttribute("data-aw-preview");
     if (autoIfAsked && payload.autoPrint) {
-      window.setTimeout(() => triggerPrint(), 250);
+      window.setTimeout(() => triggerWindowPrint(), 250);
     }
   }
 
-  function triggerPrint(): void {
-    try {
-      window.focus();
-      window.print();
-    } catch (e) {
-      console.error("[print-preview] print failed:", e);
-    }
-  }
-
-  printBtn.addEventListener("click", triggerPrint);
+  printBtn.addEventListener("click", triggerWindowPrint);
   closeBtn.addEventListener("click", () => {
     void getCurrentWindow().close().catch(() => undefined);
   });
@@ -275,7 +276,7 @@ export async function startPrintPreviewWindow(): Promise<void> {
     if (e.key === "Escape") void getCurrentWindow().close().catch(() => undefined);
     if (e.key === "p" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      triggerPrint();
+      triggerWindowPrint();
     }
   });
   // The print panel can reload this webview; tell the editor we are alive so
