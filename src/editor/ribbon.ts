@@ -157,6 +157,33 @@ function controlsGroup(ids: readonly string[]): HTMLDivElement {
   return group;
 }
 
+/** Build one category container and move its blocks inside. */
+function categoryContainer(category: string, blocks: Block[]): HTMLElement {
+  const container = document.createElement("div");
+  container.className = "ribbon-cat hidden";
+  container.dataset.cat = category;
+
+  blocks.forEach((block, index) => {
+    if (index > 0) container.appendChild(ribbonSeparator());
+
+    if (block.flat) {
+      flattenMenuInto(container, block.flat);
+      return;
+    }
+
+    if (block.group) {
+      const group = el(block.group);
+      if (group) container.appendChild(group);
+      return;
+    }
+
+    const group = controlsGroup(block.ids ?? []);
+    if (group.children.length) container.appendChild(group);
+  });
+
+  return container;
+}
+
 /** Remove the toolbar groups left without any control after the moves. */
 function removeEmptyGroups(bar: HTMLElement): void {
   // I gruppi che restano nella barra dopo lo spostamento sono gusci: o non hanno più figli,
@@ -180,27 +207,7 @@ export function setupRibbon(onCategoryShown?: () => void): void {
   const overflow = el("overflow-dropdown");
 
   for (const [category, blocks] of Object.entries(RIBBON)) {
-    const container = document.createElement("div");
-    container.className = "ribbon-cat hidden";
-    container.dataset.cat = category;
-
-    blocks.forEach((block, index) => {
-      if (index > 0) container.appendChild(ribbonSeparator());
-
-      if (block.flat) {
-        flattenMenuInto(container, block.flat);
-        return;
-      }
-
-      if (block.group) {
-        const group = el(block.group);
-        if (group) container.appendChild(group);
-        return;
-      }
-
-      const group = controlsGroup(block.ids ?? []);
-      if (group.children.length) container.appendChild(group);
-    });
+    const container = categoryContainer(category, blocks);
 
     // prima delle azioni di finestra e del ricovero: il corpo, poi il margine (misc,
     // poi i puntini, che sono l'ultima voce della barra — Carlo, 28-11)
