@@ -92,6 +92,15 @@ function columnsOf(table: HTMLElement): HTMLElement[] {
   return colgroup ? (Array.from(colgroup.children) as HTMLElement[]) : [];
 }
 
+/** Whether a cell already carries exactly these weights. */
+function sameColwidth(current: unknown, colwidth: number[]): boolean {
+  return (
+    Array.isArray(current) &&
+    current.length === colwidth.length &&
+    current.every((w, i) => w === colwidth[i])
+  );
+}
+
 /**
  * Write the proportions into every cell of the table, as weights.
  *
@@ -121,8 +130,7 @@ export function writeColumnWidths(
       const colStart = map.colCount(pos);
       const colspan = Math.max(1, Number(node.attrs.colspan) || 1);
       const colwidth = cellColwidth(weights, colStart, colspan);
-      const current = node.attrs.colwidth;
-      if (Array.isArray(current) && current.length === colwidth.length && current.every((w, i) => w === colwidth[i])) {
+      if (sameColwidth(node.attrs.colwidth, colwidth)) {
         continue;
       }
       tr.setNodeMarkup(start + pos, undefined, { ...node.attrs, colwidth });
