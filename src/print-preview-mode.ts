@@ -34,6 +34,11 @@ html.aw-pv .pv-empty { padding: 40px; text-align: center; color: #77777f; }
 }
 `;
 
+/** Applica allo zoom del documento il valore scelto nel select (valore vuoto → 1). */
+function applyDocZoom(doc: HTMLElement, zoomSel: HTMLSelectElement): void {
+  doc.style.zoom = String(Number(zoomSel.value || "1"));
+}
+
 /** Il markup interno del guscio dell'anteprima (dentro `#aw-pv-root`). */
 function previewShellHtml(): string {
   return `
@@ -207,10 +212,6 @@ export async function startPrintPreviewWindow(): Promise<void> {
   const doc = document.createElement("div");
   doc.id = "aw-print-doc";
 
-  function applyZoom(): void {
-    doc.style.zoom = String(Number(zoomSel.value || "1"));
-  }
-
   async function load(autoIfAsked: boolean): Promise<void> {
     const run = ++loadRun;
     let payload: {
@@ -249,7 +250,7 @@ export async function startPrintPreviewWindow(): Promise<void> {
     }
     window.requestAnimationFrame(() => { if (run === loadRun) placeFreeElements(payload!); });
     zoomSel.value = "1";
-    applyZoom();
+    applyDocZoom(doc, zoomSel);
     document.documentElement.removeAttribute("data-aw-preview");
     if (autoIfAsked && payload.autoPrint) {
       window.setTimeout(() => triggerPrint(), 250);
@@ -269,7 +270,7 @@ export async function startPrintPreviewWindow(): Promise<void> {
   closeBtn.addEventListener("click", () => {
     void getCurrentWindow().close().catch(() => undefined);
   });
-  zoomSel.addEventListener("change", applyZoom);
+  zoomSel.addEventListener("change", () => applyDocZoom(doc, zoomSel));
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") void getCurrentWindow().close().catch(() => undefined);
     if (e.key === "p" && (e.ctrlKey || e.metaKey)) {
