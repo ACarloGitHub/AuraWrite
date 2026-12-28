@@ -105,6 +105,26 @@ function blockTextMap(node: PMNode, pos: number): { text: string; map: RunMap[] 
   return { text, map };
 }
 
+/** Every match of the matcher inside one block's text, as document ranges. */
+function blockMatches(text: string, map: RunMap[], re: RegExp): FindResult[] {
+  const out: FindResult[] = [];
+  re.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m[0].length === 0) {
+      re.lastIndex++; // a regex that matches the empty string: step, never loop
+      continue;
+    }
+    const from = offsetToPos(map, m.index);
+    const to = offsetToPos(map, m.index + m[0].length);
+    if (from !== null && to !== null && to > from) {
+      out.push({ from, to, text: m[0] });
+    }
+    if (re.lastIndex === m.index) re.lastIndex++;
+  }
+  return out;
+}
+
 export function searchInDoc(doc: PMNode, query: string, opts: FindOptions): FindResult[] {
   const { re, error } = compileFindMatcher(query, opts);
   findState.regexError = error;
@@ -117,20 +137,7 @@ export function searchInDoc(doc: PMNode, query: string, opts: FindOptions): Find
     // mark is one word again. Anything that is not text (a hard break) is a
     // separator character no plain query contains.
     const { text, map } = blockTextMap(node, pos);
-    re.lastIndex = 0;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text)) !== null) {
-      if (m[0].length === 0) {
-        re.lastIndex++; // a regex that matches the empty string: step, never loop
-        continue;
-      }
-      const from = offsetToPos(map, m.index);
-      const to = offsetToPos(map, m.index + m[0].length);
-      if (from !== null && to !== null && to > from) {
-        results.push({ from, to, text: m[0] });
-      }
-      if (re.lastIndex === m.index) re.lastIndex++;
-    }
+    results.push(...blockMatches(text, map, re));
     return false; // the block is done; its runs were read above
   });
 
