@@ -77,6 +77,30 @@ function ownerGridOf(map: TableMap, table: PMNode): { cells: PMNode[]; owner: nu
   return { cells, owner };
 }
 
+interface CellBounds {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+/** The box each distinct cell occupies on the grid, spans included. */
+function cellBoundsOf(owner: number[][], width: number, height: number): Map<number, CellBounds> {
+  const bounds = new Map<number, CellBounds>();
+  for (let r = 0; r < height; r++) {
+    for (let c = 0; c < width; c++) {
+      const id = owner[r][c];
+      const b = bounds.get(id);
+      if (!b) bounds.set(id, { top: r, left: c, bottom: r + 1, right: c + 1 });
+      else {
+        b.bottom = Math.max(b.bottom, r + 1);
+        b.right = Math.max(b.right, c + 1);
+      }
+    }
+  }
+  return bounds;
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -96,18 +120,7 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
 
   // The region's border may not cut a cell that spans outside it: the same
   // refusal `mergeCells` makes.
-  const bounds = new Map<number, { top: number; left: number; bottom: number; right: number }>();
-  for (let r = 0; r < height; r++) {
-    for (let c = 0; c < width; c++) {
-      const id = owner[r][c];
-      const b = bounds.get(id);
-      if (!b) bounds.set(id, { top: r, left: c, bottom: r + 1, right: c + 1 });
-      else {
-        b.bottom = Math.max(b.bottom, r + 1);
-        b.right = Math.max(b.right, c + 1);
-      }
-    }
-  }
+  const bounds = cellBoundsOf(owner, width, height);
   for (let r = top; r < bottom; r++) {
     for (let c = left; c < right; c++) {
       const b = bounds.get(owner[r][c]);
