@@ -340,6 +340,16 @@ export class ShapeNodeView implements NodeView {
     setStyleCached(this.applied, this.dom, "width", `${box.width}px`);
     setStyleCached(this.applied, this.dom, "height", `${box.height}px`);
 
+    this.applyPivot(box, params);
+
+    this.placeHitArea(box);
+
+    this.repaint(box, params);
+    this.placeHandles(box, params);
+  }
+
+  /** L2's one exception: a shape with a tip turns around that tip, the rest around the centre. */
+  private applyPivot(box: ShapeBox, params: ShapeParams): void {
     // L2's one exception, in one number: the arrow turns around its tip, and the
     // stylesheet, the markup and the page count read the same point.
     const pivot = shapeRotationPivot({
@@ -356,11 +366,6 @@ export class ShapeNodeView implements NodeView {
       "transform-origin",
       pivot ? `${pivot.x}px ${pivot.y}px` : null,
     );
-
-    this.placeHitArea(box);
-
-    this.repaint(box, params);
-    this.placeHandles(box, params);
   }
 
   /** The grabbing area: bigger than the drawing and OUTSIDE the box, so it changes no measure. */
