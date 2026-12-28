@@ -12,6 +12,7 @@
 import Sortable from "sortablejs";
 import { invoke } from "@tauri-apps/api/core";
 import { getSections } from "../database/db";
+import type { Section } from "../types/database";
 import {
   currentProject,
   expandedSections,
@@ -58,6 +59,23 @@ function setDropIndicator(el: HTMLElement | null, kind: "child" | "blocked" | nu
   if (el && kind) el.classList.add(kind === "child" ? "drop-as-child" : "drop-blocked");
 }
 
+/** The row the database receives for the moved section (snake_case, null for the empty fields). */
+function sectionUpdatePayload(section: Section) {
+  return {
+    id: section.id,
+    project_id: section.project_id,
+    parent_id: section.parent_id ?? null,
+    name: section.name,
+    order_index: section.order_index,
+    bg_color: section.bg_color ?? null,
+    text_color: section.text_color ?? null,
+    box_style: section.box_style ?? null,
+    section_type: section.section_type ?? null,
+    created_at: section.created_at,
+    updated_at: section.updated_at,
+  };
+}
+
 // Persisti lo spostamento di una sezione: aggiorna parent_id + order_index
 // della sezione spostata, poi ricompatta gli ordini dei fratelli in origine e
 // destinazione. Stesso pattern dei documenti cross-section, senza toccare il
@@ -93,19 +111,7 @@ export async function persistMove(
     // di default sul payload JS; solo i parametri primitivi dei command sono
     // auto-convertiti a camelCase.
     await invoke("db_update_section", {
-      section: {
-        id: section.id,
-        project_id: section.project_id,
-        parent_id: section.parent_id ?? null,
-        name: section.name,
-        order_index: section.order_index,
-        bg_color: section.bg_color ?? null,
-        text_color: section.text_color ?? null,
-        box_style: section.box_style ?? null,
-        section_type: section.section_type ?? null,
-        created_at: section.created_at,
-        updated_at: section.updated_at,
-      },
+      section: sectionUpdatePayload(section),
     });
 
     // 2) Ricompatta ordini destinazione
