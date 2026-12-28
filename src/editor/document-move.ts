@@ -32,6 +32,7 @@ export async function moveDocumentTo(docId: string, toSectionId: string, index: 
         .sort((a, b) => a.order_index - b.order_index);
       await updateDocumentsOrder(origin.map((d, i) => [d.id, i] as [string, number]));
       doc.section_id = toSectionId;
+      doc.order_index = at;
       doc.updated_at = Date.now();
       await updateDocument(doc);
     }
