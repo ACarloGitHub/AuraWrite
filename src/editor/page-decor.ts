@@ -133,14 +133,18 @@ export interface BorderBox {
  * no room for it: the rule never leaves the page, and the border never claims
  * more than the smallest margin allows.
  */
-export function borderBox(area: TextArea, border: PageBorder): BorderBox {
-  const stroke = borderStrokePx(border);
-  const room = Math.min(
+function roomAround(area: TextArea): number {
+  return Math.min(
     area.left,
     area.top,
     area.sheetWidth - area.left - area.width,
     area.sheetHeight - area.top - area.height,
   );
+}
+
+export function borderBox(area: TextArea, border: PageBorder): BorderBox {
+  const stroke = borderStrokePx(border);
+  const room = roomAround(area);
   const paddingPx = Math.max(0, Math.min(border.paddingCm * CM_TO_PX, room - stroke));
   // The clamp keeps every side inside the sheet even when the margin is
   // smaller than the rule itself (a full-bleed page): the rule then sits on
