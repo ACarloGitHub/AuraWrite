@@ -167,37 +167,36 @@ function insertFromFields(view: EditorView): void {
   hideDropdown();
 }
 
+function onPickerOver(e: MouseEvent): void {
+  const cell = (e.target as HTMLElement).closest<HTMLElement>(".table-picker-grid__cell");
+  if (!cell) return;
+  highlight(Number(cell.dataset.rows), Number(cell.dataset.cols));
+}
+
+function onPickerClick(e: MouseEvent, view: EditorView): void {
+  const target = e.target as HTMLElement;
+
+  const cell = target.closest<HTMLElement>(".table-picker-grid__cell");
+  if (cell) {
+    e.preventDefault();
+    createTable(Number(cell.dataset.rows), Number(cell.dataset.cols), view);
+    hideDropdown();
+    return;
+  }
+
+  if (target.closest("#table-insert-apply")) {
+    e.preventDefault();
+    insertFromFields(view);
+  }
+}
+
 export function setupTableToolbar(view: EditorView): void {
   const dropdown = createDropdown();
 
-  const insert = (rows: number, cols: number) => {
-    createTable(rows, cols, view);
-    hideDropdown();
-  };
-
   // The grid: hovering lights the block up, a click inserts that size.
-  dropdown.addEventListener("mouseover", (e: MouseEvent) => {
-    const cell = (e.target as HTMLElement).closest<HTMLElement>(".table-picker-grid__cell");
-    if (!cell) return;
-    highlight(Number(cell.dataset.rows), Number(cell.dataset.cols));
-  });
+  dropdown.addEventListener("mouseover", onPickerOver);
   dropdown.addEventListener("mouseleave", () => highlight(0, 0));
-
-  dropdown.addEventListener("click", (e: MouseEvent) => {
-    const target = e.target as HTMLElement;
-
-    const cell = target.closest<HTMLElement>(".table-picker-grid__cell");
-    if (cell) {
-      e.preventDefault();
-      insert(Number(cell.dataset.rows), Number(cell.dataset.cols));
-      return;
-    }
-
-    if (target.closest("#table-insert-apply")) {
-      e.preventDefault();
-      insertFromFields(view);
-    }
-  });
+  dropdown.addEventListener("click", (e: MouseEvent) => onPickerClick(e, view));
 
   // Enter in either field inserts, as in the picker both word processors show.
   const onKey = (e: KeyboardEvent) => {
