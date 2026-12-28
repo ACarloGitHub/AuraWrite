@@ -204,22 +204,7 @@ async function fetchSynonyms(view: EditorView, word: string): Promise<void> {
     if (synonyms.length === 0) {
       body.innerHTML = `<div class="synonym-popup__empty">No synonyms found</div>`;
     } else {
-      const limited = synonyms.slice(0, MAX_SYNONYMS);
-      body.innerHTML = `
-        <div class="synonym-popup__list">
-          ${limited.map((s) => `<button class="synonym-popup__item" data-synonym="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
-        </div>
-      `;
-
-      body.querySelectorAll(".synonym-popup__item").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const synonym = (btn as HTMLElement).dataset.synonym;
-          if (synonym && currentWord) {
-            replaceWordWithSynonym(view, synonym);
-          }
-          removeSynonymPopup();
-        });
-      });
+      renderSynonymList(body, synonyms, view);
     }
   } catch {
     if (run !== fetchGeneration) return;
@@ -232,6 +217,25 @@ async function fetchSynonyms(view: EditorView, word: string): Promise<void> {
   } finally {
     if (run === fetchGeneration) isSynonymFetching = false;
   }
+}
+
+function renderSynonymList(body: Element, synonyms: string[], view: EditorView): void {
+  const limited = synonyms.slice(0, MAX_SYNONYMS);
+  body.innerHTML = `
+    <div class="synonym-popup__list">
+      ${limited.map((s) => `<button class="synonym-popup__item" data-synonym="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
+    </div>
+  `;
+
+  body.querySelectorAll(".synonym-popup__item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const synonym = (btn as HTMLElement).dataset.synonym;
+      if (synonym && currentWord) {
+        replaceWordWithSynonym(view, synonym);
+      }
+      removeSynonymPopup();
+    });
+  });
 }
 
 function replaceWordWithSynonym(view: EditorView, synonym: string): void {
