@@ -101,6 +101,32 @@ function createValueOf(table: PMNode, map: TableMap): (cellPos: number) => numbe
   return valueOf;
 }
 
+/** Riscrive il testo di una cella alla posizione data: primo paragrafo, o paragrafo nuovo. */
+function writeCellText(doc: PMNode, tr: Transaction, pos: number, text: string): void {
+  const $pos = doc.resolve(pos);
+  const cell = $pos.parent;
+  const schema = doc.type.schema;
+  const first = cell.firstChild;
+  const replacement = text ? [schema.text(text)] : [];
+  // Si riscrive il TESTO del primo paragrafo, non tutta la cella: sostituire il
+  // contenuto intero mandava il cursore sul confine della cella, e il confine è
+  // già la cella dopo — il «0 nella cella a fianco» nasceva da qui.
+  if (first && first.type.name === "paragraph") {
+    const textStart = pos + 1;
+    tr.replaceWith(textStart, textStart + first.content.size, replacement);
+    // Una cella con più blocchi tiene il primo e perde gli altri: il risultato è
+    // un numero, non un testo lungo.
+    if (cell.childCount > 1) {
+      const firstSize = first.nodeSize - first.content.size + replacement.reduce((n, node) => n + node.nodeSize, 0);
+      tr.delete(pos + firstSize, pos + cell.content.size);
+    }
+  } else {
+    const paragraph = schema.nodes.paragraph;
+    if (!paragraph) return;
+    tr.replaceWith(pos, pos + cell.content.size, paragraph.create({}, replacement));
+  }
+}
+
 /**
  * Bring every cell that carries a formula (or a number format) up to date; true
  * when something changed. Positions are collected on the untouched document and
@@ -177,30 +203,7 @@ export function recomputeTables(doc: PMNode, tr: Transaction, skip?: ReadonlySet
     tr.setNodeMarkup(edit.pos, undefined, edit.attrs);
   }
   edits.sort((a, b) => b.pos - a.pos);
-  for (const edit of edits) {
-    const $pos = doc.resolve(edit.pos);
-    const cell = $pos.parent;
-    const schema = doc.type.schema;
-    const first = cell.firstChild;
-    const replacement = edit.text ? [schema.text(edit.text)] : [];
-    // Si riscrive il TESTO del primo paragrafo, non tutta la cella: sostituire il
-    // contenuto intero mandava il cursore sul confine della cella, e il confine è
-    // già la cella dopo — il «0 nella cella a fianco» nasceva da qui.
-    if (first && first.type.name === "paragraph") {
-      const textStart = edit.pos + 1;
-      tr.replaceWith(textStart, textStart + first.content.size, replacement);
-      // Una cella con più blocchi tiene il primo e perde gli altri: il risultato è
-      // un numero, non un testo lungo.
-      if (cell.childCount > 1) {
-        const firstSize = first.nodeSize - first.content.size + replacement.reduce((n, node) => n + node.nodeSize, 0);
-        tr.delete(edit.pos + firstSize, edit.pos + cell.content.size);
-      }
-    } else {
-      const paragraph = schema.nodes.paragraph;
-      if (!paragraph) continue;
-      tr.replaceWith(edit.pos, edit.pos + cell.content.size, paragraph.create({}, replacement));
-    }
-  }
+  for (const edit of edits) writeCellText(doc, tr, edit.pos, edit.text);
   return edits.length > 0 || attrEdits.length > 0;
 }
 
