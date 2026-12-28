@@ -163,15 +163,25 @@ export function openFileInCodeMirror(
 
   // UI: hide the ProseMirror content inside the same box, drop the document
   // padding, disable the formatting toolbar and the Suggestions button.
-  const pm = editorArea.querySelector(".ProseMirror") as HTMLElement | null;
-  if (pm) pm.style.display = "none";
-  editorArea.style.padding = "0";
-  document.body.classList.add("codemirror-mode");
-
-  const suggestionsBtn = document.getElementById("btn-suggestions") as HTMLButtonElement | null;
-  if (suggestionsBtn) suggestionsBtn.disabled = true;
+  applyCodeMirrorShell(true);
 
   notifyCodeMirrorChanged();
+}
+
+function applyCodeMirrorShell(active: boolean): void {
+  const editorArea = document.getElementById("editor");
+  if (editorArea) {
+    editorArea.style.padding = active ? "0" : "";
+    const pm = editorArea.querySelector(".ProseMirror") as HTMLElement | null;
+    if (pm) pm.style.display = active ? "none" : "";
+  }
+  if (active) {
+    document.body.classList.add("codemirror-mode");
+  } else {
+    document.body.classList.remove("codemirror-mode");
+  }
+  const suggestionsBtn = document.getElementById("btn-suggestions") as HTMLButtonElement | null;
+  if (suggestionsBtn) suggestionsBtn.disabled = active;
 }
 
 /** Close the CodeMirror editor, saving pending changes, and restore the UI. */
@@ -193,16 +203,7 @@ export function closeCodeMirror(): void {
   codeOriginal = null;
   codeSave = null;
 
-  const editorArea = document.getElementById("editor");
-  if (editorArea) {
-    editorArea.style.padding = "";
-    const pm = editorArea.querySelector(".ProseMirror") as HTMLElement | null;
-    if (pm) pm.style.display = "";
-  }
-  document.body.classList.remove("codemirror-mode");
-
-  const suggestionsBtn = document.getElementById("btn-suggestions") as HTMLButtonElement | null;
-  if (suggestionsBtn) suggestionsBtn.disabled = false;
+  applyCodeMirrorShell(false);
 
   notifyCodeMirrorChanged();
 }
