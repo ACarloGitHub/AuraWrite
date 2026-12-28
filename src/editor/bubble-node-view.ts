@@ -167,8 +167,14 @@ export class BubbleNodeView implements NodeView {
       this.dom.setAttribute("data-aw-bubble", params.body);
     }
 
+    this.syncSvg(layout, attrs);
+    this.placeHandles(layout);
+  }
+
+  /** The drawing: rebuilt only when its style changes, moved with the geometry. */
+  private syncSvg(layout: BubbleLayout, attrs: Record<string, unknown>): void {
     const shadow = bubbleShadowOf(attrs);
-    const styleKey = bubbleStyleKey(params, shadow);
+    const styleKey = bubbleStyleKey(layout.params, shadow);
     if (styleKey !== this.styleKey || !this.svg) {
       this.styleKey = styleKey;
       this.svg?.remove();
@@ -186,7 +192,6 @@ export class BubbleNodeView implements NodeView {
     }
     this.svg.style.left = `${-layout.bodyLeft}px`;
     this.svg.style.top = `${-layout.bodyTop}px`;
-    this.placeHandles(layout);
   }
 
   private placeHandles(layout: BubbleLayout): void {
