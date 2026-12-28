@@ -125,13 +125,6 @@ export class ShapeNodeView implements NodeView {
     return (node?.attrs ?? {}) as Record<string, unknown>;
   }
 
-  /** The kind of the node this view is showing right now. */
-  private kindOf(): string {
-    const pos = this.getPos();
-    const node = pos == null ? null : this.view.state.doc.nodeAt(pos);
-    return normalizeShapeParams((node?.attrs ?? {}) as Record<string, unknown>).kind;
-  }
-
   private bindEvents(): void {
     this.dom.addEventListener("click", (e) => {
       e.stopPropagation();
