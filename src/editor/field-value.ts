@@ -160,26 +160,28 @@ function pictureLiteral(s: string): string {
   return `'${s.replace(/'/g, "''")}'`;
 }
 
+/** Un token nella picture di Word che lo rilegge. */
+function docxToken(tok: Token): string {
+  switch (tok.t) {
+    case "lit": return pictureLiteral(tok.s);
+    case "year": return tok.long ? "yyyy" : "yy";
+    case "month":
+      return tok.style === "num" ? "M" : tok.style === "num2" ? "MM"
+        : tok.style === "longText" ? "MMMM" : "MMM";
+    case "day": return tok.pad ? "dd" : "d";
+    case "weekday": return tok.long ? "dddd" : "ddd";
+    case "hour24": return tok.pad ? "HH" : "H";
+    case "hour12": return tok.pad ? "hh" : "h";
+    case "minute": return "mm";
+    case "second": return "ss";
+    case "ampm": return "AM/PM";
+  }
+}
+
 /** The picture Word writes for these tokens, and reads back. */
 export function docxPicture(fmt: DtFormat): string {
   let out = "";
-  for (const tok of fmt.tokens) {
-    switch (tok.t) {
-      case "lit": out += pictureLiteral(tok.s); break;
-      case "year": out += tok.long ? "yyyy" : "yy"; break;
-      case "month":
-        out += tok.style === "num" ? "M" : tok.style === "num2" ? "MM"
-          : tok.style === "longText" ? "MMMM" : "MMM";
-        break;
-      case "day": out += tok.pad ? "dd" : "d"; break;
-      case "weekday": out += tok.long ? "dddd" : "ddd"; break;
-      case "hour24": out += tok.pad ? "HH" : "H"; break;
-      case "hour12": out += tok.pad ? "hh" : "h"; break;
-      case "minute": out += "mm"; break;
-      case "second": out += "ss"; break;
-      case "ampm": out += "AM/PM"; break;
-    }
-  }
+  for (const tok of fmt.tokens) out += docxToken(tok);
   return out;
 }
 
