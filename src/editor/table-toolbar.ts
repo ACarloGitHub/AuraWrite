@@ -37,6 +37,18 @@ function clamp(value: string, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
 }
 
+function createGridCell(rows: number, cols: number): HTMLButtonElement {
+  const cell = document.createElement("button");
+  cell.type = "button";
+  cell.dataset.cmd = "table-picker-cell";
+  cell.dataset.cmdKey = `${rows}x${cols}`;
+  cell.className = "table-picker-grid__cell";
+  cell.dataset.rows = String(rows);
+  cell.dataset.cols = String(cols);
+  cell.setAttribute("aria-label", `${cols} × ${rows}`);
+  return cell;
+}
+
 function createGrid(): HTMLElement {
   const grid = document.createElement("div");
   grid.className = "table-picker-grid";
@@ -44,15 +56,7 @@ function createGrid(): HTMLElement {
     const line = document.createElement("div");
     line.className = "table-picker-grid__row";
     for (let cols = 1; cols <= GRID_COLS; cols++) {
-      const cell = document.createElement("button");
-      cell.type = "button";
-      cell.dataset.cmd = "table-picker-cell";
-      cell.dataset.cmdKey = `${rows}x${cols}`;
-      cell.className = "table-picker-grid__cell";
-      cell.dataset.rows = String(rows);
-      cell.dataset.cols = String(cols);
-      cell.setAttribute("aria-label", `${cols} × ${rows}`);
-      line.appendChild(cell);
+      line.appendChild(createGridCell(rows, cols));
     }
     grid.appendChild(line);
   }
