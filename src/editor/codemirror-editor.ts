@@ -127,8 +127,9 @@ export function getCodeContent(): string | null {
 /** Save the open CodeMirror file (no-op if none). Returns whether it saved. */
 export async function saveCodeFile(): Promise<boolean> {
   if (!codeView || !codePath || !codeSave) return false;
-  await codeSave(codePath, codeView.state.doc.toString());
-  codeOriginal = codeView.state.doc.toString();
+  const saved = codeView.state.doc.toString();
+  await codeSave(codePath, saved);
+  codeOriginal = saved;
   return true;
 }
 
