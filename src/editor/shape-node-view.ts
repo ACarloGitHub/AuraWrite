@@ -89,6 +89,42 @@ function rotatedShift(drag: ShapeDrag, rotation: number): { sx: number; sy: numb
   };
 }
 
+/**
+ * What one corner's movement means.
+ *
+ * `base` is the head's top rear corner and `mirror` its bottom one: both change
+ * the head's width, symmetrically, and the sign makes them behave the same for
+ * a hand pulling away from the axis. The ellipse's four extremes move one side
+ * each and leave the opposite one where it is.
+ */
+function partState(part: ShapePart, start: ShapeState, dx: number, dy: number): ShapeDrag {
+  switch (part) {
+    case "tip":
+      return dragShapeTip(start, dx);
+    case "base":
+      return dragShapeHead(start, -dy);
+    case "mirror":
+      return dragShapeHead(start, dy);
+    case "body":
+      return dragShapeBody(start, dx, dy);
+    case "bend":
+      return dragShapeBend(start, dy);
+    case "scale":
+      return dragShapeScale(start, dx, dy);
+    case "east":
+    case "west":
+    case "north":
+    case "south":
+      return dragShapeEdge(part, start, dx, dy);
+    case "cusp":
+      return dragBraceCusp(start, dx);
+    default:
+      // A part this kind does not have: its handle is hidden, so no hand can
+      // reach it. The document keeps the numbers it had.
+      return { ...start, shiftX: 0, shiftY: 0 };
+  }
+}
+
 export class ShapeNodeView implements NodeView {
   dom: HTMLElement;
   private hit: HTMLElement;
@@ -237,7 +273,7 @@ export class ShapeNodeView implements NodeView {
       getPos: this.getPos,
       event: e,
       onMove: (dx, dy) => {
-        const drag = this.partState(part, start, dx, dy);
+        const drag = partState(part, start, dx, dy);
         this.paintState(drag);
         if (freeSpec) {
           const { sx, sy } = rotatedShift(drag, rotation);
@@ -246,7 +282,7 @@ export class ShapeNodeView implements NodeView {
         }
       },
       onCommit: (dx, dy) => {
-        const drag = this.partState(part, start, dx, dy);
+        const drag = partState(part, start, dx, dy);
         const patch: Record<string, unknown> = {
           width: drag.box.width,
           height: drag.box.height,
@@ -267,42 +303,6 @@ export class ShapeNodeView implements NodeView {
         setShapeAttrs(this.view, patch);
       },
     });
-  }
-
-  /**
-   * What one corner's movement means.
-   *
-   * `base` is the head's top rear corner and `mirror` its bottom one: both change
-   * the head's width, symmetrically, and the sign makes them behave the same for
-   * a hand pulling away from the axis. The ellipse's four extremes move one side
-   * each and leave the opposite one where it is.
-   */
-  private partState(part: ShapePart, start: ShapeState, dx: number, dy: number): ShapeDrag {
-    switch (part) {
-      case "tip":
-        return dragShapeTip(start, dx);
-      case "base":
-        return dragShapeHead(start, -dy);
-      case "mirror":
-        return dragShapeHead(start, dy);
-      case "body":
-        return dragShapeBody(start, dx, dy);
-      case "bend":
-        return dragShapeBend(start, dy);
-      case "scale":
-        return dragShapeScale(start, dx, dy);
-      case "east":
-      case "west":
-      case "north":
-      case "south":
-        return dragShapeEdge(part, start, dx, dy);
-      case "cusp":
-        return dragBraceCusp(start, dx);
-      default:
-        // A part this kind does not have: its handle is hidden, so no hand can
-        // reach it. The document keeps the numbers it had.
-        return { ...start, shiftX: 0, shiftY: 0 };
-    }
   }
 
   // ------------------------------------------------------------- the paint
