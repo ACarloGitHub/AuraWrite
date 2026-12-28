@@ -162,6 +162,10 @@ export function borderBox(area: TextArea, border: PageBorder): BorderBox {
 export const PAGE_DECOR_EVENT = "aurawrite:page-decor-changed";
 
 /** A colour the two formats can write and read back: `#rrggbb` only. */
+function numberOr(value: unknown, fallback: number): number {
+  return Number(value) || fallback;
+}
+
 function readColor(value: unknown, fallback: string): string {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : fallback;
 }
@@ -170,9 +174,9 @@ function readBorder(raw: unknown): PageBorder | null {
   const b = raw as Partial<PageBorder> | null | undefined;
   if (!b || typeof b !== "object") return null;
   return {
-    widthPt: clamp(Number(b.widthPt) || DEFAULT_PAGE_BORDER.widthPt, 0.25, 20),
+    widthPt: clamp(numberOr(b.widthPt, DEFAULT_PAGE_BORDER.widthPt), 0.25, 20),
     color: readColor(b.color, DEFAULT_PAGE_BORDER.color),
-    paddingCm: clamp(Number(b.paddingCm) || 0, 0, 5),
+    paddingCm: clamp(numberOr(b.paddingCm, 0), 0, 5),
   };
 }
 
@@ -183,8 +187,8 @@ function readWatermark(raw: unknown): PageWatermark | null {
     text: w.text,
     font: typeof w.font === "string" && w.font ? w.font : DEFAULT_WATERMARK.font,
     color: readColor(w.color, DEFAULT_WATERMARK.color),
-    angle: clamp(Number(w.angle) || 0, -180, 180),
-    transparency: clamp(Number(w.transparency) || 0, 0, 100),
+    angle: clamp(numberOr(w.angle, 0), -180, 180),
+    transparency: clamp(numberOr(w.transparency, 0), 0, 100),
   };
 }
 
