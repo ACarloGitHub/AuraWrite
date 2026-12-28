@@ -64,6 +64,11 @@ import { clampFreeOffset, parseFreeSpec } from "./free-layout";
 /** Smallest grabbing area a shape offers, so a tiny arrow can still be caught. */
 const MIN_HIT_PX = 26;
 
+/** True when the event lands on one of the handles this view owns. */
+function isOwnHandle(target: EventTarget | null): boolean {
+  return isCornerHandle(target) || isRotateHandle(target) || isShapeHandle(target);
+}
+
 export class ShapeNodeView implements NodeView {
   dom: HTMLElement;
   private hit: HTMLElement;
@@ -138,7 +143,7 @@ export class ShapeNodeView implements NodeView {
       if (e.button !== 0) return;
       const target = e.target as HTMLElement;
       // Every handle runs its own gesture and never starts a free drag.
-      if (isCornerHandle(target) || isRotateHandle(target) || isShapeHandle(target)) return;
+      if (isOwnHandle(target)) return;
       e.preventDefault();
       this.selectShape();
       // The same gesture the photo and the box use: pressing and moving takes
@@ -151,7 +156,7 @@ export class ShapeNodeView implements NodeView {
 
   /** PM must not place a cursor or start a selection on the handles we own. */
   stopEvent(e: Event): boolean {
-    return isCornerHandle(e.target) || isRotateHandle(e.target) || isShapeHandle(e.target);
+    return isOwnHandle(e.target);
   }
 
   private selectShape(): void {
