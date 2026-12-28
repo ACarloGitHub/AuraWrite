@@ -44,6 +44,20 @@ function normalizeAngle(value: number): number {
   return ((value % 360) + 360) % 360;
 }
 
+/** The Free button: one fixed word, pressed when the element is out of the flow. */
+function syncFreeButton(isFree: boolean): void {
+  const freeBtn = el<HTMLButtonElement>("elem-free");
+  if (!freeBtn) return;
+  // One fixed word, pressed when the element is out of the flow (Carlo, 02-12): a
+  // toggle shows what it activates, and a label that changes width moves its
+  // neighbours on every click.
+  freeBtn.textContent = "Free";
+  freeBtn.title = isFree
+    ? "Put this element back between the paragraphs"
+    : "Take this element out of the text flow";
+  setPressed(freeBtn, isFree);
+}
+
 /** Bind the common controls once, at startup. */
 export function setupElementBar(view: EditorView): void {
   el("elem-free")?.addEventListener("click", () => {
@@ -157,17 +171,7 @@ export function syncElementBar(view: EditorView): void {
   const type = elementTypeOf(target.node);
   const categoryManaged = !!surfaceForSection(type?.toolbarSection);
 
-  const freeBtn = el<HTMLButtonElement>("elem-free");
-  if (freeBtn) {
-    // One fixed word, pressed when the element is out of the flow (Carlo, 02-12): a
-    // toggle shows what it activates, and a label that changes width moves its
-    // neighbours on every click.
-    freeBtn.textContent = "Free";
-    freeBtn.title = isFree
-      ? "Put this element back between the paragraphs"
-      : "Take this element out of the text flow";
-    setPressed(freeBtn, isFree);
-  }
+  syncFreeButton(isFree);
 
   const alignButtons: Record<string, HTMLElement | null> = {
     left: el("elem-align-left"),
