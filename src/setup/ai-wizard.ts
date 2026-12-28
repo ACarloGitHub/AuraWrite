@@ -12,6 +12,7 @@ let currentStep: WizardStep = "welcome";
 let hwData: HardwareInfo | null = null;
 let selectedModelId: string | null = null;
 let selectedQuantId: string | null = null;
+let downloadRun = 0;
 
 export function shouldShowWizard(): boolean {
   return !localStorage.getItem(WIZARD_KEY);
@@ -230,6 +231,8 @@ function renderStep(): void {
         skipBtn.style.display = "none";
 
         (async () => {
+          const myRun = ++downloadRun;
+          const runIsCurrent = () => currentStep === "download" && myRun === downloadRun;
           const statusEl = document.getElementById("wizard-download-status");
           try {
             let variant = hwData?.recommended_llamacpp_variant || "cpu";
@@ -243,6 +246,7 @@ function renderStep(): void {
                   await invoke("resources_download_llamacpp_variant", { variant: "cpu" });
                   if (statusEl) statusEl.innerHTML = `<p>Step 1/2: llama.cpp (CPU fallback) ✓</p><p>Step 2/2: Downloading model...</p>`;
                 } catch (e2) {
+                  if (!runIsCurrent()) return;
                   if (statusEl) statusEl.innerHTML = `<p style="color:var(--error);">Failed to download llama.cpp: ${e2 instanceof Error ? e2.message : String(e2)}</p><p>You can try again from Preferences → Local Models.</p>`;
                   nextBtn.style.display = "";
                   nextBtn.textContent = "Close";
@@ -269,10 +273,12 @@ function renderStep(): void {
               mmprojSha256: model.mmproj_sha256 || null,
             });
 
+            if (!runIsCurrent()) return;
             if (statusEl) statusEl.innerHTML = `<p style="color:#4caf50;">✓ All downloads complete!</p>`;
             currentStep = "done";
             renderStep();
           } catch (e) {
+            if (!runIsCurrent()) return;
             if (statusEl) {
               statusEl.innerHTML = `<p style="color:var(--error);">Download failed: ${e instanceof Error ? e.message : String(e)}</p><p>You can try again from Preferences → Local Models.</p>`;
             }
