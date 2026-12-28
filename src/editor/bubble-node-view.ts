@@ -57,6 +57,13 @@ function opacityStyleOf(attrs: Record<string, unknown>): string | null {
   return isFinite(opacity) && opacity < 100 ? String(Math.max(0, opacity) / 100) : null;
 }
 
+/** The gap a float leaves to the text, or null when the element does not float. */
+function floatGapStyleOf(attrs: Record<string, unknown>, align: string): string | null {
+  const floating =
+    !attrs.free && isWrapping(parseTextCondition(attrs.wrap)) && (align === "left" || align === "right");
+  return floating ? `${floatGapPx(attrs, "bubble")}px` : null;
+}
+
 export class BubbleNodeView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement;
@@ -126,9 +133,7 @@ export class BubbleNodeView implements NodeView {
 
     setStyleCached(this.applied, this.dom, "transform", transformStyleOf(attrs));
     setStyleCached(this.applied, this.dom, "opacity", opacityStyleOf(attrs));
-    const floating =
-      !attrs.free && isWrapping(parseTextCondition(attrs.wrap)) && (align === "left" || align === "right");
-    setStyleCached(this.applied, this.dom, "--aw-float-gap", floating ? `${floatGapPx(attrs, "bubble")}px` : null);
+    setStyleCached(this.applied, this.dom, "--aw-float-gap", floatGapStyleOf(attrs, align));
 
     // The text's air and the ellipse's inset are applied with the geometry, in
     // `paint`: they follow the box's measure.
