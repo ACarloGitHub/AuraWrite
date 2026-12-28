@@ -142,6 +142,8 @@ function renderStep(): void {
       title.textContent = "Choose a Model";
       if (!hwData) {
         body.innerHTML = `<p style="color:var(--error);">Hardware info not available. Please go back and retry.</p>`;
+        backBtn.style.display = "";
+        backBtn.onclick = () => { currentStep = "hardware"; renderStep(); };
         nextBtn.disabled = true;
         break;
       }
