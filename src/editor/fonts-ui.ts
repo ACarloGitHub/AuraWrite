@@ -218,17 +218,19 @@ export async function initUserFonts(fonts: {
  * folder holds now. The declared faces stay: they are what the document on
  * screen is using, and a face whose file has gone simply falls back.
  */
+function reloadFontSelect(select: HTMLSelectElement): void {
+  const current = select.value;
+  select.querySelectorAll("option[data-user-font]").forEach((option) => option.remove());
+  delete select.dataset.userFonts;
+  if (current) ensureFontOption(select, current);
+}
+
 export function reloadUserFonts(): void {
   filesByFamily = null;
   loading = null;
   optionCache = null;
 
-  for (const select of fontSelects()) {
-    const current = select.value;
-    select.querySelectorAll("option[data-user-font]").forEach((option) => option.remove());
-    delete select.dataset.userFonts;
-    if (current) ensureFontOption(select, current);
-  }
+  for (const select of fontSelects()) reloadFontSelect(select);
 
   void loadFiles();
 }
