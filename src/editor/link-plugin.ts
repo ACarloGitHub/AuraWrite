@@ -324,32 +324,36 @@ export function closeLinkPopover(): void {
   closePopover();
 }
 
+function handleLinkMouseDown(view: EditorView, event: MouseEvent): boolean {
+  const target = event.target as HTMLElement;
+  if (target.closest(".link-popover")) return false;
+
+  if (popoverEl && !popoverEl.classList.contains("hidden")) {
+    closePopover();
+  }
+  return false;
+}
+
+function handleLinkClick(view: EditorView, event: MouseEvent): boolean {
+  const target = event.target as HTMLElement;
+  const linkEl = target.closest("a");
+  if (linkEl && view.dom.contains(linkEl)) {
+    const href = linkEl.getAttribute("href");
+    if (href) {
+      event.preventDefault();
+      const range = linkRangeFromDom(view, linkEl, href);
+      showPopover(view, href, range, range);
+    }
+  }
+  return false;
+}
+
 export const linkPopoverPlugin = new Plugin({
   key: linkPluginKey,
   props: {
     handleDOMEvents: {
-      mousedown: (view, event) => {
-        const target = event.target as HTMLElement;
-        if (target.closest(".link-popover")) return false;
-
-        if (popoverEl && !popoverEl.classList.contains("hidden")) {
-          closePopover();
-        }
-        return false;
-      },
-      click: (view, event) => {
-        const target = event.target as HTMLElement;
-        const linkEl = target.closest("a");
-        if (linkEl && view.dom.contains(linkEl)) {
-          const href = linkEl.getAttribute("href");
-          if (href) {
-            event.preventDefault();
-            const range = linkRangeFromDom(view, linkEl, href);
-            showPopover(view, href, range, range);
-          }
-        }
-        return false;
-      },
+      mousedown: handleLinkMouseDown,
+      click: handleLinkClick,
     },
   },
 });
