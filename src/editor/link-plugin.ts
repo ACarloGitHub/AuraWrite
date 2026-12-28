@@ -267,7 +267,7 @@ function closePopoverAndFocus(): void {
   view?.focus();
 }
 
-function isInsideLink(view: EditorView): { pos: number; href: string } | null {
+function linkOnAncestors(view: EditorView): { pos: number; href: string } | null {
   const { state } = view;
   const { $from } = state.selection;
   const linkType = state.schema.marks.link;
@@ -281,6 +281,15 @@ function isInsideLink(view: EditorView): { pos: number; href: string } | null {
     }
   }
 
+  return null;
+}
+
+function linkBeforeCursor(view: EditorView): { pos: number; href: string } | null {
+  const { state } = view;
+  const { $from } = state.selection;
+  const linkType = state.schema.marks.link;
+  if (!linkType) return null;
+
   const nodeBefore = $from.nodeBefore;
   if (nodeBefore && nodeBefore.isText) {
     const linkMark = nodeBefore.marks.find((m) => m.type === linkType);
@@ -290,6 +299,11 @@ function isInsideLink(view: EditorView): { pos: number; href: string } | null {
   }
 
   return null;
+}
+
+function isInsideLink(view: EditorView): { pos: number; href: string } | null {
+  if (!view.state.schema.marks.link) return null;
+  return linkOnAncestors(view) ?? linkBeforeCursor(view);
 }
 
 export function openLinkPopover(view: EditorView): void {
