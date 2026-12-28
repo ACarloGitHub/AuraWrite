@@ -261,22 +261,22 @@ export class BubbleNodeView implements NodeView {
   // ------------------------------------------------------------- events
 
   private bindEvents(): void {
-    this.dom.addEventListener("mousedown", (e: MouseEvent) => {
-      if (e.button !== 0) return;
-      const target = e.target as HTMLElement;
-      // Every handle runs its own gesture and never starts a free drag.
-      if (isCornerHandle(target) || isRotateHandle(target) || isShapeHandle(target)) return;
-      // Pressing the balloon's surface (the grip, the box's air, the tail's
-      // area) selects it and moves it with the hand. A press on the text falls
-      // through to normal editing.
-      if (target !== this.grip && target !== this.dom) return;
-      e.preventDefault();
-      e.stopPropagation();
-      this.selectBubble();
-      void import("./free-drag").then((m) =>
-        m.startFreeDrag(this.view, this.getPos, this.dom, e),
-      );
-    });
+    this.dom.addEventListener("mousedown", (e: MouseEvent) => this.onDomMouseDown(e));
+  }
+
+  private onDomMouseDown(e: MouseEvent): void {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    // Every handle runs its own gesture and never starts a free drag.
+    if (isCornerHandle(target) || isRotateHandle(target) || isShapeHandle(target)) return;
+    // Pressing the balloon's surface (the grip, the box's air, the tail's
+    // area) selects it and moves it with the hand. A press on the text falls
+    // through to normal editing.
+    if (target !== this.grip && target !== this.dom) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.selectBubble();
+    void import("./free-drag").then((m) => m.startFreeDrag(this.view, this.getPos, this.dom, e));
   }
 
   stopEvent(e: Event): boolean {
