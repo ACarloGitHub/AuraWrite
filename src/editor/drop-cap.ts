@@ -224,6 +224,19 @@ export function syncDropCapInputs(view: EditorView): void {
 // the DOM, so the letter is written there by hand, with the same numbers.
 // ---------------------------------------------------------------------------
 
+/**
+ * La dimensione della lettera nel markup: senza interlinea scelta il ritmo
+ * predefinito del foglio (1.5 per riga, in em); con `data-line-height` la stessa
+ * formula CSS del blocco (--aw-lh x naturale), cosi' il foglio mostra la
+ * lettera che l'editor riserva. I titoli usano la naturale dei titoli.
+ */
+function dropCapFontSize(lines: number, block: HTMLElement): string {
+  const lh = block.getAttribute("data-line-height");
+  if (lh === null || lh.trim() === "") return `${(lines * 1.5).toFixed(2)}em`;
+  const natural = /^H[1-6]$/.test(block.tagName) ? "--aw-natural-h" : "--aw-natural";
+  return `calc(${lines} * 1em * var(--aw-lh, 1.5) * var(${natural}, 1.15))`;
+}
+
 /** E7: `<span class="aw-dropcap">` around the first visible letter of a paragraph. */
 export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean } = {}): void {
   let skipped = !opts.skipFirst;
@@ -251,8 +264,7 @@ export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean
       span.className = "aw-dropcap";
       span.setAttribute(
         "style",
-        // 1.5 = the default rhythm of the sheet: N line boxes become the size.
-        `float: left; font-size: ${(lines * 1.5).toFixed(2)}em; line-height: 1; margin-right: ${gap.toFixed(2)}cm;`,
+        `float: left; font-size: ${dropCapFontSize(lines, block)}; line-height: 1; margin-right: ${gap.toFixed(2)}cm;`,
       );
       range.surroundContents(span);
       break;
