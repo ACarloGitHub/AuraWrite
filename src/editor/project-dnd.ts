@@ -152,6 +152,16 @@ function resetGestureTracking(): void {
   setDropIndicator(null, null);
 }
 
+/** The .section-item a drag target belongs to, walking up from a descendant (or null). */
+function findSectionRow(start: HTMLElement): HTMLElement | null {
+  let cur: HTMLElement | null = start;
+  while (cur && cur !== document.body) {
+    if (cur.classList && cur.classList.contains("section-item")) return cur;
+    cur = cur.parentElement;
+  }
+  return null;
+}
+
 export function initSortable(): void {
   const projectEl = document.querySelector(".project-item.active") as HTMLElement;
   if (!projectEl) return;
@@ -201,14 +211,7 @@ export function initSortable(): void {
         const targetChanged = relatedEl !== lastRelated;
         if (targetChanged) {
           lastRelated = relatedEl;
-          let cur: HTMLElement | null = relatedEl;
-          while (cur && cur !== document.body) {
-            if (cur.classList && cur.classList.contains("section-item")) {
-              relatedSectionEl = cur;
-              break;
-            }
-            cur = cur.parentElement;
-          }
+          relatedSectionEl = findSectionRow(relatedEl);
           gestureTarget = relatedSectionEl;
           if (!relatedSectionEl) {
             setDropIndicator(null, null);
