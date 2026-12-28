@@ -55,6 +55,28 @@ function columnWeights(table: PMNode, width: number): (number | null)[] {
   return weights;
 }
 
+/** One id per distinct cell of the grid, so a merged cell appears once. */
+function ownerGridOf(map: TableMap, table: PMNode): { cells: PMNode[]; owner: number[][] } {
+  const cells: PMNode[] = [];
+  const idOfPos = new Map<number, number>();
+  const owner: number[][] = [];
+  for (let r = 0; r < map.height; r++) {
+    const line: number[] = [];
+    for (let c = 0; c < map.width; c++) {
+      const pos = map.map[r * map.width + c];
+      let id = idOfPos.get(pos);
+      if (id === undefined) {
+        id = cells.length;
+        idOfPos.set(pos, id);
+        cells.push(table.nodeAt(pos) as PMNode);
+      }
+      line.push(id);
+    }
+    owner.push(line);
+  }
+  return { cells, owner };
+}
+
 export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number): boolean {
   const { state } = view;
   if (!isInTable(state)) return false;
@@ -66,25 +88,7 @@ export function splitCellInto(view: EditorView, colsArg: number, rowsArg: number
   const { map, table, tableStart } = rect;
   const width = map.width;
   const height = map.height;
-
-  // The grid of owners: one id per distinct cell, so a merged cell appears once.
-  const cells: PMNode[] = [];
-  const idOfPos = new Map<number, number>();
-  const owner: number[][] = [];
-  for (let r = 0; r < height; r++) {
-    const line: number[] = [];
-    for (let c = 0; c < width; c++) {
-      const pos = map.map[r * width + c];
-      let id = idOfPos.get(pos);
-      if (id === undefined) {
-        id = cells.length;
-        idOfPos.set(pos, id);
-        cells.push(table.nodeAt(pos) as PMNode);
-      }
-      line.push(id);
-    }
-    owner.push(line);
-  }
+  const { cells, owner } = ownerGridOf(map, table);
 
   const { top, left, bottom, right } = rect;
   const regionWidth = right - left;
