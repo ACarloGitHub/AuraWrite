@@ -275,20 +275,23 @@ export async function cleanupOldVersions(documentId: string, keepCount: number):
   await dbInvoke("db_cleanup_old_versions", { documentId, keepCount });
 }
 
+/** The next version number of a document: one past the highest, or 1 with no versions. */
+function nextVersionNumber(versions: DocumentVersion[]): number {
+  return versions.length > 0 ? Math.max(...versions.map((v) => v.version_number)) + 1 : 1;
+}
+
 /**
  * Crea una versione del documento (chiamato solo al salvataggio MANUALE)
  */
 export async function saveDocumentVersion(document: Document): Promise<void> {
   // Ottieni il numero versione successivo
   const existingVersions = await getVersions(document.id);
-  const nextVersionNumber = existingVersions.length > 0 
-    ? Math.max(...existingVersions.map(v => v.version_number)) + 1 
-    : 1;
+  const nextNumber = nextVersionNumber(existingVersions);
 
   const version: DocumentVersion = {
     id: crypto.randomUUID(),
     document_id: document.id,
-    version_number: nextVersionNumber,
+    version_number: nextNumber,
     backup_path: "",
     content_json: document.content_json,
     word_count: document.word_count,
