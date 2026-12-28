@@ -139,13 +139,20 @@ export async function getSelectedImage(view: EditorView): Promise<SelectedImageI
   return { pos: info.pos, node: info.node, resolvedSrc };
 }
 
+async function updateSelectedImage(
+  view: EditorView,
+  patch: (attrs: Record<string, unknown>) => Record<string, unknown>,
+): Promise<boolean> {
+  const info = await getSelectedImage(view);
+  if (!info) return false;
+  return setNodeAttrs(view, info.pos, patch(info.node.attrs as Record<string, unknown>));
+}
+
 export async function setImageAspectLocked(
   view: EditorView,
   aspectLocked: boolean
 ): Promise<boolean> {
-  const info = await getSelectedImage(view);
-  if (!info) return false;
-  return setNodeAttrs(view, info.pos, { ...info.node.attrs, aspectLocked });
+  return updateSelectedImage(view, (attrs) => ({ ...attrs, aspectLocked }));
 }
 
 export async function setImageSize(
@@ -153,9 +160,7 @@ export async function setImageSize(
   width: number | null,
   height: number | null
 ): Promise<boolean> {
-  const info = await getSelectedImage(view);
-  if (!info) return false;
-  return setNodeAttrs(view, info.pos, { ...info.node.attrs, width, height });
+  return updateSelectedImage(view, (attrs) => ({ ...attrs, width, height }));
 }
 
 function imageMeasure(value: unknown): number {
@@ -170,26 +175,26 @@ export async function setImageWidth(
   view: EditorView,
   width: number
 ): Promise<boolean> {
-  const info = await getSelectedImage(view);
-  if (!info) return false;
-  const attrs: Record<string, unknown> = { ...info.node.attrs, width };
-  if (info.node.attrs.aspectLocked !== false) {
-    attrs.height = scaledImageMeasure(width, info.node.attrs.width, info.node.attrs.height);
-  }
-  return setNodeAttrs(view, info.pos, attrs);
+  return updateSelectedImage(view, (attrs) => {
+    const next: Record<string, unknown> = { ...attrs, width };
+    if (attrs.aspectLocked !== false) {
+      next.height = scaledImageMeasure(width, attrs.width, attrs.height);
+    }
+    return next;
+  });
 }
 
 export async function setImageHeight(
   view: EditorView,
   height: number
 ): Promise<boolean> {
-  const info = await getSelectedImage(view);
-  if (!info) return false;
-  const attrs: Record<string, unknown> = { ...info.node.attrs, height };
-  if (info.node.attrs.aspectLocked !== false) {
-    attrs.width = scaledImageMeasure(height, info.node.attrs.height, info.node.attrs.width);
-  }
-  return setNodeAttrs(view, info.pos, attrs);
+  return updateSelectedImage(view, (attrs) => {
+    const next: Record<string, unknown> = { ...attrs, height };
+    if (attrs.aspectLocked !== false) {
+      next.width = scaledImageMeasure(height, attrs.height, attrs.width);
+    }
+    return next;
+  });
 }
 
 /**
@@ -201,7 +206,5 @@ export async function setImageStyleAttrs(
   view: EditorView,
   patch: Record<string, unknown>
 ): Promise<boolean> {
-  const info = await getSelectedImage(view);
-  if (!info) return false;
-  return setNodeAttrs(view, info.pos, { ...info.node.attrs, ...patch });
+  return updateSelectedImage(view, (attrs) => ({ ...attrs, ...patch }));
 }
