@@ -158,6 +158,10 @@ export async function setImageSize(
   return setNodeAttrs(view, info.pos, { ...info.node.attrs, width, height });
 }
 
+function imageMeasure(value: unknown): number {
+  return (value as number) || 1;
+}
+
 export async function setImageWidth(
   view: EditorView,
   width: number
@@ -166,8 +170,8 @@ export async function setImageWidth(
   if (!info) return false;
   const attrs: Record<string, unknown> = { ...info.node.attrs, width };
   if (info.node.attrs.aspectLocked !== false) {
-    const currentW = (info.node.attrs.width as number) || 1;
-    const currentH = (info.node.attrs.height as number) || 1;
+    const currentW = imageMeasure(info.node.attrs.width);
+    const currentH = imageMeasure(info.node.attrs.height);
     attrs.height = Math.round((width / currentW) * currentH);
   }
   return setNodeAttrs(view, info.pos, attrs);
@@ -181,8 +185,8 @@ export async function setImageHeight(
   if (!info) return false;
   const attrs: Record<string, unknown> = { ...info.node.attrs, height };
   if (info.node.attrs.aspectLocked !== false) {
-    const currentW = (info.node.attrs.width as number) || 1;
-    const currentH = (info.node.attrs.height as number) || 1;
+    const currentW = imageMeasure(info.node.attrs.width);
+    const currentH = imageMeasure(info.node.attrs.height);
     attrs.width = Math.round((height / currentH) * currentW);
   }
   return setNodeAttrs(view, info.pos, attrs);
