@@ -151,6 +151,15 @@ function createTable(rows: number, cols: number, view: EditorView): void {
   view.dispatch(tr);
 }
 
+function insertFromFields(view: EditorView): void {
+  createTable(
+    clamp(rowsInput?.value ?? "3", 1, MAX_ROWS),
+    clamp(colsInput?.value ?? "3", 1, MAX_COLS),
+    view,
+  );
+  hideDropdown();
+}
+
 export function setupTableToolbar(view: EditorView): void {
   const dropdown = createDropdown();
 
@@ -179,10 +188,7 @@ export function setupTableToolbar(view: EditorView): void {
 
     if (target.closest("#table-insert-apply")) {
       e.preventDefault();
-      insert(
-        clamp(rowsInput?.value ?? "3", 1, MAX_ROWS),
-        clamp(colsInput?.value ?? "3", 1, MAX_COLS),
-      );
+      insertFromFields(view);
     }
   });
 
@@ -190,10 +196,7 @@ export function setupTableToolbar(view: EditorView): void {
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    insert(
-      clamp(rowsInput?.value ?? "3", 1, MAX_ROWS),
-      clamp(colsInput?.value ?? "3", 1, MAX_COLS),
-    );
+    insertFromFields(view);
   };
   rowsInput?.addEventListener("keydown", onKey);
   colsInput?.addEventListener("keydown", onKey);
