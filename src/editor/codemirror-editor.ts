@@ -109,6 +109,10 @@ let codePath: string | null = null;
 let codeOriginal: string | null = null;
 let codeSave: ((path: string, content: string) => Promise<void>) | null = null;
 
+function notifyCodeMirrorChanged(): void {
+  notifyCodeMirrorChanged();
+}
+
 /** Whether a CodeMirror file is currently open. */
 export function isCodeMirrorActive(): boolean {
   return codeView !== null;
@@ -167,7 +171,7 @@ export function openFileInCodeMirror(
   const suggestionsBtn = document.getElementById("btn-suggestions") as HTMLButtonElement | null;
   if (suggestionsBtn) suggestionsBtn.disabled = true;
 
-  document.dispatchEvent(new Event("aurawrite:codemirror-changed"));
+  notifyCodeMirrorChanged();
 }
 
 /** Close the CodeMirror editor, saving pending changes, and restore the UI. */
