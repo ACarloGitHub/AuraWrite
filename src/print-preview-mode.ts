@@ -34,6 +34,27 @@ html.aw-pv .pv-empty { padding: 40px; text-align: center; color: #77777f; }
 }
 `;
 
+/** Il markup interno del guscio dell'anteprima (dentro `#aw-pv-root`). */
+function previewShellHtml(): string {
+  return `
+    <header class="pv-bar">
+      <span class="pv-title" id="pv-title">Print preview</span>
+      <span class="pv-meta" id="pv-meta"></span>
+      <label for="pv-zoom">Zoom</label>
+      <select class="pv-select" id="pv-zoom">
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1" selected>100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+      </select>
+      <button class="pv-btn pv-btn--primary" id="pv-print">Print</button>
+      <button class="pv-btn pv-btn--close" id="pv-close" title="Close preview (Escape)" aria-label="Close preview"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
+    </header>
+    <div class="pv-stage" id="pv-stage"><div class="pv-empty">Preparing preview…</div></div>
+  `;
+}
+
 /** L'altezza della pagina e il bordo alto dell'area di testo del foglio. */
 function sheetMetrics(sheet: HTMLElement): { pageHeight: number; textTop: number } {
   const fromVar = parseFloat(getComputedStyle(sheet).getPropertyValue("--sheet-h"));
@@ -173,23 +194,8 @@ export async function startPrintPreviewWindow(): Promise<void> {
   document.head.appendChild(style);
 
   const root = document.createElement("div");
-  root.id = "aw-pv-root";  root.innerHTML = `
-    <header class="pv-bar">
-      <span class="pv-title" id="pv-title">Print preview</span>
-      <span class="pv-meta" id="pv-meta"></span>
-      <label for="pv-zoom">Zoom</label>
-      <select class="pv-select" id="pv-zoom">
-        <option value="0.5">50%</option>
-        <option value="0.75">75%</option>
-        <option value="1" selected>100%</option>
-        <option value="1.25">125%</option>
-        <option value="1.5">150%</option>
-      </select>
-      <button class="pv-btn pv-btn--primary" id="pv-print">Print</button>
-      <button class="pv-btn pv-btn--close" id="pv-close" title="Close preview (Escape)" aria-label="Close preview"><svg class="segno-chiudi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg></button>
-    </header>
-    <div class="pv-stage" id="pv-stage"><div class="pv-empty">Preparing preview…</div></div>
-  `;
+  root.id = "aw-pv-root";
+  root.innerHTML = previewShellHtml();
   document.body.appendChild(root);
 
   const stage = root.querySelector("#pv-stage") as HTMLElement;
