@@ -150,6 +150,26 @@ function pruneOrphanedFree(state: EditorState, records: AnchorRecord[]): Transac
   return tr;
 }
 
+/** Advance every tracked anchor record through one transaction, in document order. */
+function advanceRecords(records: AnchorRecord[], tr: Transaction, newState: EditorState): AnchorRecord[] {
+  const tracked: AnchorRecord[] = [];
+  for (const record of records) {
+    const advanced = advanceRecord(record, tr, newState);
+    if (advanced) tracked.push(advanced);
+  }
+  // Free elements that appeared in this document (freed or inserted in
+  // this session) join the tally, in document order, with their anchor.
+  const byPos = new Map(tracked.map((record) => [record.elementPos, record]));
+  return freeLayoutMap(newState.doc).map(
+    (entry) =>
+      byPos.get(entry.pos) ?? {
+        elementPos: entry.pos,
+        anchorPos: entry.anchorPos,
+        anchorLost: false,
+      },
+  );
+}
+
 /**
  * Keyboard guard (bug 9 in [[todo/_bug-aperti]]): with an image or a
  * figure selected, typing a letter used to REPLACE the element - the writer
@@ -301,22 +321,7 @@ export function createFreeLayoutPlugin(): Plugin {
       init: (_config, state) => snapshot(state.doc),
       apply: (tr, previous, _oldState, newState) => {
         if (!tr.docChanged) return previous;
-        const tracked: AnchorRecord[] = [];
-        for (const record of previous) {
-          const advanced = advanceRecord(record, tr, newState);
-          if (advanced) tracked.push(advanced);
-        }
-        // Free elements that appeared in this document (freed or inserted in
-        // this session) join the tally, in document order, with their anchor.
-        const byPos = new Map(tracked.map((record) => [record.elementPos, record]));
-        return freeLayoutMap(newState.doc).map(
-          (entry) =>
-            byPos.get(entry.pos) ?? {
-              elementPos: entry.pos,
-              anchorPos: entry.anchorPos,
-              anchorLost: false,
-            },
-        );
+        return advanceRecords(previous, tr, newState);
       },
     },
     appendTransaction: (transactions, _oldState, newState) => {
