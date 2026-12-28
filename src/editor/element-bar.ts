@@ -124,6 +124,23 @@ function syncOverlapButtons(
   }
 }
 
+/** Rotation, opacity and the two mirror controls, from the element's attributes. */
+function syncElementFields(node: PMNode, attrs: Record<string, unknown>): void {
+  const rotation = el<HTMLInputElement>("elem-rotation");
+  if (rotation) rotation.value = String(Number(attrs.rotation) || 0);
+  const opacity = el<HTMLInputElement>("elem-opacity");
+  if (opacity) opacity.value = String(attrs.opacity ?? 100);
+  setPressed(el("elem-flip-h"), !!attrs.flipH);
+
+  // A command that cannot change anything is not shown: a line and an arrow are
+  // symmetric about their own axis, so mirroring them vertically does nothing.
+  const flipV = el("elem-flip-v");
+  if (flipV) {
+    flipV.hidden = elementTypeOf(node)?.capabilities.flipVertical === false;
+    setPressed(flipV, !!attrs.flipV);
+  }
+}
+
 /** Bind the common controls once, at startup. */
 export function setupElementBar(view: EditorView): void {
   el("elem-free")?.addEventListener("click", () => {
@@ -243,18 +260,5 @@ export function syncElementBar(view: EditorView): void {
   const condition = textConditionOf(target.node);
   syncConditionButton(condition, categoryManaged, isFree);
   syncOverlapButtons(target.node, condition, categoryManaged, isFree);
-
-  const rotation = el<HTMLInputElement>("elem-rotation");
-  if (rotation) rotation.value = String(Number(attrs.rotation) || 0);
-  const opacity = el<HTMLInputElement>("elem-opacity");
-  if (opacity) opacity.value = String(attrs.opacity ?? 100);
-  setPressed(el("elem-flip-h"), !!attrs.flipH);
-
-  // A command that cannot change anything is not shown: a line and an arrow are
-  // symmetric about their own axis, so mirroring them vertically does nothing.
-  const flipV = el("elem-flip-v");
-  if (flipV) {
-    flipV.hidden = elementTypeOf(target.node)?.capabilities.flipVertical === false;
-    setPressed(flipV, !!attrs.flipV);
-  }
+  syncElementFields(target.node, attrs);
 }
