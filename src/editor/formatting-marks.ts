@@ -204,9 +204,14 @@ function syncButton(): void {
   setPressed(button, marksOn);
 }
 
-export function applyFormattingMarks(view: EditorView): void {
-  view.dom.classList.toggle(ROOT_CLASS, marksOn);
+/** Paint the root class and the button state for the given switch value. */
+function paintMarksDom(view: EditorView, on: boolean): void {
+  view.dom.classList.toggle(ROOT_CLASS, on);
   syncButton();
+}
+
+export function applyFormattingMarks(view: EditorView): void {
+  paintMarksDom(view, marksOn);
   if (marksOn) scheduleRefresh(view);
 }
 
@@ -217,8 +222,7 @@ export function setFormattingMarks(view: EditorView, on: boolean): void {
   } catch {
     // A webview without storage still shows the marks: the setting just does not survive.
   }
-  view.dom.classList.toggle(ROOT_CLASS, on);
-  syncButton();
+  paintMarksDom(view, on);
   view.dispatch(view.state.tr.setMeta(marksPluginKey, "toggle"));
   if (on) scheduleRefresh(view);
 }
