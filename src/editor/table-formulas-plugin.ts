@@ -273,7 +273,7 @@ export function createTableFormulasPlugin(): Plugin {
       if (!transactions.some((tr) => tr.docChanged)) return null;
       const tr = state.tr;
       const dropped = dropFormulasOfEditedCells(state.doc, transactions, tr);
-      if (!recomputeTables(state.doc, tr, dropped) && dropped.size === 0) return null;
+      if (!recomputeTables(state.doc, tr, dropped) && tr.steps.length === 0) return null;
       return tr.setMeta("addToHistory", false);
     },
   });
