@@ -222,6 +222,16 @@ export class ObstacleSet {
   }
 }
 
+/** The solid strip two opposite obstacles make, or null when they leave room for a line. */
+function solidStripOf(a: Obstacle, b: Obstacle, columnWidth: number): SolidStrip | null {
+  if (a.side === b.side) return null;
+  const y0 = Math.max(a.y0, b.y0);
+  const y1 = Math.min(a.y1, b.y1);
+  if (y1 <= y0) return null;
+  if (columnWidth - a.widthPx - b.widthPx >= MIN_LINE_WIDTH_PX) return null;
+  return { y0, y1 };
+}
+
 /**
  * Build the height ranges where two OPPOSITE obstacles would meet with no room
  * left for a line.
@@ -240,14 +250,8 @@ function buildSolidStrips(columnWidth: number, obstacles: Obstacle[]): SolidStri
   const out: SolidStrip[] = [];
   for (let i = 0; i < obstacles.length; i++) {
     for (let j = i + 1; j < obstacles.length; j++) {
-      const a = obstacles[i];
-      const b = obstacles[j];
-      if (a.side === b.side) continue;
-      const y0 = Math.max(a.y0, b.y0);
-      const y1 = Math.min(a.y1, b.y1);
-      if (y1 <= y0) continue;
-      if (columnWidth - a.widthPx - b.widthPx >= MIN_LINE_WIDTH_PX) continue;
-      out.push({ y0, y1 });
+      const strip = solidStripOf(obstacles[i], obstacles[j], columnWidth);
+      if (strip) out.push(strip);
     }
   }
   return out;
