@@ -347,6 +347,8 @@ export class ShapeNodeView implements NodeView {
     const pivot = shapeRotationPivot({
       shape: params.kind,
       strokeWidth: params.strokeWidth,
+      headSize: params.headSize,
+      curve: params.curve,
       width: box.width,
       height: box.height,
     });
