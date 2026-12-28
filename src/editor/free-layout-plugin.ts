@@ -236,12 +236,22 @@ export function createFreeLayoutPlugin(): Plugin {
       init: (_config, state) => snapshot(state.doc),
       apply: (tr, previous, _oldState, newState) => {
         if (!tr.docChanged) return previous;
-        const next: AnchorRecord[] = [];
+        const tracked: AnchorRecord[] = [];
         for (const record of previous) {
           const advanced = advanceRecord(record, tr, newState);
-          if (advanced) next.push(advanced);
+          if (advanced) tracked.push(advanced);
         }
-        return next;
+        // Free elements that appeared in this document (freed or inserted in
+        // this session) join the tally, in document order, with their anchor.
+        const byPos = new Map(tracked.map((record) => [record.elementPos, record]));
+        return freeLayoutMap(newState.doc).map(
+          (entry) =>
+            byPos.get(entry.pos) ?? {
+              elementPos: entry.pos,
+              anchorPos: entry.anchorPos,
+              anchorLost: false,
+            },
+        );
       },
     },
     appendTransaction: (transactions, _oldState, newState) => {
