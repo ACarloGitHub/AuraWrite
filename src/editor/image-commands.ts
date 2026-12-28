@@ -9,15 +9,8 @@ function selectInsertedNode(tr: Transaction, pos: number): Transaction {
   return tr.setSelection(NodeSelection.create(tr.doc, pos));
 }
 
-export function createImageNode(
-  view: EditorView,
-  uploaded: UploadedImage
-): PMNode | null {
-  const { state } = view;
-  const imageType = state.schema.nodes.image;
-  if (!imageType) return null;
-
-  const attrs: Record<string, unknown> = {
+function uploadedImageAttrs(uploaded: UploadedImage): Record<string, unknown> {
+  return {
     src: uploaded.src,
     alt: uploaded.filename,
     title: uploaded.filename,
@@ -32,7 +25,17 @@ export function createImageNode(
     flipV: false,
     aspectLocked: true,
   };
-  return imageType.create(attrs);
+}
+
+export function createImageNode(
+  view: EditorView,
+  uploaded: UploadedImage
+): PMNode | null {
+  const { state } = view;
+  const imageType = state.schema.nodes.image;
+  if (!imageType) return null;
+
+  return imageType.create(uploadedImageAttrs(uploaded));
 }
 
 function insertImageBlock(view: EditorView, imageNode: PMNode): boolean {
