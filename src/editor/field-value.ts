@@ -238,35 +238,35 @@ function monthNameOf(style: "long" | "short", when: Date, locale: string): strin
   return parts.find((p) => p.type === "month")?.value ?? "";
 }
 
+/** Un token reso per il momento e la lingua del documento. */
+function renderToken(tok: Token, when: Date, locale: string): string {
+  switch (tok.t) {
+    case "lit": return tok.s;
+    case "year": return tok.long ? String(when.getFullYear()) : pad2(when.getFullYear() % 100);
+    case "month":
+      if (tok.style === "num") return String(when.getMonth() + 1);
+      if (tok.style === "num2") return pad2(when.getMonth() + 1);
+      return monthNameOf(tok.style === "longText" ? "long" : "short", when, locale);
+    case "day": return tok.pad ? pad2(when.getDate()) : String(when.getDate());
+    case "weekday": return new Intl.DateTimeFormat(locale, { weekday: tok.long ? "long" : "short" }).format(when);
+    case "hour24": return tok.pad ? pad2(when.getHours()) : String(when.getHours());
+    case "hour12": {
+      const h = ((when.getHours() + 11) % 12) + 1;
+      return tok.pad ? pad2(h) : String(h);
+    }
+    case "minute": return pad2(when.getMinutes());
+    case "second": return pad2(when.getSeconds());
+    case "ampm": return when.getHours() < 12 ? "AM" : "PM";
+  }
+}
+
 /**
  * Render a format for a moment, in the document's language. Month and weekday
  * names come from Intl.
  */
 export function renderFormat(fmt: DtFormat, when: Date, locale: string): string {
-  const intl = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, opts).format(when);
   let out = "";
-  for (const tok of fmt.tokens) {
-    switch (tok.t) {
-      case "lit": out += tok.s; break;
-      case "year": out += tok.long ? String(when.getFullYear()) : pad2(when.getFullYear() % 100); break;
-      case "month":
-        if (tok.style === "num") out += String(when.getMonth() + 1);
-        else if (tok.style === "num2") out += pad2(when.getMonth() + 1);
-        else out += monthNameOf(tok.style === "longText" ? "long" : "short", when, locale);
-        break;
-      case "day": out += tok.pad ? pad2(when.getDate()) : String(when.getDate()); break;
-      case "weekday": out += intl({ weekday: tok.long ? "long" : "short" }); break;
-      case "hour24": out += tok.pad ? pad2(when.getHours()) : String(when.getHours()); break;
-      case "hour12": {
-        const h = ((when.getHours() + 11) % 12) + 1;
-        out += tok.pad ? pad2(h) : String(h);
-        break;
-      }
-      case "minute": out += pad2(when.getMinutes()); break;
-      case "second": out += pad2(when.getSeconds()); break;
-      case "ampm": out += when.getHours() < 12 ? "AM" : "PM"; break;
-    }
-  }
+  for (const tok of fmt.tokens) out += renderToken(tok, when, locale);
   return out;
 }
 
