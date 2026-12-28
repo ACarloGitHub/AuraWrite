@@ -55,6 +55,23 @@ let windowFrom = 0;
 let windowTo = 0;
 let refreshScheduled = 0;
 
+/** Inline decorations for the spaces and non-breaking spaces of one text node. */
+function spaceDecorations(text: string, pos: number, lo: number, hi: number): Decoration[] {
+  const decorations: Decoration[] = [];
+  const spaces = /[\u0020\u00a0]/g;
+  let match: RegExpExecArray | null;
+  while ((match = spaces.exec(text)) !== null) {
+    const at = pos + match.index;
+    if (at < lo || at >= hi) continue;
+    decorations.push(
+      Decoration.inline(at, at + 1, {
+        class: match[0] === "\u00a0" ? "aw-fmt-space aw-fmt-nbsp" : "aw-fmt-space",
+      }),
+    );
+  }
+  return decorations;
+}
+
 /** One decoration per space / non-breaking space between `from` and `to`. */
 function build(state: EditorState, from: number, to: number): DecorationSet {
   if (!marksOn) return DecorationSet.empty;
@@ -65,18 +82,7 @@ function build(state: EditorState, from: number, to: number): DecorationSet {
   const decorations: Decoration[] = [];
   state.doc.nodesBetween(lo, hi, (node, pos) => {
     if (node.isText) {
-      const text = node.text ?? "";
-      const spaces = /[\u0020\u00a0]/g;
-      let match: RegExpExecArray | null;
-      while ((match = spaces.exec(text)) !== null) {
-        const at = pos + match.index;
-        if (at < lo || at >= hi) continue;
-        decorations.push(
-          Decoration.inline(at, at + 1, {
-            class: match[0] === "\u00a0" ? "aw-fmt-space aw-fmt-nbsp" : "aw-fmt-space",
-          }),
-        );
-      }
+      decorations.push(...spaceDecorations(node.text ?? "", pos, lo, hi));
       return true;
     }
     if (node.type.name === "hard_break" && pos >= lo && pos < hi) {
