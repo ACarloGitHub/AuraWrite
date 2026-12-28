@@ -127,18 +127,26 @@ export function dropCapRanges(
     if (!band) return true;
     const index = firstVisibleIndex(node.textContent);
     if (index < 0) return true;
+    // `offset` conta i caratteri come li conta `textContent` (un hard_break
+    // vale 0, un leaf con leafText la sua stringa); `pm` conta le unità di
+    // documento (un leaf vale 1). Il carattere sta a `pm + (index - offset)`.
     let offset = 0;
+    let pm = 0;
     node.forEach((child) => {
       if (child.isText) {
         const text = child.text ?? "";
         if (index >= offset && index < offset + text.length) {
-          const from = pos + 1 + index;
+          const from = pos + 1 + pm + (index - offset);
           out.push({ from, to: from + 1, band });
         }
         offset += text.length;
       } else if (child.isLeaf) {
-        offset += 1;
+        const leafText = child.type.spec.leafText;
+        offset += leafText ? leafText(child).length : 0;
+      } else {
+        offset += child.textContent.length;
       }
+      pm += child.nodeSize;
     });
     return true;
   });
