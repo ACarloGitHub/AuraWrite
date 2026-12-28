@@ -196,6 +196,15 @@ function linkRangeFromDom(view: EditorView, linkEl: Element, href: string): Link
   return linkRangeForPosition(view, href, pos);
 }
 
+function clampedPopoverLeft(centerX: number, width: number, viewportWidth: number): number {
+  let left = centerX - width / 2;
+  if (left < 8) left = 8;
+  if (left + width > viewportWidth - 8) {
+    left = viewportWidth - width - 8;
+  }
+  return left;
+}
+
 function positionPopover(view: EditorView, anchorRange?: LinkRange | null): void {
   if (!popoverEl) return;
 
@@ -204,15 +213,9 @@ function positionPopover(view: EditorView, anchorRange?: LinkRange | null): void
   const endCoords = view.coordsAtPos(to);
 
   const popoverRect = popoverEl.getBoundingClientRect();
-  const viewportWidth = window.innerWidth;
-
-  let left = (startCoords.left + endCoords.left) / 2 - popoverRect.width / 2;
+  const centerX = (startCoords.left + endCoords.left) / 2;
+  const left = clampedPopoverLeft(centerX, popoverRect.width, window.innerWidth);
   const top = startCoords.bottom + 8;
-
-  if (left < 8) left = 8;
-  if (left + popoverRect.width > viewportWidth - 8) {
-    left = viewportWidth - popoverRect.width - 8;
-  }
 
   popoverEl.style.left = `${left}px`;
   popoverEl.style.top = `${top}px`;
