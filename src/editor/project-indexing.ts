@@ -70,16 +70,20 @@ const indexedTextCache = new Map<string, string>();
 let semanticJobRunning = false;
 let queuedSemanticJob: (() => void) | null = null;
 
+/** Whether semantic search is on: absent means on, only `false` turns it off. */
+function semanticSearchEnabled(): boolean {
+  const PREFERENCES_KEY = "aurawrite-preferences";
+  const saved = localStorage.getItem(PREFERENCES_KEY);
+  const prefs = saved ? JSON.parse(saved) : {};
+  return prefs.semanticSearchEnabled !== false;
+}
+
 export function indexDocumentForSearch(
   projectId: string,
   documentId: string,
   contentJson: string
 ): void {
-  const PREFERENCES_KEY = "aurawrite-preferences";
-  const saved = localStorage.getItem(PREFERENCES_KEY);
-  const prefs = saved ? JSON.parse(saved) : {};
-  const semanticEnabled = prefs.semanticSearchEnabled !== false;
-  if (!semanticEnabled) return;
+  if (!semanticSearchEnabled()) return;
 
   const text = extractTextFromContent(contentJson);
   if (!text.trim()) return;
