@@ -179,15 +179,20 @@ function scheduleRefresh(view: EditorView): void {
   });
 }
 
+/** Whether the visible range is not contained in the window, or the window is too large. */
+function windowNeedsRefresh(range: { from: number; to: number }): boolean {
+  const contained = range.from >= windowFrom && range.to <= windowTo;
+  const oversized = windowTo - windowFrom > (range.to - range.from) * 2.5;
+  return !contained || oversized;
+}
+
 /** Move the window if the screen shows text the current one does not cover, or
  *  if the window has grown far past what the screen needs. */
 function refresh(view: EditorView): void {
   if (!marksOn || !view.dom.isConnected) return;
   const range = visibleRange(view);
   if (!range) return;
-  const contained = range.from >= windowFrom && range.to <= windowTo;
-  const oversized = windowTo - windowFrom > (range.to - range.from) * 2.5;
-  if (contained && !oversized) return;
+  if (!windowNeedsRefresh(range)) return;
   windowFrom = range.from;
   windowTo = range.to;
   view.dispatch(view.state.tr.setMeta(marksPluginKey, "window"));
