@@ -39,6 +39,11 @@ function patch(view: EditorView, attrs: Record<string, unknown>): void {
   setNodeAttrs(view, target.pos, { ...target.node.attrs, ...attrs });
 }
 
+/** An angle folded into [0, 360). */
+function normalizeAngle(value: number): number {
+  return ((value % 360) + 360) % 360;
+}
+
 /** Bind the common controls once, at startup. */
 export function setupElementBar(view: EditorView): void {
   el("elem-free")?.addEventListener("click", () => {
@@ -94,13 +99,13 @@ export function setupElementBar(view: EditorView): void {
   rotation?.addEventListener("change", () => {
     const value = parseInt(rotation.value, 10);
     if (isNaN(value)) return;
-    patch(view, { rotation: ((value % 360) + 360) % 360 });
+    patch(view, { rotation: normalizeAngle(value) });
   });
   const rotateBy = (delta: number): void => {
     const target = selected(view);
     if (!target) return;
     const current = Number(target.node.attrs.rotation) || 0;
-    patch(view, { rotation: ((((current + delta) % 360) + 360) % 360) });
+    patch(view, { rotation: normalizeAngle(current + delta) });
   };
   el("elem-rotate-left")?.addEventListener("click", () => rotateBy(-90));
   el("elem-rotate-right")?.addEventListener("click", () => rotateBy(90));
