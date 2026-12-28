@@ -121,18 +121,23 @@ export function indexDocumentForSearch(
   };
 
   const finish = () => {
-    semanticJobRunning = false;
     const next = queuedSemanticJob;
     queuedSemanticJob = null;
-    next?.();
+    if (next) {
+      next();
+    } else {
+      semanticJobRunning = false;
+    }
   };
 
   if (semanticJobRunning) {
     // Keep only the newest pending request (older intermediates are useless).
     queuedSemanticJob = () => {
-      job().catch((err) =>
-        console.error(`Document ${documentId} not indexed:`, err)
-      );
+      job()
+        .catch((err) =>
+          console.error(`Document ${documentId} not indexed:`, err)
+        )
+        .finally(finish);
     };
     return;
   }
