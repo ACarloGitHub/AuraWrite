@@ -153,6 +153,12 @@ export function isPrintPreviewSurface(): boolean {
   return label === PREVIEW_LABEL;
 }
 
+/** «1 page» / «N pages» dal numero di fogli presenti nel corpo dell'anteprima. */
+function pageCountLabel(body: string): string {
+  const n = body.split('class="aw-print-sheet"').length - 1;
+  return n === 1 ? "1 page" : `${n} pages`;
+}
+
 /** Numero di giro di `load()`: le callback differite del giro vecchio non toccano il documento nuovo. */
 let loadRun = 0;
 
@@ -223,9 +229,7 @@ export async function startPrintPreviewWindow(): Promise<void> {
     // If the user's print panel still has headers/footers on, the top-right
     // slot shows THIS title: keep it meaningful, never "undefined".
     document.title = `Print preview - ${payload.title || "Document"}`;
-    metaEl.textContent = payload.body.split('class="aw-print-sheet"').length - 1 === 1
-      ? "1 page"
-      : `${payload.body.split('class="aw-print-sheet"').length - 1} pages`;
+    metaEl.textContent = pageCountLabel(payload.body);
     stage.innerHTML = "";
     doc.className = "aw-print-visible";
     doc.innerHTML = payload.body;
