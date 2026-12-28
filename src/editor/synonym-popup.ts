@@ -17,23 +17,7 @@ export function showSynonymPopup(
   view: EditorView,
   selection?: { text: string; from: number; to: number } | null,
 ): void {
-  currentWord = null;
-
-  if (selection && selection.text && selection.text.trim()) {
-    const trimmed = selection.text.trim();
-    // Strip leading/trailing whitespace from the document range so that
-    // replacing the word does not consume adjacent spaces.
-    const leadingWs = selection.text.length - selection.text.trimStart().length;
-    const trailingWs = selection.text.length - selection.text.trimEnd().length;
-    const adjustedFrom = selection.from + leadingWs;
-    const adjustedTo = selection.to - trailingWs;
-    if (trimmed.split(/\s+/).length === 1) {
-      currentWord = { text: trimmed, from: adjustedFrom, to: adjustedTo };
-    } else {
-      const firstWord = trimmed.split(/\s+/)[0];
-      currentWord = { text: firstWord, from: adjustedFrom, to: adjustedFrom + firstWord.length };
-    }
-  }
+  currentWord = wordFromSelection(selection);
 
   if (!currentWord) {
     const { from, to, empty } = view.state.selection;
@@ -102,6 +86,25 @@ export function showSynonymPopup(
   // fetchSynonyms can still use the correct word/positions.
   currentWord = wordRef;
   fetchSynonyms(view, wordRef.text);
+}
+
+function wordFromSelection(
+  selection: { text: string; from: number; to: number } | null | undefined,
+): { text: string; from: number; to: number } | null {
+  if (!selection || !selection.text || !selection.text.trim()) return null;
+
+  const trimmed = selection.text.trim();
+  // Strip leading/trailing whitespace from the document range so that
+  // replacing the word does not consume adjacent spaces.
+  const leadingWs = selection.text.length - selection.text.trimStart().length;
+  const trailingWs = selection.text.length - selection.text.trimEnd().length;
+  const adjustedFrom = selection.from + leadingWs;
+  const adjustedTo = selection.to - trailingWs;
+  if (trimmed.split(/\s+/).length === 1) {
+    return { text: trimmed, from: adjustedFrom, to: adjustedTo };
+  }
+  const firstWord = trimmed.split(/\s+/)[0];
+  return { text: firstWord, from: adjustedFrom, to: adjustedFrom + firstWord.length };
 }
 
 function createPopup(view: EditorView, word: string): void {
