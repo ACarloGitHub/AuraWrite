@@ -1,22 +1,7 @@
 /**
- * PDF Import/Export - Placeholder
- * 
- * TODO: Implementare estrazione PDF strutturata
- * 
- * Per l'import PDF:
- * - Usare pdf.js per leggere il PDF
- * - Estrarre testo con posizioni
- * - Tentare di ricostruire la struttura (titoli, paragrafi)
- * - Limitazione: layout complesso non sarà preservato
- * 
- * Per l'export PDF:
- * - Usare pdf-lib per creare PDF da zero
- * - Mappare nodi ProseMirror a elementi PDF
- * - Supporto base per testo, titoli, liste
- * 
- * Riferimenti:
- * - pdf.js: https://mozilla.github.io/pdf.js/
- * - pdf-lib: https://pdf-lib.com/
+ * PDF import/export — placeholders.
+ * fromPDF rejects and toPDF throws "not yet implemented".
+ * Plan: wiki/todo/_priorita-5.md, sections 11-12.
  */
 
 function notImplemented(feature: string): Error {
