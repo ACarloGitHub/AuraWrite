@@ -242,6 +242,12 @@ function draggedPercents(drag: Drag, clientX: number): { left: number; right: nu
   return { left, right: drag.sum - left };
 }
 
+/** Paint the two columns' widths during a drag. */
+function paintColumnWidths(drag: Drag, left: number, right: number): void {
+  if (drag.cols[drag.leftCol]) drag.cols[drag.leftCol].style.width = `${left}%`;
+  if (drag.cols[drag.leftCol + 1]) drag.cols[drag.leftCol + 1].style.width = `${right}%`;
+}
+
 export function createTableColumnsPlugin(): Plugin {
   let drag: Drag | null = null;
   let lastX = 0;
@@ -250,8 +256,7 @@ export function createTableColumnsPlugin(): Plugin {
     if (!drag) return;
     event.preventDefault();
     const { left, right } = draggedPercents(drag, event.clientX);
-    if (drag.cols[drag.leftCol]) drag.cols[drag.leftCol].style.width = `${left}%`;
-    if (drag.cols[drag.leftCol + 1]) drag.cols[drag.leftCol + 1].style.width = `${right}%`;
+    paintColumnWidths(drag, left, right);
     drag.lastLeft = left;
     drag.lastRight = right;
     drag.moved = true;
