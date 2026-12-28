@@ -35,6 +35,7 @@
 import { Plugin, PluginKey, EditorState, type Transaction } from "prosemirror-state";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import type { Node as PMNode } from "prosemirror-model";
+import type { EditorView } from "prosemirror-view";
 import { freeElementWidth, freeLayoutMap, isFreeCapable, isFreeNode, layerLevelOf } from "./free-layout";
 import {
   applyFlowDepth,
@@ -229,6 +230,65 @@ function typingAfterElement(
   }
 }
 
+/**
+ * Paint every free-capable element of the view: all the measures are read first
+ * (one column read, no layout thrash), then the styles are written.
+ */
+function paintFreeElements(view: EditorView): void {
+  // One walk decides the anchors, then each element is painted from the
+  // DOM of ITS anchor (never from whatever sibling happens to be there).
+  //
+  // Misure PRIMA, scritture DOPO. Leggere e scrivere a righe alternate
+  // costringe il browser a rifare la disposizione una volta per elemento:
+  // misurato sul libro il 27-10, 108 ms per battuta - la voce più cara di
+  // tutte, dentro `textColumn` chiamata per ogni immagine. La colonna si
+  // legge una volta sola, le posizioni di ancoraggio tutte insieme, e solo
+  // dopo si scrivono gli stili.
+  const anchors = new Map(freeLayoutMap(view.state.doc).map((e) => [e.pos, e.anchorPos]));
+  const column = textColumn(view.dom as HTMLElement);
+  const work: { node: PMNode; dom: HTMLElement; geometry: PaintGeometry }[] = [];
+  view.state.doc.forEach((node, offset) => {
+    if (!isFreeCapable(node)) return;
+    const dom = view.nodeDOM(offset);
+    if (!(dom instanceof HTMLElement)) return;
+    const anchorPos = anchors.get(offset) ?? null;
+    const anchorDom = anchorPos === null ? null : view.nodeDOM(anchorPos);
+    const geometry = readPaintGeometry(
+      dom,
+      node,
+      anchorDom instanceof HTMLElement ? anchorDom : null,
+      column,
+    );
+    work.push({ node, dom, geometry });
+  });
+  for (const { node, dom, geometry } of work) {
+    if (isFreeNode(node)) {
+      clearOverlapLayout(dom);
+      clearFlowDepth(dom);
+      applyFreeLayout(dom, node, geometry);
+    } else if (isOverlap(textConditionOf(node))) {
+      // Overlap in the flow: leaves the page flow but keeps its place.
+      clearFreeLayout(dom);
+      clearFlowDepth(dom);
+      applyOverlapLayout(dom, node, geometry);
+    } else {
+      // In-flow image/figure/box: paint its depth so the Layers order is
+      // effective here too (no layout move, only the stacking).
+      clearFreeLayout(dom);
+      clearOverlapLayout(dom);
+      applyFlowDepth(dom, layerLevelOf(node));
+      // The clears drop the inline width the free/overlap paint had
+      // written. An element that owns its width on its own box (the box)
+      // gets it back: coming back from Overlap it otherwise stayed
+      // full-line. The table says which types those are.
+      if (elementTypeOf(node)?.widthOnOwnBox) {
+        const w = freeElementWidth(node);
+        dom.style.width = w != null ? `${w}px` : "";
+      }
+    }
+  }
+}
+
 export function createFreeLayoutPlugin(): Plugin {
   return new Plugin({
     key: freeLayoutPluginKey,
@@ -263,66 +323,11 @@ export function createFreeLayoutPlugin(): Plugin {
     view: (view) => {
       let frame = 0;
 
-      const paint = (): void => {
-        // One walk decides the anchors, then each element is painted from the
-        // DOM of ITS anchor (never from whatever sibling happens to be there).
-        //
-        // Misure PRIMA, scritture DOPO. Leggere e scrivere a righe alternate
-        // costringe il browser a rifare la disposizione una volta per elemento:
-        // misurato sul libro il 27-10, 108 ms per battuta - la voce più cara di
-        // tutte, dentro `textColumn` chiamata per ogni immagine. La colonna si
-        // legge una volta sola, le posizioni di ancoraggio tutte insieme, e solo
-        // dopo si scrivono gli stili.
-        const anchors = new Map(freeLayoutMap(view.state.doc).map((e) => [e.pos, e.anchorPos]));
-        const column = textColumn(view.dom as HTMLElement);
-        const work: { node: PMNode; dom: HTMLElement; geometry: PaintGeometry }[] = [];
-        view.state.doc.forEach((node, offset) => {
-          if (!isFreeCapable(node)) return;
-          const dom = view.nodeDOM(offset);
-          if (!(dom instanceof HTMLElement)) return;
-          const anchorPos = anchors.get(offset) ?? null;
-          const anchorDom = anchorPos === null ? null : view.nodeDOM(anchorPos);
-          const geometry = readPaintGeometry(
-            dom,
-            node,
-            anchorDom instanceof HTMLElement ? anchorDom : null,
-            column,
-          );
-          work.push({ node, dom, geometry });
-        });
-        for (const { node, dom, geometry } of work) {
-          if (isFreeNode(node)) {
-            clearOverlapLayout(dom);
-            clearFlowDepth(dom);
-            applyFreeLayout(dom, node, geometry);
-          } else if (isOverlap(textConditionOf(node))) {
-            // Overlap in the flow: leaves the page flow but keeps its place.
-            clearFreeLayout(dom);
-            clearFlowDepth(dom);
-            applyOverlapLayout(dom, node, geometry);
-          } else {
-            // In-flow image/figure/box: paint its depth so the Layers order is
-            // effective here too (no layout move, only the stacking).
-            clearFreeLayout(dom);
-            clearOverlapLayout(dom);
-            applyFlowDepth(dom, layerLevelOf(node));
-            // The clears drop the inline width the free/overlap paint had
-            // written. An element that owns its width on its own box (the box)
-            // gets it back: coming back from Overlap it otherwise stayed
-            // full-line. The table says which types those are.
-            if (elementTypeOf(node)?.widthOnOwnBox) {
-              const w = freeElementWidth(node);
-              dom.style.width = w != null ? `${w}px` : "";
-            }
-          }
-        }
-      };
-
       const schedule = (): void => {
         if (frame) return;
         frame = requestAnimationFrame(() => {
           frame = 0;
-          paint();
+          paintFreeElements(view);
           // The bands live on the painted page: whoever paints the pictures has
           // to say so, or the bands keep the numbers of the previous layout.
           // An event, not a transaction: a paint that dispatched a transaction
