@@ -184,6 +184,17 @@ function newDefaultEntityType(projectId: string, template: EntityType): EntityTy
   return { ...template, project_id: projectId, id: crypto.randomUUID() };
 }
 
+/** Create one copy of every default entity type for a new novel project. */
+async function createDefaultEntityTypes(projectId: string): Promise<EntityType[]> {
+  const entityTypes: EntityType[] = [];
+  for (const et of DEFAULT_ENTITY_TYPES) {
+    const entityType = newDefaultEntityType(projectId, et);
+    await createEntityType(entityType);
+    entityTypes.push(entityType);
+  }
+  return entityTypes;
+}
+
 export async function createProjectWithDefaults(
   name: string,
   type: string = "novel",
@@ -198,14 +209,7 @@ export async function createProjectWithDefaults(
   // (Sections will be created by user later)
 
   // Create default entity types for novels
-  const entityTypes: EntityType[] = [];
-  if (type === "novel") {
-    for (const et of DEFAULT_ENTITY_TYPES) {
-      const entityType = newDefaultEntityType(project.id, et);
-      await createEntityType(entityType);
-      entityTypes.push(entityType);
-    }
-  }
+  const entityTypes: EntityType[] = type === "novel" ? await createDefaultEntityTypes(project.id) : [];
 
   return { project, sections, entityTypes };
 }
