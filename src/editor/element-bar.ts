@@ -15,6 +15,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
+import type { Node as PMNode } from "prosemirror-model";
 import { getSelectedElement, removeSelectedElement, setNodeAttrs } from "./element-commands";
 import { ELEMENT_KINDS, elementTypeOf } from "./element-types";
 import { CONDITION_LABEL, isWrapping, nextCondition, textConditionOf, type TextCondition } from "./element-condition";
@@ -96,6 +97,31 @@ function syncConditionButton(condition: TextCondition, categoryManaged: boolean,
   conditionBtn.title = `Text around this element: ${CONDITION_LABEL[condition]}`;
   setPressed(conditionBtn, categoryManaged ? condition === "wrapped" : isWrapping(condition));
   conditionBtn.hidden = categoryManaged && isFree;
+}
+
+/** Overlap and the two depth buttons: shown for a category-managed element only. */
+function syncOverlapButtons(
+  node: PMNode,
+  condition: TextCondition,
+  categoryManaged: boolean,
+  isFree: boolean,
+): void {
+  const overlapBtn = el<HTMLButtonElement>("elem-overlap");
+  if (overlapBtn) {
+    overlapBtn.hidden = !categoryManaged || isFree;
+    setPressed(overlapBtn, categoryManaged && condition === "overlap");
+  }
+
+  const depthFront = el<HTMLButtonElement>("elem-depth-front");
+  const depthBehind = el<HTMLButtonElement>("elem-depth-behind");
+  const showDepth = categoryManaged && !isFree && condition === "overlap";
+  if (depthFront) depthFront.hidden = !showDepth;
+  if (depthBehind) depthBehind.hidden = !showDepth;
+  if (showDepth) {
+    const behind = isBehindText(layerLevelOf(node));
+    setPressed(depthFront, !behind);
+    setPressed(depthBehind, behind);
+  }
 }
 
 /** Bind the common controls once, at startup. */
@@ -216,23 +242,7 @@ export function syncElementBar(view: EditorView): void {
 
   const condition = textConditionOf(target.node);
   syncConditionButton(condition, categoryManaged, isFree);
-
-  const overlapBtn = el<HTMLButtonElement>("elem-overlap");
-  if (overlapBtn) {
-    overlapBtn.hidden = !categoryManaged || isFree;
-    setPressed(overlapBtn, categoryManaged && condition === "overlap");
-  }
-
-  const depthFront = el<HTMLButtonElement>("elem-depth-front");
-  const depthBehind = el<HTMLButtonElement>("elem-depth-behind");
-  const showDepth = categoryManaged && !isFree && condition === "overlap";
-  if (depthFront) depthFront.hidden = !showDepth;
-  if (depthBehind) depthBehind.hidden = !showDepth;
-  if (showDepth) {
-    const behind = isBehindText(layerLevelOf(target.node));
-    setPressed(depthFront, !behind);
-    setPressed(depthBehind, behind);
-  }
+  syncOverlapButtons(target.node, condition, categoryManaged, isFree);
 
   const rotation = el<HTMLInputElement>("elem-rotation");
   if (rotation) rotation.value = String(Number(attrs.rotation) || 0);
