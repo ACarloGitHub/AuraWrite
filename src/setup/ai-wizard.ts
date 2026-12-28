@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { MODEL_CATALOG, recommendModelsForHardware, getRecommendedQuantization } from "../ai-panel/model-catalog";
+import { MODEL_CATALOG, recommendModelsForHardware, getRecommendedQuantization, type ModelQuantization } from "../ai-panel/model-catalog";
 import { setDownloadRetryHandler } from "../download-toast";
 import { getHardwareInfo, type HardwareInfo } from "../ai-panel/local-llamacpp-provider";
 import { formatBytes } from "../utils/format";
@@ -59,6 +59,10 @@ export function hideAIWizard(): void {
     onDismissedCallback = null; // fire once (the old observer disconnected itself)
     cb();
   }
+}
+
+function quantFits(quant: ModelQuantization, vram: number, ramTotal: number): boolean {
+  return quant.recommended_vram_bytes <= vram || (vram === 0 && quant.recommended_ram_bytes <= ramTotal);
 }
 
 function renderStep(): void {
@@ -156,9 +160,7 @@ function renderStep(): void {
             ${MODEL_CATALOG.map((model) => {
               const isRec = recommended.some((r) => r.id === model.id);
               const bestQuant = getRecommendedQuantization(model, vram, hd.ram_total_bytes);
-              const canFit = model.quantizations.some((q) =>
-                q.recommended_vram_bytes <= vram || (vram === 0 && q.recommended_ram_bytes <= hd.ram_total_bytes)
-              );
+              const canFit = model.quantizations.some((q) => quantFits(q, vram, hd.ram_total_bytes));
               if (!canFit && vram > 0) return "";
               return `
                 <div style="margin-bottom:10px;padding:8px;border:1px solid var(--border-color);border-radius:4px;cursor:pointer;${isRec ? 'border-color:#4caf50;' : ''}" class="wizard-model-card" data-model-id="${model.id}">
@@ -170,7 +172,7 @@ function renderStep(): void {
                   </div>
                   <div style="margin-top:4px;" class="wizard-quant-list" data-model-id="${model.id}">
                     ${model.quantizations
-                      .filter((q) => q.recommended_vram_bytes <= vram || (vram === 0 && q.recommended_ram_bytes <= hd.ram_total_bytes))
+                      .filter((q) => quantFits(q, vram, hd.ram_total_bytes))
                       .map((q) => `
                         <button class="pref-btn wizard-quant-btn${bestQuant && bestQuant.id === q.id ? ' pref-btn-recommended' : ''}" data-model-id="${model.id}" data-quant-id="${q.id}" style="margin:2px;">${q.name}${bestQuant && bestQuant.id === q.id ? ' ★' : ''}</button>
                       `).join("")}
