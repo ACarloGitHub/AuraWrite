@@ -3,7 +3,7 @@ export function toPlainText(doc: any): string {
 }
 
 export function fromPlainText(text: string): any {
-  const lines = text.split("\n").filter((line) => line.length > 0);
+  const lines = text.replace(/\r\n?/g, "\n").split("\n").filter((line) => line.length > 0);
   
   const content = lines.map((line) => ({
     type: "paragraph",
