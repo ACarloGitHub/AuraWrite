@@ -153,6 +153,9 @@ export function isPrintPreviewSurface(): boolean {
   return label === PREVIEW_LABEL;
 }
 
+/** Numero di giro di `load()`: le callback differite del giro vecchio non toccano il documento nuovo. */
+let loadRun = 0;
+
 export async function startPrintPreviewWindow(): Promise<void> {
   document.documentElement.classList.add("aw-pv");
   document.body.innerHTML = "";
@@ -197,6 +200,7 @@ export async function startPrintPreviewWindow(): Promise<void> {
   }
 
   async function load(autoIfAsked: boolean): Promise<void> {
+    const run = ++loadRun;
     let payload: {
       title?: string;
       body?: string;
@@ -231,9 +235,9 @@ export async function startPrintPreviewWindow(): Promise<void> {
     // I caratteri possono arrivare dopo: la stessa collocazione si rifa' quando
     // l'impaginazione del foglio e' certa.
     if (document.fonts?.ready) {
-      document.fonts.ready.then(() => placeFreeElements(payload!)).catch(() => undefined);
+      document.fonts.ready.then(() => { if (run === loadRun) placeFreeElements(payload!); }).catch(() => undefined);
     }
-    window.requestAnimationFrame(() => placeFreeElements(payload!));
+    window.requestAnimationFrame(() => { if (run === loadRun) placeFreeElements(payload!); });
     zoomSel.value = "1";
     applyZoom();
     document.documentElement.removeAttribute("data-aw-preview");
