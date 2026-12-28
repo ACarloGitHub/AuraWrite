@@ -99,6 +99,27 @@ function saveDocumentEmbeddings(
   });
 }
 
+/** Log the embedding outcome and keep the per-document text cache in step. */
+function recordEmbeddingOutcome(
+  documentId: string,
+  text: string,
+  res: EmbeddingSaveResult
+): void {
+  if (res.skipped_reason === "service_unavailable") {
+    throttledSkipNotice();
+  } else if (res.skipped_reason) {
+    console.warn(
+      `[SemanticSearch] partial index for ${documentId}: ${res.skipped_reason} (${res.chunks_indexed}/${res.chunks_total})`
+    );
+    indexedTextCache.delete(documentId);
+  } else {
+    console.log(
+      `Document ${documentId} semantically indexed (${res.chunks_indexed}/${res.chunks_total} chunks)`
+    );
+    indexedTextCache.set(documentId, text);
+  }
+}
+
 export function indexDocumentForSearch(
   projectId: string,
   documentId: string,
@@ -120,20 +141,7 @@ export function indexDocumentForSearch(
     // Backend chunks the text, calls the local llama.cpp service per chunk
     // and replaces placeholders. skipped_reason explains partial/failed runs.
     const res = await saveDocumentEmbeddings(projectId, documentId, text);
-
-    if (res.skipped_reason === "service_unavailable") {
-      throttledSkipNotice();
-    } else if (res.skipped_reason) {
-      console.warn(
-        `[SemanticSearch] partial index for ${documentId}: ${res.skipped_reason} (${res.chunks_indexed}/${res.chunks_total})`
-      );
-      indexedTextCache.delete(documentId);
-    } else {
-      console.log(
-        `Document ${documentId} semantically indexed (${res.chunks_indexed}/${res.chunks_total} chunks)`
-      );
-      indexedTextCache.set(documentId, text);
-    }
+    recordEmbeddingOutcome(documentId, text, res);
   };
 
   const finish = () => {
