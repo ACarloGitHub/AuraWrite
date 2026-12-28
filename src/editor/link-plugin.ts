@@ -31,11 +31,16 @@ function createPopover(): HTMLElement {
   popoverEl.innerHTML = POPOVER_MARKUP;
 
   document.body.appendChild(popoverEl);
+  wirePopoverEvents(popoverEl);
 
-  const input = popoverEl.querySelector(".link-popover__input") as HTMLInputElement;
-  const btnApply = popoverEl.querySelector(".link-popover__btn--apply") as HTMLButtonElement;
-  const btnRemove = popoverEl.querySelector(".link-popover__btn--remove") as HTMLButtonElement;
-  const btnCancel = popoverEl.querySelector(".link-popover__btn--cancel") as HTMLButtonElement;
+  return popoverEl;
+}
+
+function wirePopoverEvents(popover: HTMLElement): void {
+  const input = popover.querySelector(".link-popover__input") as HTMLInputElement;
+  const btnApply = popover.querySelector(".link-popover__btn--apply") as HTMLButtonElement;
+  const btnRemove = popover.querySelector(".link-popover__btn--remove") as HTMLButtonElement;
+  const btnCancel = popover.querySelector(".link-popover__btn--cancel") as HTMLButtonElement;
 
   input.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -62,11 +67,9 @@ function createPopover(): HTMLElement {
     closePopoverAndFocus();
   });
 
-  popoverEl.addEventListener("mousedown", (e: MouseEvent) => {
+  popover.addEventListener("mousedown", (e: MouseEvent) => {
     e.preventDefault();
   });
-
-  return popoverEl;
 }
 
 function applyLink(): void {
