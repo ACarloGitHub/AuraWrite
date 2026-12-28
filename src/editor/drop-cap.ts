@@ -265,6 +265,13 @@ function dropCapFontSize(lines: number, block: HTMLElement): string {
   return `${(lines * factor).toFixed(2)}em`;
 }
 
+/** La distanza in cm scritta nel markup del blocco, o la predefinita. */
+function domGapCm(block: HTMLElement): number {
+  const rawGap = block.getAttribute("data-drop-cap-gap");
+  const gapCm = rawGap === null || rawGap.trim() === "" ? NaN : Number(rawGap);
+  return Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : DEFAULT_DROP_CAP_GAP_CM;
+}
+
 /** E7: `<span class="aw-dropcap">` around the first visible letter of a paragraph. */
 export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean } = {}): void {
   let skipped = !opts.skipFirst;
@@ -277,9 +284,7 @@ export function wrapDropCaps(container: HTMLElement, opts: { skipFirst?: boolean
     }
     const lines = Number(block.getAttribute("data-drop-cap-lines"));
     if (!Number.isFinite(lines) || lines < 2) continue;
-    const rawGap = block.getAttribute("data-drop-cap-gap");
-    const gapCm = rawGap === null || rawGap.trim() === "" ? NaN : Number(rawGap);
-    const gap = Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : DEFAULT_DROP_CAP_GAP_CM;
+    const gap = domGapCm(block);
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.nodeValue ?? "";
