@@ -7,20 +7,17 @@ function plainLines(text: string): string[] {
   return text.replace(/\r\n?/g, "\n").split("\n").filter((line) => line.length > 0);
 }
 
+/** One plain-text line as a paragraph with a single text node. */
+function plainParagraph(line: string) {
+  return {
+    type: "paragraph",
+    content: [{ type: "text", text: line }],
+  };
+}
+
 export function fromPlainText(text: string): any {
   const lines = plainLines(text);
-  
-  const content = lines.map((line) => ({
-    type: "paragraph",
-    content: line
-      ? [
-          {
-            type: "text",
-            text: line,
-          },
-        ]
-      : undefined,
-  })).filter((p) => p.content !== undefined);
+  const content = lines.map(plainParagraph);
 
   return {
     type: "doc",
