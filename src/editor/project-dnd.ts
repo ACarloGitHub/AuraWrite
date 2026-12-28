@@ -279,6 +279,44 @@ async function handleSectionEnd(evt: SortableEndEvent): Promise<void> {
   if (!ok) renderProjectsList();
 }
 
+async function handleDocumentEnd(evt: SortableEndEvent): Promise<void> {
+  const fromSection = evt.from.closest(".section-item") as HTMLElement;
+  const toSection = evt.to.closest(".section-item") as HTMLElement;
+  const docEl = evt.item as HTMLElement;
+  const docId = docEl.dataset.id!;
+
+  // Un gesto che finisce in una posizione impossibile (fuori da ogni
+  // lista, bersaglio che non esiste) NON lascia il documento in sospeso
+  // fuori dalla sua sezione: la lista si ricostruisce dal modello e il
+  // documento torna subito alla sua posizione iniziale.
+  if (!fromSection || !toSection) {
+    renderProjectsList();
+    return;
+  }
+
+  const fromSectionId = fromSection.dataset.id!;
+  const toSectionId = toSection.dataset.id!;
+
+  if (fromSectionId === toSectionId && evt.oldIndex === evt.newIndex) {
+    renderProjectsList();
+    return;
+  }
+
+  // Persistenza dentro try/catch: se il DB rifiuta, il gesto è annullato
+  // e la lista torna alla verità del modello (documento a casa sua).
+  try {
+    // Dopo il drop la lista mostra già l'ordine nuovo: l'indice finale del
+    // documento nella sezione di arrivo si legge da lì.
+    const items = Array.from(toSection.querySelectorAll<HTMLElement>(".document-item"));
+    const at = items.findIndex((el) => el.dataset.id === docId);
+    await moveDocumentTo(docId, toSectionId, at < 0 ? items.length : at);
+  } catch (e) {
+    console.error("[dnd] document move failed, snapping back:", e);
+  }
+
+  renderProjectsList();
+}
+
 export function initSortable(): void {
   const projectEl = document.querySelector(".project-item.active") as HTMLElement;
   if (!projectEl) return;
@@ -342,43 +380,7 @@ export function initSortable(): void {
       chosenClass: "sortable-chosen",
       dragClass: "sortable-drag",
       forceFallback: true,
-      onEnd: async (evt) => {
-        const fromSection = evt.from.closest(".section-item") as HTMLElement;
-        const toSection = evt.to.closest(".section-item") as HTMLElement;
-        const docEl = evt.item as HTMLElement;
-        const docId = docEl.dataset.id!;
-
-        // Un gesto che finisce in una posizione impossibile (fuori da ogni
-        // lista, bersaglio che non esiste) NON lascia il documento in sospeso
-        // fuori dalla sua sezione: la lista si ricostruisce dal modello e il
-        // documento torna subito alla sua posizione iniziale.
-        if (!fromSection || !toSection) {
-          renderProjectsList();
-          return;
-        }
-
-        const fromSectionId = fromSection.dataset.id!;
-        const toSectionId = toSection.dataset.id!;
-
-        if (fromSectionId === toSectionId && evt.oldIndex === evt.newIndex) {
-          renderProjectsList();
-          return;
-        }
-
-        // Persistenza dentro try/catch: se il DB rifiuta, il gesto è annullato
-        // e la lista torna alla verità del modello (documento a casa sua).
-        try {
-          // Dopo il drop la lista mostra già l'ordine nuovo: l'indice finale del
-          // documento nella sezione di arrivo si legge da lì.
-          const items = Array.from(toSection.querySelectorAll<HTMLElement>(".document-item"));
-          const at = items.findIndex((el) => el.dataset.id === docId);
-          await moveDocumentTo(docId, toSectionId, at < 0 ? items.length : at);
-        } catch (e) {
-          console.error("[dnd] document move failed, snapping back:", e);
-        }
-
-        renderProjectsList();
-      },
+      onEnd: (evt) => handleDocumentEnd(evt),
     });
 
     docSortables.set(sectionId, sortable);
