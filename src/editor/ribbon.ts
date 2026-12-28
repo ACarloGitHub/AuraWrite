@@ -202,6 +202,15 @@ function showCategory(
   onCategoryShown?.();
 }
 
+/** Wire the tab buttons to the category containers and show the home category. */
+function bindCategoryTabs(bar: HTMLElement, onCategoryShown?: () => void): void {
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs-row .tab"));
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => showCategory(bar, tabs, tab.dataset.cat ?? "home", onCategoryShown));
+  }
+  showCategory(bar, tabs, "home", onCategoryShown);
+}
+
 /** Remove the toolbar groups left without any control after the moves. */
 function removeEmptyGroups(bar: HTMLElement): void {
   // I gruppi che restano nella barra dopo lo spostamento sono gusci: o non hanno più figli,
@@ -234,9 +243,5 @@ export function setupRibbon(onCategoryShown?: () => void): void {
 
   removeEmptyGroups(bar);
 
-  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs-row .tab"));
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => showCategory(bar, tabs, tab.dataset.cat ?? "home", onCategoryShown));
-  }
-  showCategory(bar, tabs, "home", onCategoryShown);
+  bindCategoryTabs(bar, onCategoryShown);
 }
