@@ -95,8 +95,10 @@ export const TIME_FORMATS: DtFormat[] = [
 export const DEFAULT_DATE_FORMAT = "dmy_dots";
 export const DEFAULT_TIME_FORMAT = "hm24";
 
+const ALL_FORMATS: DtFormat[] = [...DATE_FORMATS, ...TIME_FORMATS];
+
 const BY_KEY = new Map<string, DtFormat>(
-  [...DATE_FORMATS, ...TIME_FORMATS].map((f) => [f.key, f]),
+  ALL_FORMATS.map((f) => [f.key, f]),
 );
 
 const PICTURE_TOKENS: Record<string, Token> = {
@@ -193,8 +195,7 @@ export function findFormat(key: string | null | undefined, kind: "date" | "time"
     if (tokens) {
       // A picture that renders exactly like a catalog format IS that format:
       // the key stays stable across a Word file and the panel can point at it.
-      const same = [...DATE_FORMATS, ...TIME_FORMATS]
-        .find((f) => JSON.stringify(f.tokens) === JSON.stringify(tokens));
+      const same = ALL_FORMATS.find((f) => JSON.stringify(f.tokens) === JSON.stringify(tokens));
       return same ?? { key, kind: pictureKind(tokens), tokens };
     }
   }
