@@ -142,6 +142,21 @@ function flattenMenuInto(container: HTMLElement, menuId: string): void {
   container.appendChild(group);
 }
 
+/** New toolbar group holding the listed controls, moved in order. */
+function controlsGroup(ids: readonly string[]): HTMLDivElement {
+  const group = document.createElement("div");
+  group.className = "toolbar-group";
+  // Il ricovero cerca i gruppi per id: anche i gruppi nati qui (i blocchi per
+  // controlli) ne hanno uno, derivato dal primo controllo — così, quando la
+  // barra stringe, può scendere qualsiasi gruppo, non solo quelli vecchi.
+  if (ids.length) group.id = `grp-${ids[0]}`;
+  for (const id of ids) {
+    const control = el(id);
+    if (control) group.appendChild(control);
+  }
+  return group;
+}
+
 /**
  * Costruisce un contenitore per ogni categoria e ci sposta dentro i nodi veri.
  * Si chiama una volta, dopo che il markup è nel documento e prima del primo sync.
@@ -170,16 +185,7 @@ export function setupRibbon(onCategoryShown?: () => void): void {
         return;
       }
 
-      const group = document.createElement("div");
-      group.className = "toolbar-group";
-      // Il ricovero cerca i gruppi per id: anche i gruppi nati qui (i blocchi per
-      // controlli) ne hanno uno, derivato dal primo controllo — così, quando la
-      // barra stringe, può scendere qualsiasi gruppo, non solo quelli vecchi.
-      if (block.ids?.length) group.id = `grp-${block.ids[0]}`;
-      for (const id of block.ids ?? []) {
-        const control = el(id);
-        if (control) group.appendChild(control);
-      }
+      const group = controlsGroup(block.ids ?? []);
       if (group.children.length) container.appendChild(group);
     });
 
