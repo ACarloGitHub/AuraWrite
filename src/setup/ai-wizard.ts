@@ -301,10 +301,7 @@ function renderStep(): void {
       `;
       nextBtn.textContent = "Done";
       nextBtn.disabled = false;
-      nextBtn.onclick = () => {
-        localStorage.setItem(WIZARD_KEY, "1");
-        hideAIWizard();
-      };
+      nextBtn.onclick = () => dismissWizard();
       break;
   }
 }
