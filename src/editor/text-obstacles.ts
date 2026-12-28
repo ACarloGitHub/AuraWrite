@@ -257,6 +257,14 @@ function buildSolidStrips(columnWidth: number, obstacles: Obstacle[]): SolidStri
   return out;
 }
 
+/** The room left of the element and right of it inside the column, never negative. */
+function sideRooms(columnWidth: number, left: number, widthPx: number): { left: number; right: number } {
+  return {
+    left: Math.max(0, left),
+    right: Math.max(0, columnWidth - (left + widthPx)),
+  };
+}
+
 /**
  * The band a free element claims from the text: which side it sits on and how
  * wide it is, from the element's own drawn rectangle and the column.
@@ -285,9 +293,9 @@ export function bandOfRect(input: {
   if (!Number.isFinite(cw) || cw <= 0 || !Number.isFinite(drawnTop)) return null;
 
   const left = (xFrom === "left" ? 0 : xFrom === "center" ? (cw - w) / 2 : cw - w) + xOff;
-  const right = left + w;
-  const roomLeft = Math.max(0, left);
-  const roomRight = Math.max(0, cw - right);
+  const rooms = sideRooms(cw, left, w);
+  const roomLeft = rooms.left;
+  const roomRight = rooms.right;
   if (roomLeft <= 0 && roomRight <= 0) return null; // nothing inside the column
 
   const side: ObstacleSide = roomLeft >= roomRight ? "right" : "left";
