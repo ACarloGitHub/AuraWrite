@@ -19,6 +19,7 @@ import {
   registerUiCommand,
   registerUiCommandBehaviors,
   registerUiExclusions,
+  type UiCommand,
   type UiCommandValue,
 } from "./registry";
 import { PANEL_COMMANDS } from "./panels";
@@ -125,6 +126,17 @@ export interface MarkupRoot {
   querySelectorAll(selector: string): Iterable<MarkupCommandElement>;
 }
 
+/** Il comando letto da un controllo del markup, con le tre validazioni esatte. */
+function commandFromMarkupElement(element: MarkupCommandElement): UiCommand {
+  const name = element.dataset.cmdName?.trim();
+  if (!name) throw new Error("a markup control has data-cmd-name but no name");
+  const area = element.dataset.cmdArea?.trim();
+  const what = element.dataset.cmdWhat?.trim();
+  if (!area) throw new Error(`ui command "${name}" without an area`);
+  if (!what) throw new Error(`ui command "${name}" without a description`);
+  return { name, area, what, run: () => element.click() };
+}
+
 /**
  * Register every command the markup names, one per control.
  *
@@ -134,18 +146,7 @@ export interface MarkupRoot {
  */
 export function registerMarkupCommands(elements: Iterable<MarkupCommandElement>): void {
   for (const element of elements) {
-    const name = element.dataset.cmdName?.trim();
-    if (!name) throw new Error("a markup control has data-cmd-name but no name");
-    const area = element.dataset.cmdArea?.trim();
-    const what = element.dataset.cmdWhat?.trim();
-    if (!area) throw new Error(`ui command "${name}" without an area`);
-    if (!what) throw new Error(`ui command "${name}" without a description`);
-    registerUiCommand({
-      name,
-      area,
-      what,
-      run: () => element.click(),
-    });
+    registerUiCommand(commandFromMarkupElement(element));
   }
 }
 
