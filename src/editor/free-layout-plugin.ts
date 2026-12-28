@@ -170,6 +170,17 @@ function advanceRecords(records: AnchorRecord[], tr: Transaction, newState: Edit
   );
 }
 
+/** The transaction that removes free elements whose anchor was lost, or null. */
+function orphanedFreeTransaction(
+  transactions: readonly Transaction[],
+  newState: EditorState,
+): Transaction | null {
+  if (!transactions.some((tr) => tr.docChanged)) return null;
+  const records = freeLayoutPluginKey.getState(newState) as AnchorRecord[] | undefined;
+  if (!records || records.length === 0) return null;
+  return pruneOrphanedFree(newState, records);
+}
+
 /**
  * Keyboard guard (bug 9 in [[todo/_bug-aperti]]): with an image or a
  * figure selected, typing a letter used to REPLACE the element - the writer
@@ -324,12 +335,7 @@ export function createFreeLayoutPlugin(): Plugin {
         return advanceRecords(previous, tr, newState);
       },
     },
-    appendTransaction: (transactions, _oldState, newState) => {
-      if (!transactions.some((tr) => tr.docChanged)) return null;
-      const records = freeLayoutPluginKey.getState(newState) as AnchorRecord[] | undefined;
-      if (!records || records.length === 0) return null;
-      return pruneOrphanedFree(newState, records);
-    },
+    appendTransaction: (transactions, _oldState, newState) => orphanedFreeTransaction(transactions, newState),
     view: (view) => {
       let frame = 0;
 
