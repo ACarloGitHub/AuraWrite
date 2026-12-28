@@ -62,6 +62,13 @@ function storedValueOf(cell: PMNode): number | null {
   return stored !== null && cell.attrs.cellText === cell.textContent ? stored : null;
 }
 
+/** La lingua di una cella: la sua, se ne dichiara una; altrimenti quella del documento. */
+function cellLanguageOf(cell: PMNode, documentLanguage: string): string {
+  return typeof cell.attrs.cellLanguage === "string" && cell.attrs.cellLanguage
+    ? cell.attrs.cellLanguage
+    : documentLanguage;
+}
+
 /**
  * Bring every cell that carries a formula (or a number format) up to date; true
  * when something changed. Positions are collected on the untouched document and
@@ -117,10 +124,7 @@ export function recomputeTables(doc: PMNode, tr: Transaction, skip?: ReadonlySet
       if (!cell) continue;
       const formula = formulaOf(cell);
       const format = formatOf(cell);
-      const cellLanguage =
-        typeof cell.attrs.cellLanguage === "string" && cell.attrs.cellLanguage
-          ? cell.attrs.cellLanguage
-          : documentLanguage;
+      const cellLanguage = cellLanguageOf(cell, documentLanguage);
       if (!formula && !format) {
         // Niente da scrivere: un numero rimasto da un formato tolto se ne va.
         if (cell.attrs.cellValue !== null || cell.attrs.cellText !== null) {
