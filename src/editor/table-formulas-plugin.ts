@@ -53,6 +53,16 @@ function formatOf(cell: PMNode): string | null {
 }
 
 /**
+ * The number a formatted cell keeps behind its text, valid only while the
+ * text is still the one written for it. A date's text cannot be read back as
+ * a number, so without this a date could not take part in a formula.
+ */
+function storedValueOf(cell: PMNode): number | null {
+  const stored = typeof cell.attrs.cellValue === "number" ? cell.attrs.cellValue : null;
+  return stored !== null && cell.attrs.cellText === cell.textContent ? stored : null;
+}
+
+/**
  * Bring every cell that carries a formula (or a number format) up to date; true
  * when something changed. Positions are collected on the untouched document and
  * applied from its END backwards, so one change never moves another.
@@ -72,13 +82,6 @@ export function recomputeTables(doc: PMNode, tr: Transaction, skip?: ReadonlySet
     // ciclo, e un ciclo vale niente.
     const cache = new Map<number, number | null>();
     const busy = new Set<number>();
-    // The number a formatted cell keeps behind its text, valid only while the
-    // text is still the one written for it. A date's text cannot be read back as
-    // a number, so without this a date could not take part in a formula.
-    const storedValueOf = (cell: PMNode): number | null => {
-      const stored = typeof cell.attrs.cellValue === "number" ? cell.attrs.cellValue : null;
-      return stored !== null && cell.attrs.cellText === cell.textContent ? stored : null;
-    };
     const valueOf = (cellPos: number): number | null => {
       if (cache.has(cellPos)) return cache.get(cellPos) ?? null;
       const cell = table.nodeAt(cellPos);
