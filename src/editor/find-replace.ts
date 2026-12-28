@@ -195,16 +195,14 @@ export const findReplacePlugin = new Plugin({
 export function setFindQuery(query: string, view: EditorView): void {
   findState.query = query;
   findState.activeIndex = query ? 0 : -1;
-  triggerUpdate(view);
-  updateFindCount();
+  announceFind(view);
 }
 
 /** The three toggles. Re-runs the current query with the new rule. */
 export function setFindOptions(view: EditorView, opts: Partial<FindOptions>): void {
   Object.assign(findState, opts);
   findState.activeIndex = findState.query ? 0 : -1;
-  triggerUpdate(view);
-  updateFindCount();
+  announceFind(view);
 }
 
 export function getFindState(): Readonly<FindState> {
@@ -215,16 +213,14 @@ export function goToFirstMatch(view: EditorView, focusEditor = true): void {
   if (findState.results.length === 0) return;
   findState.activeIndex = 0;
   selectActiveResult(view, focusEditor);
-  triggerUpdate(view);
-  updateFindCount();
+  announceFind(view);
 }
 
 export function findNext(view: EditorView, focusEditor = false): void {
   if (findState.results.length === 0) return;
   findState.activeIndex = (findState.activeIndex + 1) % findState.results.length;
   selectActiveResult(view, focusEditor);
-  triggerUpdate(view);
-  updateFindCount();
+  announceFind(view);
 }
 
 export function findPrev(view: EditorView, focusEditor = false): void {
@@ -233,8 +229,7 @@ export function findPrev(view: EditorView, focusEditor = false): void {
     (findState.activeIndex - 1 + findState.results.length) %
     findState.results.length;
   selectActiveResult(view, focusEditor);
-  triggerUpdate(view);
-  updateFindCount();
+  announceFind(view);
 }
 
 function selectActiveResult(view: EditorView, focusEditor = false): void {
@@ -297,8 +292,7 @@ export function replaceOne(view: EditorView, replacement: string): void {
     findState.activeIndex = nextResultIndexAfter(findState.results, replacedEnd);
     selectActiveResult(view, true);
   }
-  triggerUpdate(view);
-  updateFindCount();
+  announceFind(view);
 }
 
 export function replaceAll(view: EditorView, replacement: string): void {
@@ -317,8 +311,7 @@ export function replaceAll(view: EditorView, replacement: string): void {
   findState.query = "";
   findState.results = [];
   findState.activeIndex = -1;
-  triggerUpdate(view);
-  updateFindCount();
+  announceFind(view);
   view.focus();
 }
 
@@ -326,6 +319,11 @@ export function clearFind(view: EditorView): void {
   findState.query = "";
   resetFindResults();
   findState.regexError = null;
+  announceFind(view);
+}
+
+/** Tell the view the search changed: repaint the decorations and the counter. */
+function announceFind(view: EditorView): void {
   triggerUpdate(view);
   updateFindCount();
 }
