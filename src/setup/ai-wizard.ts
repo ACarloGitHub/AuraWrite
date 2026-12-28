@@ -65,6 +65,31 @@ function quantFits(quant: ModelQuantization, vram: number, ramTotal: number): bo
   return quant.recommended_vram_bytes <= vram || (vram === 0 && quant.recommended_ram_bytes <= ramTotal);
 }
 
+function hardwareReportHtml(hw: HardwareInfo): string {
+  const gpus = hw.gpus.length > 0
+    ? hw.gpus.map((g) => `${g.vendor} ${g.model} (${formatBytes(g.vram_bytes)} VRAM, ${g.backend})`).join("<br>")
+    : "No GPU detected — will use CPU mode";
+  const hasNvidia = hw.gpus.some((g) => g.vendor === "NVIDIA");
+  const isWindows = hw.os.toLowerCase().includes("windows");
+  const nvidiaDriverHint = (hasNvidia && isWindows && hw.recommended_llamacpp_variant === "vulkan")
+    ? `<div style="margin-top:8px;padding:8px;border:1px solid #ff9800;border-radius:4px;background:rgba(255,152,0,0.1);">
+         <strong>&#9888; NVIDIA drivers may be outdated.</strong> CUDA acceleration requires recent NVIDIA drivers (version 552.22 or newer). For best performance, update your drivers from <a href="https://www.nvidia.com/drivers" target="_blank" rel="noopener">nvidia.com/drivers</a>, then restart this wizard.
+       </div>`
+    : "";
+  return `
+    <div style="margin-bottom:12px;">
+      <strong>Operating System:</strong> ${hw.os}/${hw.arch}<br>
+      <strong>Total RAM:</strong> ${formatBytes(hw.ram_total_bytes)}<br>
+      <strong>Available RAM:</strong> ${formatBytes(hw.ram_available_bytes)}<br>
+      <strong>GPU:</strong> ${gpus}<br>
+      <strong>Free Disk:</strong> ${formatBytes(hw.disk_free_bytes)}<br>
+      <strong>Recommended runtime:</strong> ${hw.recommended_llamacpp_variant}
+    </div>
+    ${nvidiaDriverHint}
+    <p class="preference-hint">These values are detected automatically. The recommended runtime will be downloaded on the next step.</p>
+  `;
+}
+
 function renderStep(): void {
   const title = document.getElementById("ai-wizard-title");
   const body = document.getElementById("ai-wizard-body");
@@ -113,28 +138,7 @@ function renderStep(): void {
           body.innerHTML = `<p style="color:var(--error);">Failed to detect hardware. You can still continue, but model recommendations may not be accurate.</p>`;
           nextBtn.disabled = false;
         } else {
-          const gpus = hwData.gpus.length > 0
-            ? hwData.gpus.map((g) => `${g.vendor} ${g.model} (${formatBytes(g.vram_bytes)} VRAM, ${g.backend})`).join("<br>")
-            : "No GPU detected — will use CPU mode";
-          const hasNvidia = hwData.gpus.some((g) => g.vendor === "NVIDIA");
-          const isWindows = hwData.os.toLowerCase().includes("windows");
-          const nvidiaDriverHint = (hasNvidia && isWindows && hwData.recommended_llamacpp_variant === "vulkan")
-            ? `<div style="margin-top:8px;padding:8px;border:1px solid #ff9800;border-radius:4px;background:rgba(255,152,0,0.1);">
-                 <strong>&#9888; NVIDIA drivers may be outdated.</strong> CUDA acceleration requires recent NVIDIA drivers (version 552.22 or newer). For best performance, update your drivers from <a href="https://www.nvidia.com/drivers" target="_blank" rel="noopener">nvidia.com/drivers</a>, then restart this wizard.
-               </div>`
-            : "";
-          body.innerHTML = `
-            <div style="margin-bottom:12px;">
-              <strong>Operating System:</strong> ${hwData.os}/${hwData.arch}<br>
-              <strong>Total RAM:</strong> ${formatBytes(hwData.ram_total_bytes)}<br>
-              <strong>Available RAM:</strong> ${formatBytes(hwData.ram_available_bytes)}<br>
-              <strong>GPU:</strong> ${gpus}<br>
-              <strong>Free Disk:</strong> ${formatBytes(hwData.disk_free_bytes)}<br>
-              <strong>Recommended runtime:</strong> ${hwData.recommended_llamacpp_variant}
-            </div>
-            ${nvidiaDriverHint}
-            <p class="preference-hint">These values are detected automatically. The recommended runtime will be downloaded on the next step.</p>
-          `;
+          body.innerHTML = hardwareReportHtml(hwData);
           nextBtn.disabled = false;
         }
         nextBtn.onclick = () => { currentStep = "choose"; renderStep(); };
