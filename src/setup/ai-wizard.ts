@@ -25,18 +25,14 @@ export function showAIWizard(): void {
   currentStep = "welcome";
   renderStep();
 
-  document.getElementById("ai-wizard-close")?.addEventListener("click", () => {
-    localStorage.setItem(WIZARD_KEY, "1");
-    hideAIWizard();
-  });
-  document.getElementById("ai-wizard-skip")?.addEventListener("click", () => {
-    localStorage.setItem(WIZARD_KEY, "1");
-    hideAIWizard();
-  });
-  modal.querySelector(".modal-overlay")?.addEventListener("click", () => {
-    localStorage.setItem(WIZARD_KEY, "1");
-    hideAIWizard();
-  });
+  document.getElementById("ai-wizard-close")?.addEventListener("click", dismissWizard);
+  document.getElementById("ai-wizard-skip")?.addEventListener("click", dismissWizard);
+  modal.querySelector(".modal-overlay")?.addEventListener("click", dismissWizard);
+}
+
+function dismissWizard(): void {
+  localStorage.setItem(WIZARD_KEY, "1");
+  hideAIWizard();
 }
 
 let onDismissedCallback: (() => void) | null = null;
@@ -55,6 +51,9 @@ export function hideAIWizard(): void {
   const modal = document.getElementById("ai-wizard-modal");
   if (!modal || modal.classList.contains("hidden")) return;
   modal.classList.add("hidden");
+  document.getElementById("ai-wizard-close")?.removeEventListener("click", dismissWizard);
+  document.getElementById("ai-wizard-skip")?.removeEventListener("click", dismissWizard);
+  modal.querySelector(".modal-overlay")?.removeEventListener("click", dismissWizard);
   if (onDismissedCallback) {
     const cb = onDismissedCallback;
     onDismissedCallback = null; // fire once (the old observer disconnected itself)
