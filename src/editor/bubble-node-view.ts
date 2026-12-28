@@ -141,10 +141,8 @@ export class BubbleNodeView implements NodeView {
     this.paint(this.layoutNow(attrs), attrs);
   }
 
-  /** Everything the DOM shows for one geometry. */
-  private paint(layout: BubbleLayout, attrs: Record<string, unknown>): void {
-    const params = layout.params;
-    // The element's box IS the body.
+  /** The element's box: the body's measure and the text's air. */
+  private paintBox(layout: BubbleLayout): void {
     setStyleCached(this.applied, this.dom, "width", `${layout.bodyW}px`);
     setStyleCached(this.applied, this.dom, "height", `${layout.bodyH}px`);
     // The text's air, on the BOX (the note's rule: the frame band belongs to the
@@ -155,6 +153,13 @@ export class BubbleNodeView implements NodeView {
       "padding",
       `${layout.insetY + BUBBLE_PAD_Y}px ${layout.insetX + BUBBLE_PAD_X}px`,
     );
+  }
+
+  /** Everything the DOM shows for one geometry. */
+  private paint(layout: BubbleLayout, attrs: Record<string, unknown>): void {
+    const params = layout.params;
+    // The element's box IS the body.
+    this.paintBox(layout);
 
     // The text's frame is the box's inner space: its width comes from the box's
     // padding, its height from the text (which may leave the balloon).
