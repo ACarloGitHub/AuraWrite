@@ -236,6 +236,28 @@ function keyedCommandOutcome(
   }
 }
 
+/** L'esito di un comando registrato nel catalogo. */
+function knownCommandOutcome(
+  command: UiCommand,
+  name: string,
+  action: UiCommandAction,
+  value?: UiCommandValue,
+): UiCommandOutcome {
+  try {
+    if (action === "set") {
+      if (!command.set) {
+        return { ok: false, name, action, error: `"${name}" takes no value: use click.` };
+      }
+      command.set(value as UiCommandValue);
+      return { ok: true, name, action, state: stateOf(name) };
+    }
+    command.run();
+    return { ok: true, name, action, state: stateOf(name) };
+  } catch (e) {
+    return { ok: false, name, action, error: `"${name}" failed: ${e}` };
+  }
+}
+
 export function runUiCommand(
   name: string,
   action: UiCommandAction = "click",
@@ -252,20 +274,7 @@ export function runUiCommand(
   }
   const command = getUiCommand(name);
   if (!command) return { ok: false, name, action, error: unknownCommand(name) };
-
-  try {
-    if (action === "set") {
-      if (!command.set) {
-        return { ok: false, name, action, error: `"${name}" takes no value: use click.` };
-      }
-      command.set(value as UiCommandValue);
-      return { ok: true, name, action, state: stateOf(name) };
-    }
-    command.run();
-    return { ok: true, name, action, state: stateOf(name) };
-  } catch (e) {
-    return { ok: false, name, action, error: `"${name}" failed: ${e}` };
-  }
+  return knownCommandOutcome(command, name, action, value);
 }
 
 export function indicateControl(name: string, ms?: number): IndicateOutcome {
