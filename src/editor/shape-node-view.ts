@@ -357,6 +357,14 @@ export class ShapeNodeView implements NodeView {
       pivot ? `${pivot.x}px ${pivot.y}px` : null,
     );
 
+    this.placeHitArea(box);
+
+    this.repaint(box, params);
+    this.placeHandles(box, params);
+  }
+
+  /** The grabbing area: bigger than the drawing and OUTSIDE the box, so it changes no measure. */
+  private placeHitArea(box: ShapeBox): void {
     // A tiny arrow must still be catchable: the soft area is bigger than the
     // drawing, and it lives OUTSIDE the box so it changes no measure (§7).
     const hitWidth = Math.max(box.width + 12, MIN_HIT_PX);
@@ -365,9 +373,6 @@ export class ShapeNodeView implements NodeView {
     this.hit.style.height = `${hitHeight}px`;
     this.hit.style.left = `${Math.round((box.width - hitWidth) / 2)}px`;
     this.hit.style.top = `${Math.round((box.height - hitHeight) / 2)}px`;
-
-    this.repaint(box, params);
-    this.placeHandles(box, params);
   }
 
   /**
