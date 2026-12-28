@@ -243,6 +243,20 @@ function atomicInsideEdge(
   return null;
 }
 
+/** Cerca l'elemento atomico da cancellare: giunzione, bordo del blocco o interno. */
+function atomicElementAt(
+  state: EditorState,
+  sel: Selection,
+  nodeName: string,
+  goingBack: boolean,
+): AtomicElement | null {
+  return (
+    atomicSeamNeighbour(state, sel, goingBack, nodeName) ??
+    atomicBlockEdgeNeighbour(state, sel, goingBack, nodeName) ??
+    atomicInsideEdge(state, sel, goingBack, nodeName)
+  );
+}
+
 /**
  * The keyboard guard shared by the content-bearing elements (figure, box):
  *  - a printable key over a surface-selected element ENTERS its content instead
@@ -259,17 +273,7 @@ export function createAtomicElementGuardPlugin(nodeName: string): Plugin {
 
           if ((event.key === "Backspace" || event.key === "Delete") && sel.empty) {
             const goingBack = event.key === "Backspace";
-            const $pos = view.state.doc.resolve(sel.from);
-            // Direct seam neighbour.
-            let atomic: AtomicElement | null = atomicSeamNeighbour(view.state, sel, goingBack, nodeName);
-
-            // Caret at the boundary of an adjacent textblock: the element sits
-            // on the OTHER side of that block (sibling), not inline before or
-            // after the caret.
-            if (!atomic) atomic = atomicBlockEdgeNeighbour(view.state, sel, goingBack, nodeName);
-
-            // Caret inside the element at its first/last text position.
-            if (!atomic) atomic = atomicInsideEdge(view.state, sel, goingBack, nodeName);
+            const atomic = atomicElementAt(view.state, sel, nodeName, goingBack);
 
             if (atomic) {
               const size = atomic.node.nodeSize;
