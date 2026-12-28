@@ -69,6 +69,16 @@ function isOwnHandle(target: EventTarget | null): boolean {
   return isCornerHandle(target) || isRotateHandle(target) || isShapeHandle(target);
 }
 
+/** A corner drag is the box's own measure: the line thickens instead of growing air. */
+function resizeState(start: ShapeState, width: number, height: number): ShapeState {
+  const w = Math.max(MIN_SHAPE_WIDTH_PX, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  if (start.params.kind === "line") {
+    return { box: { width: w, height: h }, params: { ...start.params, strokeWidth: h } };
+  }
+  return { box: { width: w, height: h }, params: start.params };
+}
+
 export class ShapeNodeView implements NodeView {
   dom: HTMLElement;
   private hit: HTMLElement;
@@ -185,22 +195,12 @@ export class ShapeNodeView implements NodeView {
       // brings its own so a thin line stays thin while it is dragged.
       minWidthPx: MIN_SHAPE_WIDTH_PX,
       minHeightPx: 1,
-      paint: (width, height) => this.paintState(this.resizeState({ params, box }, width, height)),
+      paint: (width, height) => this.paintState(resizeState({ params, box }, width, height)),
       commit: (width, height) => {
-        const next = this.resizeState({ params, box }, width, height);
+        const next = resizeState({ params, box }, width, height);
         setShapeAttrs(this.view, { width: next.box.width, height: next.box.height, strokeWidth: next.params.strokeWidth });
       },
     });
-  }
-
-  /** A corner drag is the box's own measure: the line thickens instead of growing air. */
-  private resizeState(start: ShapeState, width: number, height: number): ShapeState {
-    const w = Math.max(MIN_SHAPE_WIDTH_PX, Math.round(width));
-    const h = Math.max(1, Math.round(height));
-    if (start.params.kind === "line") {
-      return { box: { width: w, height: h }, params: { ...start.params, strokeWidth: h } };
-    }
-    return { box: { width: w, height: h }, params: start.params };
   }
 
   // ------------------------------------------------------- the drawn shape
