@@ -269,6 +269,17 @@ function deleteAtomicElement(view: EditorView, atomic: AtomicElement): void {
   view.focus();
 }
 
+/** Un tasto stampabile su un elemento selezionato entra nel contenuto invece di sostituirlo. */
+function enterSelectedElement(view: EditorView, event: KeyboardEvent, sel: NodeSelection): void {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = event.key;
+  if (key.length !== 1) return;
+  const $inside = view.state.doc.resolve(sel.from + 1);
+  const caret = TextSelection.near($inside, 1);
+  if (caret.from >= sel.to) return;
+  view.dispatch(view.state.tr.setSelection(caret));
+}
+
 /**
  * The keyboard guard shared by the content-bearing elements (figure, box):
  *  - a printable key over a surface-selected element ENTERS its content instead
@@ -296,16 +307,8 @@ export function createAtomicElementGuardPlugin(nodeName: string): Plugin {
           }
 
           // Printable keys over a surface-selected element: enter, don't replace.
-          if (!(sel instanceof NodeSelection) || sel.node.type.name !== nodeName) {
-            return false;
-          }
-          const key = event.key;
-          if (event.ctrlKey || event.metaKey || event.altKey) return false;
-          if (key.length !== 1) return false;
-          const $inside = view.state.doc.resolve(sel.from + 1);
-          const caret = TextSelection.near($inside, 1);
-          if (caret.from >= sel.to) return false;
-          view.dispatch(view.state.tr.setSelection(caret));
+          if (!(sel instanceof NodeSelection) || sel.node.type.name !== nodeName) return false;
+          enterSelectedElement(view, event, sel);
           return false;
         },
       },
