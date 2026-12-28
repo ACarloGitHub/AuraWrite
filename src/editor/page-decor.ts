@@ -235,8 +235,12 @@ export function getPageDecor(): PageDecor {
  * in `localStorage` made a watermark set in a previous session appear on a
  * document that never had one.
  */
+function decorPatch(currentDecor: PageDecor, patch: Partial<PageDecor>): PageDecor {
+  return { border: currentDecor.border, watermark: currentDecor.watermark, ...patch };
+}
+
 export function setPageDecor(patch: Partial<PageDecor>): PageDecor {
-  const next = normalizePageDecor({ border: current.border, watermark: current.watermark, ...patch });
+  const next = normalizePageDecor(decorPatch(current, patch));
   current = next;
   emitPageDecor(next);
   return next;
