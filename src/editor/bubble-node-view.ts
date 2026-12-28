@@ -45,7 +45,7 @@ import {
   type BubbleParams,
 } from "./bubble-geometry";
 import { setBubbleAttrs } from "./bubble-commands";
-import { clampFreeOffset, parseFreeSpec } from "./free-layout";
+import { clampFreeOffset, parseFreeSpec, type FreeSpec } from "./free-layout";
 
 /** The two handles the balloon's tail has. */
 const PARTS = ["tip", "base"] as const;
@@ -80,6 +80,36 @@ function rotatedShift(rotation: number, sx: number, sy: number): { sx: number; s
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
   return { sx: sx * cos - sy * sin, sy: sx * sin + sy * cos };
+}
+
+/** The patch a tail drag commits: its numbers, and the free offsets when the box moved. */
+function handleDragPatch(
+  layout: BubbleLayout,
+  startLayout: BubbleLayout,
+  freeSpec: FreeSpec | null,
+  rotation: number,
+): Record<string, unknown> {
+  const params = layout.params;
+  const patch: Record<string, unknown> = {
+    tailOut: params.tailOut,
+    tailAlong: params.tailAlong,
+    base: params.base,
+  };
+  if (freeSpec) {
+    const { sx, sy } = rotatedShift(
+      rotation,
+      startLayout.bodyLeft - layout.bodyLeft,
+      startLayout.bodyTop - layout.bodyTop,
+    );
+    if (sx !== 0 || sy !== 0) {
+      patch.free = {
+        ...freeSpec,
+        xOff: clampFreeOffset(freeSpec.xOff + sx),
+        yOff: clampFreeOffset(freeSpec.yOff + sy),
+      };
+    }
+  }
+  return patch;
 }
 
 export class BubbleNodeView implements NodeView {
@@ -330,27 +360,7 @@ export class BubbleNodeView implements NodeView {
       },
       onCommit: (dx, dy) => {
         const layout = draggedBubbleLayout(part, startParams, dx, dy);
-        const params = layout.params;
-        const patch: Record<string, unknown> = {
-          tailOut: params.tailOut,
-          tailAlong: params.tailAlong,
-          base: params.base,
-        };
-        if (freeSpec) {
-          const { sx, sy } = rotatedShift(
-            rotation,
-            startLayout.bodyLeft - layout.bodyLeft,
-            startLayout.bodyTop - layout.bodyTop,
-          );
-          if (sx !== 0 || sy !== 0) {
-            patch.free = {
-              ...freeSpec,
-              xOff: clampFreeOffset(freeSpec.xOff + sx),
-              yOff: clampFreeOffset(freeSpec.yOff + sy),
-            };
-          }
-        }
-        setBubbleAttrs(this.view, patch);
+        setBubbleAttrs(this.view, handleDragPatch(layout, startLayout, freeSpec, rotation));
       },
     });
   }
