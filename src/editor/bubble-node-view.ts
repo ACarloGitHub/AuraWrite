@@ -75,6 +75,13 @@ function draggedBubbleLayout(
   return bubbleLayout({ ...startParams, ...next });
 }
 
+/** A box shift turned onto the element's own axes, by its rotation in radians. */
+function rotatedShift(rotation: number, sx: number, sy: number): { sx: number; sy: number } {
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  return { sx: sx * cos - sy * sin, sy: sx * sin + sy * cos };
+}
+
 export class BubbleNodeView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement;
@@ -304,13 +311,6 @@ export class BubbleNodeView implements NodeView {
     const originLeft = parseFloat(this.dom.style.left) || 0;
     const originTop = parseFloat(this.dom.style.top) || 0;
 
-    /** The shift of the box, turned onto the element's own axes. */
-    const shiftFor = (sx: number, sy: number): { sx: number; sy: number } => {
-      const cos = Math.cos(rotation);
-      const sin = Math.sin(rotation);
-      return { sx: sx * cos - sy * sin, sy: sx * sin + sy * cos };
-    };
-
     startShapePartDrag({
       view: this.view,
       getPos: this.getPos,
@@ -319,7 +319,8 @@ export class BubbleNodeView implements NodeView {
         const layout = draggedBubbleLayout(part, startParams, dx, dy);
         this.paint(layout, attrs);
         if (freeSpec) {
-          const { sx, sy } = shiftFor(
+          const { sx, sy } = rotatedShift(
+            rotation,
             startLayout.bodyLeft - layout.bodyLeft,
             startLayout.bodyTop - layout.bodyTop,
           );
@@ -336,7 +337,8 @@ export class BubbleNodeView implements NodeView {
           base: params.base,
         };
         if (freeSpec) {
-          const { sx, sy } = shiftFor(
+          const { sx, sy } = rotatedShift(
+            rotation,
             startLayout.bodyLeft - layout.bodyLeft,
             startLayout.bodyTop - layout.bodyTop,
           );
