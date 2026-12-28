@@ -1,9 +1,13 @@
 import type { EditorView } from "prosemirror-view";
 import { Node as PMNode } from "prosemirror-model";
-import { NodeSelection } from "prosemirror-state";
+import { NodeSelection, type Transaction } from "prosemirror-state";
 import { uploadImageFile, resolveImageSrc, type UploadedImage } from "./image-uploader";
 import { showErrorToast } from "../error-boundary";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
+
+function selectInsertedNode(tr: Transaction, pos: number): Transaction {
+  return tr.setSelection(NodeSelection.create(tr.doc, pos));
+}
 
 export function createImageNode(
   view: EditorView,
@@ -47,23 +51,19 @@ function insertImageBlock(view: EditorView, imageNode: PMNode): boolean {
     tr = tr.split($from.pos, 1);
     insertedPos = $from.pos + 1;
     tr = tr.insert(insertedPos, imageNode);
-    const sel = NodeSelection.create(tr.doc, insertedPos);
-    tr.setSelection(sel);
+    tr = selectInsertedNode(tr, insertedPos);
   } else if (inTextblock && atEnd) {
     insertedPos = $from.after($from.depth);
     tr = tr.insert(insertedPos, imageNode);
-    const sel = NodeSelection.create(tr.doc, insertedPos);
-    tr.setSelection(sel);
+    tr = selectInsertedNode(tr, insertedPos);
   } else if (inTextblock && atStart) {
     insertedPos = $from.before($from.depth);
     tr = tr.insert(insertedPos, imageNode);
-    const sel = NodeSelection.create(tr.doc, insertedPos);
-    tr.setSelection(sel);
+    tr = selectInsertedNode(tr, insertedPos);
   } else {
     insertedPos = $from.pos;
     tr = tr.insert(insertedPos, imageNode);
-    const sel = NodeSelection.create(tr.doc, insertedPos);
-    tr.setSelection(sel);
+    tr = selectInsertedNode(tr, insertedPos);
   }
 
   // Ensure a paragraph follows the image so the cursor has a place to land
