@@ -11,7 +11,7 @@
 // ============================================================================
 
 import { Node as PMNode } from "prosemirror-model";
-import { NodeSelection, Plugin, TextSelection } from "prosemirror-state";
+import { NodeSelection, Plugin, TextSelection, type EditorState, type Selection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { computeImageCss, normalizeImageStyle } from "./image-style";
 import { isLightBgColor } from "./box-style";
@@ -182,6 +182,25 @@ export function applyCaptionStripStyle(el: HTMLElement, attrs: Record<string, un
   el.classList.toggle("image-caption--dark-bg", look.classes.includes("image-caption--dark-bg"));
 }
 
+interface AtomicElement {
+  pos: number;
+  node: PMNode;
+}
+
+/** Il vicino diretto alla giunzione del cursore, se è un elemento del tipo dato. */
+function atomicSeamNeighbour(
+  state: EditorState,
+  sel: Selection,
+  goingBack: boolean,
+  nodeName: string,
+): AtomicElement | null {
+  const $pos = state.doc.resolve(sel.from);
+  const seamNeighbour = goingBack ? $pos.nodeBefore : $pos.nodeAfter;
+  if (!seamNeighbour || seamNeighbour.type.name !== nodeName) return null;
+  const pos = goingBack ? sel.from - seamNeighbour.nodeSize : sel.from;
+  return { pos, node: seamNeighbour };
+}
+
 /**
  * The keyboard guard shared by the content-bearing elements (figure, box):
  *  - a printable key over a surface-selected element ENTERS its content instead
@@ -199,14 +218,8 @@ export function createAtomicElementGuardPlugin(nodeName: string): Plugin {
           if ((event.key === "Backspace" || event.key === "Delete") && sel.empty) {
             const goingBack = event.key === "Backspace";
             const $pos = view.state.doc.resolve(sel.from);
-            let atomic: { pos: number; node: PMNode } | null = null;
-
             // Direct seam neighbour.
-            const seamNeighbour = goingBack ? $pos.nodeBefore : $pos.nodeAfter;
-            if (seamNeighbour && seamNeighbour.type.name === nodeName) {
-              const pos = goingBack ? sel.from - seamNeighbour.nodeSize : sel.from;
-              atomic = { pos, node: seamNeighbour };
-            }
+            let atomic: AtomicElement | null = atomicSeamNeighbour(view.state, sel, goingBack, nodeName);
 
             // Caret at the boundary of an adjacent textblock: the element sits
             // on the OTHER side of that block (sibling), not inline before or
