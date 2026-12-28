@@ -152,6 +152,15 @@ function alignSelected(view: EditorView, value: "left" | "center" | "right"): vo
   patch(view, categoryManaged ? { align: value, free: null } : { align: value });
 }
 
+/** Step the selected element's text condition to its next state. */
+function cycleWrap(view: EditorView): void {
+  const target = selected(view);
+  if (!target) return;
+  const condition = textConditionOf(target.node);
+  const categoryManaged = !!surfaceForSection(elementTypeOf(target.node)?.toolbarSection);
+  patch(view, { wrap: categoryManaged ? nextWrapState(condition) : nextCondition(condition) });
+}
+
 /** Bind the common controls once, at startup. */
 export function setupElementBar(view: EditorView): void {
   el("elem-free")?.addEventListener("click", () => {
@@ -164,13 +173,7 @@ export function setupElementBar(view: EditorView): void {
   el("elem-align-center")?.addEventListener("click", () => alignSelected(view, "center"));
   el("elem-align-right")?.addEventListener("click", () => alignSelected(view, "right"));
 
-  el("elem-condition")?.addEventListener("click", () => {
-    const target = selected(view);
-    if (!target) return;
-    const condition = textConditionOf(target.node);
-    const categoryManaged = !!surfaceForSection(elementTypeOf(target.node)?.toolbarSection);
-    patch(view, { wrap: categoryManaged ? nextWrapState(condition) : nextCondition(condition) });
-  });
+  el("elem-condition")?.addEventListener("click", () => cycleWrap(view));
 
   // The overlap choice is separate for images: one button for the condition and
   // two small buttons for the depth. `free-commands.ts` is the only writer of
