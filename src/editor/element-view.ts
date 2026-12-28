@@ -143,6 +143,12 @@ export function applyWrapMarker(el: HTMLElement, attrs: Record<string, unknown>)
   }
 }
 
+/** Il padding verticale della didascalia: numero finito limitato a [0, 60], altrimenti 0. */
+function captionPadOf(value: unknown): number {
+  const n = Number(value);
+  return isFinite(n) ? Math.max(0, Math.min(60, n)) : 0;
+}
+
 /** Background, vertical padding and dark-background legibility of a caption. */
 /**
  * The caption strip's own look, computed ONCE for the editor and the exported dialect.
@@ -158,10 +164,8 @@ export function captionStripLook(attrs: Record<string, unknown>): {
   classes: string[];
 } {
   const background = String(attrs.captionBg ?? "");
-  const padTop = Number(attrs.captionPadTop);
-  const padBottom = Number(attrs.captionPadBottom);
-  const top = isFinite(padTop) ? Math.max(0, Math.min(60, padTop)) : 0;
-  const bottom = isFinite(padBottom) ? Math.max(0, Math.min(60, padBottom)) : 0;
+  const top = captionPadOf(attrs.captionPadTop);
+  const bottom = captionPadOf(attrs.captionPadBottom);
   const classes = ["image-caption"];
   if (background && !isLightBgColor(background)) classes.push("image-caption--dark-bg");
   return { background, padding: `${top}px 8px ${bottom}px`, classes };
