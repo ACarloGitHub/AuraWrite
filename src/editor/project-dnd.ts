@@ -354,12 +354,7 @@ function initSectionSortables(projectEl: HTMLElement): void {
   });
 }
 
-export function initSortable(): void {
-  const projectEl = document.querySelector(".project-item.active") as HTMLElement;
-  if (!projectEl) return;
-
-  initSectionSortables(projectEl);
-
+function initDocumentSortables(projectEl: HTMLElement): void {
   // Document Sortables — una per ogni sezione
   docSortables.forEach((s) => s.destroy());
   docSortables.clear();
@@ -388,4 +383,12 @@ export function initSortable(): void {
 
     docSortables.set(sectionId, sortable);
   });
+}
+
+export function initSortable(): void {
+  const projectEl = document.querySelector(".project-item.active") as HTMLElement;
+  if (!projectEl) return;
+
+  initSectionSortables(projectEl);
+  initDocumentSortables(projectEl);
 }
