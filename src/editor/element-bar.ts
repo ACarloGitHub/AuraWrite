@@ -169,6 +169,13 @@ function rotateSelectedBy(view: EditorView, delta: number): void {
   patch(view, { rotation: normalizeAngle(current + delta) });
 }
 
+/** Mirror the selected element along one axis. */
+function toggleFlip(view: EditorView, attr: "flipH" | "flipV"): void {
+  const target = selected(view);
+  if (!target) return;
+  patch(view, { [attr]: !target.node.attrs[attr] });
+}
+
 /** Bind the common controls once, at startup. */
 export function setupElementBar(view: EditorView): void {
   el("elem-free")?.addEventListener("click", () => {
@@ -214,16 +221,8 @@ export function setupElementBar(view: EditorView): void {
   el("elem-rotate-left")?.addEventListener("click", () => rotateSelectedBy(view, -90));
   el("elem-rotate-right")?.addEventListener("click", () => rotateSelectedBy(view, 90));
 
-  el("elem-flip-h")?.addEventListener("click", () => {
-    const target = selected(view);
-    if (!target) return;
-    patch(view, { flipH: !target.node.attrs.flipH });
-  });
-  el("elem-flip-v")?.addEventListener("click", () => {
-    const target = selected(view);
-    if (!target) return;
-    patch(view, { flipV: !target.node.attrs.flipV });
-  });
+  el("elem-flip-h")?.addEventListener("click", () => toggleFlip(view, "flipH"));
+  el("elem-flip-v")?.addEventListener("click", () => toggleFlip(view, "flipV"));
 
   const opacity = el<HTMLInputElement>("elem-opacity");
   opacity?.addEventListener("change", () => {
