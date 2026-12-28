@@ -254,27 +254,35 @@ export async function handleIndexProject(project: Project): Promise<void> {
   });
 }
 
+/** Paint the index buttons matching a selector with one status, setting the target id first when given. */
+function paintIndexButtons(selector: string, status: IndexStatus, targetId?: string): void {
+  document.querySelectorAll<HTMLButtonElement>(selector).forEach((btn) => {
+    if (targetId !== undefined) btn.dataset.targetId = targetId;
+    applyIndexStatus(btn, status);
+  });
+}
+
 export async function updateIndexIndicators(): Promise<void> {
   if (!currentProject) return;
 
   try {
     const projectStatus = await getEntityIndexStatus("project", currentProject.id);
-    const projectBtns = document.querySelectorAll<HTMLButtonElement>(".index-btn[data-target-type='project']");
-    projectBtns.forEach((btn) => {
-      btn.dataset.targetId = currentProject!.id;
-      applyIndexStatus(btn, projectStatus);
-    });
+    paintIndexButtons(".index-btn[data-target-type='project']", projectStatus, currentProject!.id);
 
     for (const section of sections) {
       const sectionStatus = await getEntityIndexStatus("section", section.id);
-      const sectionBtns = document.querySelectorAll<HTMLButtonElement>(`.index-btn[data-target-type='section'][data-target-id='${section.id}']`);
-      sectionBtns.forEach((btn) => applyIndexStatus(btn, sectionStatus));
+      paintIndexButtons(
+        `.index-btn[data-target-type='section'][data-target-id='${section.id}']`,
+        sectionStatus
+      );
 
       const sectionDocs = documents.filter((doc) => doc.section_id === section.id);
       for (const doc of sectionDocs) {
         const docStatus = await getEntityIndexStatus("document", doc.id);
-        const docBtns = document.querySelectorAll<HTMLButtonElement>(`.index-btn[data-target-type='document'][data-target-id='${doc.id}']`);
-        docBtns.forEach((btn) => applyIndexStatus(btn, docStatus));
+        paintIndexButtons(
+          `.index-btn[data-target-type='document'][data-target-id='${doc.id}']`,
+          docStatus
+        );
       }
     }
   } catch (error) {
