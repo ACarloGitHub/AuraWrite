@@ -120,6 +120,19 @@ function shapeFloatMargin(
   return out;
 }
 
+/** Transform and pivot rules for the exported markup. */
+function shapeTransformStyle(attrs: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  const transform = transformStyleOf(attrs);
+  if (transform) out.push(`transform: ${transform}`);
+  // L2's one exception: an arrow turns around its tip, not around the box's
+  // centre, so the point of the arrow stays where it was. The number is the
+  // same one the view and the page count use (`shapeRotationPivot`).
+  const pivot = shapeRotationPivot(attrs);
+  if (pivot) out.push(`transform-origin: ${pivot.x}px ${pivot.y}px`);
+  return out;
+}
+
 /** The shape's own attributes, spread into the schema in `editor.ts`. */
 export const SHAPE_NODE_SPEC: NodeSpec = {
   inline: false,
@@ -221,13 +234,7 @@ export const SHAPE_NODE_SPEC: NodeSpec = {
     ];
     style.push(...shapeFloatMargin(node.attrs as Record<string, unknown>, align, condition));
     if (isFinite(opacity) && opacity < 100) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
-    const transform = transformStyleOf(node.attrs as Record<string, unknown>);
-    if (transform) style.push(`transform: ${transform}`);
-    // L2's one exception: an arrow turns around its tip, not around the box's
-    // centre, so the point of the arrow stays where it was. The number is the
-    // same one the view and the page count use (`shapeRotationPivot`).
-    const pivot = shapeRotationPivot(node.attrs as Record<string, unknown>);
-    if (pivot) style.push(`transform-origin: ${pivot.x}px ${pivot.y}px`);
+    style.push(...shapeTransformStyle(node.attrs as Record<string, unknown>));
     attrs.style = style.join("; ");
 
     return ["div", attrs, buildShapeSvg(params, box, shapeShadowOf(node.attrs as Record<string, unknown>))];
