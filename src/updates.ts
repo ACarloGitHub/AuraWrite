@@ -121,6 +121,17 @@ export async function checkForUpdatesOnStartup(): Promise<void> {
   }
 }
 
+function cacheLlamaCppUpdate(info: LlamaCppUpdateInfo | null): void {
+  if (info && info.newer) {
+    localStorage.setItem(LLAMACPP_UPDATE_INFO_KEY, JSON.stringify(info));
+    console.log(
+      `[updates] newer llama.cpp available upstream: ${info.latest_tag} (pinned ${info.pinned_version})`
+    );
+  } else {
+    localStorage.removeItem(LLAMACPP_UPDATE_INFO_KEY);
+  }
+}
+
 /**
  * Daily check of upstream llama.cpp releases (same opt-out and 24h cadence as
  * the app update check). The result is cached for the Local Models tab; no
@@ -137,14 +148,7 @@ export async function checkLlamaCppUpdateOnStartup(): Promise<void> {
   try {
     const info = await invoke<LlamaCppUpdateInfo | null>("check_llamacpp_update");
     markChecked(LAST_LLAMACPP_CHECK_KEY);
-    if (info && info.newer) {
-      localStorage.setItem(LLAMACPP_UPDATE_INFO_KEY, JSON.stringify(info));
-      console.log(
-        `[updates] newer llama.cpp available upstream: ${info.latest_tag} (pinned ${info.pinned_version})`
-      );
-    } else {
-      localStorage.removeItem(LLAMACPP_UPDATE_INFO_KEY);
-    }
+    cacheLlamaCppUpdate(info);
   } catch (error) {
     console.warn("[updates] llama.cpp check failed:", error);
   }
