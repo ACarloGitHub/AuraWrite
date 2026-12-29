@@ -21,6 +21,16 @@ import {
 import { isWrapping, parseTextCondition } from "./element-condition";
 import { floatGapPx } from "./text-obstacles";
 
+/**
+ * T1.4: when the image floats in the flow, the air it keeps from the text
+ * must include the frame and the shadow, not just the photo.
+ */
+function floatGapStyleOf(attrs: Record<string, unknown>, align: string): string | null {
+  const floating =
+    !attrs.free && isWrapping(parseTextCondition(attrs.wrap)) && (align === "left" || align === "right");
+  return floating ? `${floatGapPx(attrs, "image")}px` : null;
+}
+
 export class ImageNodeView implements NodeView {
   dom: HTMLElement;
   private wrapper: HTMLElement;
@@ -157,15 +167,8 @@ export class ImageNodeView implements NodeView {
   /** Frame + shadow wrap the whole painted unit, one shared rule. */
   private applyStyle(attrs: Record<string, unknown>): void {
     applyFrameAndShadow(this.appliedWrapper, this.wrapper, this.appliedImg, this.img, attrs);
-    // T1.4: when the image floats in the flow, the air it keeps from the text
-    // must include the frame and the shadow, not just the photo.
     const align = String(attrs.align ?? "center");
-    const floating =
-      !attrs.free && isWrapping(parseTextCondition(attrs.wrap)) && (align === "left" || align === "right");
-    const gap = floating
-      ? `${floatGapPx(attrs, "image")}px`
-      : null;
-    setStyleCached(this.appliedWrapper, this.wrapper, "--aw-float-gap", gap);
+    setStyleCached(this.appliedWrapper, this.wrapper, "--aw-float-gap", floatGapStyleOf(attrs, align));
   }
 
   private applySize(attrs: Record<string, unknown>): void {
