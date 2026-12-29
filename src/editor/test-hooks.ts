@@ -119,6 +119,13 @@ function documentCounts(view: EditorView): { blocks: number; words: number } {
   };
 }
 
+function base64Buffer(b64: string): ArrayBuffer {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
 export function installTestHooks(view: EditorView): void {
   window.__aurawrite_test_hooks = {
     async openDocument(path: string): Promise<HookResult> {
@@ -134,10 +141,7 @@ export function installTestHooks(view: EditorView): void {
     async openDocx(path: string): Promise<HookResult> {
       try {
         const b64 = await invoke<string>("load_binary_file", { path });
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const html = await fromDocx(bytes.buffer);
+        const html = await fromDocx(base64Buffer(b64));
         installDocument(view, parseHTML(html));
         return { ok: true, ...documentCounts(view) };
       } catch (e) {
