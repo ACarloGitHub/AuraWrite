@@ -47,6 +47,13 @@ function setAttrIfChanged(el: HTMLElement, name: string, value: string): void {
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 }
 
+function setOrRemoveAttr(el: HTMLElement, name: string, value: string): void {
+  if (el.getAttribute(name) !== value) {
+    if (value) el.setAttribute(name, value);
+    else el.removeAttribute(name);
+  }
+}
+
 // The figure keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("figure")`.
 
@@ -124,10 +131,7 @@ export class FigureNodeView implements NodeView {
     setStyleCached(this.applied, this.dom, "--aw-figure-gap", `${gap}px`);
 
     const bg = String(attrs.captionBg ?? "");
-    if (this.dom.getAttribute("data-caption-bg") !== bg) {
-      if (bg) this.dom.setAttribute("data-caption-bg", bg);
-      else this.dom.removeAttribute("data-caption-bg");
-    }
+    setOrRemoveAttr(this.dom, "data-caption-bg", bg);
 
     this.applyCaptionStyle(attrs);
 
