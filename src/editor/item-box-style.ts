@@ -67,9 +67,14 @@ function defaultStyle(): ItemBoxStyle {
   return { ...DEFAULT_ITEM_BOX_STYLE };
 }
 
+/** The border style when it names one of the five we draw, else solid. */
+function parseBorderStyle(value: unknown): ItemBorderStyle {
+  const bs = String(value ?? DEFAULT_ITEM_BOX_STYLE.borderStyle) as ItemBorderStyle;
+  return BORDER_STYLES.includes(bs) ? bs : DEFAULT_ITEM_BOX_STYLE.borderStyle;
+}
+
 /** Normalise the parsed JSON fields into a complete style. */
 function parseStyleFields(parsed: Record<string, unknown>): ItemBoxStyle {
-  const bs = String(parsed.borderStyle ?? DEFAULT_ITEM_BOX_STYLE.borderStyle) as ItemBorderStyle;
   return {
     cornerRadius: clampNum(parsed.cornerRadius, 0, 24, DEFAULT_ITEM_BOX_STYLE.cornerRadius),
     shadowEnabled: !!parsed.shadowEnabled,
@@ -80,7 +85,7 @@ function parseStyleFields(parsed: Record<string, unknown>): ItemBoxStyle {
     shadowAngle: clampNum(parsed.shadowAngle, 0, 359, DEFAULT_ITEM_BOX_STYLE.shadowAngle),
     borderWidth: clampNum(parsed.borderWidth, 0, 8, DEFAULT_ITEM_BOX_STYLE.borderWidth),
     borderColor: clampColor(parsed.borderColor, DEFAULT_ITEM_BOX_STYLE.borderColor),
-    borderStyle: BORDER_STYLES.includes(bs) ? bs : DEFAULT_ITEM_BOX_STYLE.borderStyle,
+    borderStyle: parseBorderStyle(parsed.borderStyle),
     bgAlpha:
       parsed.bgAlpha === null || parsed.bgAlpha === undefined
         ? null
