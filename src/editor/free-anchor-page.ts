@@ -94,6 +94,23 @@ function layoutTopFinder(host: HTMLElement): (el: HTMLElement) => number {
   return (el: HTMLElement) => (el.getBoundingClientRect().top - hostTop) / scale;
 }
 
+/** Text blocks that can hold an anchor, in document order, with top and page. */
+function anchorLines(
+  view: EditorView,
+  layoutTop: (el: HTMLElement) => number,
+  seps: number[],
+): { pos: number; top: number; page: number }[] {
+  const lines: { pos: number; top: number; page: number }[] = [];
+  view.state.doc.forEach((node, offset) => {
+    if (!isAnchorBlock(node)) return;
+    const el = domElementAt(view, offset);
+    if (!el) return;
+    const top = layoutTop(el);
+    lines.push({ pos: offset, top, page: pageIndexAt(seps, top) });
+  });
+  return lines;
+}
+
 /**
  * The first picture that is drawn on a page other than its anchor's, or null
  * when every picture already hangs from a line of its own page.
@@ -109,15 +126,7 @@ export function planAnchorMove(view: EditorView): AnchorMove | null {
   const seps = separatorTops(view, layoutTop);
   if (seps.length === 0) return null; // continuous mode: the whole document is one page
 
-  // Text blocks that can hold an anchor, in document order, with their page.
-  const lines: { pos: number; top: number; page: number }[] = [];
-  view.state.doc.forEach((node, offset) => {
-    if (!isAnchorBlock(node)) return;
-    const el = domElementAt(view, offset);
-    if (!el) return;
-    const top = layoutTop(el);
-    lines.push({ pos: offset, top, page: pageIndexAt(seps, top) });
-  });
+  const lines = anchorLines(view, layoutTop, seps);
   if (lines.length === 0) return null;
 
   for (const entry of freeLayoutMap(view.state.doc)) {
