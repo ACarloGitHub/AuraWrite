@@ -185,14 +185,22 @@ export function exclusionOf(name: string): UiExclusion | undefined {
   return exclusions.get(name);
 }
 
+/** Where one interactive id stands: a command, an exclusion, or still missing. */
+function coverageOf(id: string): "command" | "excluded" | "missing" {
+  if (commands.has(id)) return "command";
+  if (exclusions.has(id)) return "excluded";
+  return "missing";
+}
+
 /** What the next step has to cover: interactive markup ids with neither a command nor a reason. */
 export function uiCommandCoverage(interactiveIds: readonly string[]): UiCoverage {
   const missing: string[] = [];
   let covered = 0;
   let excluded = 0;
   for (const id of interactiveIds) {
-    if (commands.has(id)) covered += 1;
-    else if (exclusions.has(id)) excluded += 1;
+    const kind = coverageOf(id);
+    if (kind === "command") covered += 1;
+    else if (kind === "excluded") excluded += 1;
     else missing.push(id);
   }
   return { commands: covered, excluded, missing: missing.sort() };
