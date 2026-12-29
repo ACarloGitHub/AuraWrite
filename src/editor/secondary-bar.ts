@@ -75,6 +75,19 @@ const stack = createRowStack(
 /** L'ultima fotografia scritta nel documento: pila visibile, nell'ordine. */
 let applied: string | null = null;
 
+/** Paint one row: its button, its show/hide classes and, when floating, the hidden attribute. */
+function paintRow(row: SecondaryRow, isShown: boolean): void {
+  const spec = ROWS[row];
+  const element = document.getElementById(spec.id);
+  if (!element) return;
+  if (spec.buttonId) setPressed(document.getElementById(spec.buttonId), isShown);
+  if (spec.show) element.classList.toggle(spec.show, isShown);
+  if (spec.hide) element.classList.toggle(spec.hide, !isShown);
+  // Una riga flottante non sta nel flusso: la sua visibilità è l'attributo, non
+  // un trasloco nel documento (il righello ha già la sua posizione).
+  if (spec.floating) element.hidden = !isShown;
+}
+
 /**
  * L'unico punto che scrive la visibilità delle righe nel documento, e il loro ordine.
  *
@@ -88,16 +101,7 @@ function applyRowVisibility(): void {
   if (snapshot === applied) return;
   const shown = new Set(visible);
   for (const row of rowKeys()) {
-    const spec = ROWS[row];
-    const element = document.getElementById(spec.id);
-    if (!element) continue;
-    const isShown = shown.has(row);
-    if (spec.buttonId) setPressed(document.getElementById(spec.buttonId), isShown);
-    if (spec.show) element.classList.toggle(spec.show, isShown);
-    if (spec.hide) element.classList.toggle(spec.hide, !isShown);
-    // Una riga flottante non sta nel flusso: la sua visibilità è l'attributo, non
-    // un trasloco nel documento (il righello ha già la sua posizione).
-    if (spec.floating) element.hidden = !isShown;
+    paintRow(row, shown.has(row));
   }
   // L'ordine di vista non è quello del markup: le righe visibili si rimettono in fila
   // nell'ordine della pila, subito prima della zona del foglio. Le righe flottanti
