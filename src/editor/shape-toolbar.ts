@@ -45,6 +45,15 @@ function bindSelectField(view: EditorView, controlId: string, attr: string): voi
   });
 }
 
+/** Wire one colour input of the shape's bar: input → setShapeAttrs, ignoring empty values. */
+function bindColorInput(view: EditorView, controlId: string, attr: string): void {
+  const input = el<HTMLInputElement>(controlId);
+  input?.addEventListener("input", () => {
+    if (!input.value) return;
+    void setShapeAttrs(view, { [attr]: input.value });
+  });
+}
+
 /** Bind the shape's own controls once. */
 export function setupShapeToolbar(view: EditorView): void {
   const bar = el("shape-controls");
@@ -58,11 +67,7 @@ export function setupShapeToolbar(view: EditorView): void {
   bindNumberField(view, "shape-height", "height");
 
   // Stroke: the contour of the drawing.
-  const strokeColor = el<HTMLInputElement>("shape-stroke-color");
-  strokeColor?.addEventListener("input", () => {
-    if (!strokeColor.value) return;
-    void setShapeAttrs(view, { strokeColor: strokeColor.value });
-  });
+  bindColorInput(view, "shape-stroke-color", "strokeColor");
   const strokeWidth = el<HTMLInputElement>("shape-stroke-width");
   strokeWidth?.addEventListener("change", () => {
     const value = intOrNaN(strokeWidth.value);
@@ -74,11 +79,7 @@ export function setupShapeToolbar(view: EditorView): void {
 
   // Fill: the inside of the closed part (the arrow's head). Empty means "the
   // inside takes the contour's colour", which is what the × clears it back to.
-  const fill = el<HTMLInputElement>("shape-fill");
-  fill?.addEventListener("input", () => {
-    if (!fill.value) return;
-    void setShapeAttrs(view, { fill: fill.value });
-  });
+  bindColorInput(view, "shape-fill", "fill");
   el("shape-fill-clear")?.addEventListener("click", () => {
     void setShapeAttrs(view, { fill: "" });
   });
