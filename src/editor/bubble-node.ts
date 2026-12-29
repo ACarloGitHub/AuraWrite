@@ -70,6 +70,30 @@ function bubbleFillFromMarker(raw: string | null): string {
   return raw;
 }
 
+function bubbleAttrsFromDom(dom: HTMLElement) {
+  const layout = freeLayoutGetDOM(dom);
+  return {
+    body: oneOf(dom.getAttribute("data-aw-bubble") || "", BODY_KINDS, "rect"),
+    at: markerNumber(dom, "data-at", BUBBLE_AT_DEFAULT),
+    tailOut: markerNumber(dom, "data-tail-out", BUBBLE_TAIL_DEFAULT_OUT),
+    tailAlong: markerNumber(dom, "data-tail-along", BUBBLE_TAIL_DEFAULT_ALONG),
+    base: markerNumber(dom, "data-base", BUBBLE_BASE_DEFAULT),
+    bgColor: bubbleFillFromMarker(dom.getAttribute("data-bg")),
+    borderWidth: markerNumber(dom, "data-border-width", BUBBLE_STROKE_DEFAULT),
+    borderColor: dom.getAttribute("data-border-color") || BUBBLE_STROKE_COLOR_DEFAULT,
+    borderStyle: oneOf(dom.getAttribute("data-border-style") || "", ["solid", "dashed", "dotted"] as const, "solid"),
+    cornerRadius: markerNumber(dom, "data-radius", BUBBLE_RADIUS_DEFAULT),
+    widthPx: markerNumber(dom, "data-width", BUBBLE_WIDTH_DEFAULT),
+    heightPx: markerNumber(dom, "data-height", BUBBLE_HEIGHT_DEFAULT),
+    align: oneOf(dom.getAttribute("data-align") || "", ALIGNS, "center"),
+    wrap: textConditionFromMarker(dom.getAttribute("data-wrap")),
+    opacity: markerNumber(dom, "data-opacity", 100),
+    ...layout,
+    ...rotationFlipGetDOM(dom),
+    ...sharedEffectGetDOM(dom),
+  };
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -101,27 +125,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
       tag: "div[data-aw-bubble]",
       getAttrs: (dom: HTMLElement | string) => {
         if (typeof dom === "string") return false;
-        const layout = freeLayoutGetDOM(dom);
-        return {
-          body: oneOf(dom.getAttribute("data-aw-bubble") || "", BODY_KINDS, "rect"),
-          at: markerNumber(dom, "data-at", BUBBLE_AT_DEFAULT),
-          tailOut: markerNumber(dom, "data-tail-out", BUBBLE_TAIL_DEFAULT_OUT),
-          tailAlong: markerNumber(dom, "data-tail-along", BUBBLE_TAIL_DEFAULT_ALONG),
-          base: markerNumber(dom, "data-base", BUBBLE_BASE_DEFAULT),
-          bgColor: bubbleFillFromMarker(dom.getAttribute("data-bg")),
-          borderWidth: markerNumber(dom, "data-border-width", BUBBLE_STROKE_DEFAULT),
-          borderColor: dom.getAttribute("data-border-color") || BUBBLE_STROKE_COLOR_DEFAULT,
-          borderStyle: oneOf(dom.getAttribute("data-border-style") || "", ["solid", "dashed", "dotted"] as const, "solid"),
-          cornerRadius: markerNumber(dom, "data-radius", BUBBLE_RADIUS_DEFAULT),
-          widthPx: markerNumber(dom, "data-width", BUBBLE_WIDTH_DEFAULT),
-          heightPx: markerNumber(dom, "data-height", BUBBLE_HEIGHT_DEFAULT),
-          align: oneOf(dom.getAttribute("data-align") || "", ALIGNS, "center"),
-          wrap: textConditionFromMarker(dom.getAttribute("data-wrap")),
-          opacity: markerNumber(dom, "data-opacity", 100),
-          ...layout,
-          ...rotationFlipGetDOM(dom),
-          ...sharedEffectGetDOM(dom),
-        };
+        return bubbleAttrsFromDom(dom);
       },
     },
   ],
