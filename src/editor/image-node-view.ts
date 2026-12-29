@@ -319,15 +319,8 @@ export class ImageNodeView implements NodeView {
     }
   }
 
-  update(node: PMNode): boolean {
-    if (node.type.name !== "image") return false;
-    const attrs = node.attrs;
-    if (this.img.alt !== (attrs.alt as string)) {
-      this.img.alt = (attrs.alt as string) || "";
-    }
-    if (this.img.title !== (attrs.title as string)) {
-      this.img.title = (attrs.title as string) || "";
-    }
+  /** Resolve a changed src in the background, guarding against stale answers. */
+  private syncImageSrc(attrs: Record<string, unknown>): void {
     const newSrc = (attrs.src as string) || "";
     const currentSrc = this.img.getAttribute("src") || "";
     if (newSrc && newSrc !== currentSrc && newSrc !== this.img.dataset?.pendingSrc) {
@@ -340,6 +333,18 @@ export class ImageNodeView implements NodeView {
         }
       });
     }
+  }
+
+  update(node: PMNode): boolean {
+    if (node.type.name !== "image") return false;
+    const attrs = node.attrs;
+    if (this.img.alt !== (attrs.alt as string)) {
+      this.img.alt = (attrs.alt as string) || "";
+    }
+    if (this.img.title !== (attrs.title as string)) {
+      this.img.title = (attrs.title as string) || "";
+    }
+    this.syncImageSrc(attrs);
     this.applySize(attrs);
     const newAlign = (attrs.align as string) || "center";
     if (this.wrapper.getAttribute("data-align") !== newAlign) {
