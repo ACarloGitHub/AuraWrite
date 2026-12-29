@@ -110,15 +110,14 @@ function isHeaderRow(table: PMNode, index: number): boolean {
   return header;
 }
 
+/** The prosemirror-tables command that inserts the line on that side and axis. */
+function insertCommand(side: Side, axis: Axis): Command {
+  if (axis === "row") return side === "before" ? addRowBefore : addRowAfter;
+  return side === "before" ? addColumnBefore : addColumnAfter;
+}
+
 function addLine(side: Side, axis: Axis): Command {
-  const insert =
-    axis === "row"
-      ? side === "before"
-        ? addRowBefore
-        : addRowAfter
-      : side === "before"
-        ? addColumnBefore
-        : addColumnAfter;
+  const insert = insertCommand(side, axis);
 
   return (state, dispatch) => {
     if (!isInTable(state)) return false;
