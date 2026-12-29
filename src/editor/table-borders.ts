@@ -108,6 +108,10 @@ export function borderWidthPx(value: unknown): number {
   return widthPx(border.widthPt);
 }
 
+function presetValue(preset: BorderPreset, pen: BorderPen | null): string | null {
+  return preset === "none" ? "none" : pen ? borderValue(pen) : null;
+}
+
 /**
  * Every boundary a preset touches, reported as both facing (cell, side) pairs.
  * A position is `null` at the outer edge of the table; a boundary that runs
@@ -168,7 +172,7 @@ export function setTableBorders(preset: BorderPreset, pen: BorderPen | null): Co
     if (!isInTable(state)) return false;
     if (!dispatch) return true;
 
-    const value = preset === "none" ? "none" : pen ? borderValue(pen) : null;
+    const value = presetValue(preset, pen);
     if (value === null) return false;
 
     const rect = selectedRect(state);
