@@ -131,11 +131,8 @@ function setBoxImage(el: HTMLElement, image: string, opacityPercent: number): vo
   el.style.setProperty("--box-image-opacity", String(opacityPercent / 100));
 }
 
-/**
- * Paint the style on the row header through custom properties: the stylesheet
- * reads them, so nothing here writes layout or colours directly.
- */
-export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
+/** Paint the corner radius and the border of the box. */
+function applyBoxOutline(el: HTMLElement, style: ItemBoxStyle): void {
   el.style.setProperty("--box-radius", `${style.cornerRadius}px`);
   el.style.setProperty(
     "--box-border",
@@ -143,6 +140,14 @@ export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
       ? `${style.borderWidth}px ${style.borderStyle} ${style.borderColor}`
       : "0"
   );
+}
+
+/**
+ * Paint the style on the row header through custom properties: the stylesheet
+ * reads them, so nothing here writes layout or colours directly.
+ */
+export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
+  applyBoxOutline(el, style);
 
   if (style.shadowEnabled) {
     const rad = ((style.shadowAngle + 180) % 360) * (Math.PI / 180);
