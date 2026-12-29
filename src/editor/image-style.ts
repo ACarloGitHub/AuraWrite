@@ -69,10 +69,13 @@ function clampColor(v: unknown, fallback: string): string {
   return /^#[0-9a-fA-F]{3,8}$/.test(v.trim()) ? v.trim() : fallback;
 }
 
+function choiceOf<T>(raw: unknown, fallback: T, allowed: readonly T[]): T {
+  const value = String(raw ?? fallback) as T;
+  return allowed.includes(value) ? value : fallback;
+}
+
 /** Read raw node attrs (or parsed data-* values) into a complete style object. */
 export function normalizeImageStyle(raw: Record<string, unknown>): ImageStyleAttrs {
-  const bs = String(raw.borderStyle ?? DEFAULT_IMAGE_STYLE.borderStyle) as ImageBorderStyle;
-  const fe = String(raw.frameEffect ?? DEFAULT_IMAGE_STYLE.frameEffect) as ImageFrameEffect;
   return {
     cornerRadius: clampNum(raw.cornerRadius, 0, 500, DEFAULT_IMAGE_STYLE.cornerRadius),
     shadowEnabled: !!raw.shadowEnabled,
@@ -83,8 +86,8 @@ export function normalizeImageStyle(raw: Record<string, unknown>): ImageStyleAtt
     shadowAngle: ((clampNum(raw.shadowAngle, -3600, 3600, DEFAULT_IMAGE_STYLE.shadowAngle) % 360) + 360) % 360,
     borderWidth: clampNum(raw.borderWidth, 0, 50, DEFAULT_IMAGE_STYLE.borderWidth),
     borderColor: clampColor(raw.borderColor, DEFAULT_IMAGE_STYLE.borderColor),
-    borderStyle: BORDER_STYLES.includes(bs) ? bs : DEFAULT_IMAGE_STYLE.borderStyle,
-    frameEffect: FRAME_EFFECTS.includes(fe) ? fe : DEFAULT_IMAGE_STYLE.frameEffect,
+    borderStyle: choiceOf(raw.borderStyle, DEFAULT_IMAGE_STYLE.borderStyle, BORDER_STYLES),
+    frameEffect: choiceOf(raw.frameEffect, DEFAULT_IMAGE_STYLE.frameEffect, FRAME_EFFECTS),
   };
 }
 
