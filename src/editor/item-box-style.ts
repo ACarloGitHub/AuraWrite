@@ -108,16 +108,21 @@ export function parseItemBoxStyle(raw: string | null | undefined): ItemBoxStyle 
   }
 }
 
-/** Serialize for the database; a default style stores null (no clutter). */
-export function serializeItemBoxStyle(style: ItemBoxStyle): string | null {
+/** Five conditions say the style is the default one: nothing to store. */
+function isDefaultStyle(style: ItemBoxStyle): boolean {
   const d = DEFAULT_ITEM_BOX_STYLE;
-  const isDefault =
+  return (
     style.cornerRadius === d.cornerRadius &&
     !style.shadowEnabled &&
     style.borderWidth === 0 &&
     style.bgAlpha === null &&
-    !style.bgImage;
-  return isDefault ? null : JSON.stringify(style);
+    !style.bgImage
+  );
+}
+
+/** Serialize for the database; a default style stores null (no clutter). */
+export function serializeItemBoxStyle(style: ItemBoxStyle): string | null {
+  return isDefaultStyle(style) ? null : JSON.stringify(style);
 }
 
 /**
