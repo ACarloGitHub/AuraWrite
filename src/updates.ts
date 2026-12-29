@@ -166,7 +166,9 @@ function showUpdateAvailableToast(release: ReleaseInfo): void {
     if (lastToast) {
       lastToast.style.cursor = "pointer";
       lastToast.title = release.url;
-      lastToast.addEventListener("click", () => {
+      lastToast.addEventListener("click", (event) => {
+        const target = event.target as Element | null;
+        if (target?.closest?.(".error-toast-close")) return;
         openBrowser(release.url).catch((e: unknown) => {
           console.error("[updates] failed to open browser:", e);
           window.open(release.url, "_blank", "noopener,noreferrer");
