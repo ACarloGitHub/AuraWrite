@@ -142,6 +142,22 @@ function screenMeasures(screen: ReturnType<typeof freeWrapState>) {
   };
 }
 
+function engineMeasures(engine: ReturnType<typeof calculatePageBreaks>) {
+  return {
+    pages: engine.totalPages,
+    breaks: engine.breaks.length,
+    // Quante volte la regola della pagina ha gia' spostato un'immagine,
+    // e se ne ha rifiutata una perche' il movimento tornava a chiedere
+    // lo stesso spostamento (oscillazione).
+    anchorFix: freeAnchorState(),
+    free: engine.freeGeometry.map((g) => ({
+      pos: g.pos, page: g.page, top: Math.round(g.top), anchorTop: Math.round(g.anchorTop),
+      heightPx: Math.round(g.heightPx), level: g.level,
+      band: g.band ? { side: g.band.side, widthPx: g.band.widthPx, y0: Math.round(g.band.y0), y1: Math.round(g.band.y1), insertPos: g.band.insertPos } : null,
+    })),
+  };
+}
+
 export function installTestHooks(view: EditorView): void {
   window.__aurawrite_test_hooks = {
     async openDocument(path: string): Promise<HookResult> {
@@ -178,19 +194,7 @@ export function installTestHooks(view: EditorView): void {
           ok: true,
           diagnosis: freeWrapDiagnosis(view),
           screen: screenMeasures(screen),
-          engine: {
-            pages: engine.totalPages,
-            breaks: engine.breaks.length,
-            // Quante volte la regola della pagina ha gia' spostato un'immagine,
-            // e se ne ha rifiutata una perche' il movimento tornava a chiedere
-            // lo stesso spostamento (oscillazione).
-            anchorFix: freeAnchorState(),
-            free: engine.freeGeometry.map((g) => ({
-              pos: g.pos, page: g.page, top: Math.round(g.top), anchorTop: Math.round(g.anchorTop),
-              heightPx: Math.round(g.heightPx), level: g.level,
-              band: g.band ? { side: g.band.side, widthPx: g.band.widthPx, y0: Math.round(g.band.y0), y1: Math.round(g.band.y1), insertPos: g.band.insertPos } : null,
-            })),
-          },
+          engine: engineMeasures(engine),
         };
       } catch (e) {
         return { ok: false, error: `${e}` };
