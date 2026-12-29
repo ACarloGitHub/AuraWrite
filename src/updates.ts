@@ -177,27 +177,32 @@ function openReleasePage(url: string): void {
   });
 }
 
-function showUpdateAvailableToast(release: ReleaseInfo): void {
-  const existingToasts = Array.from(
-    document.getElementById("error-toast-container")?.children ?? []
-  );
-  showInfoToast(releaseToastMessage(release), 12000);
+function addedToast(before: Element[]): HTMLElement | null {
   const container = document.getElementById("error-toast-container");
-  const toast = (container
-    ? Array.from(container.children).find((child) => !existingToasts.includes(child))
-    : undefined) as HTMLElement | undefined;
+  if (!container) return null;
+  const added = Array.from(container.children).find((child) => !before.includes(child));
+  return (added as HTMLElement | undefined) ?? null;
+}
+
+function attachReleaseLink(toast: HTMLElement, url: string): void {
+  toast.style.cursor = "pointer";
+  toast.title = url;
+  toast.addEventListener("click", (event) => {
+    const target = event.target as Element | null;
+    if (target?.closest?.(".error-toast-close")) return;
+    openReleasePage(url);
+  });
+}
+
+function showUpdateAvailableToast(release: ReleaseInfo): void {
+  const before = Array.from(document.getElementById("error-toast-container")?.children ?? []);
+  showInfoToast(releaseToastMessage(release), 12000);
+  const toast = addedToast(before);
 
   // Make the toast itself clickable. The toast is rendered with a close
   // button; we attach to the toast root instead and leave the close button
   // alone.
   setTimeout(() => {
-    if (!toast || !toast.isConnected) return;
-    toast.style.cursor = "pointer";
-    toast.title = release.url;
-    toast.addEventListener("click", (event) => {
-      const target = event.target as Element | null;
-      if (target?.closest?.(".error-toast-close")) return;
-      openReleasePage(release.url);
-    });
+    if (toast && toast.isConnected) attachReleaseLink(toast, release.url);
   }, 50);
 }
