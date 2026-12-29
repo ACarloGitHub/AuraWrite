@@ -273,7 +273,8 @@ export class ImageNodeView implements NodeView {
     });
   }
 
-  private async persistSize(width: number, height: number): Promise<void> {
+  /** Write a patch of node attrs at the view's position, ignoring schema mismatches. */
+  private setImageAttrs(patch: Record<string, unknown>): void {
     const pos = this.getPos();
     if (pos == null) return;
     const node = this.view.state.doc.nodeAt(pos);
@@ -281,11 +282,17 @@ export class ImageNodeView implements NodeView {
     try {
       const tr = this.view.state.tr.setNodeMarkup(pos, undefined, {
         ...node.attrs,
-        width: Math.round(width),
-        height: Math.round(height),
+        ...patch,
       });
       this.view.dispatch(tr);
-    } catch { /* ignore schema mismatch on resize */ }
+    } catch { /* ignore invalid attribute patches */ }
+  }
+
+  private async persistSize(width: number, height: number): Promise<void> {
+    this.setImageAttrs({
+      width: Math.round(width),
+      height: Math.round(height),
+    });
   }
 
   private async replaceImage(): Promise<void> {
@@ -300,21 +307,13 @@ export class ImageNodeView implements NodeView {
       const base64 = await invoke<string>("load_binary_file", { path: selected });
       const fakeFile = fileFromBase64(fileName, getImageMimeType(fileName), base64);
       const uploaded = await uploadImageFile(fakeFile);
-      const pos = this.getPos();
-      if (pos == null) return;
-      const node = this.view.state.doc.nodeAt(pos);
-      if (!node) return;
-      try {
-        const tr = this.view.state.tr.setNodeMarkup(pos, undefined, {
-          ...node.attrs,
-          src: uploaded.src,
-          alt: uploaded.filename,
-          title: uploaded.filename,
-          width: uploaded.width,
-          height: uploaded.height,
-        });
-        this.view.dispatch(tr);
-      } catch { /* safeSetNodeMarkup: ignore invalid content errors */ }
+      this.setImageAttrs({
+        src: uploaded.src,
+        alt: uploaded.filename,
+        title: uploaded.filename,
+        width: uploaded.width,
+        height: uploaded.height,
+      });
     } catch (e) {
       console.warn("[image] replace failed:", e);
     }
