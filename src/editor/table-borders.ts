@@ -63,9 +63,13 @@ export const BORDER_SIDE_DATA: Record<BorderSide, string> = {
 
 const BORDER_PATTERN = /^([\d.]+)pt solid (#[0-9A-Fa-f]{6})$/;
 
+function roundedWidthPt(widthPt: number): number {
+  return Math.round(Math.max(0.25, widthPt) * 100) / 100;
+}
+
 /** The attribute value a stroke of the pen leaves on a cell. */
 export function borderValue(pen: BorderPen): string {
-  const width = Math.round(Math.max(0.25, pen.widthPt) * 100) / 100;
+  const width = roundedWidthPt(pen.widthPt);
   return `${width}pt solid ${pen.color.toUpperCase()}`;
 }
 
