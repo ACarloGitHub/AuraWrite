@@ -126,6 +126,22 @@ function base64Buffer(b64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
+function screenMeasures(screen: ReturnType<typeof freeWrapState>) {
+  return {
+    painted: screen.painted,
+    republishLeft: screen.republishLeft,
+    conta: screen.conta,
+    bands: screen.bands.map((b) => ({
+      pos: b.pos, insertPos: b.insertPos, marginTop: b.marginTop,
+      side: b.side, widthPx: b.widthPx, heightPx: b.heightPx, full: b.full,
+      // Su quali pagine dipinte la riserva accorcia davvero: piu' di un
+      // numero vuol dire che scavalca un confine di pagina, e che il foglio
+      // dopo riceve il suo pezzo invece di ricavarlo da se'.
+      pagine: b.pieces.map((p) => p.page),
+    })),
+  };
+}
+
 export function installTestHooks(view: EditorView): void {
   window.__aurawrite_test_hooks = {
     async openDocument(path: string): Promise<HookResult> {
@@ -161,19 +177,7 @@ export function installTestHooks(view: EditorView): void {
         return {
           ok: true,
           diagnosis: freeWrapDiagnosis(view),
-          screen: {
-            painted: screen.painted,
-            republishLeft: screen.republishLeft,
-            conta: screen.conta,
-            bands: screen.bands.map((b) => ({
-              pos: b.pos, insertPos: b.insertPos, marginTop: b.marginTop,
-              side: b.side, widthPx: b.widthPx, heightPx: b.heightPx, full: b.full,
-              // Su quali pagine dipinte la riserva accorcia davvero: piu' di un
-              // numero vuol dire che scavalca un confine di pagina, e che il foglio
-              // dopo riceve il suo pezzo invece di ricavarlo da se'.
-              pagine: b.pieces.map((p) => p.page),
-            })),
-          },
+          screen: screenMeasures(screen),
           engine: {
             pages: engine.totalPages,
             breaks: engine.breaks.length,
