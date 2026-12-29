@@ -42,6 +42,14 @@ function isFieldNode(node: PMNode | null | undefined): node is PMNode {
   return Boolean(node && node.type.name === "field");
 }
 
+function fieldAt(
+  node: PMNode | null | undefined,
+  pos: number
+): { pos: number; attrs: FieldAttrs } | null {
+  if (!isFieldNode(node)) return null;
+  return { pos, attrs: node.attrs as FieldAttrs };
+}
+
 function fieldAttrsFromDom(dom: HTMLElement): FieldAttrs {
   return {
     kind: readKind(dom.getAttribute("data-aw-field")),
@@ -182,20 +190,18 @@ export function fieldAtSelection(view: EditorView): { pos: number; attrs: FieldA
   const { selection } = view.state;
   if (selection.empty) {
     const before = selection.$from.nodeBefore;
-    if (isFieldNode(before)) {
-      return { pos: selection.from - before.nodeSize, attrs: before.attrs as FieldAttrs };
+    if (before) {
+      const hit = fieldAt(before, selection.from - before.nodeSize);
+      if (hit) return hit;
     }
-    const after = selection.$from.nodeAfter;
-    if (isFieldNode(after)) {
-      return { pos: selection.from, attrs: after.attrs as FieldAttrs };
-    }
-    return null;
+    return fieldAt(selection.$from.nodeAfter, selection.from);
   }
   let found: { pos: number; attrs: FieldAttrs } | null = null;
   view.state.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
     if (found) return false;
-    if (isFieldNode(node)) {
-      found = { pos, attrs: node.attrs as FieldAttrs };
+    const hit = fieldAt(node, pos);
+    if (hit) {
+      found = hit;
       return false;
     }
     return true;
