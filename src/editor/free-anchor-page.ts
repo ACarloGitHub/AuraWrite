@@ -111,6 +111,43 @@ function anchorLines(
   return lines;
 }
 
+/** The move for one free element: onto the first line of the page it is drawn on. */
+function moveForFreeElement(
+  view: EditorView,
+  entry: { pos: number; anchorPos: number | null },
+  lines: { pos: number; top: number; page: number }[],
+  seps: number[],
+  layoutTop: (el: HTMLElement) => number,
+): AnchorMove | null {
+  if (entry.anchorPos === null) return null;
+  const node = view.state.doc.nodeAt(entry.pos);
+  if (!node || !isFreeNode(node)) return null;
+  const spec = parseFreeSpec(node.attrs?.free);
+  if (!spec) return null;
+  const picture = domElementAt(view, entry.pos);
+  const anchor = lines.find((l) => l.pos === entry.anchorPos);
+  if (!picture || !anchor) return null;
+
+  const drawnTop = layoutTop(picture);
+  const page = pageIndexAt(seps, drawnTop + picture.offsetHeight / 2);
+  if (page === anchor.page) return null;
+
+  // The rule: the FIRST text line of the page the picture is drawn on. When
+  // that page holds no text at all there is nothing to hang it from, and the
+  // picture keeps its anchor: the print falls back to the written number.
+  const target = lines.find((l) => l.page === page);
+  if (!target || target.pos === anchor.pos) return null;
+
+  return {
+    elementPos: entry.pos,
+    newAnchorPos: target.pos,
+    newYOff: Math.round(drawnTop - target.top),
+    drawnTop: Math.round(drawnTop),
+    fromPage: anchor.page,
+    toPage: page,
+  };
+}
+
 /**
  * The first picture that is drawn on a page other than its anchor's, or null
  * when every picture already hangs from a line of its own page.
@@ -130,33 +167,8 @@ export function planAnchorMove(view: EditorView): AnchorMove | null {
   if (lines.length === 0) return null;
 
   for (const entry of freeLayoutMap(view.state.doc)) {
-    if (entry.anchorPos === null) continue;
-    const node = view.state.doc.nodeAt(entry.pos);
-    if (!node || !isFreeNode(node)) continue;
-    const spec = parseFreeSpec(node.attrs?.free);
-    if (!spec) continue;
-    const picture = domElementAt(view, entry.pos);
-    const anchor = lines.find((l) => l.pos === entry.anchorPos);
-    if (!picture || !anchor) continue;
-
-    const drawnTop = layoutTop(picture);
-    const page = pageIndexAt(seps, drawnTop + picture.offsetHeight / 2);
-    if (page === anchor.page) continue;
-
-    // The rule: the FIRST text line of the page the picture is drawn on. When
-    // that page holds no text at all there is nothing to hang it from, and the
-    // picture keeps its anchor: the print falls back to the written number.
-    const target = lines.find((l) => l.page === page);
-    if (!target || target.pos === anchor.pos) continue;
-
-    return {
-      elementPos: entry.pos,
-      newAnchorPos: target.pos,
-      newYOff: Math.round(drawnTop - target.top),
-      drawnTop: Math.round(drawnTop),
-      fromPage: anchor.page,
-      toPage: page,
-    };
+    const move = moveForFreeElement(view, entry, lines, seps, layoutTop);
+    if (move) return move;
   }
   return null;
 }
