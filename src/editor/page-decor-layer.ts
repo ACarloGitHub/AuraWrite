@@ -142,6 +142,13 @@ class PageDecorLayer {
     return pages;
   }
 
+  private placeLayer(host: HTMLElement): void {
+    this.layer.style.top = `${host.offsetTop}px`;
+    this.layer.style.left = `${host.offsetLeft}px`;
+    this.layer.style.width = `${host.offsetWidth}px`;
+    this.layer.style.height = `${host.offsetHeight}px`;
+  }
+
   private paint(): void {
     const host = this.view.dom as HTMLElement;
     const mount = this.mount;
@@ -161,10 +168,7 @@ class PageDecorLayer {
     // background above the page in the paged view). The mount is the offset
     // parent now (position: relative), so the host's own offsets are already
     // relative to the layer's containing block.
-    this.layer.style.top = `${host.offsetTop}px`;
-    this.layer.style.left = `${host.offsetLeft}px`;
-    this.layer.style.width = `${host.offsetWidth}px`;
-    this.layer.style.height = `${host.offsetHeight}px`;
+    this.placeLayer(host);
 
     // Which sheets the screen shows, in the sheet's own (unscaled) pixels.
     const page = getPageFormat();
