@@ -62,9 +62,14 @@ function clampColor(v: unknown, fallback: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(v.trim()) ? v.trim() : fallback;
 }
 
+/** A fresh copy of the defaults, so a caller can never mutate the shared object. */
+function defaultStyle(): ItemBoxStyle {
+  return { ...DEFAULT_ITEM_BOX_STYLE };
+}
+
 /** Read the stored JSON into a complete style. Null / broken → defaults. */
 export function parseItemBoxStyle(raw: string | null | undefined): ItemBoxStyle {
-  if (!raw) return { ...DEFAULT_ITEM_BOX_STYLE };
+  if (!raw) return defaultStyle();
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const bs = String(parsed.borderStyle ?? DEFAULT_ITEM_BOX_STYLE.borderStyle) as ItemBorderStyle;
@@ -87,7 +92,7 @@ export function parseItemBoxStyle(raw: string | null | undefined): ItemBoxStyle 
       bgOpacity: clampNum(parsed.bgOpacity, 0, 100, DEFAULT_ITEM_BOX_STYLE.bgOpacity),
     };
   } catch {
-    return { ...DEFAULT_ITEM_BOX_STYLE };
+    return defaultStyle();
   }
 }
 
