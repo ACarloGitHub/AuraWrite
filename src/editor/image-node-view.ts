@@ -129,6 +129,12 @@ export class ImageNodeView implements NodeView {
   }
 
   private async resolveAndProbe(rawSrc: string): Promise<void> {
+    const url = await this.resolveIntoSrc(rawSrc);
+    this.probeNaturalDimensions(url);
+  }
+
+  /** Resolve the asset URL, warning and falling back to the raw source on failure. */
+  private async resolveIntoSrc(rawSrc: string): Promise<string> {
     let url = rawSrc;
     try {
       const resolved = await resolveImageSrc(rawSrc);
@@ -139,7 +145,7 @@ export class ImageNodeView implements NodeView {
     } catch (e) {
       console.warn("[image] resolve failed, using original src:", e);
     }
-    this.probeNaturalDimensions(url);
+    return url;
   }
 
   private probeNaturalDimensions(url: string): void {
