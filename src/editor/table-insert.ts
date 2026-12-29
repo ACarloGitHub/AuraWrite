@@ -116,15 +116,19 @@ function insertCommand(side: Side, axis: Axis): Command {
   return side === "before" ? addColumnBefore : addColumnAfter;
 }
 
+/** The index of the line the new one goes beside: the selection edge on that side. */
+function lineIndex(rect: ReturnType<typeof selectedRect>, side: Side, axis: Axis): number {
+  if (axis === "row") return side === "after" ? rect.bottom : rect.top;
+  return side === "after" ? rect.right : rect.left;
+}
+
 function addLine(side: Side, axis: Axis): Command {
   const insert = insertCommand(side, axis);
 
   return (state, dispatch) => {
     if (!isInTable(state)) return false;
     const rect = selectedRect(state);
-    const line = axis === "row"
-      ? side === "after" ? rect.bottom : rect.top
-      : side === "after" ? rect.right : rect.left;
+    const line = lineIndex(rect, side, axis);
     const oldWeights = axis === "column" ? columnWeights(rect.table) : null;
 
     return insert(
