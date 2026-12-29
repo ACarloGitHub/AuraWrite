@@ -138,6 +138,12 @@ export function applyFreeLayout(dom: HTMLElement, node: PMNode, geometry: PaintG
   dom.dataset.awFree = "1";
 }
 
+/** The horizontal reference of an Overlap element, from its alignment. */
+function overlapXFrom(align: unknown): FreeXFrom {
+  const value = String(align ?? "center");
+  return value === "left" || value === "right" ? value : "center";
+}
+
 /**
  * Paint an element in the flow whose condition is Overlap (T1.2): it leaves the
  * page flow but keeps the place it already had, so the text that follows moves
@@ -149,8 +155,7 @@ export function applyOverlapLayout(dom: HTMLElement, node: PMNode, geometry: Pai
   const width = geometry.width;
   if (width <= 0) return;
   const column = geometry.column;
-  const align = String(node.attrs?.align ?? "center");
-  const xFrom: FreeXFrom = align === "left" || align === "right" ? align : "center";
+  const xFrom = overlapXFrom(node.attrs?.align);
   const left = freeLeftPx({ left: column.left, width: column.width }, { xFrom, xOff: 0, yOff: 0, g: "" }, width);
 
   // top: "auto" is the static position: the place it already occupied.
