@@ -44,13 +44,18 @@ function cssPropertyName(key: string): string {
   return key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 }
 
+/** Remove every style this module owns from the element. */
+function removeOwnedStyles(dom: HTMLElement): void {
+  for (const key of OWNED_STYLE_KEYS) {
+    dom.style.removeProperty(cssPropertyName(key));
+  }
+}
+
 /** Remove every style this module has ever applied. */
 export function clearFreeLayout(dom: HTMLElement): void {
   if (dom.dataset.awFree !== "1") return;
   delete dom.dataset.awFree;
-  for (const key of OWNED_STYLE_KEYS) {
-    dom.style.removeProperty(cssPropertyName(key));
-  }
+  removeOwnedStyles(dom);
 }
 
 /**
@@ -154,9 +159,7 @@ export function applyOverlapLayout(dom: HTMLElement, node: PMNode, geometry: Pai
 export function clearOverlapLayout(dom: HTMLElement): void {
   if (dom.dataset.awOverlap !== "1") return;
   delete dom.dataset.awOverlap;
-  for (const key of OWNED_STYLE_KEYS) {
-    dom.style.removeProperty(cssPropertyName(key));
-  }
+  removeOwnedStyles(dom);
 }
 
 /**
