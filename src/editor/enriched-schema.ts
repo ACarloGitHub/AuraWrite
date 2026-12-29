@@ -635,7 +635,11 @@ export function migrateLegacyDocumentJson(node: unknown, legacySpacing = false):
     delete attrs.caption;
     const boxContent = (box as { content?: unknown[] } | undefined)?.content;
     const content: unknown[] =
-      Array.isArray(boxContent) && boxContent.length > 0 ? boxContent : [{ type: "paragraph" }];
+      Array.isArray(boxContent) && boxContent.length > 0
+        ? boxContent
+        : image || box
+          ? [{ type: "paragraph" }]
+          : children;
     return { ...n, attrs, content: content.map((child) => migrateLegacyDocumentJson(child, legacySpacing)) };
   }
   if (Array.isArray(n.content)) {
