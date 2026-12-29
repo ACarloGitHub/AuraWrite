@@ -34,6 +34,7 @@ import {
   getPageDecor,
   watermarkOpacity,
   type PageBorder,
+  type PageDecor,
   type PageWatermark,
 } from "./page-decor";
 
@@ -94,6 +95,22 @@ function borderRule(border: PageBorder, area: Box, page: PageFormat): HTMLElemen
   rule.style.height = `${box.height}px`;
   rule.style.border = `${borderStrokePx(border)}px solid ${border.color}`;
   return rule;
+}
+
+function sheetElement(number: number, page: PageFormat, area: Box, decor: PageDecor): HTMLElement {
+  const sheet = document.createElement("div");
+  sheet.className = "aw-page-decor__sheet";
+  sheet.style.top = `${(number - 1) * page.heightPx}px`;
+  sheet.style.width = `${page.widthPx}px`;
+  sheet.style.height = `${page.heightPx}px`;
+
+  if (decor.watermark) {
+    sheet.appendChild(placedWatermark(decor.watermark, area));
+  }
+  if (decor.border) {
+    sheet.appendChild(borderRule(decor.border, area, page));
+  }
+  return sheet;
 }
 
 /**
@@ -220,19 +237,7 @@ class PageDecorLayer {
     const area = textAreaOf();
     const fragment = document.createDocumentFragment();
     for (let number = first; number <= last; number++) {
-      const sheet = document.createElement("div");
-      sheet.className = "aw-page-decor__sheet";
-      sheet.style.top = `${(number - 1) * page.heightPx}px`;
-      sheet.style.width = `${page.widthPx}px`;
-      sheet.style.height = `${page.heightPx}px`;
-
-      if (decor.watermark) {
-        sheet.appendChild(placedWatermark(decor.watermark, area));
-      }
-      if (decor.border) {
-        sheet.appendChild(borderRule(decor.border, area, page));
-      }
-      fragment.appendChild(sheet);
+      fragment.appendChild(sheetElement(number, page, area, decor));
     }
     this.layer.replaceChildren(fragment);
   }
