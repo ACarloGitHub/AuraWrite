@@ -75,6 +75,10 @@ function imageSizeStyles(attrs: Record<string, unknown>): { width: string | null
   };
 }
 
+function isOwnHandle(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (isCornerHandle(target) || isRotateHandle(target));
+}
+
 // The figure keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("figure")`.
 
@@ -222,8 +226,7 @@ export class FigureNodeView implements NodeView {
     this.dom.addEventListener("mousedown", (e: MouseEvent) => {
       if (e.button !== 0) return;
       const target = e.target as HTMLElement;
-      if (isCornerHandle(target)) return;
-      if (isRotateHandle(target)) return;
+      if (isOwnHandle(target)) return;
       // Click on the photo (not the caption text) selects the figure as a unit.
       if (target === this.img) {
         e.preventDefault();
@@ -239,11 +242,7 @@ export class FigureNodeView implements NodeView {
 
   /** PM must not process the parts we manage ourselves. */
   stopEvent(e: Event): boolean {
-    if (e.target instanceof HTMLElement) {
-      if (isCornerHandle(e.target)) return true;
-      if (isRotateHandle(e.target)) return true;
-    }
-    return false;
+    return isOwnHandle(e.target);
   }
 
   private selectNodeInEditor(): void {
