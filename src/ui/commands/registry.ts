@@ -163,14 +163,19 @@ export function getUiCommand(name: string): UiCommand | undefined {
   return commands.get(name);
 }
 
+/** Order two named things by name, the way the lists show them. */
+function byName(a: { name: string }, b: { name: string }): number {
+  return a.name.localeCompare(b.name);
+}
+
 export function listUiCommands(): UiCommand[] {
   return [...commands.values()].sort(
-    (a, b) => a.area.localeCompare(b.area) || a.name.localeCompare(b.name),
+    (a, b) => a.area.localeCompare(b.area) || byName(a, b),
   );
 }
 
 export function listUiExclusions(): UiExclusion[] {
-  return [...exclusions.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...exclusions.values()].sort(byName);
 }
 
 export function exclusionOf(name: string): UiExclusion | undefined {
