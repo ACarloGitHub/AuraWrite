@@ -31,14 +31,18 @@ export interface LineIndent {
 
 const NO_INDENT: LineIndent = { left: 0, right: 0, first: 0 };
 
+/** A positive indent in cm, converted to px; zero for missing or non-positive values. */
+function positiveIndentPx(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n * CM_TO_PX : 0;
+}
+
 /** The node's indent in px; zero when it carries none. */
 export function lineIndentOf(node: PMNode): LineIndent {
   const a = node.attrs ?? {};
-  const l = Number(a.indentLeft);
-  const r = Number(a.indentRight);
   const f = Number(a.indentFirst);
-  const left = Number.isFinite(l) && l > 0 ? l * CM_TO_PX : 0;
-  const right = Number.isFinite(r) && r > 0 ? r * CM_TO_PX : 0;
+  const left = positiveIndentPx(a.indentLeft);
+  const right = positiveIndentPx(a.indentRight);
   const first = Number.isFinite(f) ? f * CM_TO_PX : 0;
   if (!left && !right && !first) return NO_INDENT;
   return { left, right, first };
