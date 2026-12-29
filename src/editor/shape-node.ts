@@ -37,6 +37,7 @@ import {
   normalizeShapeParams,
   shapeBoxSize,
   shapeRotationPivot,
+  type ShapeParams,
 } from "./shape-params";
 
 const SHAPE_ALIGNS = ["left", "center", "right"] as const;
@@ -52,6 +53,30 @@ function markerNumber(dom: HTMLElement, name: string, fallback: number | null): 
   if (raw === null || raw.trim() === "") return fallback;
   const n = parseFloat(raw);
   return isFinite(n) ? n : fallback;
+}
+
+/** The data-* markers of the shape's numbers, only when they differ from the defaults. */
+function shapeParamMarkers(params: ShapeParams): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  if (params.strokeWidth !== DEFAULT_STROKE_WIDTH_PX) {
+    attrs["data-stroke-width"] = String(params.strokeWidth);
+  }
+  if (params.strokeColor.toLowerCase() !== DEFAULT_STROKE_COLOR) {
+    attrs["data-stroke-color"] = params.strokeColor;
+  }
+  if (params.fill) attrs["data-fill"] = params.fill;
+  if (params.headSize !== DEFAULT_HEAD_SIZE_PX) {
+    attrs["data-head-size"] = String(params.headSize);
+  }
+  if (params.bodyHeight !== DEFAULT_BODY_HEIGHT_PX) {
+    attrs["data-body-height"] = String(params.bodyHeight);
+  }
+  if (params.dash !== "solid") attrs["data-dash"] = params.dash;
+  if (params.curve !== 0) attrs["data-curve"] = String(params.curve);
+  if (params.points !== 5) attrs["data-points"] = String(params.points);
+  if (params.depth !== 55) attrs["data-depth"] = String(params.depth);
+  if (params.cusp !== DEFAULT_CUSP_PX) attrs["data-cusp"] = String(params.cusp);
+  return attrs;
 }
 
 /** The shape's own attributes, spread into the schema in `editor.ts`. */
@@ -139,24 +164,7 @@ export const SHAPE_NODE_SPEC: NodeSpec = {
       "data-width": String(box.width),
       "data-height": String(box.height),
     };
-    if (params.strokeWidth !== DEFAULT_STROKE_WIDTH_PX) {
-      attrs["data-stroke-width"] = String(params.strokeWidth);
-    }
-    if (params.strokeColor.toLowerCase() !== DEFAULT_STROKE_COLOR) {
-      attrs["data-stroke-color"] = params.strokeColor;
-    }
-    if (params.fill) attrs["data-fill"] = params.fill;
-    if (params.headSize !== DEFAULT_HEAD_SIZE_PX) {
-      attrs["data-head-size"] = String(params.headSize);
-    }
-    if (params.bodyHeight !== DEFAULT_BODY_HEIGHT_PX) {
-      attrs["data-body-height"] = String(params.bodyHeight);
-    }
-    if (params.dash !== "solid") attrs["data-dash"] = params.dash;
-    if (params.curve !== 0) attrs["data-curve"] = String(params.curve);
-    if (params.points !== 5) attrs["data-points"] = String(params.points);
-    if (params.depth !== 55) attrs["data-depth"] = String(params.depth);
-    if (params.cusp !== DEFAULT_CUSP_PX) attrs["data-cusp"] = String(params.cusp);
+    Object.assign(attrs, shapeParamMarkers(params));
     const wrapMarker = textConditionMarker(condition);
     if (wrapMarker !== null) attrs["data-wrap"] = wrapMarker;
     Object.assign(attrs, freeLayoutToDOM(node));
