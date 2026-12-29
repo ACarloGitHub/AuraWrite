@@ -165,11 +165,15 @@ export function elementTypeOf(node: PMNode | null | undefined): ElementType | nu
   return node ? elementTypeByName(node.type.name) : null;
 }
 
+function unhandledKindMessage(kind: never): string {
+  return `unhandled element kind: ${String(kind)}`;
+}
+
 /**
  * Compile-time guard: a new kind makes every exhaustive switch fail here, at
  * the point that must decide what to do with it, instead of silently falling
  * into the default branch.
  */
 export function assertNeverKind(kind: never): never {
-  throw new Error(`unhandled element kind: ${String(kind)}`);
+  throw new Error(unhandledKindMessage(kind));
 }
