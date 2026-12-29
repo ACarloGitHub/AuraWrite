@@ -146,6 +146,16 @@ function raisedEffectLayers(style: ImageStyleAttrs): string[] {
   ];
 }
 
+function insetEffectLayers(style: ImageStyleAttrs): string[] {
+  // Pressed look: dark edge toward the light, soft glow away.
+  const litDir = bearingToOffset(style.shadowAngle, 3);
+  const awayDir = bearingToOffset((style.shadowAngle + 180) % 360, 2);
+  return [
+    `${fmt(litDir.dx)}px ${fmt(litDir.dy)}px 4px rgba(0, 0, 0, 0.5)`,
+    `${fmt(-awayDir.dx)}px ${fmt(-awayDir.dy)}px 2px rgba(255, 255, 255, 0.7)`,
+  ];
+}
+
 /**
  * Compute the box-shadow value(s) for the image.
  * Returns "" when nothing should be applied.
@@ -161,13 +171,7 @@ export function computeImageBoxShadow(style: ImageStyleAttrs): string {
   if (style.frameEffect === "raised") {
     layers.push(...raisedEffectLayers(style));
   } else if (style.frameEffect === "inset") {
-    // Pressed look: dark edge toward the light, soft glow away.
-    const litDir = bearingToOffset(style.shadowAngle, 3);
-    const awayDir = bearingToOffset((style.shadowAngle + 180) % 360, 2);
-    layers.push(
-      `${fmt(litDir.dx)}px ${fmt(litDir.dy)}px 4px rgba(0, 0, 0, 0.5)`,
-      `${fmt(-awayDir.dx)}px ${fmt(-awayDir.dy)}px 2px rgba(255, 255, 255, 0.7)`
-    );
+    layers.push(...insetEffectLayers(style));
   }
   return layers.join(", ");
 }
