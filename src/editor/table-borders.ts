@@ -221,6 +221,16 @@ function collectBorderChanges(
   return changes;
 }
 
+function changedCellAttrs(
+  cell: PMNode,
+  sides: Partial<Record<BorderSide, string>>,
+): Record<string, unknown> | null {
+  const next = { ...cell.attrs, ...sides };
+  // A stroke that changes nothing must not leave an undo step behind.
+  if (BORDER_SIDES.every((side) => next[side] === cell.attrs[side])) return null;
+  return next;
+}
+
 /** Paint a preset of borders over the selected rectangle of cells. */
 export function setTableBorders(preset: BorderPreset, pen: BorderPen | null): Command {
   return (state, dispatch) => {
@@ -238,9 +248,8 @@ export function setTableBorders(preset: BorderPreset, pen: BorderPen | null): Co
     for (const [pos, sides] of changes) {
       const cell: PMNode | null = state.doc.nodeAt(rect.tableStart + pos);
       if (!cell) continue;
-      const next = { ...cell.attrs, ...sides };
-      // A stroke that changes nothing must not leave an undo step behind.
-      if (BORDER_SIDES.every((side) => next[side] === cell.attrs[side])) continue;
+      const next = changedCellAttrs(cell, sides);
+      if (!next) continue;
       tr.setNodeMarkup(rect.tableStart + pos, undefined, next);
     }
     if (!tr.docChanged) return false;
