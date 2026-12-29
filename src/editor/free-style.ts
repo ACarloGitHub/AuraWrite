@@ -77,6 +77,11 @@ export interface PaintGeometry {
   width: number;
 }
 
+/** Top of the anchor block, or 0 when it is the element itself or missing. */
+function anchorTopOf(dom: HTMLElement, anchorDom: HTMLElement | null): number {
+  return anchorDom && anchorDom !== dom ? anchorDom.offsetTop : 0;
+}
+
 /**
  * Read one element's painting numbers. `column` is passed in because it is the
  * same for the whole document and reading it costs a layout.
@@ -89,7 +94,7 @@ export function readPaintGeometry(
 ): PaintGeometry {
   return {
     column,
-    anchorTop: anchorDom && anchorDom !== dom ? anchorDom.offsetTop : 0,
+    anchorTop: anchorTopOf(dom, anchorDom),
     width: freeElementWidth(node) ?? Math.round(dom.offsetWidth),
   };
 }
