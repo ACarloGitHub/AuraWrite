@@ -114,6 +114,15 @@ function paintAbsoluteBox(dom: HTMLElement, top: number | "auto", left: number, 
   dom.style.float = "none";
 }
 
+/** Top and left of a free element, from its spec and the measured geometry. */
+function freePlacementOf(spec: FreeSpec, geometry: PaintGeometry): { top: number; left: number } {
+  const column = geometry.column;
+  return {
+    top: freeTopPx(geometry.anchorTop, spec),
+    left: freeLeftPx({ left: column.left, width: column.width }, spec, geometry.width),
+  };
+}
+
 /**
  * Paint the element according to its `free` attribute.
  *
@@ -128,9 +137,7 @@ export function applyFreeLayout(dom: HTMLElement, node: PMNode, geometry: PaintG
   const width = geometry.width;
   if (width <= 0) return;
 
-  const column = geometry.column;
-  const top = freeTopPx(geometry.anchorTop, spec);
-  const left = freeLeftPx({ left: column.left, width: column.width }, spec, width);
+  const { top, left } = freePlacementOf(spec, geometry);
 
   // Negative for "behind the words", positive for "in front" (see
   // stackDepthOf: a positive number alone can never go under the text).
