@@ -146,9 +146,13 @@ export const ELEMENT_TYPES = {
   },
 } as const satisfies Record<ElementKind, ElementType>;
 
+function isKnownElementName(name: string): boolean {
+  return (ELEMENT_KINDS as readonly string[]).includes(name);
+}
+
 /** True when the name is one of the table's kinds. */
 export function isElementKind(name: string | null | undefined): name is ElementKind {
-  return !!name && (ELEMENT_KINDS as readonly string[]).includes(name);
+  return !!name && isKnownElementName(name);
 }
 
 /** The table row for a node name (null when it is not an element). */
