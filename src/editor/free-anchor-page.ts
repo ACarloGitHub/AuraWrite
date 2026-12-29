@@ -87,6 +87,13 @@ function domElementAt(view: EditorView, pos: number): HTMLElement | null {
   return d instanceof HTMLElement ? d : null;
 }
 
+/** Measure an element's top in the host's own layout pixels (zoom undone). */
+function layoutTopFinder(host: HTMLElement): (el: HTMLElement) => number {
+  const scale = appliedScale(host) || 1;
+  const hostTop = host.getBoundingClientRect().top;
+  return (el: HTMLElement) => (el.getBoundingClientRect().top - hostTop) / scale;
+}
+
 /**
  * The first picture that is drawn on a page other than its anchor's, or null
  * when every picture already hangs from a line of its own page.
@@ -97,9 +104,7 @@ function domElementAt(view: EditorView, pos: number): HTMLElement | null {
  */
 export function planAnchorMove(view: EditorView): AnchorMove | null {
   const host = view.dom as HTMLElement;
-  const scale = appliedScale(host) || 1;
-  const hostTop = host.getBoundingClientRect().top;
-  const layoutTop = (el: HTMLElement): number => (el.getBoundingClientRect().top - hostTop) / scale;
+  const layoutTop = layoutTopFinder(host);
 
   const seps = separatorTops(view, layoutTop);
   if (seps.length === 0) return null; // continuous mode: the whole document is one page
