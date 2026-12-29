@@ -126,14 +126,19 @@ function behaviorTarget(name: string): UiCommand {
   return command;
 }
 
+/** Copy the behavior's parts onto the command; a missing part leaves what was there. */
+function applyBehavior(command: UiCommand, behavior: UiCommandBehavior): void {
+  if (behavior.run) command.run = behavior.run;
+  if (behavior.set) command.set = behavior.set;
+  if (behavior.state) command.state = behavior.state;
+}
+
 /** Add the behavior to a command registered from the markup. */
 export function registerUiCommandBehavior(behavior: UiCommandBehavior): void {
   const name = requiredName(behavior.name, "a ui command behavior without a name");
   const command = behaviorTarget(name);
   behaviorNames.add(name);
-  if (behavior.run) command.run = behavior.run;
-  if (behavior.set) command.set = behavior.set;
-  if (behavior.state) command.state = behavior.state;
+  applyBehavior(command, behavior);
 }
 
 export function registerUiCommandBehaviors(list: readonly UiCommandBehavior[]): void {
