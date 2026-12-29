@@ -151,29 +151,32 @@ export function getCachedLlamaCppUpdate(): LlamaCppUpdateInfo | null {
 
 function showUpdateAvailableToast(release: ReleaseInfo): void {
   const isPrerelease = release.prerelease ? " (pre-release)" : "";
+  const existingToasts = Array.from(
+    document.getElementById("error-toast-container")?.children ?? []
+  );
   showInfoToast(
     `🆕 AuraWrite v${release.version}${isPrerelease} is available. Click to open the release page.`,
     12000
   );
+  const container = document.getElementById("error-toast-container");
+  const toast = (container
+    ? Array.from(container.children).find((child) => !existingToasts.includes(child))
+    : undefined) as HTMLElement | undefined;
 
-  // Make the toast itself clickable. We need to find the most recent
-  // toast element and add a click handler. The toast is rendered
-  // with a close button; we attach to the toast root instead.
+  // Make the toast itself clickable. The toast is rendered with a close
+  // button; we attach to the toast root instead and leave the close button
+  // alone.
   setTimeout(() => {
-    const container = document.getElementById("error-toast-container");
-    if (!container) return;
-    const lastToast = container.lastElementChild as HTMLElement | null;
-    if (lastToast) {
-      lastToast.style.cursor = "pointer";
-      lastToast.title = release.url;
-      lastToast.addEventListener("click", (event) => {
-        const target = event.target as Element | null;
-        if (target?.closest?.(".error-toast-close")) return;
-        openBrowser(release.url).catch((e: unknown) => {
-          console.error("[updates] failed to open browser:", e);
-          window.open(release.url, "_blank", "noopener,noreferrer");
-        });
+    if (!toast || !toast.isConnected) return;
+    toast.style.cursor = "pointer";
+    toast.title = release.url;
+    toast.addEventListener("click", (event) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.(".error-toast-close")) return;
+      openBrowser(release.url).catch((e: unknown) => {
+        console.error("[updates] failed to open browser:", e);
+        window.open(release.url, "_blank", "noopener,noreferrer");
       });
-    }
+    });
   }, 50);
 }
