@@ -133,6 +133,12 @@ function shapeTransformStyle(attrs: Record<string, unknown>): string[] {
   return out;
 }
 
+/** The opacity percentage when it actually dims the element, else null. */
+function opacityPercentOf(attrs: Record<string, unknown>): number | null {
+  const opacity = Number(attrs.opacity);
+  return isFinite(opacity) && opacity < 100 ? opacity : null;
+}
+
 /** The shape's own attributes, spread into the schema in `editor.ts`. */
 export const SHAPE_NODE_SPEC: NodeSpec = {
   inline: false,
@@ -218,8 +224,8 @@ export const SHAPE_NODE_SPEC: NodeSpec = {
     Object.assign(attrs, freeLayoutToDOM(node));
     Object.assign(attrs, rotationFlipToDOM(node));
     Object.assign(attrs, sharedEffectToDOM(node));
-    const opacity = Number(node.attrs.opacity);
-    if (isFinite(opacity) && opacity < 100) {
+    const opacity = opacityPercentOf(node.attrs as Record<string, unknown>);
+    if (opacity !== null) {
       attrs["data-opacity"] = String(Math.max(0, Math.round(opacity)));
     }
 
@@ -233,7 +239,7 @@ export const SHAPE_NODE_SPEC: NodeSpec = {
       "box-sizing: border-box",
     ];
     style.push(...shapeFloatMargin(node.attrs as Record<string, unknown>, align, condition));
-    if (isFinite(opacity) && opacity < 100) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
+    if (opacity !== null) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
     style.push(...shapeTransformStyle(node.attrs as Record<string, unknown>));
     attrs.style = style.join("; ");
 
