@@ -44,7 +44,7 @@ function waitFrames(n: number): Promise<void> {
   });
 }
 
-async function buildPrintDoc(view: EditorView): Promise<PrintDoc> {
+async function settleFreeWrap(view: EditorView): Promise<void> {
   // Il foglio ricostruisce la pagina dell'editor, quindi ha bisogno dei numeri
   // che l'editor ha misurato. Aprire l'anteprima (o stampare) e' un'azione voluta,
   // non una battuta di tasto: qui si chiede la misura ADESSO e si concede il
@@ -61,6 +61,10 @@ async function buildPrintDoc(view: EditorView): Promise<PrintDoc> {
   // The geometry is now the one on screen: one more measurement photographs it.
   refreshFreeWrapBands(view, { force: true });
   await waitFrames(1);
+}
+
+async function buildPrintDoc(view: EditorView): Promise<PrintDoc> {
+  await settleFreeWrap(view);
   // Lo spazio riservato al testo sul foglio viene dalle fasce MISURATE sulla
   // pagina dell'editor: e' la richiesta di Carlo (17-09) - il foglio
   // ricostruisce la pagina di AuraWrite, non la rifa' per conto suo.
