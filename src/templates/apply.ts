@@ -164,6 +164,10 @@ function stripDocumentsFromSections(sections: TemplateSectionSpec[]): TemplateSe
   }));
 }
 
+function newProjectId(): string {
+  return "proj-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+}
+
 /**
  * High-level: create a project and apply the given template in one shot.
  * Returns the project + its sections.
@@ -180,7 +184,7 @@ export async function createProjectFromTemplate(opts: {
   if (!effectiveTemplate) throw new Error(`Unknown template: ${opts.templateType}`);
 
   // 1) Create the project (no sections, no entity types yet).
-  const projectId = "proj-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  const projectId = newProjectId();
   const now = Date.now();
   const colors = randomProjectColors();
   const project: Project = {
