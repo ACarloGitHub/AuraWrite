@@ -155,13 +155,17 @@ function entityTypeToSpec(e: TemplateEntityTypeSpec): unknown {
   };
 }
 
-function stripDocumentsFromSections(sections: TemplateSectionSpec[]): TemplateSectionSpec[] {
-  return sections.map((s) => ({
+function stripSectionDocuments(s: TemplateSectionSpec): TemplateSectionSpec {
+  return {
     ...s,
     documents: [],
     tutorial: undefined,
-    children: s.children ? stripDocumentsFromSections(s.children) : undefined,
-  }));
+    children: s.children ? s.children.map(stripSectionDocuments) : undefined,
+  };
+}
+
+function stripDocumentsFromSections(sections: TemplateSectionSpec[]): TemplateSectionSpec[] {
+  return sections.map(stripSectionDocuments);
 }
 
 function newProjectId(): string {
