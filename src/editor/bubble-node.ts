@@ -166,6 +166,14 @@ function bubbleFloatStyles(
   return out;
 }
 
+function bubbleEffectStyles(attrs: Record<string, unknown>, opacity: number | null): string[] {
+  const out: string[] = [];
+  const transform = transformStyleOf(attrs);
+  if (transform) out.push(`transform: ${transform}`);
+  if (opacity !== null) out.push(`opacity: ${Math.max(0, opacity) / 100}`);
+  return out;
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -224,9 +232,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
     // The element's box is the BODY; the drawing is placed around it.
     const style: string[] = bubbleBoxStyles(layout);
     style.push(...bubbleFloatStyles(node.attrs as Record<string, unknown>, align, condition));
-    const transform = transformStyleOf(node.attrs as Record<string, unknown>);
-    if (transform) style.push(`transform: ${transform}`);
-    if (opacity !== null) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
+    style.push(...bubbleEffectStyles(node.attrs as Record<string, unknown>, opacity));
     attrs.style = style.join("; ");
 
     const svg = buildBubbleSvg(layout, bubbleShadowOf(node.attrs as Record<string, unknown>));
