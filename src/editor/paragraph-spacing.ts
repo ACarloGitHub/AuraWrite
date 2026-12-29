@@ -18,6 +18,7 @@
  */
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
+import type { Transaction } from "prosemirror-state";
 import type { BlockSpacing } from "./text-metrics";
 
 /** Word counts spacing in pt; the screen lives in px (96 dpi). */
@@ -56,6 +57,19 @@ const isTextBlock = (name: string): boolean => name === "paragraph" || name === 
 const measuredParent = (name: string): boolean =>
   name === "doc" || name === "table_cell" || name === "table_header";
 
+/** Rewrite the attribute only when it differs; returns whether it was written. */
+function setSpacingAttr(
+  tr: Transaction,
+  node: PMNode,
+  pos: number,
+  field: "spaceBefore" | "spaceAfter",
+  pt: number | null,
+): boolean {
+  if (node.attrs[field] === pt) return false;
+  tr.setNodeMarkup(pos, undefined, { ...node.attrs, [field]: pt });
+  return true;
+}
+
 /**
  * Apply one field to every paragraph/heading the selection touches; with a
  * collapsed caret, to the caret's block. Same walk as the line spacing:
@@ -71,10 +85,7 @@ export function setParagraphSpacing(
   const tr = state.tr;
   let changed = false;
   const set = (node: PMNode, pos: number): void => {
-    if (node.attrs[field] !== pt) {
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, [field]: pt });
-      changed = true;
-    }
+    if (setSpacingAttr(tr, node, pos, field, pt)) changed = true;
   };
   if (empty) {
     const { $from } = state.selection;
