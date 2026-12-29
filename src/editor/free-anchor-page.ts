@@ -37,8 +37,9 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
+import type { Node as PMNode } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
-import { freeLayoutMap, isAnchorBlock, isFreeNode, parseFreeSpec } from "./free-layout";
+import { freeLayoutMap, isAnchorBlock, isFreeNode, parseFreeSpec, type FreeSpec } from "./free-layout";
 import { appliedScale } from "./editor-zoom";
 
 /** Meta marker: this transaction is the program moving a picture, not the user. */
@@ -173,6 +174,11 @@ export function planAnchorMove(view: EditorView): AnchorMove | null {
   return null;
 }
 
+/** The element's node with `yOff` rewritten to the distance below its new anchor. */
+function movedElementNode(node: PMNode, spec: FreeSpec, yOff: number): PMNode {
+  return node.type.create({ ...node.attrs, free: { ...spec, yOff } }, node.content, node.marks);
+}
+
 /**
  * Move the picture's block right after its new anchor line and rewrite the
  * distance, so the painted position is the one it already had.
@@ -191,11 +197,7 @@ export function applyAnchorMove(view: EditorView, move: AnchorMove): boolean {
   const insertAt = move.newAnchorPos + anchorBlock.nodeSize; // directly after the new line
   let tr = state.tr.delete(move.elementPos, move.elementPos + node.nodeSize);
   const target = tr.mapping.map(insertAt);
-  const moved = node.type.create(
-    { ...node.attrs, free: { ...spec, yOff: move.newYOff } },
-    node.content,
-    node.marks,
-  );
+  const moved = movedElementNode(node, spec, move.newYOff);
   tr = tr.insert(target, moved).setMeta("addToHistory", false).setMeta(FREE_ANCHOR_MOVE_META, true);
   // Keep the element under its own toolbar if it was the selected thing.
   const sel = state.selection;
