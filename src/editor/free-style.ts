@@ -95,6 +95,26 @@ export function readPaintGeometry(
 }
 
 /**
+ * Write the absolute box shared by the free and the Overlap elements: `top` is
+ * the distance from the anchor, or "auto" for the static position (the place
+ * the box already had before leaving the flow).
+ *
+ * Measuring happens before the switch: reading offsetWidth after going
+ * absolute would feed the shrink-to-fit width back on the next update.
+ */
+function paintAbsoluteBox(dom: HTMLElement, top: number | "auto", left: number, width: number, depth: number): void {
+  dom.style.position = "absolute";
+  dom.style.top = top === "auto" ? "auto" : `${Math.round(top)}px`;
+  dom.style.left = `${Math.round(left)}px`;
+  dom.style.right = "auto";
+  dom.style.bottom = "auto";
+  dom.style.width = `${width}px`;
+  dom.style.margin = "0";
+  dom.style.zIndex = String(depth);
+  dom.style.float = "none";
+}
+
+/**
  * Paint the element according to its `free` attribute.
  *
  * @param geometry the numbers read by `readPaintGeometry` before any write.
@@ -112,19 +132,9 @@ export function applyFreeLayout(dom: HTMLElement, node: PMNode, geometry: PaintG
   const top = freeTopPx(geometry.anchorTop, spec);
   const left = freeLeftPx({ left: column.left, width: column.width }, spec, width);
 
-  // Measuring happens before the switch: reading offsetWidth after going
-  // absolute would feed the shrink-to-fit width back on the next update.
-  dom.style.position = "absolute";
-  dom.style.top = `${Math.round(top)}px`;
-  dom.style.left = `${Math.round(left)}px`;
-  dom.style.right = "auto";
-  dom.style.bottom = "auto";
-  dom.style.width = `${width}px`;
-  dom.style.margin = "0";
   // Negative for "behind the words", positive for "in front" (see
   // stackDepthOf: a positive number alone can never go under the text).
-  dom.style.zIndex = String(stackDepthOf(zLevelOf(node)));
-  dom.style.float = "none";
+  paintAbsoluteBox(dom, top, left, width, stackDepthOf(zLevelOf(node)));
   dom.dataset.awFree = "1";
 }
 
@@ -143,15 +153,8 @@ export function applyOverlapLayout(dom: HTMLElement, node: PMNode, geometry: Pai
   const xFrom: FreeXFrom = align === "left" || align === "right" ? align : "center";
   const left = freeLeftPx({ left: column.left, width: column.width }, { xFrom, xOff: 0, yOff: 0, g: "" }, width);
 
-  dom.style.position = "absolute";
-  dom.style.top = "auto"; // static position: the place it already occupied
-  dom.style.left = `${Math.round(left)}px`;
-  dom.style.right = "auto";
-  dom.style.bottom = "auto";
-  dom.style.width = `${width}px`;
-  dom.style.margin = "0";
-  dom.style.zIndex = String(stackDepthOf(zLevelOf(node)));
-  dom.style.float = "none";
+  // top: "auto" is the static position: the place it already occupied.
+  paintAbsoluteBox(dom, "auto", left, width, stackDepthOf(zLevelOf(node)));
   dom.dataset.awOverlap = "1";
 }
 
