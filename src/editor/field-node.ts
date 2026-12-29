@@ -102,12 +102,11 @@ export const FIELD_NODE_SPEC: NodeSpec = {
   },
 };
 
-/**
- * The document with every automatic field re-rendered for this moment and this
- * language. A pure mapping of the doc, used when a document opens: opening is
- * not an edit, so nothing here touches the undo history or the dirty mark.
- */
-export function refreshAutoFields(doc: PMNode, when: Date, locale: string): PMNode {
+function autoFieldReplacements(
+  doc: PMNode,
+  when: Date,
+  locale: string
+): Array<{ pos: number; node: PMNode }> {
   const replacements: Array<{ pos: number; node: PMNode }> = [];
   doc.descendants((node, pos) => {
     if (node.type.name !== "field") return true;
@@ -127,6 +126,16 @@ export function refreshAutoFields(doc: PMNode, when: Date, locale: string): PMNo
     });
     return false;
   });
+  return replacements;
+}
+
+/**
+ * The document with every automatic field re-rendered for this moment and this
+ * language. A pure mapping of the doc, used when a document opens: opening is
+ * not an edit, so nothing here touches the undo history or the dirty mark.
+ */
+export function refreshAutoFields(doc: PMNode, when: Date, locale: string): PMNode {
+  const replacements = autoFieldReplacements(doc, when, locale);
   if (!replacements.length) return doc;
   // Positions come from the ORIGINAL doc and every replacement keeps the node's
   // size (an atom is one unit), so applying them from the end is safe.
@@ -185,30 +194,12 @@ export function fieldAtSelection(view: EditorView): { pos: number; attrs: FieldA
 /** Every automatic field re-rendered as one edit, out of the undo history. */
 export function updateAllFields(view: EditorView, when: Date, locale: string): void {
   const { state } = view;
+  const replacements = autoFieldReplacements(state.doc, when, locale);
+  if (!replacements.length) return;
   const tr = state.tr;
-  const replacements: Array<{ pos: number; node: PMNode }> = [];
-  state.doc.descendants((node, pos) => {
-    if (node.type.name !== "field") return true;
-    const attrs = node.attrs as FieldAttrs;
-    if (!attrs.auto || attrs.kind === "name") return false;
-    replacements.push({
-      pos,
-      node: node.type.create(
-        {
-          ...attrs,
-          value: toIsoLocal(when),
-          text: renderFieldValue(attrs.kind, attrs.format, when, locale),
-        },
-        null,
-        node.marks
-      ),
-    });
-    return false;
-  });
   for (const { pos, node } of replacements) {
     tr.replaceWith(pos, pos + node.nodeSize, node);
   }
-  if (!replacements.length) return;
   tr.setMeta("addToHistory", false);
   view.dispatch(tr);
 }
