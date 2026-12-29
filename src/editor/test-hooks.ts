@@ -193,6 +193,13 @@ async function exportDocxTo(view: EditorView, path: string): Promise<{ bytes: nu
   return { bytes: Math.floor((base64.length * 3) / 4) };
 }
 
+async function exportHtmlTo(view: EditorView, path: string): Promise<{ chars: number }> {
+  // The SAME chain as File > Export HTML: toHTML -> save_document.
+  const html = await toHTML(view.state.doc, { language: effectiveDocumentLanguage() });
+  await invoke("save_document", { path, content: html });
+  return { chars: html.length };
+}
+
 export function installTestHooks(view: EditorView): void {
   window.__aurawrite_test_hooks = {
     async openDocument(path: string): Promise<HookResult> {
@@ -272,10 +279,7 @@ export function installTestHooks(view: EditorView): void {
 
     async exportHtml(path: string): Promise<HookResult> {
       try {
-        // The SAME chain as File > Export HTML: toHTML -> save_document.
-        const html = await toHTML(view.state.doc, { language: effectiveDocumentLanguage() });
-        await invoke("save_document", { path, content: html });
-        return { ok: true, chars: html.length };
+        return { ok: true, ...(await exportHtmlTo(view, path)) };
       } catch (e) {
         return { ok: false, error: `${e}` };
       }
