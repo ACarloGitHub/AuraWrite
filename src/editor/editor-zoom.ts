@@ -151,6 +151,18 @@ function sizerWidthFor(
   );
 }
 
+function mountPlacement(
+  zoom: number,
+  sizerWidth: number,
+  visualWidth: number,
+): { transform: string; marginLeft: string } {
+  const left = (sizerWidth - visualWidth) / 2;
+  if (zoom === 1) {
+    return { transform: "", marginLeft: `${Math.round(left)}px` };
+  }
+  return { transform: `translateX(${left}px) scale(${zoom})`, marginLeft: "0px" };
+}
+
 /**
  * Re-sync the transform and the scrollable area. Called on zoom changes, on
  * window resize and whenever the page changes height.
@@ -171,14 +183,9 @@ export function syncEditorZoom(parts: EditorZoomParts | null): void {
   // is plain margin, so the page is laid out exactly as it is without zoom (no
   // compositing layer, no half-pixel text); above and below it, the shift comes
   // after the scale and therefore cannot depend on the zoom.
-  const left = (sizerWidth - visualWidth) / 2;
-  if (zoom === 1) {
-    mount.style.transform = "";
-    mount.style.marginLeft = `${Math.round(left)}px`;
-  } else {
-    mount.style.transform = `translateX(${left}px) scale(${zoom})`;
-    mount.style.marginLeft = "0px";
-  }
+  const placement = mountPlacement(zoom, sizerWidth, visualWidth);
+  mount.style.transform = placement.transform;
+  mount.style.marginLeft = placement.marginLeft;
   mount.style.transformOrigin = "top left";
   sizer.style.width = `${sizerWidth}px`;
   sizer.style.height = `${Math.round(mount.offsetHeight * zoom)}px`;
