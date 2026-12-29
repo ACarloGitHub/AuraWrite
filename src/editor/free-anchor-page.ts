@@ -81,6 +81,12 @@ function pageIndexAt(seps: number[], top: number): number {
   return page;
 }
 
+/** The DOM element of a document position, or null when it is not an element. */
+function domElementAt(view: EditorView, pos: number): HTMLElement | null {
+  const d = view.nodeDOM(pos);
+  return d instanceof HTMLElement ? d : null;
+}
+
 /**
  * The first picture that is drawn on a page other than its anchor's, or null
  * when every picture already hangs from a line of its own page.
@@ -98,16 +104,11 @@ export function planAnchorMove(view: EditorView): AnchorMove | null {
   const seps = separatorTops(view, layoutTop);
   if (seps.length === 0) return null; // continuous mode: the whole document is one page
 
-  const domAt = (pos: number): HTMLElement | null => {
-    const d = view.nodeDOM(pos);
-    return d instanceof HTMLElement ? d : null;
-  };
-
   // Text blocks that can hold an anchor, in document order, with their page.
   const lines: { pos: number; top: number; page: number }[] = [];
   view.state.doc.forEach((node, offset) => {
     if (!isAnchorBlock(node)) return;
-    const el = domAt(offset);
+    const el = domElementAt(view, offset);
     if (!el) return;
     const top = layoutTop(el);
     lines.push({ pos: offset, top, page: pageIndexAt(seps, top) });
@@ -120,7 +121,7 @@ export function planAnchorMove(view: EditorView): AnchorMove | null {
     if (!node || !isFreeNode(node)) continue;
     const spec = parseFreeSpec(node.attrs?.free);
     if (!spec) continue;
-    const picture = domAt(entry.pos);
+    const picture = domElementAt(view, entry.pos);
     const anchor = lines.find((l) => l.pos === entry.anchorPos);
     if (!picture || !anchor) continue;
 
