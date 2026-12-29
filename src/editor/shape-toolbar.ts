@@ -101,6 +101,12 @@ function showField(id: string, visible: boolean): void {
   if (field) field.hidden = !visible;
 }
 
+/** Write the value of one field of the shape's bar. */
+function writeField(id: string, value: string): void {
+  const control = el<HTMLInputElement | HTMLSelectElement>(id);
+  if (control) control.value = value;
+}
+
 /** Refresh the shape's own controls for the current selection. */
 export function syncShapeToolbar(view: EditorView): void {
   const info = getSelectedShape(view);
@@ -109,38 +115,29 @@ export function syncShapeToolbar(view: EditorView): void {
   const params = normalizeShapeParams(attrs);
   const box = shapeBoxSize(attrs);
 
-  const kind = el<HTMLSelectElement>("shape-kind");
-  if (kind) kind.value = params.kind;
+  writeField("shape-kind", params.kind);
 
-  const width = el<HTMLInputElement>("shape-width");
-  if (width) width.value = String(box.width);
+  writeField("shape-width", String(box.width));
 
   // A line's height IS its stroke, and a curved arrow's is its head plus the
   // bend: there is nothing to type in either case.
   const heightEditable = params.kind !== "line" && params.kind !== "arrow_curve";
   showField("shape-height-field", heightEditable);
-  const height = el<HTMLInputElement>("shape-height");
-  if (height) height.value = heightEditable ? String(box.height) : "";
+  writeField("shape-height", heightEditable ? String(box.height) : "");
 
-  const dash = el<HTMLSelectElement>("shape-dash");
-  if (dash) dash.value = params.dash;
+  writeField("shape-dash", params.dash);
 
   const star = params.kind === "star";
   showField("shape-points-field", star);
   showField("shape-depth-field", star);
-  const pointsInput = el<HTMLInputElement>("shape-points");
-  if (pointsInput) pointsInput.value = star ? String(params.points) : "";
-  const depthInput = el<HTMLInputElement>("shape-depth");
-  if (depthInput) depthInput.value = star ? String(params.depth) : "";
+  writeField("shape-points", star ? String(params.points) : "");
+  writeField("shape-depth", star ? String(params.depth) : "");
 
   showField("shape-curve-field", params.kind === "arrow_curve");
-  const curve = el<HTMLInputElement>("shape-curve");
-  if (curve) curve.value = params.kind === "arrow_curve" ? String(params.curve) : "";
+  writeField("shape-curve", params.kind === "arrow_curve" ? String(params.curve) : "");
 
-  const color = el<HTMLInputElement>("shape-stroke-color");
-  if (color) color.value = params.strokeColor;
-  const stroke = el<HTMLInputElement>("shape-stroke-width");
-  if (stroke) stroke.value = String(params.strokeWidth);
+  writeField("shape-stroke-color", params.strokeColor);
+  writeField("shape-stroke-width", String(params.strokeWidth));
 
   // Each control exists for the kinds that can honour it: a line has no inside
   // and no head, an ellipse has no head and no body.
@@ -151,12 +148,9 @@ export function syncShapeToolbar(view: EditorView): void {
   showField("shape-fill-clear", closed);
   showField("shape-head-field", withHead);
   showField("shape-body-field", withBody);
-  const fill = el<HTMLInputElement>("shape-fill");
   // An empty fill means "the contour's colour": the swatch shows that colour,
   // because that is what is painted.
-  if (fill) fill.value = params.fill || params.strokeColor;
-  const head = el<HTMLInputElement>("shape-head-size");
-  if (head) head.value = closed ? String(params.headSize) : "";
-  const body = el<HTMLInputElement>("shape-body-height");
-  if (body) body.value = closed ? String(params.bodyHeight) : "";
+  writeField("shape-fill", params.fill || params.strokeColor);
+  writeField("shape-head-size", closed ? String(params.headSize) : "");
+  writeField("shape-body-height", closed ? String(params.bodyHeight) : "");
 }
