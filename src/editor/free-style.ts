@@ -39,12 +39,17 @@ const OWNED_STYLE_KEYS = [
 /** Kept here for the importers that already used it (free-commands, free-drag). */
 export { freeElementWidth } from "./free-layout";
 
+/** The CSS property name of one of the keys above (camelCase → kebab-case). */
+function cssPropertyName(key: string): string {
+  return key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+}
+
 /** Remove every style this module has ever applied. */
 export function clearFreeLayout(dom: HTMLElement): void {
   if (dom.dataset.awFree !== "1") return;
   delete dom.dataset.awFree;
   for (const key of OWNED_STYLE_KEYS) {
-    dom.style.removeProperty(key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+    dom.style.removeProperty(cssPropertyName(key));
   }
 }
 
@@ -150,7 +155,7 @@ export function clearOverlapLayout(dom: HTMLElement): void {
   if (dom.dataset.awOverlap !== "1") return;
   delete dom.dataset.awOverlap;
   for (const key of OWNED_STYLE_KEYS) {
-    dom.style.removeProperty(key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+    dom.style.removeProperty(cssPropertyName(key));
   }
 }
 
