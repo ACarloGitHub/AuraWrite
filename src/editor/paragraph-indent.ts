@@ -145,12 +145,17 @@ const FIELD_IDS: Array<{ id: string; field: IndentField }> = [
   { id: "inp-indent-first", field: "indentFirst" },
 ];
 
+/** The text a field shows for the block's value: the number, or empty. */
+function indentFieldText(node: PMNode | null, field: IndentField): string {
+  const v = node?.attrs?.[field];
+  return typeof v === "number" ? String(v) : "";
+}
+
 /** Write one field from the block's value, unless the field has the focus. */
 function syncIndentField(node: PMNode | null, id: string, field: IndentField): void {
   const inp = document.getElementById(id) as HTMLInputElement | null;
   if (!inp) return;
-  const v = node?.attrs?.[field];
-  const text = typeof v === "number" ? String(v) : "";
+  const text = indentFieldText(node, field);
   if (document.activeElement !== inp && inp.value !== text) inp.value = text;
 }
 
@@ -188,9 +193,7 @@ export function setupParagraphIndent(getView: () => EditorView | null): void {
         if (view) {
           // The field has the focus, so the sync skips it: put the document's
           // value back here, before the blur lets the typed one through.
-          const node = shownBlock(view);
-          const v = node?.attrs?.[field];
-          inp.value = typeof v === "number" ? String(v) : "";
+          inp.value = indentFieldText(shownBlock(view), field);
           syncParagraphIndentInputs(view);
         }
         view?.focus();
