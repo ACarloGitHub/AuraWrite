@@ -23,7 +23,7 @@
  */
 import { Plugin, PluginKey } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
-import { getPageFormat, getContentWidth, getContentHeight } from "./pagination-cassie";
+import { getPageFormat, getContentWidth, getContentHeight, type PageFormat } from "./pagination-cassie";
 import { getMargins } from "./pagination-state";
 import { appliedScale, ZOOM_SYNCED_EVENT } from "./editor-zoom";
 import {
@@ -33,6 +33,7 @@ import {
   borderStrokePx,
   getPageDecor,
   watermarkOpacity,
+  type PageBorder,
   type PageWatermark,
 } from "./page-decor";
 
@@ -41,8 +42,10 @@ const pageDecorPluginKey = new PluginKey("pageDecorLayer");
 /** Pages drawn beyond the viewport, so a fast scroll does not show a gap. */
 const OVERSCAN_PAGES = 1;
 
+type Box = { left: number; top: number; width: number; height: number };
+
 /** The text area of the sheet, in the sheet's own coordinates. */
-function textAreaOf(): { left: number; top: number; width: number; height: number } {
+function textAreaOf(): Box {
   const margins = getMargins();
   return {
     left: margins.left,
@@ -71,6 +74,26 @@ function watermarkElement(watermark: PageWatermark): HTMLElement {
   text.style.transform = `rotate(${-watermark.angle}deg)`;
   box.appendChild(text);
   return box;
+}
+
+function placedWatermark(watermark: PageWatermark, area: Box): HTMLElement {
+  const mark = watermarkElement(watermark);
+  mark.style.left = `${area.left}px`;
+  mark.style.top = `${area.top}px`;
+  mark.style.width = `${area.width}px`;
+  mark.style.height = `${area.height}px`;
+  return mark;
+}
+
+function borderRule(border: PageBorder, area: Box, page: PageFormat): HTMLElement {
+  const box = borderBox({ ...area, sheetWidth: page.widthPx, sheetHeight: page.heightPx }, border);
+  const rule = borderElement();
+  rule.style.left = `${box.left}px`;
+  rule.style.top = `${box.top}px`;
+  rule.style.width = `${box.width}px`;
+  rule.style.height = `${box.height}px`;
+  rule.style.border = `${borderStrokePx(border)}px solid ${border.color}`;
+  return rule;
 }
 
 /**
@@ -195,7 +218,6 @@ class PageDecorLayer {
     }
 
     const area = textAreaOf();
-    const sheetArea = { ...area, sheetWidth: page.widthPx, sheetHeight: page.heightPx };
     const fragment = document.createDocumentFragment();
     for (let number = first; number <= last; number++) {
       const sheet = document.createElement("div");
@@ -205,21 +227,10 @@ class PageDecorLayer {
       sheet.style.height = `${page.heightPx}px`;
 
       if (decor.watermark) {
-        const mark = watermarkElement(decor.watermark);
-        mark.style.left = `${area.left}px`;
-        mark.style.top = `${area.top}px`;
-        mark.style.width = `${area.width}px`;
-        mark.style.height = `${area.height}px`;
-        sheet.appendChild(mark);
-      }      if (decor.border) {
-        const box = borderBox(sheetArea, decor.border);
-        const rule = borderElement();
-        rule.style.left = `${box.left}px`;
-        rule.style.top = `${box.top}px`;
-        rule.style.width = `${box.width}px`;
-        rule.style.height = `${box.height}px`;
-        rule.style.border = `${borderStrokePx(decor.border)}px solid ${decor.border.color}`;
-        sheet.appendChild(rule);
+        sheet.appendChild(placedWatermark(decor.watermark, area));
+      }
+      if (decor.border) {
+        sheet.appendChild(borderRule(decor.border, area, page));
       }
       fragment.appendChild(sheet);
     }
