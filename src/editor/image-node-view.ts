@@ -75,6 +75,16 @@ function selfHealTarget(
   return null;
 }
 
+/** Build a File from a base64 payload (the replace dialog hands over the bytes). */
+function fileFromBase64(name: string, type: string, base64: string): File {
+  const binary = atob(base64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+  const blob = new Blob([bytes], { type });
+  return new File([blob], name, { type });
+}
+
 export class ImageNodeView implements NodeView {
   dom: HTMLElement;
   private wrapper: HTMLElement;
@@ -288,7 +298,7 @@ export class ImageNodeView implements NodeView {
     try {
       const fileName = selected.split(/[\\/]/).pop() || "image";
       const base64 = await invoke<string>("load_binary_file", { path: selected });
-      const fakeFile = this.makeFileLike(fileName, getImageMimeType(fileName), base64);
+      const fakeFile = fileFromBase64(fileName, getImageMimeType(fileName), base64);
       const uploaded = await uploadImageFile(fakeFile);
       const pos = this.getPos();
       if (pos == null) return;
@@ -308,15 +318,6 @@ export class ImageNodeView implements NodeView {
     } catch (e) {
       console.warn("[image] replace failed:", e);
     }
-  }
-
-  private makeFileLike(name: string, type: string, base64: string): File {
-    const binary = atob(base64);
-    const len = binary.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
-    const blob = new Blob([bytes], { type });
-    return new File([blob], name, { type });
   }
 
   update(node: PMNode): boolean {
