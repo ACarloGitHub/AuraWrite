@@ -177,16 +177,8 @@ function shadowKeyPart(shadow: ShapeShadow | null | undefined): string {
   return shadow ? `${shadow.dx},${shadow.dy},${shadow.blur},${shadow.color},${shadow.opacity}` : "";
 }
 
-/**
- * A short signature of everything a drawing depends on: the view redraws only
- * when this changes, so a transaction that touches something else costs no DOM
- * work.
- */
-export function shapePaintKey(
-  params: ShapeParams,
-  box: ShapeBox,
-  shadow?: ShapeShadow | null
-): string {
+/** The geometry's part of the paint key: every number the drawing reads. */
+function geometryKeyPart(params: ShapeParams, box: ShapeBox): (string | number)[] {
   return [
     params.kind,
     box.width,
@@ -201,6 +193,18 @@ export function shapePaintKey(
     params.points,
     params.depth,
     params.cusp,
-    shadowKeyPart(shadow),
-  ].join("|");
+  ];
+}
+
+/**
+ * A short signature of everything a drawing depends on: the view redraws only
+ * when this changes, so a transaction that touches something else costs no DOM
+ * work.
+ */
+export function shapePaintKey(
+  params: ShapeParams,
+  box: ShapeBox,
+  shadow?: ShapeShadow | null
+): string {
+  return [...geometryKeyPart(params, box), shadowKeyPart(shadow)].join("|");
 }
