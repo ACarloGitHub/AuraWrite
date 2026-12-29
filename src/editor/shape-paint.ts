@@ -31,12 +31,17 @@ export interface ShapeShadow {
 /** Ids must be unique inside one document: inline SVGs share their id space. */
 let shadowSeq = 0;
 
+/** The shadow's opacity as the 0..1 the SVG filter wants. */
+function shadowOpacityOf(percent: unknown): number {
+  return Math.max(0, Math.min(100, Number(percent))) / 100;
+}
+
 /** The shadow of a node, from the shared effect attributes, or null. */
 export function shapeShadowOf(attrs: Record<string, unknown> | undefined): ShapeShadow | null {
   const s = normalizeImageStyle(attrs ?? {});
   if (!s.shadowEnabled) return null;
   const { dx, dy } = bearingToOffset((s.shadowAngle + 180) % 360, s.shadowDistance);
-  const opacity = Math.max(0, Math.min(100, Number(s.shadowOpacity))) / 100;
+  const opacity = shadowOpacityOf(s.shadowOpacity);
   if (opacity <= 0) return null;
   return { dx, dy, blur: Math.max(0, s.shadowBlur), color: s.shadowColor, opacity };
 }
