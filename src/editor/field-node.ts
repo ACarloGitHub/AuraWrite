@@ -50,6 +50,16 @@ function fieldAttrsFromDom(dom: HTMLElement): FieldAttrs {
   };
 }
 
+function fieldDomAttributes(attrs: FieldAttrs): Record<string, string> {
+  return {
+    "data-aw-field": attrs.kind,
+    "data-format": attrs.format,
+    "data-value": attrs.value,
+    "data-auto": attrs.auto ? "true" : "false",
+    class: "aw-field",
+  };
+}
+
 /** Attrs a fresh field starts with, rendered for the given moment and language. */
 export function newFieldAttrs(
   kind: FieldKind,
@@ -94,13 +104,7 @@ export const FIELD_NODE_SPEC: NodeSpec = {
     const attrs = node.attrs as FieldAttrs;
     return [
       "span",
-      {
-        "data-aw-field": attrs.kind,
-        "data-format": attrs.format,
-        "data-value": attrs.value,
-        "data-auto": attrs.auto ? "true" : "false",
-        class: "aw-field",
-      },
+      fieldDomAttributes(attrs),
       fieldText(node.attrs as Record<string, unknown>),
     ];
   },
