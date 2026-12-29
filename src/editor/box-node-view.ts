@@ -170,30 +170,32 @@ export class StyledBoxNodeView implements NodeView {
   // -------------------------------------------------------------- events
 
   private bindEvents(): void {
-    this.dom.addEventListener("mousedown", (e: MouseEvent) => {
-      if (e.button !== 0) return;
-      const target = e.target;
-      if (target === this.resizeHandle) {
-        e.preventDefault();
-        e.stopPropagation();
-        this.selectBox();
-        this.startResize(e.clientX, e.clientY);
-        return;
-      }
-      // The rotation handle runs its own gesture (`element-handles.ts`).
-      if (isRotateHandle(target)) return;
-      // The grip and the box's own surface both MOVE the box with the shared
-      // free drag, the same gesture images use: a press without movement is a
-      // plain selection; a drag reorders it in the flow or moves it when free.
-      // Clicks on the inner paragraphs fall through to normal text editing.
-      if (target !== this.grip && target !== this.dom) return;
+    this.dom.addEventListener("mousedown", (e: MouseEvent) => this.onDomMouseDown(e));
+  }
+
+  private onDomMouseDown(e: MouseEvent): void {
+    if (e.button !== 0) return;
+    const target = e.target;
+    if (target === this.resizeHandle) {
       e.preventDefault();
       e.stopPropagation();
       this.selectBox();
-      void import("./free-drag").then((m) =>
-        m.startFreeDrag(this.view, this.getPos, this.dom, e),
-      );
-    });
+      this.startResize(e.clientX, e.clientY);
+      return;
+    }
+    // The rotation handle runs its own gesture (`element-handles.ts`).
+    if (isRotateHandle(target)) return;
+    // The grip and the box's own surface both MOVE the box with the shared
+    // free drag, the same gesture images use: a press without movement is a
+    // plain selection; a drag reorders it in the flow or moves it when free.
+    // Clicks on the inner paragraphs fall through to normal text editing.
+    if (target !== this.grip && target !== this.dom) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.selectBox();
+    void import("./free-drag").then((m) =>
+      m.startFreeDrag(this.view, this.getPos, this.dom, e),
+    );
   }
 
   /** PM must not process events on the parts we manage ourselves. */
