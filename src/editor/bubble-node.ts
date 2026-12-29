@@ -147,6 +147,25 @@ function bubbleBoxStyles(layout: BubbleLayout): string[] {
   ];
 }
 
+function bubbleFloatStyles(
+  attrs: Record<string, unknown>,
+  align: string,
+  condition: ReturnType<typeof textConditionOf>,
+): string[] {
+  const out: string[] = [];
+  const floating = !attrs.free && isWrapping(condition) && (align === "left" || align === "right");
+  if (floating) {
+    const gap = floatGapPx(attrs, "bubble");
+    out.push(`float: ${align}`);
+    out.push(align === "left" ? `margin: 0 ${gap}px 0 0` : `margin: 0 0 0 ${gap}px`);
+  } else if (align === "center") {
+    out.push("margin-left: auto", "margin-right: auto");
+  } else if (align === "right") {
+    out.push("margin-left: auto");
+  }
+  return out;
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -204,16 +223,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
     // D10 rule 1: the markup stands on its own — sizes, air and turn travel inline.
     // The element's box is the BODY; the drawing is placed around it.
     const style: string[] = bubbleBoxStyles(layout);
-    const floating = !node.attrs.free && isWrapping(condition) && (align === "left" || align === "right");
-    if (floating) {
-      const gap = floatGapPx(node.attrs as Record<string, unknown>, "bubble");
-      style.push(`float: ${align}`);
-      style.push(align === "left" ? `margin: 0 ${gap}px 0 0` : `margin: 0 0 0 ${gap}px`);
-    } else if (align === "center") {
-      style.push("margin-left: auto", "margin-right: auto");
-    } else if (align === "right") {
-      style.push("margin-left: auto");
-    }
+    style.push(...bubbleFloatStyles(node.attrs as Record<string, unknown>, align, condition));
     const transform = transformStyleOf(node.attrs as Record<string, unknown>);
     if (transform) style.push(`transform: ${transform}`);
     if (opacity !== null) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
