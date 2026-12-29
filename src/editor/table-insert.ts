@@ -161,6 +161,25 @@ function splitColumnWidths(
   rewriteWidths(tr, tableStart, percentWeights(percents));
 }
 
+/** Copy the neighbour's look onto the line the library has just inserted and re-split the widths. */
+function decorateInsertedLine(
+  tr: Transaction,
+  tableStart: number,
+  axis: Axis,
+  line: number,
+  oldWeights: (number | null)[] | null,
+): void {
+  const table = tr.doc.nodeAt(tableStart - 1);
+  if (!table) return;
+  const map = TableMap.get(table);
+  const source = sourceLine(table, map, axis, line);
+
+  if (axis === "row") copyRowLook(tr, tableStart, table, line, source);
+  copyLineLook(tr, tableStart, table, map, axis, line, source);
+
+  if (oldWeights) splitColumnWidths(tr, tableStart, oldWeights, line);
+}
+
 function addLine(side: Side, axis: Axis): Command {
   const insert = insertCommand(side, axis);
 
@@ -174,16 +193,7 @@ function addLine(side: Side, axis: Axis): Command {
       state,
       dispatch
         ? (tr) => {
-            const table = tr.doc.nodeAt(rect.tableStart - 1);
-            if (table) {
-              const map = TableMap.get(table);
-              const source = sourceLine(table, map, axis, line);
-
-              if (axis === "row") copyRowLook(tr, rect.tableStart, table, line, source);
-              copyLineLook(tr, rect.tableStart, table, map, axis, line, source);
-
-              if (oldWeights) splitColumnWidths(tr, rect.tableStart, oldWeights, line);
-            }
+            decorateInsertedLine(tr, rect.tableStart, axis, line, oldWeights);
             dispatch(tr);
           }
         : undefined,
