@@ -114,6 +114,21 @@ function bubbleGeometryAttrs(params: BubbleLayout["params"]): Record<string, str
   return out;
 }
 
+function bubbleStrokeAttrs(params: BubbleLayout["params"]): Record<string, string> {
+  const out: Record<string, string> = {};
+  // Only a chosen colour is worth a marker: no fill is the default.
+  if (params.fill) out["data-bg"] = params.fill;
+  if (params.strokeWidth !== BUBBLE_STROKE_DEFAULT) {
+    out["data-border-width"] = String(params.strokeWidth);
+  }
+  if (params.strokeColor.toLowerCase() !== BUBBLE_STROKE_COLOR_DEFAULT) {
+    out["data-border-color"] = params.strokeColor;
+  }
+  if (params.dash !== "solid") out["data-border-style"] = params.dash;
+  if (params.radius !== BUBBLE_RADIUS_DEFAULT) out["data-radius"] = String(params.radius);
+  return out;
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -157,16 +172,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
 
     const attrs: Record<string, string> = bubbleBaseAttrs(params, align);
     Object.assign(attrs, bubbleGeometryAttrs(params));
-    // Only a chosen colour is worth a marker: no fill is the default.
-    if (params.fill) attrs["data-bg"] = params.fill;
-    if (params.strokeWidth !== BUBBLE_STROKE_DEFAULT) {
-      attrs["data-border-width"] = String(params.strokeWidth);
-    }
-    if (params.strokeColor.toLowerCase() !== BUBBLE_STROKE_COLOR_DEFAULT) {
-      attrs["data-border-color"] = params.strokeColor;
-    }
-    if (params.dash !== "solid") attrs["data-border-style"] = params.dash;
-    if (params.radius !== BUBBLE_RADIUS_DEFAULT) attrs["data-radius"] = String(params.radius);
+    Object.assign(attrs, bubbleStrokeAttrs(params));
     const wrapMarker = textConditionMarker(condition);
     if (wrapMarker !== null) attrs["data-wrap"] = wrapMarker;
     Object.assign(attrs, freeLayoutToDOM(node));
