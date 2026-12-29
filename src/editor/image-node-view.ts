@@ -36,6 +36,45 @@ function pxStyleOf(value: unknown): string | null {
   return value ? `${value}px` : null;
 }
 
+/**
+ * The healed size once the natural dimensions are known, or null when the
+ * stored size must be left alone.
+ */
+function selfHealTarget(
+  attrs: Record<string, unknown>,
+  naturalWidth: number,
+  naturalHeight: number,
+  containerWidth: number,
+): { width: number; height: number } | null {
+  const w = attrs.width as number | null;
+  const h = attrs.height as number | null;
+
+  // Virgin insert storing raw natural size wider than the content column:
+  // fit it to the column, preserving the ratio (high-resolution photos).
+  if (
+    attrs.aspectLocked !== false &&
+    w != null && h != null &&
+    w === naturalWidth && h === naturalHeight &&
+    w > containerWidth
+  ) {
+    const target = Math.max(200, containerWidth);
+    return { width: target, height: Math.round((target * naturalHeight) / naturalWidth) };
+  }
+
+  if (w == null && h == null) {
+    const target = Math.max(120, Math.min(naturalWidth, Math.max(200, containerWidth)));
+    return { width: target, height: Math.round((target * naturalHeight) / naturalWidth) };
+  }
+
+  if (attrs.aspectLocked === false || w == null || h == null || w <= 0) return null;
+  const currentRatio = h / w;
+  const naturalRatio = naturalHeight / naturalWidth;
+  if (Math.abs(currentRatio - naturalRatio) > 0.02) {
+    return { width: w, height: Math.round(w * naturalRatio) };
+  }
+  return null;
+}
+
 export class ImageNodeView implements NodeView {
   dom: HTMLElement;
   private wrapper: HTMLElement;
@@ -124,35 +163,14 @@ export class ImageNodeView implements NodeView {
     const node = this.view.state.doc.nodeAt(pos);
     if (!node || node.type.name !== "image") return;
 
-    const w = node.attrs.width as number | null;
-    const h = node.attrs.height as number | null;
-    const containerWidth = this.measureContentWidth();
-
-    // Virgin insert storing raw natural size wider than the content column:
-    // fit it to the column, preserving the ratio (high-resolution photos).
-    if (
-      node.attrs.aspectLocked !== false &&
-      w != null && h != null &&
-      w === naturalWidth && h === naturalHeight &&
-      w > containerWidth
-    ) {
-      const target = Math.max(200, containerWidth);
-      await this.persistSize(target, Math.round((target * naturalHeight) / naturalWidth));
-      return;
-    }
-
-    if (w == null && h == null) {
-      const target = Math.max(120, Math.min(naturalWidth, Math.max(200, containerWidth)));
-      await this.persistSize(target, Math.round((target * naturalHeight) / naturalWidth));
-      return;
-    }
-
-    if (node.attrs.aspectLocked === false || w == null || h == null || w <= 0) return;
-    const currentRatio = h / w;
-    const naturalRatio = naturalHeight / naturalWidth;
-    if (Math.abs(currentRatio - naturalRatio) > 0.02) {
-      await this.persistSize(w, Math.round(w * naturalRatio));
-    }
+    const healed = selfHealTarget(
+      node.attrs,
+      naturalWidth,
+      naturalHeight,
+      this.measureContentWidth(),
+    );
+    if (!healed) return;
+    await this.persistSize(healed.width, healed.height);
   }
 
   /** Usable content width of the editor (client width minus its paddings). */
