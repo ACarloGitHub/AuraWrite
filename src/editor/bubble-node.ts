@@ -25,6 +25,7 @@ import {
   BUBBLE_TAIL_DEFAULT_OUT,
   BUBBLE_TAIL_DEFAULT_ALONG,
   BUBBLE_WIDTH_DEFAULT,
+  type BubbleLayout,
 } from "./bubble-geometry";
 import { buildBubbleSvg, bubbleShadowOf } from "./bubble-paint";
 import { bubbleLayoutOf } from "./pagination-cassie";
@@ -94,6 +95,16 @@ function bubbleAttrsFromDom(dom: HTMLElement) {
   };
 }
 
+function bubbleBaseAttrs(params: BubbleLayout["params"], align: string): Record<string, string> {
+  return {
+    class: "aw-bubble",
+    "data-aw-bubble": params.body,
+    "data-align": align,
+    "data-width": String(params.width),
+    "data-height": String(params.height),
+  };
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -135,13 +146,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
     const align = String(node.attrs.align ?? "center");
     const condition = textConditionOf(node);
 
-    const attrs: Record<string, string> = {
-      class: "aw-bubble",
-      "data-aw-bubble": params.body,
-      "data-align": align,
-      "data-width": String(params.width),
-      "data-height": String(params.height),
-    };
+    const attrs: Record<string, string> = bubbleBaseAttrs(params, align);
     if (params.at !== BUBBLE_AT_DEFAULT) attrs["data-at"] = String(params.at);
     if (params.tailOut !== BUBBLE_TAIL_DEFAULT_OUT) attrs["data-tail-out"] = String(params.tailOut);
     if (params.tailAlong !== BUBBLE_TAIL_DEFAULT_ALONG) attrs["data-tail-along"] = String(params.tailAlong);
