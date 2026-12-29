@@ -130,13 +130,7 @@ async function writePreviewFile(payload: string): Promise<void> {
   await writeTextFile(PREVIEW_FILE, payload, { baseDir: BaseDirectory.AppData });
 }
 
-async function writeAndOpen(
-  autoPrint: boolean,
-  placement: { pos: number; anchorPos: number; yOff: number }[],
-  printDoc: PrintDoc,
-): Promise<void> {
-  const payload = previewPayload(autoPrint, placement, printDoc);
-  await writePreviewFile(payload);
+async function openOrRefreshPreview(autoPrint: boolean): Promise<void> {
   const open = (await getAllWebviewWindows()).some((w) => w.label === PREVIEW_LABEL);
   if (open) {
     try {
@@ -155,6 +149,16 @@ async function writeAndOpen(
     resizable: true,
     focus: true,
   });
+}
+
+async function writeAndOpen(
+  autoPrint: boolean,
+  placement: { pos: number; anchorPos: number; yOff: number }[],
+  printDoc: PrintDoc,
+): Promise<void> {
+  const payload = previewPayload(autoPrint, placement, printDoc);
+  await writePreviewFile(payload);
+  await openOrRefreshPreview(autoPrint);
 }
 
 /** Build the print document, open the preview window, print on arrival. */
