@@ -123,6 +123,13 @@ function applyRowVisibility(): void {
   applied = snapshot;
 }
 
+/** Apply the change to the stack: a silent closure does not bring an evicted row back. */
+function changeRow(row: SecondaryRow, isOpen: boolean, silent: boolean): void {
+  if (isOpen) stack.open(row);
+  else if (silent) stack.hide(row);
+  else stack.close(row);
+}
+
 /** Apre o chiude una riga, e lascia che sia la regola a decidere che cosa si vede.
  * `silent` per le righe che si spengono da sole (l'ispettore senza selezione): chiudendole
  * non deve rientrare nessuno, perché non è un gesto dell'utente. */
@@ -131,9 +138,7 @@ export function setSecondaryRowOpen(
   isOpen: boolean,
   options: { silent?: boolean } = {},
 ): void {
-  if (isOpen) stack.open(row);
-  else if (options.silent) stack.hide(row);
-  else stack.close(row);
+  changeRow(row, isOpen, !!options.silent);
   applyRowVisibility();
 }
 
