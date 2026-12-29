@@ -63,8 +63,13 @@ const ROWS: Record<SecondaryRow, RowSpec> = {
   ocr: { id: "ocr-bar", show: null, hide: "hidden", category: "ricerca", buttonId: "btn-ocr" },
 };
 
+/** The six row keys, in the order the table declares them. */
+function rowKeys(): SecondaryRow[] {
+  return Object.keys(ROWS) as SecondaryRow[];
+}
+
 const stack = createRowStack(
-  (Object.keys(ROWS) as SecondaryRow[]).map((row) => ({ id: row, category: ROWS[row].category })),
+  rowKeys().map((row) => ({ id: row, category: ROWS[row].category })),
 );
 
 /** L'ultima fotografia scritta nel documento: pila visibile, nell'ordine. */
@@ -82,7 +87,7 @@ function applyRowVisibility(): void {
   const snapshot = visible.join("|");
   if (snapshot === applied) return;
   const shown = new Set(visible);
-  for (const row of Object.keys(ROWS) as SecondaryRow[]) {
+  for (const row of rowKeys()) {
     const spec = ROWS[row];
     const element = document.getElementById(spec.id);
     if (!element) continue;
