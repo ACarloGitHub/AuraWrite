@@ -82,6 +82,11 @@ function anchorTopOf(dom: HTMLElement, anchorDom: HTMLElement | null): number {
   return anchorDom && anchorDom !== dom ? anchorDom.offsetTop : 0;
 }
 
+/** The element's width: the attribute when present, else the measured box. */
+function measuredWidthOf(dom: HTMLElement, node: PMNode): number {
+  return freeElementWidth(node) ?? Math.round(dom.offsetWidth);
+}
+
 /**
  * Read one element's painting numbers. `column` is passed in because it is the
  * same for the whole document and reading it costs a layout.
@@ -95,7 +100,7 @@ export function readPaintGeometry(
   return {
     column,
     anchorTop: anchorTopOf(dom, anchorDom),
-    width: freeElementWidth(node) ?? Math.round(dom.offsetWidth),
+    width: measuredWidthOf(dom, node),
   };
 }
 
