@@ -70,6 +70,24 @@ function dashArrayOf(dash: string): string | null {
   return dash === "dashed" ? "6 4" : dash === "dotted" ? "0.1 4" : null;
 }
 
+/** The shaft of a line or arrow: a round-capped line with the shape's stroke. */
+function shaftElement(
+  params: ShapeParams,
+  shaft: { x1: number; y1: number; x2: number; y2: number },
+  dashArray: string | null,
+): SVGLineElement {
+  const line = svgElement("line");
+  line.setAttribute("x1", String(shaft.x1));
+  line.setAttribute("y1", String(shaft.y1));
+  line.setAttribute("x2", String(shaft.x2));
+  line.setAttribute("y2", String(shaft.y2));
+  line.setAttribute("stroke", params.strokeColor);
+  line.setAttribute("stroke-width", String(params.strokeWidth));
+  line.setAttribute("stroke-linecap", "round");
+  if (dashArray) line.setAttribute("stroke-dasharray", dashArray);
+  return line;
+}
+
 /**
  * Build the drawing of one shape inside its own box.
  *
@@ -102,16 +120,7 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
 
   const geometry = shapeGeometry(params, box);
   if (geometry.shaft) {
-    const line = svgElement("line");
-    line.setAttribute("x1", String(geometry.shaft.x1));
-    line.setAttribute("y1", String(geometry.shaft.y1));
-    line.setAttribute("x2", String(geometry.shaft.x2));
-    line.setAttribute("y2", String(geometry.shaft.y2));
-    line.setAttribute("stroke", params.strokeColor);
-    line.setAttribute("stroke-width", String(params.strokeWidth));
-    line.setAttribute("stroke-linecap", "round");
-    if (dashArray) line.setAttribute("stroke-dasharray", dashArray);
-    layer.appendChild(line);
+    layer.appendChild(shaftElement(params, geometry.shaft, dashArray));
   }
   if (geometry.outline) {
     // One closed outline: body and head together. The inside is the fill, the
