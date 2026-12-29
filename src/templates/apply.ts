@@ -168,6 +168,16 @@ function newProjectId(): string {
   return "proj-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
 }
 
+function sectionsSpecFor(
+  template: Template,
+  createSections?: boolean,
+  createDocuments?: boolean
+): TemplateSectionSpec[] {
+  if (createSections === false) return [];
+  if (createDocuments === false) return stripDocumentsFromSections(template.sections);
+  return template.sections;
+}
+
 /**
  * High-level: create a project and apply the given template in one shot.
  * Returns the project + its sections.
@@ -206,12 +216,7 @@ export async function createProjectFromTemplate(opts: {
   // 2) Apply the template (entity types + sections + documents + template_type).
   // Note: the Rust side sets template_type again. We pass it through to make
   // the operation atomic (all-or-nothing).
-  let sectionsSpec = effectiveTemplate.sections;
-  if (opts.createSections === false) {
-    sectionsSpec = [];
-  } else if (opts.createDocuments === false) {
-    sectionsSpec = stripDocumentsFromSections(sectionsSpec);
-  }
+  const sectionsSpec = sectionsSpecFor(effectiveTemplate, opts.createSections, opts.createDocuments);
   const spec = templateToSpec(effectiveTemplate, sectionsSpec);
   await applyTemplate(projectId, spec);
 
