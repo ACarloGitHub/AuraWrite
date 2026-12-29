@@ -113,6 +113,10 @@ function hexToCssRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+function shadowSpread(style: ImageStyleAttrs): number {
+  return style.borderWidth > 0 && style.borderStyle !== "none" ? style.borderWidth : 0;
+}
+
 /**
  * Compute the box-shadow value(s) for the image.
  * Returns "" when nothing should be applied.
@@ -130,8 +134,7 @@ export function computeImageBoxShadow(style: ImageStyleAttrs): string {
     // When a frame is present it sits OUTSIDE the photo/caption, so the drop
     // shadow would be hidden behind it. Widen the shadow's source by the frame
     // width (spread) so it is cast from the frame's outer edge, not under it.
-    const spread =
-      style.borderWidth > 0 && style.borderStyle !== "none" ? style.borderWidth : 0;
+    const spread = shadowSpread(style);
     layers.push(
       `${fmt(dx)}px ${fmt(dy)}px ${fmt(style.shadowBlur)}px` +
         `${spread > 0 ? ` ${fmt(spread)}px` : ""} ${hexToCssRgba(style.shadowColor, alpha)}`
