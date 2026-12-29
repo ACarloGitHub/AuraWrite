@@ -145,16 +145,19 @@ const FIELD_IDS: Array<{ id: string; field: IndentField }> = [
   { id: "inp-indent-first", field: "indentFirst" },
 ];
 
+/** Write one field from the block's value, unless the field has the focus. */
+function syncIndentField(node: PMNode | null, id: string, field: IndentField): void {
+  const inp = document.getElementById(id) as HTMLInputElement | null;
+  if (!inp) return;
+  const v = node?.attrs?.[field];
+  const text = typeof v === "number" ? String(v) : "";
+  if (document.activeElement !== inp && inp.value !== text) inp.value = text;
+}
+
 /** The fields say what the shown block carries; empty means no indent. */
 export function syncParagraphIndentInputs(view: EditorView): void {
   const node = shownBlock(view);
-  for (const { id, field } of FIELD_IDS) {
-    const inp = document.getElementById(id) as HTMLInputElement | null;
-    if (!inp) continue;
-    const v = node?.attrs?.[field];
-    const text = typeof v === "number" ? String(v) : "";
-    if (document.activeElement !== inp && inp.value !== text) inp.value = text;
-  }
+  for (const { id, field } of FIELD_IDS) syncIndentField(node, id, field);
 }
 
 /** Wire the three fields of the Paragraph panel (shared with the spacing). */
