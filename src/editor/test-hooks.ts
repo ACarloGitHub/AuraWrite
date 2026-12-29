@@ -185,6 +185,14 @@ function pageFrameReport() {
   };
 }
 
+async function exportDocxTo(view: EditorView, path: string): Promise<{ bytes: number }> {
+  // The SAME chain as File > Export Word: toDocx -> Packer -> save_binary_file.
+  const docxDoc = await toDocx(view.state.doc);
+  const base64 = await Packer.toBase64String(docxDoc);
+  await invoke("save_binary_file", { path, base64Content: base64 });
+  return { bytes: Math.floor((base64.length * 3) / 4) };
+}
+
 export function installTestHooks(view: EditorView): void {
   window.__aurawrite_test_hooks = {
     async openDocument(path: string): Promise<HookResult> {
@@ -256,11 +264,7 @@ export function installTestHooks(view: EditorView): void {
 
     async exportDocx(path: string): Promise<HookResult> {
       try {
-        // The SAME chain as File > Export Word: toDocx -> Packer -> save_binary_file.
-        const docxDoc = await toDocx(view.state.doc);
-        const base64 = await Packer.toBase64String(docxDoc);
-        await invoke("save_binary_file", { path, base64Content: base64 });
-        return { ok: true, bytes: Math.floor((base64.length * 3) / 4) };
+        return { ok: true, ...(await exportDocxTo(view, path)) };
       } catch (e) {
         return { ok: false, error: `${e}` };
       }
