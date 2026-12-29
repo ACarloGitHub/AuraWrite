@@ -117,6 +117,10 @@ function shadowSpread(style: ImageStyleAttrs): number {
   return style.borderWidth > 0 && style.borderStyle !== "none" ? style.borderWidth : 0;
 }
 
+function shadowAlpha(style: ImageStyleAttrs): number {
+  return clampNum(style.shadowOpacity, 0, 100, 35) / 100;
+}
+
 /**
  * Compute the box-shadow value(s) for the image.
  * Returns "" when nothing should be applied.
@@ -130,7 +134,7 @@ export function computeImageBoxShadow(style: ImageStyleAttrs): string {
   if (style.shadowEnabled) {
     const opposite = (style.shadowAngle + 180) % 360;
     const { dx, dy } = bearingToOffset(opposite, style.shadowDistance);
-    const alpha = clampNum(style.shadowOpacity, 0, 100, 35) / 100;
+    const alpha = shadowAlpha(style);
     // When a frame is present it sits OUTSIDE the photo/caption, so the drop
     // shadow would be hidden behind it. Widen the shadow's source by the frame
     // width (spread) so it is cast from the frame's outer edge, not under it.
