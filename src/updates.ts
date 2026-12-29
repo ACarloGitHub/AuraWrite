@@ -64,6 +64,10 @@ function markChecked(key: string): void {
   localStorage.setItem(key, String(Date.now()));
 }
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * Manually trigger an update check (e.g. from a menu item).
  * Bypasses the 24h cache and always shows the result.
@@ -98,7 +102,7 @@ export async function checkForUpdatesOnStartup(): Promise<void> {
   }
 
   // Wait 5s after startup so we don't slow down app launch
-  await new Promise((resolve) => setTimeout(resolve, 5000));
+  await delay(5000);
 
   try {
     const release = await invoke<ReleaseInfo | null>("check_for_updates");
@@ -128,7 +132,7 @@ export async function checkLlamaCppUpdateOnStartup(): Promise<void> {
   if (checkedRecently(LAST_LLAMACPP_CHECK_KEY)) return;
 
   // Stagger after the app update check so they do not hit GitHub together.
-  await new Promise((resolve) => setTimeout(resolve, 6500));
+  await delay(6500);
 
   try {
     const info = await invoke<LlamaCppUpdateInfo | null>("check_llamacpp_update");
