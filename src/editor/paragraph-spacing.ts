@@ -128,6 +128,11 @@ function shownBlock(view: EditorView): PMNode | null {
   return null;
 }
 
+/** The field text of a spacing attribute: only numbers are shown. */
+function spacingText(value: unknown): string {
+  return typeof value === "number" ? String(value) : "";
+}
+
 /** Rewrite a field unless it has the focus or already shows the value. */
 function syncSpacingField(input: HTMLInputElement, value: string): void {
   if (document.activeElement !== input && input.value !== value) input.value = value;
@@ -141,8 +146,8 @@ export function syncParagraphSpacingInputs(view: EditorView): void {
   const node = shownBlock(view);
   const sb = node?.attrs?.spaceBefore;
   const sa = node?.attrs?.spaceAfter;
-  const bv = typeof sb === "number" ? String(sb) : "";
-  const av = typeof sa === "number" ? String(sa) : "";
+  const bv = spacingText(sb);
+  const av = spacingText(sa);
   // Never fight the writer mid-edit: only rewrite a field that is not focused.
   syncSpacingField(before, bv);
   syncSpacingField(after, av);
