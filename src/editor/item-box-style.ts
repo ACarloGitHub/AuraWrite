@@ -125,6 +125,12 @@ export function serializeItemBoxStyle(style: ItemBoxStyle): string | null {
   return isDefaultStyle(style) ? null : JSON.stringify(style);
 }
 
+/** Store the background image URL and its opacity (percent) in the box's custom properties. */
+function setBoxImage(el: HTMLElement, image: string, opacityPercent: number): void {
+  el.style.setProperty("--box-image", `url("${image}")`);
+  el.style.setProperty("--box-image-opacity", String(opacityPercent / 100));
+}
+
 /**
  * Paint the style on the row header through custom properties: the stylesheet
  * reads them, so nothing here writes layout or colours directly.
@@ -165,8 +171,7 @@ export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
   }
 
   if (style.bgImage) {
-    el.style.setProperty("--box-image", `url("${style.bgImage}")`);
-    el.style.setProperty("--box-image-opacity", String(style.bgOpacity / 100));
+    setBoxImage(el, style.bgImage, style.bgOpacity);
   } else {
     el.style.removeProperty("--box-image");
     el.style.removeProperty("--box-image-opacity");
@@ -176,8 +181,7 @@ export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
 /** Paint the resolved asset URL of the background image (async resolution). */
 export function applyItemBoxImage(el: HTMLElement, style: ItemBoxStyle, url: string): void {
   if (style.bgImage && url) {
-    el.style.setProperty("--box-image", `url("${url}")`);
-    el.style.setProperty("--box-image-opacity", String(style.bgOpacity / 100));
+    setBoxImage(el, url, style.bgOpacity);
   }
 }
 
