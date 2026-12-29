@@ -201,6 +201,26 @@ function forEachBoundary(
   forEachVerticalBoundary(rect, wants, cb);
 }
 
+function collectBorderChanges(
+  rect: ReturnType<typeof selectedRect>,
+  preset: BorderPreset,
+  value: string,
+): Map<number, Partial<Record<BorderSide, string>>> {
+  // Cell position (relative to the table) → the sides that change on it.
+  const changes = new Map<number, Partial<Record<BorderSide, string>>>();
+  const set = (pos: number | null, side: BorderSide) => {
+    if (pos === null) return;
+    const sides = changes.get(pos) ?? {};
+    sides[side] = value;
+    changes.set(pos, sides);
+  };
+  forEachBoundary(rect, preset, (aPos, aSide, bPos, bSide) => {
+    set(aPos, aSide);
+    set(bPos, bSide);
+  });
+  return changes;
+}
+
 /** Paint a preset of borders over the selected rectangle of cells. */
 export function setTableBorders(preset: BorderPreset, pen: BorderPen | null): Command {
   return (state, dispatch) => {
@@ -211,18 +231,7 @@ export function setTableBorders(preset: BorderPreset, pen: BorderPen | null): Co
     if (value === null) return false;
 
     const rect = selectedRect(state);
-    // Cell position (relative to the table) → the sides that change on it.
-    const changes = new Map<number, Partial<Record<BorderSide, string>>>();
-    const set = (pos: number | null, side: BorderSide) => {
-      if (pos === null) return;
-      const sides = changes.get(pos) ?? {};
-      sides[side] = value;
-      changes.set(pos, sides);
-    };
-    forEachBoundary(rect, preset, (aPos, aSide, bPos, bSide) => {
-      set(aPos, aSide);
-      set(bPos, bSide);
-    });
+    const changes = collectBorderChanges(rect, preset, value);
     if (changes.size === 0) return false;
 
     const tr = state.tr;
