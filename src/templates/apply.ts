@@ -84,6 +84,21 @@ export function listTemplates(): Template[] {
   return ALL_TEMPLATES;
 }
 
+function styleNameOf(
+  section: Section,
+  project: Project,
+  document: Pick<Document, "selected_style"> | null | undefined,
+  template: Template
+): string | undefined {
+  return (
+    document?.selected_style ||
+    section.selected_style ||
+    project.selected_style ||
+    template.defaultStyleName ||
+    undefined
+  );
+}
+
 /**
  * Resolve the effective writing style fragment for a section/document.
  * Fallback chain: document.selected_style → section.selected_style →
@@ -98,12 +113,7 @@ export function resolveWritingStyleFragment(
   const tpl = resolveTemplate(project.template_type || "");
   if (!tpl) return undefined;
 
-  const styleName =
-    document?.selected_style ||
-    section.selected_style ||
-    project.selected_style ||
-    tpl.defaultStyleName ||
-    undefined;
+  const styleName = styleNameOf(section, project, document, tpl);
   if (!styleName) return undefined;
 
   const styleSpec = tpl.styles.find((s) => s.name === styleName);
