@@ -22,7 +22,7 @@ import {
   sharedEffectToDOM,
 } from "./enriched-schema";
 import { freeLayoutGetDOM, freeLayoutToDOM } from "./free-layout";
-import { textConditionFromMarker, textConditionMarker, textConditionOf, isWrapping } from "./element-condition";
+import { textConditionFromMarker, textConditionMarker, textConditionOf, isWrapping, type TextCondition } from "./element-condition";
 import { floatGapPx } from "./text-obstacles";
 import { transformStyleOf } from "./element-view";
 import { buildShapeSvg, shapeShadowOf } from "./shape-paint";
@@ -93,6 +93,31 @@ function baseShapeAttrs(
     "data-width": String(box.width),
     "data-height": String(box.height),
   };
+}
+
+/** Float and margin rules for the exported markup, with the air the text keeps. */
+function shapeFloatMargin(
+  attrs: Record<string, unknown>,
+  align: "left" | "center" | "right",
+  condition: TextCondition,
+): string[] {
+  const out: string[] = [];
+  const floating = !attrs.free && isWrapping(condition) && (align === "left" || align === "right");
+  if (floating) {
+    const gap = floatGapPx(attrs, "shape");
+    out.push(`float: ${align}`);
+    out.push(align === "left" ? `margin: 0 ${gap}px 0 0` : `margin: 0 0 0 ${gap}px`);
+  } else if (align === "center") {
+    out.push("margin-left: auto");
+    out.push("margin-right: auto");
+  } else if (align === "right") {
+    out.push("margin-left: auto");
+    out.push("margin-right: 0");
+  } else {
+    out.push("margin-left: 0");
+    out.push("margin-right: auto");
+  }
+  return out;
 }
 
 /** The shape's own attributes, spread into the schema in `editor.ts`. */
@@ -194,21 +219,7 @@ export const SHAPE_NODE_SPEC: NodeSpec = {
       "display: block",
       "box-sizing: border-box",
     ];
-    const floating = !node.attrs.free && isWrapping(condition) && (align === "left" || align === "right");
-    if (floating) {
-      const gap = floatGapPx(node.attrs as Record<string, unknown>, "shape");
-      style.push(`float: ${align}`);
-      style.push(align === "left" ? `margin: 0 ${gap}px 0 0` : `margin: 0 0 0 ${gap}px`);
-    } else if (align === "center") {
-      style.push("margin-left: auto");
-      style.push("margin-right: auto");
-    } else if (align === "right") {
-      style.push("margin-left: auto");
-      style.push("margin-right: 0");
-    } else {
-      style.push("margin-left: 0");
-      style.push("margin-right: auto");
-    }
+    style.push(...shapeFloatMargin(node.attrs as Record<string, unknown>, align, condition));
     if (isFinite(opacity) && opacity < 100) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
     const transform = transformStyleOf(node.attrs as Record<string, unknown>);
     if (transform) style.push(`transform: ${transform}`);
