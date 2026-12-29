@@ -134,6 +134,11 @@ class PageDecorLayer {
     this.layer.className = "aw-page-decor";
     this.mount?.appendChild(this.layer);
 
+    this.listen();
+    this.schedule();
+  }
+
+  private listen(): void {
     // The scroll does not bubble: capture is the only way to hear every
     // container the page may be scrolled in.
     window.addEventListener("scroll", this.schedule, { capture: true, passive: true });
@@ -146,7 +151,13 @@ class PageDecorLayer {
     // sync says so when it is done, and the paint runs again on the numbers
     // it has just written.
     window.addEventListener(ZOOM_SYNCED_EVENT, this.schedule);
-    this.schedule();
+  }
+
+  private unlisten(): void {
+    window.removeEventListener("scroll", this.schedule, { capture: true });
+    window.removeEventListener("resize", this.schedule);
+    window.removeEventListener(PAGE_DECOR_EVENT, this.schedule);
+    window.removeEventListener(ZOOM_SYNCED_EVENT, this.schedule);
   }
 
   /** A document changed: the number of pages may have, the boxes have not. */
@@ -157,10 +168,7 @@ class PageDecorLayer {
 
   destroy(): void {
     if (this.frame) cancelAnimationFrame(this.frame);
-    window.removeEventListener("scroll", this.schedule, { capture: true });
-    window.removeEventListener("resize", this.schedule);
-    window.removeEventListener(PAGE_DECOR_EVENT, this.schedule);
-    window.removeEventListener(ZOOM_SYNCED_EVENT, this.schedule);
+    this.unlisten();
     this.layer.remove();
   }
 
