@@ -145,11 +145,16 @@ export function registerUiCommandBehaviors(list: readonly UiCommandBehavior[]): 
   for (const behavior of list) registerUiCommandBehavior(behavior);
 }
 
+/** An exclusion without a name or a reason is not an exclusion. */
+function assertExclusionReason(exclusion: UiExclusion): void {
+  if (!exclusion.name?.trim() || !exclusion.why?.trim()) {
+    throw new Error("an exclusion needs a name and a reason");
+  }
+}
+
 export function registerUiExclusions(list: readonly UiExclusion[]): void {
   for (const exclusion of list) {
-    if (!exclusion.name?.trim() || !exclusion.why?.trim()) {
-      throw new Error("an exclusion needs a name and a reason");
-    }
+    assertExclusionReason(exclusion);
     exclusions.set(exclusion.name, exclusion);
   }
 }
