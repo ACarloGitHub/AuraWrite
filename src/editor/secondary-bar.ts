@@ -167,13 +167,18 @@ export function isSecondaryRowVisible(row: SecondaryRow): boolean {
  * A press anywhere else is ignored: Esc keeps doing what it already did in the editor, in
  * a table, in a formula and in the dropdowns, because this listener never sees those.
  */
+/** Whether the focused element is inside the thing or on the button that opened it. */
+function escapeBelongsTo(insideId: string, triggerId: string | null, active: HTMLElement | null): boolean {
+  const inside = document.getElementById(insideId)?.contains(active ?? null) ?? false;
+  const onTrigger = !!triggerId && active?.id === triggerId;
+  return inside || onTrigger;
+}
+
 export function closeOnEscape(insideId: string, triggerId: string | null, close: () => void): void {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     const active = document.activeElement as HTMLElement | null;
-    const inside = document.getElementById(insideId)?.contains(active ?? null) ?? false;
-    const onTrigger = !!triggerId && active?.id === triggerId;
-    if (!inside && !onTrigger) return;
+    if (!escapeBelongsTo(insideId, triggerId, active)) return;
     close();
   });
 }
