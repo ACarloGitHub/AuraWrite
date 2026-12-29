@@ -17,7 +17,7 @@
  * class rule outranks the variable-based margin.
  */
 import type { EditorView } from "prosemirror-view";
-import type { Node as PMNode } from "prosemirror-model";
+import type { Node as PMNode, ResolvedPos } from "prosemirror-model";
 import type { EditorState, Transaction } from "prosemirror-state";
 import type { BlockSpacing } from "./text-metrics";
 
@@ -112,6 +112,15 @@ export function setParagraphSpacing(
   if (changed) view.dispatch(tr);
 }
 
+/** The nearest paragraph or heading around a resolved position. */
+function enclosingTextBlock($from: ResolvedPos): PMNode | null {
+  for (let d = $from.depth; d > 0; d--) {
+    const node = $from.node(d);
+    if (isTextBlock(node.type.name)) return node;
+  }
+  return null;
+}
+
 /** The block whose values the fields show: the caret's, or the selection's first. */
 function shownBlock(view: EditorView): PMNode | null {
   let { $from } = view.state.selection;
@@ -121,11 +130,7 @@ function shownBlock(view: EditorView): PMNode | null {
     const pos = Math.min(view.state.selection.from + 1, view.state.doc.content.size);
     $from = view.state.doc.resolve(pos);
   }
-  for (let d = $from.depth; d > 0; d--) {
-    const node = $from.node(d);
-    if (isTextBlock(node.type.name)) return node;
-  }
-  return null;
+  return enclosingTextBlock($from);
 }
 
 /** The field text of a spacing attribute: only numbers are shown. */
