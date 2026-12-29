@@ -65,6 +65,16 @@ function floatGapStyleOf(attrs: Record<string, unknown>, align: string): string 
   return floating ? `${floatGapPx(attrs, "figure")}px` : null;
 }
 
+function imageSizeStyles(attrs: Record<string, unknown>): { width: string | null; height: string | null } {
+  const w = attrs.width as number | null;
+  const h = attrs.height as number | null;
+  const locked = attrs.aspectLocked !== false;
+  return {
+    width: w ? `${w}px` : null,
+    height: locked ? null : h ? `${h}px` : null,
+  };
+}
+
 // The figure keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("figure")`.
 
@@ -184,11 +194,9 @@ export class FigureNodeView implements NodeView {
    * so the photo can never become an ellipse.
    */
   private applySize(attrs: Record<string, unknown>): void {
-    const w = attrs.width as number | null;
-    const h = attrs.height as number | null;
-    const locked = attrs.aspectLocked !== false;
-    setStyleCached(this.appliedImg, this.img, "width", w ? `${w}px` : null);
-    setStyleCached(this.appliedImg, this.img, "height", locked ? null : h ? `${h}px` : null);
+    const styles = imageSizeStyles(attrs);
+    setStyleCached(this.appliedImg, this.img, "width", styles.width);
+    setStyleCached(this.appliedImg, this.img, "height", styles.height);
   }
 
   private createHandles(): void {
