@@ -138,6 +138,13 @@ function sourceLine(table: PMNode, map: TableMap, axis: Axis, line: number): num
   return source;
 }
 
+/** Copy the source row's own attributes (its height) onto the new row. */
+function copyRowLook(tr: Transaction, tableStart: number, table: PMNode, line: number, source: number): void {
+  let rowPos = tableStart;
+  for (let i = 0; i < line; i++) rowPos += table.child(i).nodeSize;
+  tr.setNodeMarkup(rowPos, null, table.child(source).attrs);
+}
+
 function addLine(side: Side, axis: Axis): Command {
   const insert = insertCommand(side, axis);
 
@@ -156,11 +163,7 @@ function addLine(side: Side, axis: Axis): Command {
               const map = TableMap.get(table);
               const source = sourceLine(table, map, axis, line);
 
-              if (axis === "row") {
-                let rowPos = rect.tableStart;
-                for (let i = 0; i < line; i++) rowPos += table.child(i).nodeSize;
-                tr.setNodeMarkup(rowPos, null, table.child(source).attrs);
-              }
+              if (axis === "row") copyRowLook(tr, rect.tableStart, table, line, source);
               copyLineLook(tr, rect.tableStart, table, map, axis, line, source);
 
               if (oldWeights && oldWeights.some((weight) => weight !== null)) {
