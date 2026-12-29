@@ -63,6 +63,13 @@ async function settleFreeWrap(view: EditorView): Promise<void> {
   await waitFrames(1);
 }
 
+async function embedSheetImages(html: string): Promise<string> {
+  const host = document.createElement("div");
+  host.innerHTML = html;
+  await embedImagesInDom(host);
+  return host.innerHTML;
+}
+
 async function buildPrintDoc(view: EditorView): Promise<PrintDoc> {
   await settleFreeWrap(view);
   // Lo spazio riservato al testo sul foglio viene dalle fasce MISURATE sulla
@@ -70,19 +77,11 @@ async function buildPrintDoc(view: EditorView): Promise<PrintDoc> {
   // ricostruisce la pagina di AuraWrite, non la rifa' per conto suo.
   const doc = buildPrintPages(view.state.doc, getMargins(), freeWrapState().bands);
   for (const sheet of doc.sheets) {
-    const host = document.createElement("div");
-    host.innerHTML = sheet.html;
-    await embedImagesInDom(host);
-    sheet.html = host.innerHTML;
+    sheet.html = await embedSheetImages(sheet.html);
     // The free overlay carries the same images: without this pass, a free
     // element would print with broken sources while the same picture on the
     // page shows fine (F3.2).
-    if (sheet.freeHtml) {
-      const freeHost = document.createElement("div");
-      freeHost.innerHTML = sheet.freeHtml;
-      await embedImagesInDom(freeHost);
-      sheet.freeHtml = freeHost.innerHTML;
-    }
+    if (sheet.freeHtml) sheet.freeHtml = await embedSheetImages(sheet.freeHtml);
   }
   return doc;
 }
