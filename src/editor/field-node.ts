@@ -136,8 +136,8 @@ export function refreshAutoFields(doc: PMNode, when: Date, locale: string): PMNo
 
 /** Insert a field at the selection, wearing the marks the text around it has. */
 export function insertField(view: EditorView, attrs: FieldAttrs): void {
-  const node = view.state.schema.nodes.field.create(attrs);
   const marks = (view.state.storedMarks ?? view.state.selection.$to.marks()).slice();
+  const node = view.state.schema.nodes.field.create(attrs).mark(marks);
   const tr = view.state.tr.replaceSelectionWith(node, false).scrollIntoView();
   if (marks.length) tr.ensureMarks(marks);
   view.dispatch(tr);
