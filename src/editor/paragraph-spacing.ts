@@ -128,6 +128,11 @@ function shownBlock(view: EditorView): PMNode | null {
   return null;
 }
 
+/** Rewrite a field unless it has the focus or already shows the value. */
+function syncSpacingField(input: HTMLInputElement, value: string): void {
+  if (document.activeElement !== input && input.value !== value) input.value = value;
+}
+
 /** The fields say what the shown block carries; empty means Default (null). */
 export function syncParagraphSpacingInputs(view: EditorView): void {
   const before = document.getElementById("inp-space-before") as HTMLInputElement | null;
@@ -139,8 +144,8 @@ export function syncParagraphSpacingInputs(view: EditorView): void {
   const bv = typeof sb === "number" ? String(sb) : "";
   const av = typeof sa === "number" ? String(sa) : "";
   // Never fight the writer mid-edit: only rewrite a field that is not focused.
-  if (document.activeElement !== before && before.value !== bv) before.value = bv;
-  if (document.activeElement !== after && after.value !== av) after.value = av;
+  syncSpacingField(before, bv);
+  syncSpacingField(after, av);
 }
 
 /**
