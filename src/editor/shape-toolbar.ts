@@ -27,6 +27,16 @@ function intOrNaN(value: string): number {
   return parseInt(value, 10);
 }
 
+/** Wire one numeric field of the shape's bar: change → setShapeAttrs, skipping non-numbers. */
+function bindNumberField(view: EditorView, controlId: string, attr: string): void {
+  const field = el<HTMLInputElement>(controlId);
+  field?.addEventListener("change", () => {
+    const value = intOrNaN(field.value);
+    if (isNaN(value)) return;
+    void setShapeAttrs(view, { [attr]: value });
+  });
+}
+
 /** Bind the shape's own controls once. */
 export function setupShapeToolbar(view: EditorView): void {
   const bar = el("shape-controls");
@@ -42,25 +52,9 @@ export function setupShapeToolbar(view: EditorView): void {
     void setShapeAttrs(view, { dash: dash.value });
   });
 
-  const curve = el<HTMLInputElement>("shape-curve");
-  curve?.addEventListener("change", () => {
-    const value = intOrNaN(curve.value);
-    if (isNaN(value)) return;
-    void setShapeAttrs(view, { curve: value });
-  });
-
-  const width = el<HTMLInputElement>("shape-width");
-  width?.addEventListener("change", () => {
-    const value = intOrNaN(width.value);
-    if (isNaN(value)) return;
-    void setShapeAttrs(view, { width: value });
-  });
-  const height = el<HTMLInputElement>("shape-height");
-  height?.addEventListener("change", () => {
-    const value = intOrNaN(height.value);
-    if (isNaN(value)) return;
-    void setShapeAttrs(view, { height: value });
-  });
+  bindNumberField(view, "shape-curve", "curve");
+  bindNumberField(view, "shape-width", "width");
+  bindNumberField(view, "shape-height", "height");
 
   // Stroke: the contour of the drawing.
   const strokeColor = el<HTMLInputElement>("shape-stroke-color");
@@ -88,33 +82,10 @@ export function setupShapeToolbar(view: EditorView): void {
     void setShapeAttrs(view, { fill: "" });
   });
 
-  const headSize = el<HTMLInputElement>("shape-head-size");
-  headSize?.addEventListener("change", () => {
-    const value = intOrNaN(headSize.value);
-    if (isNaN(value)) return;
-    void setShapeAttrs(view, { headSize: value });
-  });
-
-  const points = el<HTMLInputElement>("shape-points");
-  points?.addEventListener("change", () => {
-    const value = intOrNaN(points.value);
-    if (isNaN(value)) return;
-    void setShapeAttrs(view, { points: value });
-  });
-
-  const depth = el<HTMLInputElement>("shape-depth");
-  depth?.addEventListener("change", () => {
-    const value = intOrNaN(depth.value);
-    if (isNaN(value)) return;
-    void setShapeAttrs(view, { depth: value });
-  });
-
-  const bodyHeight = el<HTMLInputElement>("shape-body-height");
-  bodyHeight?.addEventListener("change", () => {
-    const value = intOrNaN(bodyHeight.value);
-    if (isNaN(value)) return;
-    void setShapeAttrs(view, { bodyHeight: value });
-  });
+  bindNumberField(view, "shape-head-size", "headSize");
+  bindNumberField(view, "shape-points", "points");
+  bindNumberField(view, "shape-depth", "depth");
+  bindNumberField(view, "shape-body-height", "bodyHeight");
 }
 
 /** Refresh the shape's own controls for the current selection. */
