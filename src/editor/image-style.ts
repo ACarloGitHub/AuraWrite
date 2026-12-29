@@ -101,10 +101,15 @@ function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
-/** Convert #rgb / #rrggbb (+optional alpha) to an rgba() CSS color string. */
-function hexToCssRgba(hex: string, alpha: number): string {
+function expandHex(hex: string): string {
   let h = hex.replace("#", "").trim();
   if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  return h;
+}
+
+/** Convert #rgb / #rrggbb (+optional alpha) to an rgba() CSS color string. */
+function hexToCssRgba(hex: string, alpha: number): string {
+  const h = expandHex(hex);
   const int = parseInt(h.slice(0, 6), 16);
   if (!isFinite(int)) return `rgba(0, 0, 0, ${alpha})`;
   const r = (int >> 16) & 255;
