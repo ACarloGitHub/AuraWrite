@@ -112,17 +112,20 @@ declare global {
   }
 }
 
+function documentCounts(view: EditorView): { blocks: number; words: number } {
+  return {
+    blocks: view.state.doc.childCount,
+    words: view.state.doc.textContent.trim().split(/\s+/).filter(Boolean).length,
+  };
+}
+
 export function installTestHooks(view: EditorView): void {
   window.__aurawrite_test_hooks = {
     async openDocument(path: string): Promise<HookResult> {
       try {
         const text = await invoke<string>("load_document", { path });
         applyDocumentJson(view, text);
-        return {
-          ok: true,
-          blocks: view.state.doc.childCount,
-          words: view.state.doc.textContent.trim().split(/\s+/).filter(Boolean).length,
-        };
+        return { ok: true, ...documentCounts(view) };
       } catch (e) {
         return { ok: false, error: `${e}` };
       }
@@ -136,11 +139,7 @@ export function installTestHooks(view: EditorView): void {
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const html = await fromDocx(bytes.buffer);
         installDocument(view, parseHTML(html));
-        return {
-          ok: true,
-          blocks: view.state.doc.childCount,
-          words: view.state.doc.textContent.trim().split(/\s+/).filter(Boolean).length,
-        };
+        return { ok: true, ...documentCounts(view) };
       } catch (e) {
         return { ok: false, error: `${e}` };
       }
