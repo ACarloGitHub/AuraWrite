@@ -178,6 +178,30 @@ function sectionsSpecFor(
   return template.sections;
 }
 
+function projectForTemplate(
+  projectId: string,
+  name: string,
+  template: Template,
+  selectedStyle: string | undefined,
+  colors: { bg_color: string; text_color: string },
+  now: number
+): Project {
+  return {
+    id: projectId,
+    name,
+    type: "generic", // legacy field
+    template_type: template.type,
+    description: undefined,
+    bg_color: colors.bg_color,
+    text_color: colors.text_color,
+    suggestions_prompt_override: undefined,
+    chat_prompt_override: undefined,
+    selected_style: selectedStyle || template.defaultStyleName || undefined,
+    created_at: now,
+    updated_at: now,
+  };
+}
+
 /**
  * High-level: create a project and apply the given template in one shot.
  * Returns the project + its sections.
@@ -197,20 +221,14 @@ export async function createProjectFromTemplate(opts: {
   const projectId = newProjectId();
   const now = Date.now();
   const colors = randomProjectColors();
-  const project: Project = {
-    id: projectId,
-    name: opts.name,
-    type: "generic", // legacy field
-    template_type: effectiveTemplate.type,
-    description: undefined,
-    bg_color: colors.bg_color,
-    text_color: colors.text_color,
-    suggestions_prompt_override: undefined,
-    chat_prompt_override: undefined,
-    selected_style: opts.selectedStyle || effectiveTemplate.defaultStyleName || undefined,
-    created_at: now,
-    updated_at: now,
-  };
+  const project: Project = projectForTemplate(
+    projectId,
+    opts.name,
+    effectiveTemplate,
+    opts.selectedStyle,
+    colors,
+    now
+  );
   await createProject(project);
 
   // 2) Apply the template (entity types + sections + documents + template_type).
