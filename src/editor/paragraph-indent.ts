@@ -92,6 +92,19 @@ function caretIndentTarget(state: EditorState): { node: PMNode; pos: number } | 
   return null;
 }
 
+/** The text blocks in a range, with their positions, whose parent is measured. */
+function rangeIndentTargets(state: EditorState, from: number, to: number): { node: PMNode; pos: number }[] {
+  const targets: { node: PMNode; pos: number }[] = [];
+  state.doc.nodesBetween(from, to, (node, pos, parent) => {
+    if (isTextBlock(node.type.name)) {
+      if (parent && measuredParent(parent.type.name)) targets.push({ node, pos });
+      return false;
+    }
+    return true;
+  });
+  return targets;
+}
+
 /** Apply one field to the selection's blocks (caret: its block), as E1 does. */
 export function setParagraphIndent(
   view: EditorView,
@@ -106,15 +119,9 @@ export function setParagraphIndent(
     const target = caretIndentTarget(state);
     if (target && applyIndent(tr, target.node, target.pos, field, cm)) changed = true;
   } else {
-    state.doc.nodesBetween(from, to, (node, pos, parent) => {
-      if (isTextBlock(node.type.name)) {
-        if (parent && measuredParent(parent.type.name)) {
-          if (applyIndent(tr, node, pos, field, cm)) changed = true;
-        }
-        return false;
-      }
-      return true;
-    });
+    for (const { node, pos } of rangeIndentTargets(state, from, to)) {
+      if (applyIndent(tr, node, pos, field, cm)) changed = true;
+    }
   }
   if (changed) view.dispatch(tr);
 }
