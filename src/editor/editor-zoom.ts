@@ -124,13 +124,10 @@ export function scheduleEditorZoomSync(): void {
   });
 }
 
-/**
- * Re-sync the transform and the scrollable area. Called on zoom changes, on
- * window resize and whenever the page changes height.
- */
-export function syncEditorZoom(parts: EditorZoomParts | null): void {
-  if (!parts) return;
-  const { host, sizer, mount } = parts;
+function pageMetrics(
+  host: HTMLElement,
+  mount: HTMLElement,
+): { baseWidth: number; pageWidth: number; sheet: boolean } {
   const baseWidth = Math.max(1, host.clientWidth);
   const page = pageIn(mount);
   // The sheet has a width of its own (the page format); the continuous page
@@ -139,6 +136,17 @@ export function syncEditorZoom(parts: EditorZoomParts | null): void {
   // collapse the box that holds it.
   const sheetWidth = page ? page.el.offsetWidth : 0;
   const pageWidth = page?.sheet && sheetWidth > 0 ? sheetWidth : baseWidth;
+  return { baseWidth, pageWidth, sheet: Boolean(page?.sheet) };
+}
+
+/**
+ * Re-sync the transform and the scrollable area. Called on zoom changes, on
+ * window resize and whenever the page changes height.
+ */
+export function syncEditorZoom(parts: EditorZoomParts | null): void {
+  if (!parts) return;
+  const { host, sizer, mount } = parts;
+  const { baseWidth, pageWidth, sheet } = pageMetrics(host, mount);
   // The mount is exactly as wide as the page, so its scaled box is the visual
   // page and nothing else: the empty side margins of a narrow sheet would
   // otherwise widen the scroll area and summon a scrollbar that nothing needs.
@@ -147,7 +155,7 @@ export function syncEditorZoom(parts: EditorZoomParts | null): void {
   const overflow = visualWidth > baseWidth;
   const sizerWidth = Math.max(
     baseWidth,
-    Math.round(visualWidth + (page?.sheet && overflow ? 2 * SHEET_EDGE : 0)),
+    Math.round(visualWidth + (sheet && overflow ? 2 * SHEET_EDGE : 0)),
   );
   // While the sheet fits, it is centred in the view; once it is wider, it keeps
   // a margin and the horizontal scrollbar becomes a real one. At 100% the shift
