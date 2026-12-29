@@ -73,6 +73,12 @@ function parseBorderStyle(value: unknown): ItemBorderStyle {
   return BORDER_STYLES.includes(bs) ? bs : DEFAULT_ITEM_BOX_STYLE.borderStyle;
 }
 
+/** The background colour opacity: null when unset, else clamped with its own 15 fallback. */
+function parseBgAlpha(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  return clampNum(value, 0, 100, 15);
+}
+
 /** Normalise the parsed JSON fields into a complete style. */
 function parseStyleFields(parsed: Record<string, unknown>): ItemBoxStyle {
   return {
@@ -86,10 +92,7 @@ function parseStyleFields(parsed: Record<string, unknown>): ItemBoxStyle {
     borderWidth: clampNum(parsed.borderWidth, 0, 8, DEFAULT_ITEM_BOX_STYLE.borderWidth),
     borderColor: clampColor(parsed.borderColor, DEFAULT_ITEM_BOX_STYLE.borderColor),
     borderStyle: parseBorderStyle(parsed.borderStyle),
-    bgAlpha:
-      parsed.bgAlpha === null || parsed.bgAlpha === undefined
-        ? null
-        : clampNum(parsed.bgAlpha, 0, 100, 15),
+    bgAlpha: parseBgAlpha(parsed.bgAlpha),
     bgImage: typeof parsed.bgImage === "string" && parsed.bgImage ? parsed.bgImage : null,
     bgOpacity: clampNum(parsed.bgOpacity, 0, 100, DEFAULT_ITEM_BOX_STYLE.bgOpacity),
   };
