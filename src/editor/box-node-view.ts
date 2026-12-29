@@ -244,17 +244,22 @@ export class StyledBoxNodeView implements NodeView {
     const onUp = (): void => {
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseup", onUp);
-      const match = /^(\d+)px$/.exec(this.dom.style.getPropertyValue("width"));
-      if (!match) return;
-      const widthPx = parseInt(match[1], 10);
-      const node = this.view.state.doc.nodeAt(startPos);
-      if (node && node.type.name === "styled_box") {
-        setNodeAttrs(this.view, startPos, { ...node.attrs, widthPx });
-      }
-      this.view.focus();
+      this.commitResizeWidth(startPos);
     };
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onUp);
+  }
+
+  /** Read the painted width and write it into the document once, at release. */
+  private commitResizeWidth(startPos: number): void {
+    const match = /^(\d+)px$/.exec(this.dom.style.getPropertyValue("width"));
+    if (!match) return;
+    const widthPx = parseInt(match[1], 10);
+    const node = this.view.state.doc.nodeAt(startPos);
+    if (node && node.type.name === "styled_box") {
+      setNodeAttrs(this.view, startPos, { ...node.attrs, widthPx });
+    }
+    this.view.focus();
   }
 
   // ------------------------------------------------------ node view hooks
