@@ -125,14 +125,18 @@ function previewPayload(
   });
 }
 
+async function writePreviewFile(payload: string): Promise<void> {
+  await mkdir(PREVIEW_DIR, { baseDir: BaseDirectory.AppData, recursive: true });
+  await writeTextFile(PREVIEW_FILE, payload, { baseDir: BaseDirectory.AppData });
+}
+
 async function writeAndOpen(
   autoPrint: boolean,
   placement: { pos: number; anchorPos: number; yOff: number }[],
   printDoc: PrintDoc,
 ): Promise<void> {
   const payload = previewPayload(autoPrint, placement, printDoc);
-  await mkdir(PREVIEW_DIR, { baseDir: BaseDirectory.AppData, recursive: true });
-  await writeTextFile(PREVIEW_FILE, payload, { baseDir: BaseDirectory.AppData });
+  await writePreviewFile(payload);
   const open = (await getAllWebviewWindows()).some((w) => w.label === PREVIEW_LABEL);
   if (open) {
     try {
