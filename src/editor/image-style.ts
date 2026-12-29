@@ -136,6 +136,16 @@ function dropShadowLayer(style: ImageStyleAttrs): string | null {
   );
 }
 
+function raisedEffectLayers(style: ImageStyleAttrs): string[] {
+  // Light comes from shadowAngle: bright edge toward the light, dark edge away.
+  const litDir = bearingToOffset(style.shadowAngle, 2);
+  const awayDir = bearingToOffset((style.shadowAngle + 180) % 360, 3);
+  return [
+    `${fmt(-litDir.dx)}px ${fmt(-litDir.dy)}px 2px rgba(255, 255, 255, 0.85)`,
+    `${fmt(awayDir.dx)}px ${fmt(awayDir.dy)}px 4px rgba(0, 0, 0, 0.45)`,
+  ];
+}
+
 /**
  * Compute the box-shadow value(s) for the image.
  * Returns "" when nothing should be applied.
@@ -149,13 +159,7 @@ export function computeImageBoxShadow(style: ImageStyleAttrs): string {
   const layer = dropShadowLayer(style);
   if (layer) layers.push(layer);
   if (style.frameEffect === "raised") {
-    // Light comes from shadowAngle: bright edge toward the light, dark edge away.
-    const litDir = bearingToOffset(style.shadowAngle, 2);
-    const awayDir = bearingToOffset((style.shadowAngle + 180) % 360, 3);
-    layers.push(
-      `${fmt(-litDir.dx)}px ${fmt(-litDir.dy)}px 2px rgba(255, 255, 255, 0.85)`,
-      `${fmt(awayDir.dx)}px ${fmt(awayDir.dy)}px 4px rgba(0, 0, 0, 0.45)`
-    );
+    layers.push(...raisedEffectLayers(style));
   } else if (style.frameEffect === "inset") {
     // Pressed look: dark edge toward the light, soft glow away.
     const litDir = bearingToOffset(style.shadowAngle, 3);
