@@ -37,20 +37,21 @@ function bindNumberField(view: EditorView, controlId: string, attr: string): voi
   });
 }
 
+/** Wire one select of the shape's bar: change → setShapeAttrs with its value. */
+function bindSelectField(view: EditorView, controlId: string, attr: string): void {
+  const select = el<HTMLSelectElement>(controlId);
+  select?.addEventListener("change", () => {
+    void setShapeAttrs(view, { [attr]: select.value });
+  });
+}
+
 /** Bind the shape's own controls once. */
 export function setupShapeToolbar(view: EditorView): void {
   const bar = el("shape-controls");
   if (!bar) return;
 
-  const kind = el<HTMLSelectElement>("shape-kind");
-  kind?.addEventListener("change", () => {
-    void setShapeAttrs(view, { shape: kind.value });
-  });
-
-  const dash = el<HTMLSelectElement>("shape-dash");
-  dash?.addEventListener("change", () => {
-    void setShapeAttrs(view, { dash: dash.value });
-  });
+  bindSelectField(view, "shape-kind", "shape");
+  bindSelectField(view, "shape-dash", "dash");
 
   bindNumberField(view, "shape-curve", "curve");
   bindNumberField(view, "shape-width", "width");
