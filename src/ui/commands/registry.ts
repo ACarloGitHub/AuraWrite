@@ -118,12 +118,18 @@ export function registerUiCommands(list: readonly UiCommand[]): void {
   for (const command of list) registerUiCommand(command);
 }
 
-/** Add the behavior to a command registered from the markup. */
-export function registerUiCommandBehavior(behavior: UiCommandBehavior): void {
-  const name = requiredName(behavior.name, "a ui command behavior without a name");
+/** The command a behavior attaches to; refuses a double behavior or a nameless control. */
+function behaviorTarget(name: string): UiCommand {
   if (behaviorNames.has(name)) throw new Error(`ui command "${name}" has a behavior registered twice`);
   const command = commands.get(name);
   if (!command) throw new Error(`ui command "${name}" has a behavior but no control in the markup`);
+  return command;
+}
+
+/** Add the behavior to a command registered from the markup. */
+export function registerUiCommandBehavior(behavior: UiCommandBehavior): void {
+  const name = requiredName(behavior.name, "a ui command behavior without a name");
+  const command = behaviorTarget(name);
   behaviorNames.add(name);
   if (behavior.run) command.run = behavior.run;
   if (behavior.set) command.set = behavior.set;
