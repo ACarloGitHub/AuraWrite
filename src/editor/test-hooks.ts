@@ -200,6 +200,28 @@ async function exportHtmlTo(view: EditorView, path: string): Promise<{ chars: nu
   return { chars: html.length };
 }
 
+function selectedElementInfo(view: EditorView) {
+  const { selection } = view.state;
+  const isNode = selection instanceof NodeSelection;
+  const node = isNode ? selection.node : selection.$from.parent;
+  return {
+    isNodeSelection: isNode,
+    type: node.type.name,
+    pos: isNode ? selection.from : selection.$from.pos,
+    attrs: {
+      width: node.attrs.width ?? null,
+      height: node.attrs.height ?? null,
+      aspectLocked: node.attrs.aspectLocked ?? null,
+      src: node.attrs.src ?? null,
+      // La posizione di un elemento libero: senza, una prova non può dire se
+      // box-x ha scritto davvero o solo nel campo.
+      free: node.attrs.free ?? null,
+      // Il livello di disegno: la prova del comando `depth` lo legge dal nodo.
+      zLevel: node.attrs.zLevel ?? null,
+    },
+  };
+}
+
 export function installTestHooks(view: EditorView): void {
   window.__aurawrite_test_hooks = {
     async openDocument(path: string): Promise<HookResult> {
@@ -307,26 +329,7 @@ export function installTestHooks(view: EditorView): void {
 
     selectedElement(): HookResult {
       try {
-        const { selection } = view.state;
-        const isNode = selection instanceof NodeSelection;
-        const node = isNode ? selection.node : selection.$from.parent;
-        return {
-          ok: true,
-          isNodeSelection: isNode,
-          type: node.type.name,
-          pos: isNode ? selection.from : selection.$from.pos,
-          attrs: {
-            width: node.attrs.width ?? null,
-            height: node.attrs.height ?? null,
-            aspectLocked: node.attrs.aspectLocked ?? null,
-            src: node.attrs.src ?? null,
-            // La posizione di un elemento libero: senza, una prova non può dire se
-            // box-x ha scritto davvero o solo nel campo.
-            free: node.attrs.free ?? null,
-            // Il livello di disegno: la prova del comando `depth` lo legge dal nodo.
-            zLevel: node.attrs.zLevel ?? null,
-          },
-        };
+        return { ok: true, ...selectedElementInfo(view) };
       } catch (e) {
         return { ok: false, error: `${e}` };
       }
