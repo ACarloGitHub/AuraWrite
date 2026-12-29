@@ -167,6 +167,30 @@ function parseShapeAttrs(dom: HTMLElement): Record<string, unknown> {
   };
 }
 
+/**
+ * D10 rule 1: the exported markup must stand on its own — the sheet and the
+ * HTML file have no AuraWrite stylesheet, so size, alignment and air travel
+ * inline, with the same numbers the calculator used.
+ */
+function shapeStyleParts(
+  attrs: Record<string, unknown>,
+  box: ShapeBox,
+  align: "left" | "center" | "right",
+  condition: TextCondition,
+): string[] {
+  const style: string[] = [
+    `width: ${box.width}px`,
+    `height: ${box.height}px`,
+    "display: block",
+    "box-sizing: border-box",
+  ];
+  style.push(...shapeFloatMargin(attrs, align, condition));
+  const opacity = opacityPercentOf(attrs);
+  if (opacity !== null) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
+  style.push(...shapeTransformStyle(attrs));
+  return style;
+}
+
 /** The shape's own attributes, spread into the schema in `editor.ts`. */
 export const SHAPE_NODE_SPEC: NodeSpec = {
   inline: false,
@@ -237,16 +261,12 @@ export const SHAPE_NODE_SPEC: NodeSpec = {
     // D10 rule 1: the exported markup must stand on its own — the sheet and the
     // HTML file have no AuraWrite stylesheet, so size, alignment and air travel
     // inline, with the same numbers the calculator used.
-    const style: string[] = [
-      `width: ${box.width}px`,
-      `height: ${box.height}px`,
-      "display: block",
-      "box-sizing: border-box",
-    ];
-    style.push(...shapeFloatMargin(node.attrs as Record<string, unknown>, align, condition));
-    if (opacity !== null) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
-    style.push(...shapeTransformStyle(node.attrs as Record<string, unknown>));
-    attrs.style = style.join("; ");
+    attrs.style = shapeStyleParts(
+      node.attrs as Record<string, unknown>,
+      box,
+      align,
+      condition,
+    ).join("; ");
 
     return ["div", attrs, buildShapeSvg(params, box, shapeShadowOf(node.attrs as Record<string, unknown>))];
   },
