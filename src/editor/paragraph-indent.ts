@@ -150,7 +150,14 @@ export function setupParagraphIndent(getView: () => EditorView | null): void {
       if (e.key === "Enter") (e.target as HTMLInputElement).blur();
       if (e.key === "Escape") {
         const view = getView();
-        if (view) syncParagraphIndentInputs(view);
+        if (view) {
+          // The field has the focus, so the sync skips it: put the document's
+          // value back here, before the blur lets the typed one through.
+          const node = shownBlock(view);
+          const v = node?.attrs?.[field];
+          inp.value = typeof v === "number" ? String(v) : "";
+          syncParagraphIndentInputs(view);
+        }
         view?.focus();
       }
     });
