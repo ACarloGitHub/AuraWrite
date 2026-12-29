@@ -38,7 +38,7 @@
 
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
-import { NodeSelection } from "prosemirror-state";
+import { NodeSelection, type EditorState, type Transaction } from "prosemirror-state";
 import { freeLayoutMap, isAnchorBlock, isFreeNode, parseFreeSpec, type FreeSpec } from "./free-layout";
 import { appliedScale } from "./editor-zoom";
 
@@ -179,6 +179,19 @@ function movedElementNode(node: PMNode, spec: FreeSpec, yOff: number): PMNode {
   return node.type.create({ ...node.attrs, free: { ...spec, yOff } }, node.content, node.marks);
 }
 
+/** Keep the element under its own toolbar if it was the selected thing. */
+function followSelection(state: EditorState, tr: Transaction, elementPos: number, target: number): Transaction {
+  const sel = state.selection;
+  if (sel instanceof NodeSelection && sel.from === elementPos) {
+    try {
+      return tr.setSelection(NodeSelection.create(tr.doc, target));
+    } catch {
+      /* the move stands even if the selection cannot follow it */
+    }
+  }
+  return tr;
+}
+
 /**
  * Move the picture's block right after its new anchor line and rewrite the
  * distance, so the painted position is the one it already had.
@@ -199,15 +212,7 @@ export function applyAnchorMove(view: EditorView, move: AnchorMove): boolean {
   const target = tr.mapping.map(insertAt);
   const moved = movedElementNode(node, spec, move.newYOff);
   tr = tr.insert(target, moved).setMeta("addToHistory", false).setMeta(FREE_ANCHOR_MOVE_META, true);
-  // Keep the element under its own toolbar if it was the selected thing.
-  const sel = state.selection;
-  if (sel instanceof NodeSelection && sel.from === move.elementPos) {
-    try {
-      tr = tr.setSelection(NodeSelection.create(tr.doc, target));
-    } catch {
-      /* the move stands even if the selection cannot follow it */
-    }
-  }
+  tr = followSelection(state, tr, move.elementPos, target);
   view.dispatch(tr);
   return true;
 }
