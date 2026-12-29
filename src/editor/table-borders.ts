@@ -164,20 +164,12 @@ function forEachHorizontalBoundary(
   }
 }
 
-/**
- * Every boundary a preset touches, reported as both facing (cell, side) pairs.
- * A position is `null` at the outer edge of the table; a boundary that runs
- * inside a merged cell is skipped, as it draws nothing.
- */
-function forEachBoundary(
+function forEachVerticalBoundary(
   rect: ReturnType<typeof selectedRect>,
-  preset: BorderPreset,
+  wants: PresetEdges,
   cb: BoundaryCallback,
 ): void {
   const { map } = rect;
-  const wants = presetEdges(preset);
-  forEachHorizontalBoundary(rect, wants, cb);
-
   // Vertical lines: x separates the column on the left from the one on the right.
   for (let x = rect.left; x <= rect.right; x++) {
     const isLeft = x === rect.left;
@@ -192,6 +184,21 @@ function forEachBoundary(
       cb(left, "borderRight", right, "borderLeft");
     }
   }
+}
+
+/**
+ * Every boundary a preset touches, reported as both facing (cell, side) pairs.
+ * A position is `null` at the outer edge of the table; a boundary that runs
+ * inside a merged cell is skipped, as it draws nothing.
+ */
+function forEachBoundary(
+  rect: ReturnType<typeof selectedRect>,
+  preset: BorderPreset,
+  cb: BoundaryCallback,
+): void {
+  const wants = presetEdges(preset);
+  forEachHorizontalBoundary(rect, wants, cb);
+  forEachVerticalBoundary(rect, wants, cb);
 }
 
 /** Paint a preset of borders over the selected rectangle of cells. */
