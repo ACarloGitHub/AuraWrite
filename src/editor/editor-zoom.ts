@@ -84,6 +84,17 @@ function clampedZoom(percent: number): number {
   return Math.max(0.5, Math.min(2, percent / 100));
 }
 
+function restoreScroll(
+  host: HTMLElement,
+  top: number,
+  left: number,
+  previous: number,
+  next: number,
+): void {
+  host.scrollTop = Math.round((top * next) / previous);
+  host.scrollLeft = Math.round((left * next) / previous);
+}
+
 /** Store the factor and re-apply the transform + scroll area. */
 export function applyEditorZoom(percent: number): void {
   const next = clampedZoom(percent);
@@ -96,10 +107,7 @@ export function applyEditorZoom(percent: number): void {
   // Changing the magnification must not move the reading position: the layout
   // point under the corner of the viewport keeps its distance in document
   // units, so the same text stays at the top and at the left of the view.
-  if (host && next !== previous) {
-    host.scrollTop = Math.round((top * next) / previous);
-    host.scrollLeft = Math.round((left * next) / previous);
-  }
+  if (host && next !== previous) restoreScroll(host, top, left, previous, next);
 }
 
 /**
