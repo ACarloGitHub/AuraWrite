@@ -65,6 +65,11 @@ function shadowFilterOf(shadow: ShapeShadow): SVGFilterElement {
   return filter;
 }
 
+/** The contour's stroke-dasharray for its pattern, or null for a solid line. */
+function dashArrayOf(dash: string): string | null {
+  return dash === "dashed" ? "6 4" : dash === "dotted" ? "0.1 4" : null;
+}
+
 /**
  * Build the drawing of one shape inside its own box.
  *
@@ -93,7 +98,7 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
   svg.appendChild(layer);
 
   // The contour's pattern is the user's choice; the drawing is the same.
-  const dashArray = params.dash === "dashed" ? "6 4" : params.dash === "dotted" ? "0.1 4" : null;
+  const dashArray = dashArrayOf(params.dash);
 
   const geometry = shapeGeometry(params, box);
   if (geometry.shaft) {
