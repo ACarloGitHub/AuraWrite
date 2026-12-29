@@ -37,6 +37,7 @@ import {
   normalizeShapeParams,
   shapeBoxSize,
   shapeRotationPivot,
+  type ShapeBox,
   type ShapeParams,
 } from "./shape-params";
 
@@ -77,6 +78,21 @@ function shapeParamMarkers(params: ShapeParams): Record<string, string> {
   if (params.depth !== 55) attrs["data-depth"] = String(params.depth);
   if (params.cusp !== DEFAULT_CUSP_PX) attrs["data-cusp"] = String(params.cusp);
   return attrs;
+}
+
+/** The div's own attributes: class and the four values every shape carries. */
+function baseShapeAttrs(
+  params: ShapeParams,
+  box: ShapeBox,
+  align: "left" | "center" | "right",
+): Record<string, string> {
+  return {
+    class: "aw-shape",
+    "data-aw-shape": params.kind,
+    "data-align": align,
+    "data-width": String(box.width),
+    "data-height": String(box.height),
+  };
 }
 
 /** The shape's own attributes, spread into the schema in `editor.ts`. */
@@ -157,13 +173,7 @@ export const SHAPE_NODE_SPEC: NodeSpec = {
     const align = oneOfAlign(String(node.attrs.align ?? ""));
     const condition = textConditionOf(node);
 
-    const attrs: Record<string, string> = {
-      class: "aw-shape",
-      "data-aw-shape": params.kind,
-      "data-align": align,
-      "data-width": String(box.width),
-      "data-height": String(box.height),
-    };
+    const attrs: Record<string, string> = baseShapeAttrs(params, box, align);
     Object.assign(attrs, shapeParamMarkers(params));
     const wrapMarker = textConditionMarker(condition);
     if (wrapMarker !== null) attrs["data-wrap"] = wrapMarker;
