@@ -75,6 +75,11 @@ const stack = createRowStack(
 /** L'ultima fotografia scritta nel documento: pila visibile, nell'ordine. */
 let applied: string | null = null;
 
+/** The visible rows, in stack order (top to bottom). */
+function visibleRows(): SecondaryRow[] {
+  return stack.visible() as SecondaryRow[];
+}
+
 /** Paint one row: its button, its show/hide classes and, when floating, the hidden attribute. */
 function paintRow(row: SecondaryRow, isShown: boolean): void {
   const spec = ROWS[row];
@@ -112,7 +117,7 @@ function placeVisibleRows(visible: SecondaryRow[]): boolean {
  * pressione e il rilascio), ed è la ragione per cui alcune righe non si chiudevano.
  */
 function applyRowVisibility(): void {
-  const visible = stack.visible() as SecondaryRow[];
+  const visible = visibleRows();
   const snapshot = visible.join("|");
   if (snapshot === applied) return;
   const shown = new Set(visible);
@@ -155,7 +160,14 @@ export function isSecondaryRowOpen(row: SecondaryRow): boolean {
 
 /** Whether a row is one of the visible ones right now. */
 export function isSecondaryRowVisible(row: SecondaryRow): boolean {
-  return stack.visible().includes(row);
+  return visibleRows().includes(row);
+}
+
+/** Whether the focused element is inside the thing or on the button that opened it. */
+function escapeBelongsTo(insideId: string, triggerId: string | null, active: HTMLElement | null): boolean {
+  const inside = document.getElementById(insideId)?.contains(active ?? null) ?? false;
+  const onTrigger = !!triggerId && active?.id === triggerId;
+  return inside || onTrigger;
 }
 
 /**
@@ -167,13 +179,6 @@ export function isSecondaryRowVisible(row: SecondaryRow): boolean {
  * A press anywhere else is ignored: Esc keeps doing what it already did in the editor, in
  * a table, in a formula and in the dropdowns, because this listener never sees those.
  */
-/** Whether the focused element is inside the thing or on the button that opened it. */
-function escapeBelongsTo(insideId: string, triggerId: string | null, active: HTMLElement | null): boolean {
-  const inside = document.getElementById(insideId)?.contains(active ?? null) ?? false;
-  const onTrigger = !!triggerId && active?.id === triggerId;
-  return inside || onTrigger;
-}
-
 export function closeOnEscape(insideId: string, triggerId: string | null, close: () => void): void {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
