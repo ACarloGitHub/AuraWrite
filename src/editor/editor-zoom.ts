@@ -80,9 +80,13 @@ function pageIn(mount: HTMLElement): { el: HTMLElement; sheet: boolean } | null 
   return { el, sheet: el.classList.contains("is-cassie-paged") };
 }
 
+function clampedZoom(percent: number): number {
+  return Math.max(0.5, Math.min(2, percent / 100));
+}
+
 /** Store the factor and re-apply the transform + scroll area. */
 export function applyEditorZoom(percent: number): void {
-  const next = Math.max(0.5, Math.min(2, percent / 100));
+  const next = clampedZoom(percent);
   const host = currentParts?.host ?? null;
   const top = host?.scrollTop ?? 0;
   const left = host?.scrollLeft ?? 0;
