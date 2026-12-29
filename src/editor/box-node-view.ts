@@ -116,10 +116,7 @@ export class StyledBoxNodeView implements NodeView {
     this.syncWidthMarker(attrs);
     // Screen-only legibility: dark text over light backgrounds. Exports and
     // print are untouched (they read the doc, not the editor DOM).
-    const light = isLightBgColor(normalizeBoxStyle(attrs).bgColor) ? "true" : "false";
-    if (this.dom.getAttribute("data-light-bg") !== light) {
-      this.dom.setAttribute("data-light-bg", light);
-    }
+    this.syncLightBg(attrs);
   }
 
   private syncVariantMarkers(attrs: Record<string, unknown>): void {
@@ -142,6 +139,13 @@ export class StyledBoxNodeView implements NodeView {
       }
     } else if (this.dom.hasAttribute("data-width")) {
       this.dom.removeAttribute("data-width");
+    }
+  }
+
+  private syncLightBg(attrs: Record<string, unknown>): void {
+    const light = isLightBgColor(normalizeBoxStyle(attrs).bgColor) ? "true" : "false";
+    if (this.dom.getAttribute("data-light-bg") !== light) {
+      this.dom.setAttribute("data-light-bg", light);
     }
   }
 
