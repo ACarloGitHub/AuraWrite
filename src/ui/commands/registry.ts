@@ -168,10 +168,13 @@ function byName(a: { name: string }, b: { name: string }): number {
   return a.name.localeCompare(b.name);
 }
 
+/** Order two commands by area, then by name. */
+function byAreaThenName(a: UiCommand, b: UiCommand): number {
+  return a.area.localeCompare(b.area) || byName(a, b);
+}
+
 export function listUiCommands(): UiCommand[] {
-  return [...commands.values()].sort(
-    (a, b) => a.area.localeCompare(b.area) || byName(a, b),
-  );
+  return [...commands.values()].sort(byAreaThenName);
 }
 
 export function listUiExclusions(): UiExclusion[] {
