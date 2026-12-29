@@ -111,18 +111,26 @@ export function documentTitle(): string {
   return "Document";
 }
 
-async function writeAndOpen(
+function previewPayload(
   autoPrint: boolean,
   placement: { pos: number; anchorPos: number; yOff: number }[],
   printDoc: PrintDoc,
-): Promise<void> {
-  const payload = JSON.stringify({
+): string {
+  return JSON.stringify({
     title: documentTitle(),
     autoPrint,
     generated: Date.now(),
     freePlacement: placement,
     body: renderPrintBody(printDoc),
   });
+}
+
+async function writeAndOpen(
+  autoPrint: boolean,
+  placement: { pos: number; anchorPos: number; yOff: number }[],
+  printDoc: PrintDoc,
+): Promise<void> {
+  const payload = previewPayload(autoPrint, placement, printDoc);
   await mkdir(PREVIEW_DIR, { baseDir: BaseDirectory.AppData, recursive: true });
   await writeTextFile(PREVIEW_FILE, payload, { baseDir: BaseDirectory.AppData });
   const open = (await getAllWebviewWindows()).some((w) => w.label === PREVIEW_LABEL);
