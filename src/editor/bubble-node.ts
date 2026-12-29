@@ -129,6 +129,11 @@ function bubbleStrokeAttrs(params: BubbleLayout["params"]): Record<string, strin
   return out;
 }
 
+function bubbleOpacityOf(attrs: Record<string, unknown>): number | null {
+  const opacity = Number(attrs.opacity);
+  return isFinite(opacity) && opacity < 100 ? opacity : null;
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -178,8 +183,8 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
     Object.assign(attrs, freeLayoutToDOM(node));
     Object.assign(attrs, rotationFlipToDOM(node));
     Object.assign(attrs, sharedEffectToDOM(node));
-    const opacity = Number(node.attrs.opacity);
-    if (isFinite(opacity) && opacity < 100) {
+    const opacity = bubbleOpacityOf(node.attrs as Record<string, unknown>);
+    if (opacity !== null) {
       attrs["data-opacity"] = String(Math.max(0, Math.round(opacity)));
     }
 
@@ -207,7 +212,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
     }
     const transform = transformStyleOf(node.attrs as Record<string, unknown>);
     if (transform) style.push(`transform: ${transform}`);
-    if (isFinite(opacity) && opacity < 100) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
+    if (opacity !== null) style.push(`opacity: ${Math.max(0, opacity) / 100}`);
     attrs.style = style.join("; ");
 
     const svg = buildBubbleSvg(layout, bubbleShadowOf(node.attrs as Record<string, unknown>));
