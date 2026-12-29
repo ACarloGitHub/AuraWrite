@@ -49,6 +49,11 @@ function floatGapStyleOf(attrs: Record<string, unknown>, align: string): string 
   return floating ? `${floatGapPx(attrs, "styled_box")}px` : null;
 }
 
+/** The box width the resize gesture writes: whole pixels inside the allowed range. */
+function clampedBoxWidth(startWidth: number, deltaX: number): number {
+  return Math.round(Math.min(BOX_WIDTH_MAX, Math.max(BOX_WIDTH_MIN, startWidth + deltaX)));
+}
+
 // The box keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("styled_box")`.
 
@@ -221,9 +226,7 @@ export class StyledBoxNodeView implements NodeView {
         (ev.clientY - originY) / scale,
         rotation
       );
-      const width = Math.round(
-        Math.min(BOX_WIDTH_MAX, Math.max(BOX_WIDTH_MIN, startWidth + turned.dx))
-      );
+      const width = clampedBoxWidth(startWidth, turned.dx);
       setStyleCached(this.applied, this.dom, "width", `${width}px`);
     };
     const onUp = (): void => {
