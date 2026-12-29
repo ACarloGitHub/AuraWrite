@@ -31,6 +31,11 @@ function floatGapStyleOf(attrs: Record<string, unknown>, align: string): string 
   return floating ? `${floatGapPx(attrs, "image")}px` : null;
 }
 
+/** A truthy size as a CSS pixel length; a falsy value clears the property. */
+function pxStyleOf(value: unknown): string | null {
+  return value ? `${value}px` : null;
+}
+
 export class ImageNodeView implements NodeView {
   dom: HTMLElement;
   private wrapper: HTMLElement;
@@ -172,10 +177,8 @@ export class ImageNodeView implements NodeView {
   }
 
   private applySize(attrs: Record<string, unknown>): void {
-    const w = attrs.width as number | null;
-    const h = attrs.height as number | null;
-    setStyleCached(this.appliedImg, this.img, "width", w ? `${w}px` : null);
-    setStyleCached(this.appliedImg, this.img, "height", h ? `${h}px` : null);
+    setStyleCached(this.appliedImg, this.img, "width", pxStyleOf(attrs.width));
+    setStyleCached(this.appliedImg, this.img, "height", pxStyleOf(attrs.height));
   }
 
   private createHandles(): void {
