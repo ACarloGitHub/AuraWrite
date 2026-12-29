@@ -223,21 +223,23 @@ export class FigureNodeView implements NodeView {
   }
 
   private bindEvents(): void {
-    this.dom.addEventListener("mousedown", (e: MouseEvent) => {
-      if (e.button !== 0) return;
-      const target = e.target as HTMLElement;
-      if (isOwnHandle(target)) return;
-      // Click on the photo (not the caption text) selects the figure as a unit.
-      if (target === this.img) {
-        e.preventDefault();
-        this.selectNodeInEditor();
-        // F3: moving from the photo drags the whole figure out of the flow;
-        // the caption stays normal text, exactly as the contract wants (§2.6).
-        void import("./free-drag").then((m) =>
-          m.startFreeDrag(this.view, this.getPos, this.dom, e),
-        );
-      }
-    });
+    this.dom.addEventListener("mousedown", (e: MouseEvent) => this.onDomMouseDown(e));
+  }
+
+  private onDomMouseDown(e: MouseEvent): void {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (isOwnHandle(target)) return;
+    // Click on the photo (not the caption text) selects the figure as a unit.
+    if (target === this.img) {
+      e.preventDefault();
+      this.selectNodeInEditor();
+      // F3: moving from the photo drags the whole figure out of the flow;
+      // the caption stays normal text, exactly as the contract wants (§2.6).
+      void import("./free-drag").then((m) =>
+        m.startFreeDrag(this.view, this.getPos, this.dom, e),
+      );
+    }
   }
 
   /** PM must not process the parts we manage ourselves. */
