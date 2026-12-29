@@ -112,6 +112,29 @@ function presetValue(preset: BorderPreset, pen: BorderPen | null): string | null
   return preset === "none" ? "none" : pen ? borderValue(pen) : null;
 }
 
+interface PresetEdges {
+  topEdge: boolean;
+  bottomEdge: boolean;
+  leftEdge: boolean;
+  rightEdge: boolean;
+  innerH: boolean;
+  innerV: boolean;
+}
+
+function presetEdges(preset: BorderPreset): PresetEdges {
+  // "none" is "all" with a value that erases: every boundary has to be written,
+  // on both of its sides, or the neighbour's line wins the collapse.
+  const every = preset === "all" || preset === "none";
+  return {
+    topEdge: every || preset === "outer" || preset === "top",
+    bottomEdge: every || preset === "outer" || preset === "bottom",
+    leftEdge: every || preset === "outer" || preset === "left",
+    rightEdge: every || preset === "outer" || preset === "right",
+    innerH: every || preset === "inner" || preset === "innerH",
+    innerV: every || preset === "inner" || preset === "innerV",
+  };
+}
+
 /**
  * Every boundary a preset touches, reported as both facing (cell, side) pairs.
  * A position is `null` at the outer edge of the table; a boundary that runs
@@ -123,17 +146,7 @@ function forEachBoundary(
   cb: (aPos: number | null, aSide: BorderSide, bPos: number | null, bSide: BorderSide) => void,
 ): void {
   const { map } = rect;
-  // "none" is "all" with a value that erases: every boundary has to be written,
-  // on both of its sides, or the neighbour's line wins the collapse.
-  const every = preset === "all" || preset === "none";
-  const wants = {
-    topEdge: every || preset === "outer" || preset === "top",
-    bottomEdge: every || preset === "outer" || preset === "bottom",
-    leftEdge: every || preset === "outer" || preset === "left",
-    rightEdge: every || preset === "outer" || preset === "right",
-    innerH: every || preset === "inner" || preset === "innerH",
-    innerV: every || preset === "inner" || preset === "innerV",
-  };
+  const wants = presetEdges(preset);
 
   // Horizontal lines: y separates the row above from the row below.
   for (let y = rect.top; y <= rect.bottom; y++) {
