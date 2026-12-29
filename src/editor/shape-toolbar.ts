@@ -17,6 +17,8 @@ import {
   isClosedShape,
   normalizeShapeParams,
   shapeBoxSize,
+  type ShapeBox,
+  type ShapeParams,
 } from "./shape-params";
 
 function el<T extends HTMLElement>(id: string): T | null {
@@ -107,16 +109,9 @@ function writeField(id: string, value: string): void {
   if (control) control.value = value;
 }
 
-/** Refresh the shape's own controls for the current selection. */
-export function syncShapeToolbar(view: EditorView): void {
-  const info = getSelectedShape(view);
-  if (!info) return;
-  const attrs = info.node.attrs as Record<string, unknown>;
-  const params = normalizeShapeParams(attrs);
-  const box = shapeBoxSize(attrs);
-
+/** Refresh the fields that depend on the kind: kind select, size, star, curve. */
+function syncKindFields(params: ShapeParams, box: ShapeBox): void {
   writeField("shape-kind", params.kind);
-
   writeField("shape-width", String(box.width));
 
   // A line's height IS its stroke, and a curved arrow's is its head plus the
@@ -124,8 +119,6 @@ export function syncShapeToolbar(view: EditorView): void {
   const heightEditable = params.kind !== "line" && params.kind !== "arrow_curve";
   showField("shape-height-field", heightEditable);
   writeField("shape-height", heightEditable ? String(box.height) : "");
-
-  writeField("shape-dash", params.dash);
 
   const star = params.kind === "star";
   showField("shape-points-field", star);
@@ -135,6 +128,19 @@ export function syncShapeToolbar(view: EditorView): void {
 
   showField("shape-curve-field", params.kind === "arrow_curve");
   writeField("shape-curve", params.kind === "arrow_curve" ? String(params.curve) : "");
+}
+
+/** Refresh the shape's own controls for the current selection. */
+export function syncShapeToolbar(view: EditorView): void {
+  const info = getSelectedShape(view);
+  if (!info) return;
+  const attrs = info.node.attrs as Record<string, unknown>;
+  const params = normalizeShapeParams(attrs);
+  const box = shapeBoxSize(attrs);
+
+  syncKindFields(params, box);
+
+  writeField("shape-dash", params.dash);
 
   writeField("shape-stroke-color", params.strokeColor);
   writeField("shape-stroke-width", String(params.strokeWidth));
