@@ -145,6 +145,22 @@ function copyRowLook(tr: Transaction, tableStart: number, table: PMNode, line: n
   tr.setNodeMarkup(rowPos, null, table.child(source).attrs);
 }
 
+/** The new column takes half of the width of the column before it; every cell is rewritten. */
+function splitColumnWidths(
+  tr: Transaction,
+  tableStart: number,
+  oldWeights: (number | null)[],
+  line: number,
+): void {
+  if (!oldWeights.some((weight) => weight !== null)) return;
+  const percents = columnPercents(oldWeights);
+  const donor = Math.max(0, line - 1);
+  const half = percents[donor] / 2;
+  percents[donor] -= half;
+  percents.splice(line, 0, half);
+  rewriteWidths(tr, tableStart, percentWeights(percents));
+}
+
 function addLine(side: Side, axis: Axis): Command {
   const insert = insertCommand(side, axis);
 
@@ -166,14 +182,7 @@ function addLine(side: Side, axis: Axis): Command {
               if (axis === "row") copyRowLook(tr, rect.tableStart, table, line, source);
               copyLineLook(tr, rect.tableStart, table, map, axis, line, source);
 
-              if (oldWeights && oldWeights.some((weight) => weight !== null)) {
-                const percents = columnPercents(oldWeights);
-                const donor = Math.max(0, line - 1);
-                const half = percents[donor] / 2;
-                percents[donor] -= half;
-                percents.splice(line, 0, half);
-                rewriteWidths(tr, rect.tableStart, percentWeights(percents));
-              }
+              if (oldWeights) splitColumnWidths(tr, rect.tableStart, oldWeights, line);
             }
             dispatch(tr);
           }
