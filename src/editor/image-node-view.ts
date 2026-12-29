@@ -235,19 +235,21 @@ export class ImageNodeView implements NodeView {
       e.preventDefault();
       void this.replaceImage();
     });
-    this.wrapper.addEventListener("mousedown", (e) => {
-      if (e.button !== 0) return;
-      const target = e.target as HTMLElement;
-      if (isCornerHandle(target)) return;
-      if (isRotateHandle(target)) return;
-      e.preventDefault();
-      this.selectNodeInEditor();
-      // F3: pressing the photo and moving starts the free drag (contract §4).
-      // A press without movement stays a plain selection, as it always was.
-      void import("./free-drag").then((m) =>
-        m.startFreeDrag(this.view, this.getPos, this.wrapper, e),
-      );
-    });
+    this.wrapper.addEventListener("mousedown", (e) => this.onWrapperMouseDown(e));
+  }
+
+  private onWrapperMouseDown(e: MouseEvent): void {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (isCornerHandle(target)) return;
+    if (isRotateHandle(target)) return;
+    e.preventDefault();
+    this.selectNodeInEditor();
+    // F3: pressing the photo and moving starts the free drag (contract §4).
+    // A press without movement stays a plain selection, as it always was.
+    void import("./free-drag").then((m) =>
+      m.startFreeDrag(this.view, this.getPos, this.wrapper, e),
+    );
   }
 
   private selectNodeInEditor(): void {
