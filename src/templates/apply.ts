@@ -211,9 +211,11 @@ export async function createProjectFromTemplate(opts: {
   const spec = templateToSpec(effectiveTemplate, sectionsSpec);
   await applyTemplate(projectId, spec);
 
-  // 3) If a writing style was chosen and not already set, update project.
-  if (opts.selectedStyle && opts.selectedStyle !== effectiveTemplate.defaultStyleName) {
-    const updated = { ...project, selected_style: opts.selectedStyle, updated_at: Date.now() };
+  // 3) Store the project's style again: apply_template resets selected_style
+  // in the database, so a chosen style (including the template default) has
+  // to be written back after the template is applied.
+  if (project.selected_style) {
+    const updated = { ...project, updated_at: Date.now() };
     await invoke("db_update_project", { project: updated });
   }
 
