@@ -88,6 +88,22 @@ function paintRow(row: SecondaryRow, isShown: boolean): void {
   if (spec.floating) element.hidden = !isShown;
 }
 
+/** Put the visible rows of the column back in stack order, just before the sheet. */
+function placeVisibleRows(visible: SecondaryRow[]): boolean {
+  // L'ordine di vista non è quello del markup: le righe visibili si rimettono in fila
+  // nell'ordine della pila, subito prima della zona del foglio. Le righe flottanti
+  // restano dove sono: non sono figlie della colonna.
+  const column = document.querySelector<HTMLElement>(".editor-column");
+  const anchor = column?.querySelector<HTMLElement>(":scope > .zona-foglio") ?? null;
+  if (!column || !anchor) return false;
+  for (const row of visible) {
+    if (ROWS[row].floating) continue;
+    const element = document.getElementById(ROWS[row].id);
+    if (element) column.insertBefore(element, anchor);
+  }
+  return true;
+}
+
 /**
  * L'unico punto che scrive la visibilità delle righe nel documento, e il loro ordine.
  *
@@ -103,17 +119,7 @@ function applyRowVisibility(): void {
   for (const row of rowKeys()) {
     paintRow(row, shown.has(row));
   }
-  // L'ordine di vista non è quello del markup: le righe visibili si rimettono in fila
-  // nell'ordine della pila, subito prima della zona del foglio. Le righe flottanti
-  // restano dove sono: non sono figlie della colonna.
-  const column = document.querySelector<HTMLElement>(".editor-column");
-  const anchor = column?.querySelector<HTMLElement>(":scope > .zona-foglio") ?? null;
-  if (!column || !anchor) return;
-  for (const row of visible) {
-    if (ROWS[row].floating) continue;
-    const element = document.getElementById(ROWS[row].id);
-    if (element) column.insertBefore(element, anchor);
-  }
+  if (!placeVisibleRows(visible)) return;
   applied = snapshot;
 }
 
