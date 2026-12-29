@@ -59,6 +59,12 @@ function captionGapOf(attrs: Record<string, unknown>): number {
   return isFinite(rawGap) ? Math.max(0, Math.min(120, rawGap)) : 0;
 }
 
+function floatGapStyleOf(attrs: Record<string, unknown>, align: string): string | null {
+  const floating =
+    !attrs.free && isWrapping(parseTextCondition(attrs.wrap)) && (align === "left" || align === "right");
+  return floating ? `${floatGapPx(attrs, "figure")}px` : null;
+}
+
 // The figure keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("figure")`.
 
@@ -164,12 +170,7 @@ export class FigureNodeView implements NodeView {
     // T1.4: when the figure floats in the flow, the air it keeps from the text
     // must include the frame and the shadow.
     const align = String(attrs.align ?? "center");
-    const floating =
-      !attrs.free && isWrapping(parseTextCondition(attrs.wrap)) && (align === "left" || align === "right");
-    const gap = floating
-      ? `${floatGapPx(attrs, "figure")}px`
-      : null;
-    setStyleCached(this.applied, this.dom, "--aw-float-gap", gap);
+    setStyleCached(this.applied, this.dom, "--aw-float-gap", floatGapStyleOf(attrs, align));
   }
 
   /** Caption look: background fills the strip, vertical whitespace via padding. */
