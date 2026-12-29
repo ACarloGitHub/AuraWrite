@@ -101,11 +101,16 @@ function requiredName(value: string | undefined, complaint: string): string {
   return name;
 }
 
-export function registerUiCommand(command: UiCommand): void {
-  const name = requiredName(command.name, "a ui command without a name");
+/** Refuse a command that lacks its area, its description, or a free name. */
+function assertCommandFields(name: string, command: UiCommand): void {
   if (!command.area) throw new Error(`ui command "${name}" without an area`);
   if (!command.what) throw new Error(`ui command "${name}" without a description`);
   if (commands.has(name)) throw new Error(`ui command "${name}" is registered twice`);
+}
+
+export function registerUiCommand(command: UiCommand): void {
+  const name = requiredName(command.name, "a ui command without a name");
+  assertCommandFields(name, command);
   commands.set(name, { ...command, name });
 }
 
