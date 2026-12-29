@@ -231,8 +231,8 @@ function toolOutcome(outcome: Awaited<ReturnType<typeof executeTool>>): HookResu
   };
 }
 
-export function installTestHooks(view: EditorView): void {
-  window.__aurawrite_test_hooks = {
+function createTestHooks(view: EditorView): TestHooks {
+  return {
     async openDocument(path: string): Promise<HookResult> {
       try {
         const text = await invoke<string>("load_document", { path });
@@ -373,4 +373,8 @@ export function installTestHooks(view: EditorView): void {
       }
     },
   };
+}
+
+export function installTestHooks(view: EditorView): void {
+  window.__aurawrite_test_hooks = createTestHooks(view);
 }
