@@ -44,11 +44,16 @@ export function lineIndentOf(node: PMNode): LineIndent {
   return { left, right, first };
 }
 
+/** Round a centimetre value to the two decimals the fields carry. */
+function roundCm(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 /** Read a cm attribute from markup (export, paste, DOCX import). */
 export function parseIndentCm(raw: string | null): number | null {
   if (raw == null || raw === "") return null;
   const n = Number(raw);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+  return Number.isFinite(n) ? roundCm(n) : null;
 }
 
 const isTextBlock = (name: string): boolean => name === "paragraph" || name === "heading";
