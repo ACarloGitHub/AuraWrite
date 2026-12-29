@@ -158,6 +158,33 @@ function engineMeasures(engine: ReturnType<typeof calculatePageBreaks>) {
   };
 }
 
+function pageFrameReport() {
+  const format = getPageFormat();
+  const margins = getMargins();
+  const rows = pageGeometry();
+  // "exact" means: the divider, as it is now, puts the next page's
+  // content exactly on the line it must start from. No arithmetic is
+  // left to the reader.
+  const exact = rows.every(
+    (r) => Math.abs(r.top + margins.bottom + r.fill + r.rest - r.wanted) < 1.5,
+  );
+  return {
+    format: {
+      id: format.id,
+      width: format.widthPx,
+      height: format.heightPx,
+      header: format.headerPx,
+      footer: format.footerPx,
+    },
+    contentHeight:
+      format.heightPx - margins.top - margins.bottom - format.headerPx - format.footerPx,
+    margins,
+    pages: rows.length + 1,
+    frame: rows,
+    exact,
+  };
+}
+
 export function installTestHooks(view: EditorView): void {
   window.__aurawrite_test_hooks = {
     async openDocument(path: string): Promise<HookResult> {
@@ -203,31 +230,7 @@ export function installTestHooks(view: EditorView): void {
 
     pageFrame(): HookResult {
       try {
-        const format = getPageFormat();
-        const margins = getMargins();
-        const rows = pageGeometry();
-        // "exact" means: the divider, as it is now, puts the next page's
-        // content exactly on the line it must start from. No arithmetic is
-        // left to the reader.
-        const exact = rows.every(
-          (r) => Math.abs(r.top + margins.bottom + r.fill + r.rest - r.wanted) < 1.5,
-        );
-        return {
-          ok: true,
-          format: {
-            id: format.id,
-            width: format.widthPx,
-            height: format.heightPx,
-            header: format.headerPx,
-            footer: format.footerPx,
-          },
-          contentHeight:
-            format.heightPx - margins.top - margins.bottom - format.headerPx - format.footerPx,
-          margins,
-          pages: rows.length + 1,
-          frame: rows,
-          exact,
-        };
+        return { ok: true, ...pageFrameReport() };
       } catch (e) {
         return { ok: false, error: `${e}` };
       }
