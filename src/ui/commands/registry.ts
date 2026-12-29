@@ -94,9 +94,15 @@ const commands = new Map<string, UiCommand>();
 const exclusions = new Map<string, UiExclusion>();
 const behaviorNames = new Set<string>();
 
+/** The trimmed name, or the given complaint when it is missing. */
+function requiredName(value: string | undefined, complaint: string): string {
+  const name = value?.trim();
+  if (!name) throw new Error(complaint);
+  return name;
+}
+
 export function registerUiCommand(command: UiCommand): void {
-  const name = command.name?.trim();
-  if (!name) throw new Error("a ui command without a name");
+  const name = requiredName(command.name, "a ui command without a name");
   if (!command.area) throw new Error(`ui command "${name}" without an area`);
   if (!command.what) throw new Error(`ui command "${name}" without a description`);
   if (commands.has(name)) throw new Error(`ui command "${name}" is registered twice`);
@@ -109,8 +115,7 @@ export function registerUiCommands(list: readonly UiCommand[]): void {
 
 /** Add the behavior to a command registered from the markup. */
 export function registerUiCommandBehavior(behavior: UiCommandBehavior): void {
-  const name = behavior.name?.trim();
-  if (!name) throw new Error("a ui command behavior without a name");
+  const name = requiredName(behavior.name, "a ui command behavior without a name");
   if (behaviorNames.has(name)) throw new Error(`ui command "${name}" has a behavior registered twice`);
   const command = commands.get(name);
   if (!command) throw new Error(`ui command "${name}" has a behavior but no control in the markup`);
