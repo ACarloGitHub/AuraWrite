@@ -71,6 +71,16 @@ function separatorTops(view: EditorView, toLayoutTop: (el: HTMLElement) => numbe
   return tops.sort((a, b) => a - b);
 }
 
+/** The page a layout top falls on: how many separators lie at or above it. */
+function pageIndexAt(seps: number[], top: number): number {
+  let page = 0;
+  for (const s of seps) {
+    if (s <= top) page++;
+    else break;
+  }
+  return page;
+}
+
 /**
  * The first picture that is drawn on a page other than its anchor's, or null
  * when every picture already hangs from a line of its own page.
@@ -87,14 +97,6 @@ export function planAnchorMove(view: EditorView): AnchorMove | null {
 
   const seps = separatorTops(view, layoutTop);
   if (seps.length === 0) return null; // continuous mode: the whole document is one page
-  const pageOf = (top: number): number => {
-    let page = 0;
-    for (const s of seps) {
-      if (s <= top) page++;
-      else break;
-    }
-    return page;
-  };
 
   const domAt = (pos: number): HTMLElement | null => {
     const d = view.nodeDOM(pos);
@@ -108,7 +110,7 @@ export function planAnchorMove(view: EditorView): AnchorMove | null {
     const el = domAt(offset);
     if (!el) return;
     const top = layoutTop(el);
-    lines.push({ pos: offset, top, page: pageOf(top) });
+    lines.push({ pos: offset, top, page: pageIndexAt(seps, top) });
   });
   if (lines.length === 0) return null;
 
@@ -123,7 +125,7 @@ export function planAnchorMove(view: EditorView): AnchorMove | null {
     if (!picture || !anchor) continue;
 
     const drawnTop = layoutTop(picture);
-    const page = pageOf(drawnTop + picture.offsetHeight / 2);
+    const page = pageIndexAt(seps, drawnTop + picture.offsetHeight / 2);
     if (page === anchor.page) continue;
 
     // The rule: the FIRST text line of the page the picture is drawn on. When
