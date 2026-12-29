@@ -88,6 +88,26 @@ function shaftElement(
   return line;
 }
 
+/** The closed outline of a shape: the inside is the fill, the edge the stroke. */
+function outlineElement(
+  params: ShapeParams,
+  outline: [number, number][],
+  dashArray: string | null,
+): SVGPolygonElement {
+  const polygon = svgElement("polygon");
+  polygon.setAttribute("points", outline.map(([x, y]) => `${x},${y}`).join(" "));
+  polygon.setAttribute("fill", params.fill || params.strokeColor);
+  polygon.setAttribute("stroke", params.strokeColor);
+  polygon.setAttribute("stroke-width", String(params.strokeWidth));
+  if (dashArray) {
+    polygon.setAttribute("stroke-dasharray", dashArray);
+    polygon.setAttribute("stroke-linecap", "round");
+  } else {
+    polygon.setAttribute("stroke-linejoin", "round");
+  }
+  return polygon;
+}
+
 /**
  * Build the drawing of one shape inside its own box.
  *
@@ -125,18 +145,7 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
   if (geometry.outline) {
     // One closed outline: body and head together. The inside is the fill, the
     // contour is the stroke — the two are independent of each other.
-    const polygon = svgElement("polygon");
-    polygon.setAttribute("points", geometry.outline.map(([x, y]) => `${x},${y}`).join(" "));
-    polygon.setAttribute("fill", params.fill || params.strokeColor);
-    polygon.setAttribute("stroke", params.strokeColor);
-    polygon.setAttribute("stroke-width", String(params.strokeWidth));
-    if (dashArray) {
-      polygon.setAttribute("stroke-dasharray", dashArray);
-      polygon.setAttribute("stroke-linecap", "round");
-    } else {
-      polygon.setAttribute("stroke-linejoin", "round");
-    }
-    layer.appendChild(polygon);
+    layer.appendChild(outlineElement(params, geometry.outline, dashArray));
   }
   if (geometry.path) {
     // A stroked path: the brace has no inside, so nothing is filled.
