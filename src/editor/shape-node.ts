@@ -139,6 +139,34 @@ function opacityPercentOf(attrs: Record<string, unknown>): number | null {
   return isFinite(opacity) && opacity < 100 ? opacity : null;
 }
 
+/** Read the shape's attributes off a parsed DOM element (re-import side). */
+function parseShapeAttrs(dom: HTMLElement): Record<string, unknown> {
+  const layout = freeLayoutGetDOM(dom);
+  const kind = dom.getAttribute("data-aw-shape") || "";
+  return {
+    shape: isShapeKind(kind) ? kind : "line",
+    width: markerNumber(dom, "data-width", DEFAULT_SHAPE_WIDTH_PX),
+    height: markerNumber(dom, "data-height", DEFAULT_HEAD_SIZE_PX),
+    strokeWidth: markerNumber(dom, "data-stroke-width", DEFAULT_STROKE_WIDTH_PX),
+    strokeColor: dom.getAttribute("data-stroke-color") || DEFAULT_STROKE_COLOR,
+    fill: dom.getAttribute("data-fill") || "",
+    headSize: markerNumber(dom, "data-head-size", DEFAULT_HEAD_SIZE_PX),
+    bodyHeight: markerNumber(dom, "data-body-height", DEFAULT_BODY_HEIGHT_PX),
+    dash: dom.getAttribute("data-dash") || "",
+    curve: markerNumber(dom, "data-curve", NaN),
+    points: markerNumber(dom, "data-points", 5),
+    depth: markerNumber(dom, "data-depth", 55),
+    cusp: markerNumber(dom, "data-cusp", DEFAULT_CUSP_PX),
+    align: oneOfAlign(dom.getAttribute("data-align")),
+    wrap: textConditionFromMarker(dom.getAttribute("data-wrap")),
+    opacity: markerNumber(dom, "data-opacity", 100),
+    free: layout.free,
+    zLevel: layout.zLevel,
+    ...rotationFlipGetDOM(dom),
+    ...sharedEffectGetDOM(dom),
+  };
+}
+
 /** The shape's own attributes, spread into the schema in `editor.ts`. */
 export const SHAPE_NODE_SPEC: NodeSpec = {
   inline: false,
@@ -184,30 +212,7 @@ export const SHAPE_NODE_SPEC: NodeSpec = {
       tag: "div[data-aw-shape]",
       getAttrs: (dom: HTMLElement | string) => {
         if (typeof dom === "string") return false;
-        const layout = freeLayoutGetDOM(dom);
-        const kind = dom.getAttribute("data-aw-shape") || "";
-        return {
-          shape: isShapeKind(kind) ? kind : "line",
-          width: markerNumber(dom, "data-width", DEFAULT_SHAPE_WIDTH_PX),
-          height: markerNumber(dom, "data-height", DEFAULT_HEAD_SIZE_PX),
-          strokeWidth: markerNumber(dom, "data-stroke-width", DEFAULT_STROKE_WIDTH_PX),
-          strokeColor: dom.getAttribute("data-stroke-color") || DEFAULT_STROKE_COLOR,
-          fill: dom.getAttribute("data-fill") || "",
-          headSize: markerNumber(dom, "data-head-size", DEFAULT_HEAD_SIZE_PX),
-          bodyHeight: markerNumber(dom, "data-body-height", DEFAULT_BODY_HEIGHT_PX),
-          dash: dom.getAttribute("data-dash") || "",
-          curve: markerNumber(dom, "data-curve", NaN),
-          points: markerNumber(dom, "data-points", 5),
-          depth: markerNumber(dom, "data-depth", 55),
-          cusp: markerNumber(dom, "data-cusp", DEFAULT_CUSP_PX),
-          align: oneOfAlign(dom.getAttribute("data-align")),
-          wrap: textConditionFromMarker(dom.getAttribute("data-wrap")),
-          opacity: markerNumber(dom, "data-opacity", 100),
-          free: layout.free,
-          zLevel: layout.zLevel,
-          ...rotationFlipGetDOM(dom),
-          ...sharedEffectGetDOM(dom),
-        };
+        return parseShapeAttrs(dom);
       },
     },
   ],
