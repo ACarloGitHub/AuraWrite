@@ -159,14 +159,8 @@ function applyBoxShadow(el: HTMLElement, style: ItemBoxStyle): void {
   }
 }
 
-/**
- * Paint the style on the row header through custom properties: the stylesheet
- * reads them, so nothing here writes layout or colours directly.
- */
-export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
-  applyBoxOutline(el, style);
-  applyBoxShadow(el, style);
-
+/** Paint the background colour opacity and a hover a step ahead of it. */
+function applyBoxAlpha(el: HTMLElement, style: ItemBoxStyle): void {
   // Background colour opacity: the row's own alpha, with a hover that stays
   // a step ahead of it (same tint, more presence — never a different colour).
   if (style.bgAlpha !== null) {
@@ -178,6 +172,16 @@ export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
     el.style.removeProperty("--box-alpha");
     el.style.removeProperty("--box-alpha-hover");
   }
+}
+
+/**
+ * Paint the style on the row header through custom properties: the stylesheet
+ * reads them, so nothing here writes layout or colours directly.
+ */
+export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
+  applyBoxOutline(el, style);
+  applyBoxShadow(el, style);
+  applyBoxAlpha(el, style);
 
   if (style.bgImage) {
     setBoxImage(el, style.bgImage, style.bgOpacity);
