@@ -122,6 +122,22 @@ function lineIndex(rect: ReturnType<typeof selectedRect>, side: Side, axis: Axis
   return side === "after" ? rect.right : rect.left;
 }
 
+/** The existing line the new one copies its look from. */
+function sourceLine(table: PMNode, map: TableMap, axis: Axis, line: number): number {
+  const size = axis === "row" ? map.height : map.width;
+  // The neighbour the new line copies: the one above (or on the left).
+  // On the first line there is none, and the insert has just moved the
+  // old first line to index 1 — which is the one it was inserted beside.
+  let source = line > 0 ? line - 1 : Math.min(1, size - 1);
+  // Under a header row the new row is a body row, as in Word: it copies
+  // the row below, not the header (EdenText's `tableInsert` chooses the
+  // same body row). The library has already made the cells body cells.
+  if (axis === "row" && line === 1 && map.height > 2 && isHeaderRow(table, 0)) {
+    source = 2;
+  }
+  return source;
+}
+
 function addLine(side: Side, axis: Axis): Command {
   const insert = insertCommand(side, axis);
 
@@ -138,17 +154,7 @@ function addLine(side: Side, axis: Axis): Command {
             const table = tr.doc.nodeAt(rect.tableStart - 1);
             if (table) {
               const map = TableMap.get(table);
-              const size = axis === "row" ? map.height : map.width;
-              // The neighbour the new line copies: the one above (or on the left).
-              // On the first line there is none, and the insert has just moved the
-              // old first line to index 1 — which is the one it was inserted beside.
-              let source = line > 0 ? line - 1 : Math.min(1, size - 1);
-              // Under a header row the new row is a body row, as in Word: it copies
-              // the row below, not the header (EdenText's `tableInsert` chooses the
-              // same body row). The library has already made the cells body cells.
-              if (axis === "row" && line === 1 && map.height > 2 && isHeaderRow(table, 0)) {
-                source = 2;
-              }
+              const source = sourceLine(table, map, axis, line);
 
               if (axis === "row") {
                 let rowPos = rect.tableStart;
