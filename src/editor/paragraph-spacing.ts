@@ -18,7 +18,7 @@
  */
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
-import type { Transaction } from "prosemirror-state";
+import type { EditorState, Transaction } from "prosemirror-state";
 import type { BlockSpacing } from "./text-metrics";
 
 /** Word counts spacing in pt; the screen lives in px (96 dpi). */
@@ -70,6 +70,29 @@ function setSpacingAttr(
   return true;
 }
 
+/** Visit every paragraph or heading the selection touches, where the engine measures it. */
+function eachMeasuredBlock(state: EditorState, visit: (node: PMNode, pos: number) => void): void {
+  const { from, to, empty } = state.selection;
+  if (empty) {
+    const { $from } = state.selection;
+    for (let d = $from.depth; d > 0; d--) {
+      const node = $from.node(d);
+      if (isTextBlock(node.type.name)) {
+        if (d >= 1 && measuredParent($from.node(d - 1).type.name)) visit(node, $from.before(d));
+        break;
+      }
+    }
+    return;
+  }
+  state.doc.nodesBetween(from, to, (node, pos, parent) => {
+    if (isTextBlock(node.type.name)) {
+      if (parent && measuredParent(parent.type.name)) visit(node, pos);
+      return false;
+    }
+    return true;
+  });
+}
+
 /**
  * Apply one field to every paragraph/heading the selection touches; with a
  * collapsed caret, to the caret's block. Same walk as the line spacing:
@@ -81,30 +104,11 @@ export function setParagraphSpacing(
   pt: number | null,
 ): void {
   const { state } = view;
-  const { from, to, empty } = state.selection;
   const tr = state.tr;
   let changed = false;
-  const set = (node: PMNode, pos: number): void => {
+  eachMeasuredBlock(state, (node, pos) => {
     if (setSpacingAttr(tr, node, pos, field, pt)) changed = true;
-  };
-  if (empty) {
-    const { $from } = state.selection;
-    for (let d = $from.depth; d > 0; d--) {
-      const node = $from.node(d);
-      if (isTextBlock(node.type.name)) {
-        if (d >= 1 && measuredParent($from.node(d - 1).type.name)) set(node, $from.before(d));
-        break;
-      }
-    }
-  } else {
-    state.doc.nodesBetween(from, to, (node, pos, parent) => {
-      if (isTextBlock(node.type.name)) {
-        if (parent && measuredParent(parent.type.name)) set(node, pos);
-        return false;
-      }
-      return true;
-    });
-  }
+  });
   if (changed) view.dispatch(tr);
 }
 
