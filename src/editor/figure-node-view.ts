@@ -262,12 +262,14 @@ export class FigureNodeView implements NodeView {
       startWidth: this.img.clientWidth,
       startHeight: this.img.clientHeight,
       naturalRatio: this.aspect,
-      paint: (width, height) => {
-        this.img.style.width = `${width}px`;
-        this.img.style.height = `${height}px`;
-      },
+      paint: (width, height) => this.paintImageSize(width, height),
       commit: (width, height) => void this.persistSize(width, height),
     });
+  }
+
+  private paintImageSize(width: number, height: number): void {
+    this.img.style.width = `${width}px`;
+    this.img.style.height = `${height}px`;
   }
 
   private async persistSize(width: number, height: number): Promise<void> {
