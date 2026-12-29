@@ -161,6 +161,31 @@ function spacingFieldValue(raw: string): number | null {
   return Number.isFinite(pt) ? pt : null;
 }
 
+/** Wire one spacing field: change writes the value, Enter blurs, Escape resyncs. */
+function bindSpacingField(
+  getView: () => EditorView | null,
+  id: string,
+  field: "spaceBefore" | "spaceAfter",
+): void {
+  const inp = document.getElementById(id) as HTMLInputElement | null;
+  if (!inp) return;
+  inp.addEventListener("change", () => {
+    const view = getView();
+    if (!view) return;
+    const pt = spacingFieldValue(inp.value);
+    setParagraphSpacing(view, field, pt);
+    view.focus();
+  });
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+    if (e.key === "Escape") {
+      const view = getView();
+      if (view) syncParagraphSpacingInputs(view);
+      view?.focus();
+    }
+  });
+}
+
 /**
  * Wire the spacing fields once. Opening and closing the row is the category
  * engine's business; here only the values they show and write.
@@ -170,23 +195,5 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
     { id: "inp-space-before", field: "spaceBefore" },
     { id: "inp-space-after", field: "spaceAfter" },
   ];
-  for (const { id, field } of fields) {
-    const inp = document.getElementById(id) as HTMLInputElement | null;
-    if (!inp) continue;
-    inp.addEventListener("change", () => {
-      const view = getView();
-      if (!view) return;
-      const pt = spacingFieldValue(inp.value);
-      setParagraphSpacing(view, field, pt);
-      view.focus();
-    });
-    inp.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-      if (e.key === "Escape") {
-        const view = getView();
-        if (view) syncParagraphSpacingInputs(view);
-        view?.focus();
-      }
-    });
-  }
+  for (const { id, field } of fields) bindSpacingField(getView, id, field);
 }
