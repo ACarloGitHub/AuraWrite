@@ -33,6 +33,12 @@ import { computeImageBoxShadow, normalizeImageStyle } from "./image-style";
 import { appliedScale } from "./editor-zoom";
 import { setNodeAttrs } from "./element-commands";
 
+/** The element opacity as a 0..1 string, or null when it is full or invalid. */
+function opacityStyleOf(attrs: Record<string, unknown>): string | null {
+  const opacity = Number(attrs.opacity);
+  return isFinite(opacity) && opacity < 100 ? String(Math.max(0, opacity) / 100) : null;
+}
+
 // The box keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("styled_box")`.
 
@@ -127,13 +133,7 @@ export class StyledBoxNodeView implements NodeView {
     setStyleCached(this.applied, this.dom, "box-shadow", shadow || null);
     // U5: rotation and mirroring, like every other element.
     setStyleCached(this.applied, this.dom, "transform", transformStyleOf(raw));
-    const opacity = Number(raw.opacity);
-    setStyleCached(
-      this.applied,
-      this.dom,
-      "opacity",
-      isFinite(opacity) && opacity < 100 ? String(Math.max(0, opacity) / 100) : null,
-    );
+    setStyleCached(this.applied, this.dom, "opacity", opacityStyleOf(raw));
     // U3: air the box keeps from the text when it floats in the flow, shadow
     // included - the same rule as image and figure.
     const align = String(raw.align ?? "left");
