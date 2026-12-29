@@ -39,6 +39,16 @@ function opacityStyleOf(attrs: Record<string, unknown>): string | null {
   return isFinite(opacity) && opacity < 100 ? String(Math.max(0, opacity) / 100) : null;
 }
 
+/**
+ * U3: air the box keeps from the text when it floats in the flow, shadow
+ * included - the same rule as image and figure.
+ */
+function floatGapStyleOf(attrs: Record<string, unknown>, align: string): string | null {
+  const floating =
+    !attrs.free && isWrapping(parseTextCondition(attrs.wrap)) && (align === "left" || align === "right");
+  return floating ? `${floatGapPx(attrs, "styled_box")}px` : null;
+}
+
 // The box keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("styled_box")`.
 
@@ -137,12 +147,7 @@ export class StyledBoxNodeView implements NodeView {
     // U3: air the box keeps from the text when it floats in the flow, shadow
     // included - the same rule as image and figure.
     const align = String(raw.align ?? "left");
-    const floating =
-      !raw.free && isWrapping(parseTextCondition(raw.wrap)) && (align === "left" || align === "right");
-    const gap = floating
-      ? `${floatGapPx(raw, "styled_box")}px`
-      : null;
-    setStyleCached(this.applied, this.dom, "--aw-float-gap", gap);
+    setStyleCached(this.applied, this.dom, "--aw-float-gap", floatGapStyleOf(raw, align));
   }
 
   // -------------------------------------------------------------- events
