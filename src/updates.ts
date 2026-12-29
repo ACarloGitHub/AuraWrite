@@ -165,15 +165,23 @@ export function getCachedLlamaCppUpdate(): LlamaCppUpdateInfo | null {
   }
 }
 
-function showUpdateAvailableToast(release: ReleaseInfo): void {
+function releaseToastMessage(release: ReleaseInfo): string {
   const isPrerelease = release.prerelease ? " (pre-release)" : "";
+  return `🆕 AuraWrite v${release.version}${isPrerelease} is available. Click to open the release page.`;
+}
+
+function openReleasePage(url: string): void {
+  openBrowser(url).catch((e: unknown) => {
+    console.error("[updates] failed to open browser:", e);
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
+}
+
+function showUpdateAvailableToast(release: ReleaseInfo): void {
   const existingToasts = Array.from(
     document.getElementById("error-toast-container")?.children ?? []
   );
-  showInfoToast(
-    `🆕 AuraWrite v${release.version}${isPrerelease} is available. Click to open the release page.`,
-    12000
-  );
+  showInfoToast(releaseToastMessage(release), 12000);
   const container = document.getElementById("error-toast-container");
   const toast = (container
     ? Array.from(container.children).find((child) => !existingToasts.includes(child))
@@ -189,10 +197,7 @@ function showUpdateAvailableToast(release: ReleaseInfo): void {
     toast.addEventListener("click", (event) => {
       const target = event.target as Element | null;
       if (target?.closest?.(".error-toast-close")) return;
-      openBrowser(release.url).catch((e: unknown) => {
-        console.error("[updates] failed to open browser:", e);
-        window.open(release.url, "_blank", "noopener,noreferrer");
-      });
+      openReleasePage(release.url);
     });
   }, 50);
 }
