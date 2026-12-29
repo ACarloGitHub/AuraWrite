@@ -46,9 +46,20 @@ export function shapeShadowOf(attrs: Record<string, unknown> | undefined): Shape
   return { dx, dy, blur: Math.max(0, s.shadowBlur), color: s.shadowColor, opacity };
 }
 
+/** The SVG element type of each tag this module creates. */
+type SvgElementByTag = {
+  svg: SVGSVGElement;
+  g: SVGGElement;
+  filter: SVGFilterElement;
+  feDropShadow: SVGFEDropShadowElement;
+  line: SVGLineElement;
+  polygon: SVGPolygonElement;
+  path: SVGPathElement;
+};
+
 /** Create one element of the SVG namespace. */
-function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTagNameMap[K] {
-  return document.createElementNS(SVG_NS, name);
+function svgElement<K extends keyof SvgElementByTag>(name: K): SvgElementByTag[K] {
+  return document.createElementNS(SVG_NS, name) as unknown as SvgElementByTag[K];
 }
 
 /** The filter that draws a shape's shadow: a drop shadow with room around it. */
