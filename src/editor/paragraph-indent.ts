@@ -165,6 +165,16 @@ export function syncParagraphIndentInputs(view: EditorView): void {
   for (const { id, field } of FIELD_IDS) syncIndentField(node, id, field);
 }
 
+/** The clamped centimetre value a field's text asks for; null clears the indent. */
+function indentCmFromField(field: IndentField, raw: string): number | null {
+  if (raw === "") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  // Word keeps indents inside the text column; the first line may hang.
+  const lim = 12;
+  return roundCm(Math.max(field === "indentFirst" ? -lim : 0, Math.min(lim, n)));
+}
+
 /** Wire the three fields of the Paragraph panel (shared with the spacing). */
 export function setupParagraphIndent(getView: () => EditorView | null): void {
   for (const { id, field } of FIELD_IDS) {
@@ -173,16 +183,7 @@ export function setupParagraphIndent(getView: () => EditorView | null): void {
     inp.addEventListener("change", () => {
       const view = getView();
       if (!view) return;
-      const raw = inp.value.trim();
-      let cm: number | null = null;
-      if (raw !== "") {
-        const n = Number(raw);
-        if (Number.isFinite(n)) {
-          // Word keeps indents inside the text column; the first line may hang.
-          const lim = 12;
-          cm = Math.round(Math.max(field === "indentFirst" ? -lim : 0, Math.min(lim, n)) * 100) / 100;
-        }
-      }
+      const cm = indentCmFromField(field, inp.value.trim());
       setParagraphIndent(view, field, cm);
       view.focus();
     });
