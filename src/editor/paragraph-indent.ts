@@ -18,7 +18,7 @@
  */
 import type { EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
-import type { Transaction } from "prosemirror-state";
+import type { Transaction, EditorState } from "prosemirror-state";
 
 export const CM_TO_PX = 96 / 2.54;
 /** Word counts twentieths of a point: 1440 twips per inch, 2.54 cm per inch. */
@@ -80,6 +80,18 @@ function applyIndent(
   return true;
 }
 
+/** The text block at the caret, with where it starts, when its parent is measured. */
+function caretIndentTarget(state: EditorState): { node: PMNode; pos: number } | null {
+  const { $from } = state.selection;
+  for (let d = $from.depth; d > 0; d--) {
+    const node = $from.node(d);
+    if (isTextBlock(node.type.name)) {
+      return measuredParent($from.node(d - 1).type.name) ? { node, pos: $from.before(d) } : null;
+    }
+  }
+  return null;
+}
+
 /** Apply one field to the selection's blocks (caret: its block), as E1 does. */
 export function setParagraphIndent(
   view: EditorView,
@@ -91,16 +103,8 @@ export function setParagraphIndent(
   const tr = state.tr;
   let changed = false;
   if (empty) {
-    const { $from } = state.selection;
-    for (let d = $from.depth; d > 0; d--) {
-      const node = $from.node(d);
-      if (isTextBlock(node.type.name)) {
-        if (measuredParent($from.node(d - 1).type.name)) {
-          if (applyIndent(tr, node, $from.before(d), field, cm)) changed = true;
-        }
-        break;
-      }
-    }
+    const target = caretIndentTarget(state);
+    if (target && applyIndent(tr, target.node, target.pos, field, cm)) changed = true;
   } else {
     state.doc.nodesBetween(from, to, (node, pos, parent) => {
       if (isTextBlock(node.type.name)) {
