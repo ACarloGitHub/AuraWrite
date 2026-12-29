@@ -208,11 +208,16 @@ export function clearFlowDepth(dom: HTMLElement): void {
   dom.style.removeProperty("z-index");
 }
 
+/** A CSS padding value in pixels (0 when it is not a number). */
+function paddingPx(value: string): number {
+  return parseFloat(value) || 0;
+}
+
 /** The text column of the editor: content box of the scrollable host. */
 export function textColumn(host: HTMLElement): { left: number; width: number } {
   const cs = getComputedStyle(host);
-  const padLeft = parseFloat(cs.paddingLeft) || 0;
-  const padRight = parseFloat(cs.paddingRight) || 0;
+  const padLeft = paddingPx(cs.paddingLeft);
+  const padRight = paddingPx(cs.paddingRight);
   const width = Math.max(1, host.clientWidth - padLeft - padRight);
   return { left: padLeft, width };
 }
