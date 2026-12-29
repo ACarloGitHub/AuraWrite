@@ -38,6 +38,10 @@ function readKind(raw: string | null): FieldKind {
   return KINDS.includes(raw as FieldKind) ? (raw as FieldKind) : "date";
 }
 
+function isFieldNode(node: PMNode | null | undefined): node is PMNode {
+  return Boolean(node && node.type.name === "field");
+}
+
 function fieldAttrsFromDom(dom: HTMLElement): FieldAttrs {
   return {
     kind: readKind(dom.getAttribute("data-aw-field")),
@@ -117,7 +121,7 @@ function autoFieldReplacements(
 ): Array<{ pos: number; node: PMNode }> {
   const replacements: Array<{ pos: number; node: PMNode }> = [];
   doc.descendants((node, pos) => {
-    if (node.type.name !== "field") return true;
+    if (!isFieldNode(node)) return true;
     const attrs = node.attrs as FieldAttrs;
     if (!attrs.auto || attrs.kind === "name") return false;
     replacements.push({
@@ -168,7 +172,7 @@ export function insertField(view: EditorView, attrs: FieldAttrs): void {
 /** Replace the field at `pos` with the same node wearing new attributes. */
 export function updateField(view: EditorView, pos: number, patch: Partial<FieldAttrs>): void {
   const node = view.state.doc.nodeAt(pos);
-  if (!node || node.type.name !== "field") return;
+  if (!isFieldNode(node)) return;
   const next = node.type.create({ ...node.attrs, ...patch }, null, node.marks);
   view.dispatch(view.state.tr.replaceWith(pos, pos + node.nodeSize, next).scrollIntoView());
 }
@@ -178,11 +182,11 @@ export function fieldAtSelection(view: EditorView): { pos: number; attrs: FieldA
   const { selection } = view.state;
   if (selection.empty) {
     const before = selection.$from.nodeBefore;
-    if (before && before.type.name === "field") {
+    if (isFieldNode(before)) {
       return { pos: selection.from - before.nodeSize, attrs: before.attrs as FieldAttrs };
     }
     const after = selection.$from.nodeAfter;
-    if (after && after.type.name === "field") {
+    if (isFieldNode(after)) {
       return { pos: selection.from, attrs: after.attrs as FieldAttrs };
     }
     return null;
@@ -190,7 +194,7 @@ export function fieldAtSelection(view: EditorView): { pos: number; attrs: FieldA
   let found: { pos: number; attrs: FieldAttrs } | null = null;
   view.state.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
     if (found) return false;
-    if (node.type.name === "field") {
+    if (isFieldNode(node)) {
       found = { pos, attrs: node.attrs as FieldAttrs };
       return false;
     }
