@@ -55,6 +55,15 @@ export function isUpdateCheckEnabled(): boolean {
   return getPreferences().updatesCheckEnabled !== false;
 }
 
+function checkedRecently(key: string): boolean {
+  const last = Number(localStorage.getItem(key) ?? "0");
+  return Boolean(last && Date.now() - last < CHECK_INTERVAL_MS);
+}
+
+function markChecked(key: string): void {
+  localStorage.setItem(key, String(Date.now()));
+}
+
 /**
  * Manually trigger an update check (e.g. from a menu item).
  * Bypasses the 24h cache and always shows the result.
@@ -83,8 +92,7 @@ export async function checkForUpdatesOnStartup(): Promise<void> {
     return;
   }
 
-  const last = Number(localStorage.getItem(LAST_CHECK_KEY) ?? "0");
-  if (last && Date.now() - last < CHECK_INTERVAL_MS) {
+  if (checkedRecently(LAST_CHECK_KEY)) {
     console.log("[updates] already checked in the last 24h, skipping");
     return;
   }
@@ -94,7 +102,7 @@ export async function checkForUpdatesOnStartup(): Promise<void> {
 
   try {
     const release = await invoke<ReleaseInfo | null>("check_for_updates");
-    localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
+    markChecked(LAST_CHECK_KEY);
     if (release) {
       console.log(
         `[updates] new release available: ${release.version} (${release.url})`
@@ -117,15 +125,14 @@ export async function checkForUpdatesOnStartup(): Promise<void> {
 export async function checkLlamaCppUpdateOnStartup(): Promise<void> {
   if (!isUpdateCheckEnabled()) return;
 
-  const last = Number(localStorage.getItem(LAST_LLAMACPP_CHECK_KEY) ?? "0");
-  if (last && Date.now() - last < CHECK_INTERVAL_MS) return;
+  if (checkedRecently(LAST_LLAMACPP_CHECK_KEY)) return;
 
   // Stagger after the app update check so they do not hit GitHub together.
   await new Promise((resolve) => setTimeout(resolve, 6500));
 
   try {
     const info = await invoke<LlamaCppUpdateInfo | null>("check_llamacpp_update");
-    localStorage.setItem(LAST_LLAMACPP_CHECK_KEY, String(Date.now()));
+    markChecked(LAST_LLAMACPP_CHECK_KEY);
     if (info && info.newer) {
       localStorage.setItem(LLAMACPP_UPDATE_INFO_KEY, JSON.stringify(info));
       console.log(
