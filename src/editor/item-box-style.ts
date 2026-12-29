@@ -67,30 +67,34 @@ function defaultStyle(): ItemBoxStyle {
   return { ...DEFAULT_ITEM_BOX_STYLE };
 }
 
+/** Normalise the parsed JSON fields into a complete style. */
+function parseStyleFields(parsed: Record<string, unknown>): ItemBoxStyle {
+  const bs = String(parsed.borderStyle ?? DEFAULT_ITEM_BOX_STYLE.borderStyle) as ItemBorderStyle;
+  return {
+    cornerRadius: clampNum(parsed.cornerRadius, 0, 24, DEFAULT_ITEM_BOX_STYLE.cornerRadius),
+    shadowEnabled: !!parsed.shadowEnabled,
+    shadowDistance: clampNum(parsed.shadowDistance, 0, 40, DEFAULT_ITEM_BOX_STYLE.shadowDistance),
+    shadowBlur: clampNum(parsed.shadowBlur, 0, 80, DEFAULT_ITEM_BOX_STYLE.shadowBlur),
+    shadowOpacity: clampNum(parsed.shadowOpacity, 0, 100, DEFAULT_ITEM_BOX_STYLE.shadowOpacity),
+    shadowColor: clampColor(parsed.shadowColor, DEFAULT_ITEM_BOX_STYLE.shadowColor),
+    shadowAngle: clampNum(parsed.shadowAngle, 0, 359, DEFAULT_ITEM_BOX_STYLE.shadowAngle),
+    borderWidth: clampNum(parsed.borderWidth, 0, 8, DEFAULT_ITEM_BOX_STYLE.borderWidth),
+    borderColor: clampColor(parsed.borderColor, DEFAULT_ITEM_BOX_STYLE.borderColor),
+    borderStyle: BORDER_STYLES.includes(bs) ? bs : DEFAULT_ITEM_BOX_STYLE.borderStyle,
+    bgAlpha:
+      parsed.bgAlpha === null || parsed.bgAlpha === undefined
+        ? null
+        : clampNum(parsed.bgAlpha, 0, 100, 15),
+    bgImage: typeof parsed.bgImage === "string" && parsed.bgImage ? parsed.bgImage : null,
+    bgOpacity: clampNum(parsed.bgOpacity, 0, 100, DEFAULT_ITEM_BOX_STYLE.bgOpacity),
+  };
+}
+
 /** Read the stored JSON into a complete style. Null / broken → defaults. */
 export function parseItemBoxStyle(raw: string | null | undefined): ItemBoxStyle {
   if (!raw) return defaultStyle();
   try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const bs = String(parsed.borderStyle ?? DEFAULT_ITEM_BOX_STYLE.borderStyle) as ItemBorderStyle;
-    return {
-      cornerRadius: clampNum(parsed.cornerRadius, 0, 24, DEFAULT_ITEM_BOX_STYLE.cornerRadius),
-      shadowEnabled: !!parsed.shadowEnabled,
-      shadowDistance: clampNum(parsed.shadowDistance, 0, 40, DEFAULT_ITEM_BOX_STYLE.shadowDistance),
-      shadowBlur: clampNum(parsed.shadowBlur, 0, 80, DEFAULT_ITEM_BOX_STYLE.shadowBlur),
-      shadowOpacity: clampNum(parsed.shadowOpacity, 0, 100, DEFAULT_ITEM_BOX_STYLE.shadowOpacity),
-      shadowColor: clampColor(parsed.shadowColor, DEFAULT_ITEM_BOX_STYLE.shadowColor),
-      shadowAngle: clampNum(parsed.shadowAngle, 0, 359, DEFAULT_ITEM_BOX_STYLE.shadowAngle),
-      borderWidth: clampNum(parsed.borderWidth, 0, 8, DEFAULT_ITEM_BOX_STYLE.borderWidth),
-      borderColor: clampColor(parsed.borderColor, DEFAULT_ITEM_BOX_STYLE.borderColor),
-      borderStyle: BORDER_STYLES.includes(bs) ? bs : DEFAULT_ITEM_BOX_STYLE.borderStyle,
-      bgAlpha:
-        parsed.bgAlpha === null || parsed.bgAlpha === undefined
-          ? null
-          : clampNum(parsed.bgAlpha, 0, 100, 15),
-      bgImage: typeof parsed.bgImage === "string" && parsed.bgImage ? parsed.bgImage : null,
-      bgOpacity: clampNum(parsed.bgOpacity, 0, 100, DEFAULT_ITEM_BOX_STYLE.bgOpacity),
-    };
+    return parseStyleFields(JSON.parse(raw) as Record<string, unknown>);
   } catch {
     return defaultStyle();
   }
