@@ -130,16 +130,8 @@ function syncKindFields(params: ShapeParams, box: ShapeBox): void {
   writeField("shape-curve", params.kind === "arrow_curve" ? String(params.curve) : "");
 }
 
-/** Refresh the shape's own controls for the current selection. */
-export function syncShapeToolbar(view: EditorView): void {
-  const info = getSelectedShape(view);
-  if (!info) return;
-  const attrs = info.node.attrs as Record<string, unknown>;
-  const params = normalizeShapeParams(attrs);
-  const box = shapeBoxSize(attrs);
-
-  syncKindFields(params, box);
-
+/** Refresh the contour fields: dash, stroke, fill and the head and body of the closed kinds. */
+function syncStrokeFields(params: ShapeParams): void {
   writeField("shape-dash", params.dash);
 
   writeField("shape-stroke-color", params.strokeColor);
@@ -159,4 +151,16 @@ export function syncShapeToolbar(view: EditorView): void {
   writeField("shape-fill", params.fill || params.strokeColor);
   writeField("shape-head-size", closed ? String(params.headSize) : "");
   writeField("shape-body-height", closed ? String(params.bodyHeight) : "");
+}
+
+/** Refresh the shape's own controls for the current selection. */
+export function syncShapeToolbar(view: EditorView): void {
+  const info = getSelectedShape(view);
+  if (!info) return;
+  const attrs = info.node.attrs as Record<string, unknown>;
+  const params = normalizeShapeParams(attrs);
+  const box = shapeBoxSize(attrs);
+
+  syncKindFields(params, box);
+  syncStrokeFields(params);
 }
