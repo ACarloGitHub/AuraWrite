@@ -41,6 +41,11 @@ export function shapeShadowOf(attrs: Record<string, unknown> | undefined): Shape
   return { dx, dy, blur: Math.max(0, s.shadowBlur), color: s.shadowColor, opacity };
 }
 
+/** Create one element of the SVG namespace. */
+function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTagNameMap[K] {
+  return document.createElementNS(SVG_NS, name);
+}
+
 /**
  * Build the drawing of one shape inside its own box.
  *
@@ -51,7 +56,7 @@ export function shapeShadowOf(attrs: Record<string, unknown> | undefined): Shape
 export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: ShapeShadow | null): SVGSVGElement {
   const width = Math.max(1, Math.round(box.width));
   const height = Math.max(1, Math.round(box.height));
-  const svg = document.createElementNS(SVG_NS, "svg");
+  const svg = svgElement("svg");
   svg.setAttribute("width", String(width));
   svg.setAttribute("height", String(height));
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -60,16 +65,16 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
   // drawn beyond it: the drawing must be allowed to leave its own rectangle.
   svg.style.overflow = "visible";
 
-  const layer = document.createElementNS(SVG_NS, "g");
+  const layer = svgElement("g");
   if (shadow) {
-    const filter = document.createElementNS(SVG_NS, "filter");
+    const filter = svgElement("filter");
     filter.setAttribute("id", `aw-shape-shadow-${++shadowSeq}`);
     // Room for the shadow, or the browser clips it at the filter's own edge.
     filter.setAttribute("x", "-50%");
     filter.setAttribute("y", "-50%");
     filter.setAttribute("width", "200%");
     filter.setAttribute("height", "200%");
-    const drop = document.createElementNS(SVG_NS, "feDropShadow");
+    const drop = svgElement("feDropShadow");
     drop.setAttribute("dx", String(shadow.dx));
     drop.setAttribute("dy", String(shadow.dy));
     drop.setAttribute("stdDeviation", String(Math.max(0.01, shadow.blur / 2)));
@@ -86,7 +91,7 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
 
   const geometry = shapeGeometry(params, box);
   if (geometry.shaft) {
-    const line = document.createElementNS(SVG_NS, "line");
+    const line = svgElement("line");
     line.setAttribute("x1", String(geometry.shaft.x1));
     line.setAttribute("y1", String(geometry.shaft.y1));
     line.setAttribute("x2", String(geometry.shaft.x2));
@@ -100,7 +105,7 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
   if (geometry.outline) {
     // One closed outline: body and head together. The inside is the fill, the
     // contour is the stroke — the two are independent of each other.
-    const polygon = document.createElementNS(SVG_NS, "polygon");
+    const polygon = svgElement("polygon");
     polygon.setAttribute("points", geometry.outline.map(([x, y]) => `${x},${y}`).join(" "));
     polygon.setAttribute("fill", params.fill || params.strokeColor);
     polygon.setAttribute("stroke", params.strokeColor);
@@ -115,7 +120,7 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
   }
   if (geometry.path) {
     // A stroked path: the brace has no inside, so nothing is filled.
-    const path = document.createElementNS(SVG_NS, "path");
+    const path = svgElement("path");
     path.setAttribute("d", geometry.path);
     path.setAttribute("fill", "none");
     path.setAttribute("stroke", params.strokeColor);
