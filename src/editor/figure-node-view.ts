@@ -43,6 +43,10 @@ import { floatGapPx } from "./text-obstacles";
 
 const FIGURE_NODE = "figure";
 
+function setAttrIfChanged(el: HTMLElement, name: string, value: string): void {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+
 // The figure keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("figure")`.
 
@@ -108,21 +112,15 @@ export class FigureNodeView implements NodeView {
   /** Mirror node attrs onto the DOM (cached idempotent writes). */
   private syncAttrs(attrs: Record<string, unknown>): void {
     const align = (attrs.align as string) || "center";
-    if (this.dom.getAttribute("data-align") !== align) {
-      this.dom.setAttribute("data-align", align);
-    }
+    setAttrIfChanged(this.dom, "data-align", align);
     applyWrapMarker(this.dom, attrs);
 
     const layout = String(attrs.captionLayout ?? "below");
-    if (this.dom.getAttribute("data-caption-layout") !== layout) {
-      this.dom.setAttribute("data-caption-layout", layout);
-    }
+    setAttrIfChanged(this.dom, "data-caption-layout", layout);
 
     const rawGap = Number(attrs.captionGap);
     const gap = isFinite(rawGap) ? Math.max(0, Math.min(120, rawGap)) : 0;
-    if (this.dom.getAttribute("data-caption-gap") !== String(gap)) {
-      this.dom.setAttribute("data-caption-gap", String(gap));
-    }
+    setAttrIfChanged(this.dom, "data-caption-gap", String(gap));
     setStyleCached(this.applied, this.dom, "--aw-figure-gap", `${gap}px`);
 
     const bg = String(attrs.captionBg ?? "");
