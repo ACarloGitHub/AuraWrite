@@ -149,6 +149,22 @@ class PageDecorLayer {
     this.layer.style.height = `${host.offsetHeight}px`;
   }
 
+  private visiblePages(host: HTMLElement, pageHeightPx: number): { first: number; last: number } {
+    const scale = appliedScale(host) || 1;
+    const scroller = host.closest("#editor") as HTMLElement | null;
+    const sheetTop = host.getBoundingClientRect().top;
+    const viewTop = scroller ? scroller.getBoundingClientRect().top : 0;
+    const viewHeight = scroller ? scroller.clientHeight : window.innerHeight;
+    const visibleTop = Math.max(0, viewTop - sheetTop) / scale;
+    const visibleBottom = visibleTop + viewHeight / scale;
+    const first = Math.max(1, Math.floor(visibleTop / pageHeightPx) + 1 - OVERSCAN_PAGES);
+    const last = Math.min(
+      this.pages,
+      Math.floor(visibleBottom / pageHeightPx) + 1 + OVERSCAN_PAGES,
+    );
+    return { first, last };
+  }
+
   private paint(): void {
     const host = this.view.dom as HTMLElement;
     const mount = this.mount;
@@ -172,18 +188,7 @@ class PageDecorLayer {
 
     // Which sheets the screen shows, in the sheet's own (unscaled) pixels.
     const page = getPageFormat();
-    const scale = appliedScale(host) || 1;
-    const scroller = host.closest("#editor") as HTMLElement | null;
-    const sheetTop = host.getBoundingClientRect().top;
-    const viewTop = scroller ? scroller.getBoundingClientRect().top : 0;
-    const viewHeight = scroller ? scroller.clientHeight : window.innerHeight;
-    const visibleTop = Math.max(0, viewTop - sheetTop) / scale;
-    const visibleBottom = visibleTop + viewHeight / scale;
-    const first = Math.max(1, Math.floor(visibleTop / page.heightPx) + 1 - OVERSCAN_PAGES);
-    const last = Math.min(
-      this.pages,
-      Math.floor(visibleBottom / page.heightPx) + 1 + OVERSCAN_PAGES,
-    );
+    const { first, last } = this.visiblePages(host, page.heightPx);
     if (last < first) {
       this.layer.replaceChildren();
       return;
