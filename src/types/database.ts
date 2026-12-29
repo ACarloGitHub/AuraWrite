@@ -217,6 +217,11 @@ export function generateId(): string {
   return crypto.randomUUID();
 }
 
+function creationTimestamps(): { created_at: number; updated_at: number } {
+  const now = Date.now();
+  return { created_at: now, updated_at: now };
+}
+
 // Fixed palette of 12 harmonious bg+text color combinations
 const PROJECT_COLORS: Array<{ bg: string; text: string }> = [
   { bg: "#093150", text: "#93999e" },  // blu chiaro
@@ -239,7 +244,7 @@ function randomProjectColors(): { bg_color: string; text_color: string } {
 }
 
 export function createProject(name: string, type: ProjectType = "novel", description?: string): Project {
-  const now = Date.now();
+  const timestamps = creationTimestamps();
   const colors = randomProjectColors();
   return {
     id: generateId(),
@@ -253,8 +258,7 @@ export function createProject(name: string, type: ProjectType = "novel", descrip
     chat_prompt_override: undefined,
     selected_style: undefined,
     box_style: null,
-    created_at: now,
-    updated_at: now,
+    ...timestamps,
   };
 }
 
@@ -265,7 +269,7 @@ export function createSection(
   parentId?: string,
   sectionType: SectionType = "chapter"
 ): Section {
-  const now = Date.now();
+  const timestamps = creationTimestamps();
   return {
     id: generateId(),
     project_id: projectId,
@@ -275,13 +279,12 @@ export function createSection(
     bg_color: undefined,
     text_color: undefined,
     section_type: sectionType,
-    created_at: now,
-    updated_at: now,
+    ...timestamps,
   };
 }
 
 export function createDocument(sectionId: string, title: string = "Untitled", contentJson: string = "{}", orderIndex: number = 0): Document {
-  const now = Date.now();
+  const timestamps = creationTimestamps();
   return {
     id: generateId(),
     section_id: sectionId,
@@ -291,8 +294,7 @@ export function createDocument(sectionId: string, title: string = "Untitled", co
     word_count: 0,
     tags: undefined,
     order_index: orderIndex,
-    created_at: now,
-    updated_at: now,
+    ...timestamps,
   };
 }
 
@@ -302,7 +304,7 @@ export function createEntity(
   entityTypeId?: string,
   description?: string
 ): Entity {
-  const now = Date.now();
+  const timestamps = creationTimestamps();
   return {
     id: generateId(),
     project_id: projectId,
@@ -311,8 +313,7 @@ export function createEntity(
     description,
     image_path: undefined,
     metadata_json: undefined,
-    created_at: now,
-    updated_at: now,
+    ...timestamps,
   };
 }
 
