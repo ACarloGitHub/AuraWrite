@@ -194,13 +194,19 @@ export interface ImageStyleCss {
   boxShadow?: string;
 }
 
+function imageBorderCss(style: ImageStyleAttrs): string | null {
+  if (style.borderWidth > 0 && style.borderStyle !== "none") {
+    return `${fmt(style.borderWidth)}px ${style.borderStyle} ${style.borderColor}`;
+  }
+  return null;
+}
+
 /** Full CSS fragment for the <img> element. Missing keys mean "clear". */
 export function computeImageCss(style: ImageStyleAttrs): ImageStyleCss {
   const css: ImageStyleCss = {};
   if (style.cornerRadius > 0) css.borderRadius = `${fmt(style.cornerRadius)}px`;
-  if (style.borderWidth > 0 && style.borderStyle !== "none") {
-    css.border = `${fmt(style.borderWidth)}px ${style.borderStyle} ${style.borderColor}`;
-  }
+  const border = imageBorderCss(style);
+  if (border) css.border = border;
   const shadow = computeImageBoxShadow(style);
   if (shadow) css.boxShadow = shadow;
   return css;
