@@ -38,6 +38,18 @@ function readKind(raw: string | null): FieldKind {
   return KINDS.includes(raw as FieldKind) ? (raw as FieldKind) : "date";
 }
 
+function fieldAttrsFromDom(dom: HTMLElement): FieldAttrs {
+  return {
+    kind: readKind(dom.getAttribute("data-aw-field")),
+    format: dom.getAttribute("data-format") ?? "",
+    value: dom.getAttribute("data-value") ?? "",
+    // The shown string is the element's own text: the file says what it
+    // shows, and the atom does not re-render it on the way in.
+    text: dom.textContent ?? "",
+    auto: dom.getAttribute("data-auto") !== "false",
+  };
+}
+
 /** Attrs a fresh field starts with, rendered for the given moment and language. */
 export function newFieldAttrs(
   kind: FieldKind,
@@ -74,15 +86,7 @@ export const FIELD_NODE_SPEC: NodeSpec = {
       tag: "span[data-aw-field]",
       getAttrs: (dom: HTMLElement | string) => {
         if (typeof dom === "string") return false;
-        return {
-          kind: readKind(dom.getAttribute("data-aw-field")),
-          format: dom.getAttribute("data-format") ?? "",
-          value: dom.getAttribute("data-value") ?? "",
-          // The shown string is the element's own text: the file says what it
-          // shows, and the atom does not re-render it on the way in.
-          text: dom.textContent ?? "",
-          auto: dom.getAttribute("data-auto") !== "false",
-        };
+        return fieldAttrsFromDom(dom);
       },
     },
   ],
