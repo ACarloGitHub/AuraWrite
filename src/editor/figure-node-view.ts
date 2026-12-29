@@ -54,6 +54,11 @@ function setOrRemoveAttr(el: HTMLElement, name: string, value: string): void {
   }
 }
 
+function captionGapOf(attrs: Record<string, unknown>): number {
+  const rawGap = Number(attrs.captionGap);
+  return isFinite(rawGap) ? Math.max(0, Math.min(120, rawGap)) : 0;
+}
+
 // The figure keyboard guard is the shared one (element-view.ts); editor.ts
 // registers `createAtomicElementGuardPlugin("figure")`.
 
@@ -125,8 +130,7 @@ export class FigureNodeView implements NodeView {
     const layout = String(attrs.captionLayout ?? "below");
     setAttrIfChanged(this.dom, "data-caption-layout", layout);
 
-    const rawGap = Number(attrs.captionGap);
-    const gap = isFinite(rawGap) ? Math.max(0, Math.min(120, rawGap)) : 0;
+    const gap = captionGapOf(attrs);
     setAttrIfChanged(this.dom, "data-caption-gap", String(gap));
     setStyleCached(this.applied, this.dom, "--aw-figure-gap", `${gap}px`);
 
