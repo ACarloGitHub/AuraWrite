@@ -63,6 +63,17 @@ export interface ElementType {
   capabilities: ElementCapabilities;
 }
 
+function capabilities(overrides: Partial<ElementCapabilities>): ElementCapabilities {
+  return {
+    caption: false,
+    aspectLock: false,
+    background: false,
+    rotation: true,
+    flipVertical: true,
+    ...overrides,
+  };
+}
+
 export const ELEMENT_TYPES = {
   image: {
     kind: "image",
@@ -74,7 +85,7 @@ export const ELEMENT_TYPES = {
     spacingKey: "image",
     toolbarSection: "image",
     word: "text",
-    capabilities: { caption: false, aspectLock: true, background: false, rotation: true, flipVertical: true },
+    capabilities: capabilities({ aspectLock: true }),
   },
   figure: {
     kind: "figure",
@@ -86,7 +97,7 @@ export const ELEMENT_TYPES = {
     spacingKey: "figure",
     toolbarSection: "image",
     word: "text",
-    capabilities: { caption: true, aspectLock: true, background: false, rotation: true, flipVertical: true },
+    capabilities: capabilities({ caption: true, aspectLock: true }),
   },
   styled_box: {
     kind: "styled_box",
@@ -98,7 +109,7 @@ export const ELEMENT_TYPES = {
     spacingKey: "other",
     toolbarSection: "box",
     word: "text",
-    capabilities: { caption: false, aspectLock: false, background: true, rotation: true, flipVertical: true },
+    capabilities: capabilities({ background: true }),
   },
   shape: {
     kind: "shape",
@@ -114,7 +125,7 @@ export const ELEMENT_TYPES = {
     toolbarSection: "shape",
     // Word has no shape of its own; the bitmap copy is step S5 of the chapter.
     word: "none",
-    capabilities: { caption: false, aspectLock: false, background: false, rotation: true, flipVertical: true },
+    capabilities: capabilities({}),
   },
   bubble: {
     kind: "bubble",
@@ -131,7 +142,7 @@ export const ELEMENT_TYPES = {
     // Word keeps the words inside the balloon; the tail is a drawing (declared
     // limit, same family as the shapes' pictures).
     word: "text",
-    capabilities: { caption: false, aspectLock: false, background: true, rotation: true, flipVertical: true },
+    capabilities: capabilities({ background: true }),
   },
 } as const satisfies Record<ElementKind, ElementType>;
 
