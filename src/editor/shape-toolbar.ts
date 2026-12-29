@@ -54,6 +54,18 @@ function bindColorInput(view: EditorView, controlId: string, attr: string): void
   });
 }
 
+/** Wire the stroke width field, clamped to the range the drawing honours. */
+function bindStrokeWidthField(view: EditorView): void {
+  const field = el<HTMLInputElement>("shape-stroke-width");
+  field?.addEventListener("change", () => {
+    const value = intOrNaN(field.value);
+    if (isNaN(value)) return;
+    void setShapeAttrs(view, {
+      strokeWidth: Math.max(MIN_STROKE_WIDTH_PX, Math.min(MAX_STROKE_WIDTH_PX, value)),
+    });
+  });
+}
+
 /** Bind the shape's own controls once. */
 export function setupShapeToolbar(view: EditorView): void {
   const bar = el("shape-controls");
@@ -68,14 +80,7 @@ export function setupShapeToolbar(view: EditorView): void {
 
   // Stroke: the contour of the drawing.
   bindColorInput(view, "shape-stroke-color", "strokeColor");
-  const strokeWidth = el<HTMLInputElement>("shape-stroke-width");
-  strokeWidth?.addEventListener("change", () => {
-    const value = intOrNaN(strokeWidth.value);
-    if (isNaN(value)) return;
-    void setShapeAttrs(view, {
-      strokeWidth: Math.max(MIN_STROKE_WIDTH_PX, Math.min(MAX_STROKE_WIDTH_PX, value)),
-    });
-  });
+  bindStrokeWidthField(view);
 
   // Fill: the inside of the closed part (the arrow's head). Empty means "the
   // inside takes the contour's colour", which is what the × clears it back to.
