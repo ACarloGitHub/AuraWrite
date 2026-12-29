@@ -153,6 +153,14 @@ export function syncParagraphSpacingInputs(view: EditorView): void {
   syncSpacingField(after, av);
 }
 
+/** The pt value written in a field: empty or invalid means "default" (null), else clamped 0..600. */
+function spacingFieldValue(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === "") return null;
+  const pt = Math.max(0, Math.min(600, Number(trimmed)));
+  return Number.isFinite(pt) ? pt : null;
+}
+
 /**
  * Wire the spacing fields once. Opening and closing the row is the category
  * engine's business; here only the values they show and write.
@@ -168,9 +176,8 @@ export function setupParagraphSpacing(getView: () => EditorView | null): void {
     inp.addEventListener("change", () => {
       const view = getView();
       if (!view) return;
-      const raw = inp.value.trim();
-      const pt = raw === "" ? null : Math.max(0, Math.min(600, Number(raw)));
-      setParagraphSpacing(view, field, pt !== null && Number.isFinite(pt) ? pt : null);
+      const pt = spacingFieldValue(inp.value);
+      setParagraphSpacing(view, field, pt);
       view.focus();
     });
     inp.addEventListener("keydown", (e) => {
