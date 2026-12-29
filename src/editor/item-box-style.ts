@@ -142,13 +142,8 @@ function applyBoxOutline(el: HTMLElement, style: ItemBoxStyle): void {
   );
 }
 
-/**
- * Paint the style on the row header through custom properties: the stylesheet
- * reads them, so nothing here writes layout or colours directly.
- */
-export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
-  applyBoxOutline(el, style);
-
+/** Paint the drop shadow of the box, or none when it is switched off. */
+function applyBoxShadow(el: HTMLElement, style: ItemBoxStyle): void {
   if (style.shadowEnabled) {
     const rad = ((style.shadowAngle + 180) % 360) * (Math.PI / 180);
     const dx = (Math.sin(rad) * style.shadowDistance).toFixed(1);
@@ -162,6 +157,15 @@ export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
   } else {
     el.style.setProperty("--box-shadow", "none");
   }
+}
+
+/**
+ * Paint the style on the row header through custom properties: the stylesheet
+ * reads them, so nothing here writes layout or colours directly.
+ */
+export function applyItemBoxStyle(el: HTMLElement, style: ItemBoxStyle): void {
+  applyBoxOutline(el, style);
+  applyBoxShadow(el, style);
 
   // Background colour opacity: the row's own alpha, with a hover that stays
   // a step ahead of it (same tint, more presence — never a different colour).
