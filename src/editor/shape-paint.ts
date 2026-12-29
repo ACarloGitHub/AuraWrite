@@ -46,6 +46,25 @@ function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTa
   return document.createElementNS(SVG_NS, name);
 }
 
+/** The filter that draws a shape's shadow: a drop shadow with room around it. */
+function shadowFilterOf(shadow: ShapeShadow): SVGFilterElement {
+  const filter = svgElement("filter");
+  filter.setAttribute("id", `aw-shape-shadow-${++shadowSeq}`);
+  // Room for the shadow, or the browser clips it at the filter's own edge.
+  filter.setAttribute("x", "-50%");
+  filter.setAttribute("y", "-50%");
+  filter.setAttribute("width", "200%");
+  filter.setAttribute("height", "200%");
+  const drop = svgElement("feDropShadow");
+  drop.setAttribute("dx", String(shadow.dx));
+  drop.setAttribute("dy", String(shadow.dy));
+  drop.setAttribute("stdDeviation", String(Math.max(0.01, shadow.blur / 2)));
+  drop.setAttribute("flood-color", shadow.color);
+  drop.setAttribute("flood-opacity", String(shadow.opacity));
+  filter.appendChild(drop);
+  return filter;
+}
+
 /**
  * Build the drawing of one shape inside its own box.
  *
@@ -67,20 +86,7 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
 
   const layer = svgElement("g");
   if (shadow) {
-    const filter = svgElement("filter");
-    filter.setAttribute("id", `aw-shape-shadow-${++shadowSeq}`);
-    // Room for the shadow, or the browser clips it at the filter's own edge.
-    filter.setAttribute("x", "-50%");
-    filter.setAttribute("y", "-50%");
-    filter.setAttribute("width", "200%");
-    filter.setAttribute("height", "200%");
-    const drop = svgElement("feDropShadow");
-    drop.setAttribute("dx", String(shadow.dx));
-    drop.setAttribute("dy", String(shadow.dy));
-    drop.setAttribute("stdDeviation", String(Math.max(0.01, shadow.blur / 2)));
-    drop.setAttribute("flood-color", shadow.color);
-    drop.setAttribute("flood-opacity", String(shadow.opacity));
-    filter.appendChild(drop);
+    const filter = shadowFilterOf(shadow);
     svg.appendChild(filter);
     layer.setAttribute("filter", `url(#${filter.getAttribute("id")})`);
   }
