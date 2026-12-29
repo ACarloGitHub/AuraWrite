@@ -105,6 +105,15 @@ function bubbleBaseAttrs(params: BubbleLayout["params"], align: string): Record<
   };
 }
 
+function bubbleGeometryAttrs(params: BubbleLayout["params"]): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (params.at !== BUBBLE_AT_DEFAULT) out["data-at"] = String(params.at);
+  if (params.tailOut !== BUBBLE_TAIL_DEFAULT_OUT) out["data-tail-out"] = String(params.tailOut);
+  if (params.tailAlong !== BUBBLE_TAIL_DEFAULT_ALONG) out["data-tail-along"] = String(params.tailAlong);
+  if (params.base !== BUBBLE_BASE_DEFAULT) out["data-base"] = String(params.base);
+  return out;
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -147,10 +156,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
     const condition = textConditionOf(node);
 
     const attrs: Record<string, string> = bubbleBaseAttrs(params, align);
-    if (params.at !== BUBBLE_AT_DEFAULT) attrs["data-at"] = String(params.at);
-    if (params.tailOut !== BUBBLE_TAIL_DEFAULT_OUT) attrs["data-tail-out"] = String(params.tailOut);
-    if (params.tailAlong !== BUBBLE_TAIL_DEFAULT_ALONG) attrs["data-tail-along"] = String(params.tailAlong);
-    if (params.base !== BUBBLE_BASE_DEFAULT) attrs["data-base"] = String(params.base);
+    Object.assign(attrs, bubbleGeometryAttrs(params));
     // Only a chosen colour is worth a marker: no fill is the default.
     if (params.fill) attrs["data-bg"] = params.fill;
     if (params.strokeWidth !== BUBBLE_STROKE_DEFAULT) {
