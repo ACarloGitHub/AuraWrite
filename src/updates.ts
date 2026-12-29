@@ -39,7 +39,8 @@ interface Preferences {
 function getPreferences(): Preferences {
   try {
     const raw = localStorage.getItem("aurawrite-preferences");
-    return raw ? JSON.parse(raw) : {};
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     return {};
   }
