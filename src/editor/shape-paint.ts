@@ -172,6 +172,11 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
   return svg;
 }
 
+/** The shadow as one key fragment, or empty when there is none. */
+function shadowKeyPart(shadow: ShapeShadow | null | undefined): string {
+  return shadow ? `${shadow.dx},${shadow.dy},${shadow.blur},${shadow.color},${shadow.opacity}` : "";
+}
+
 /**
  * A short signature of everything a drawing depends on: the view redraws only
  * when this changes, so a transaction that touches something else costs no DOM
@@ -196,6 +201,6 @@ export function shapePaintKey(
     params.points,
     params.depth,
     params.cusp,
-    shadow ? `${shadow.dx},${shadow.dy},${shadow.blur},${shadow.color},${shadow.opacity}` : "",
+    shadowKeyPart(shadow),
   ].join("|");
 }
