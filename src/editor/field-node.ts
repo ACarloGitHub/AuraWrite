@@ -115,11 +115,15 @@ export function refreshAutoFields(doc: PMNode, when: Date, locale: string): PMNo
     if (!attrs.auto || attrs.kind === "name") return false;
     replacements.push({
       pos,
-      node: node.type.create({
-        ...attrs,
-        value: toIsoLocal(when),
-        text: renderFieldValue(attrs.kind, attrs.format, when, locale),
-      }),
+      node: node.type.create(
+        {
+          ...attrs,
+          value: toIsoLocal(when),
+          text: renderFieldValue(attrs.kind, attrs.format, when, locale),
+        },
+        null,
+        node.marks
+      ),
     });
     return false;
   });
@@ -148,7 +152,7 @@ export function insertField(view: EditorView, attrs: FieldAttrs): void {
 export function updateField(view: EditorView, pos: number, patch: Partial<FieldAttrs>): void {
   const node = view.state.doc.nodeAt(pos);
   if (!node || node.type.name !== "field") return;
-  const next = node.type.create({ ...node.attrs, ...patch });
+  const next = node.type.create({ ...node.attrs, ...patch }, null, node.marks);
   view.dispatch(view.state.tr.replaceWith(pos, pos + node.nodeSize, next).scrollIntoView());
 }
 
@@ -189,11 +193,15 @@ export function updateAllFields(view: EditorView, when: Date, locale: string): v
     if (!attrs.auto || attrs.kind === "name") return false;
     replacements.push({
       pos,
-      node: node.type.create({
-        ...attrs,
-        value: toIsoLocal(when),
-        text: renderFieldValue(attrs.kind, attrs.format, when, locale),
-      }),
+      node: node.type.create(
+        {
+          ...attrs,
+          value: toIsoLocal(when),
+          text: renderFieldValue(attrs.kind, attrs.format, when, locale),
+        },
+        null,
+        node.marks
+      ),
     });
     return false;
   });
