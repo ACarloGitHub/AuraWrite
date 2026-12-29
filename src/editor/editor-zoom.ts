@@ -139,6 +139,18 @@ function pageMetrics(
   return { baseWidth, pageWidth, sheet: Boolean(page?.sheet) };
 }
 
+function sizerWidthFor(
+  baseWidth: number,
+  visualWidth: number,
+  sheet: boolean,
+  overflow: boolean,
+): number {
+  return Math.max(
+    baseWidth,
+    Math.round(visualWidth + (sheet && overflow ? 2 * SHEET_EDGE : 0)),
+  );
+}
+
 /**
  * Re-sync the transform and the scrollable area. Called on zoom changes, on
  * window resize and whenever the page changes height.
@@ -153,10 +165,7 @@ export function syncEditorZoom(parts: EditorZoomParts | null): void {
   if (mount.style.width !== `${pageWidth}px`) mount.style.width = `${pageWidth}px`;
   const visualWidth = pageWidth * zoom;
   const overflow = visualWidth > baseWidth;
-  const sizerWidth = Math.max(
-    baseWidth,
-    Math.round(visualWidth + (sheet && overflow ? 2 * SHEET_EDGE : 0)),
-  );
+  const sizerWidth = sizerWidthFor(baseWidth, visualWidth, sheet, overflow);
   // While the sheet fits, it is centred in the view; once it is wider, it keeps
   // a margin and the horizontal scrollbar becomes a real one. At 100% the shift
   // is plain margin, so the page is laid out exactly as it is without zoom (no
