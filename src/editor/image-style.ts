@@ -121,6 +121,21 @@ function shadowAlpha(style: ImageStyleAttrs): number {
   return clampNum(style.shadowOpacity, 0, 100, 35) / 100;
 }
 
+function dropShadowLayer(style: ImageStyleAttrs): string | null {
+  if (!style.shadowEnabled) return null;
+  const opposite = (style.shadowAngle + 180) % 360;
+  const { dx, dy } = bearingToOffset(opposite, style.shadowDistance);
+  const alpha = shadowAlpha(style);
+  // When a frame is present it sits OUTSIDE the photo/caption, so the drop
+  // shadow would be hidden behind it. Widen the shadow's source by the frame
+  // width (spread) so it is cast from the frame's outer edge, not under it.
+  const spread = shadowSpread(style);
+  return (
+    `${fmt(dx)}px ${fmt(dy)}px ${fmt(style.shadowBlur)}px` +
+    `${spread > 0 ? ` ${fmt(spread)}px` : ""} ${hexToCssRgba(style.shadowColor, alpha)}`
+  );
+}
+
 /**
  * Compute the box-shadow value(s) for the image.
  * Returns "" when nothing should be applied.
@@ -131,19 +146,8 @@ function shadowAlpha(style: ImageStyleAttrs): number {
  */
 export function computeImageBoxShadow(style: ImageStyleAttrs): string {
   const layers: string[] = [];
-  if (style.shadowEnabled) {
-    const opposite = (style.shadowAngle + 180) % 360;
-    const { dx, dy } = bearingToOffset(opposite, style.shadowDistance);
-    const alpha = shadowAlpha(style);
-    // When a frame is present it sits OUTSIDE the photo/caption, so the drop
-    // shadow would be hidden behind it. Widen the shadow's source by the frame
-    // width (spread) so it is cast from the frame's outer edge, not under it.
-    const spread = shadowSpread(style);
-    layers.push(
-      `${fmt(dx)}px ${fmt(dy)}px ${fmt(style.shadowBlur)}px` +
-        `${spread > 0 ? ` ${fmt(spread)}px` : ""} ${hexToCssRgba(style.shadowColor, alpha)}`
-    );
-  }
+  const layer = dropShadowLayer(style);
+  if (layer) layers.push(layer);
   if (style.frameEffect === "raised") {
     // Light comes from shadowAngle: bright edge toward the light, dark edge away.
     const litDir = bearingToOffset(style.shadowAngle, 2);
