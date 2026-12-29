@@ -23,16 +23,19 @@ import type { BlockSpacing } from "./text-metrics";
 /** Word counts spacing in pt; the screen lives in px (96 dpi). */
 export const PT_TO_PX = 96 / 72;
 
+/** The node's own spacing value when it is a finite number, else null. */
+function spacingPtOf(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 /** The node's own choice beats the probed base; null keeps the base. */
 export function spacingOverride(node: PMNode, base: BlockSpacing): BlockSpacing {
-  const before = node.attrs?.spaceBefore;
-  const after = node.attrs?.spaceAfter;
-  const hasBefore = typeof before === "number" && Number.isFinite(before);
-  const hasAfter = typeof after === "number" && Number.isFinite(after);
-  if (!hasBefore && !hasAfter) return base;
+  const before = spacingPtOf(node.attrs?.spaceBefore);
+  const after = spacingPtOf(node.attrs?.spaceAfter);
+  if (before === null && after === null) return base;
   return {
-    beforePx: hasBefore ? Math.max(0, before * PT_TO_PX) : base.beforePx,
-    afterPx: hasAfter ? Math.max(0, after * PT_TO_PX) : base.afterPx,
+    beforePx: before !== null ? Math.max(0, before * PT_TO_PX) : base.beforePx,
+    afterPx: after !== null ? Math.max(0, after * PT_TO_PX) : base.afterPx,
   };
 }
 
