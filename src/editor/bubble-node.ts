@@ -174,6 +174,10 @@ function bubbleEffectStyles(attrs: Record<string, unknown>, opacity: number | nu
   return out;
 }
 
+function bubbleSvgStyleOf(layout: BubbleLayout): string {
+  return `position: absolute; left: ${-layout.bodyLeft}px; top: ${-layout.bodyTop}px; pointer-events: none`;
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -238,10 +242,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
     const svg = buildBubbleSvg(layout, bubbleShadowOf(node.attrs as Record<string, unknown>));
     // The drawing's rectangle starts where the body starts, minus the tail's
     // reach: outside the box on purpose, so the contour can leave it.
-    svg.setAttribute(
-      "style",
-      `position: absolute; left: ${-layout.bodyLeft}px; top: ${-layout.bodyTop}px; pointer-events: none`,
-    );
+    svg.setAttribute("style", bubbleSvgStyleOf(layout));
 
     // The text's frame is the box's inner space; only its stacking is stated, so
     // it paints after the drawing and the fill never covers the words.
