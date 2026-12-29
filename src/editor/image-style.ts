@@ -74,6 +74,10 @@ function choiceOf<T>(raw: unknown, fallback: T, allowed: readonly T[]): T {
   return allowed.includes(value) ? value : fallback;
 }
 
+function normalizedShadowAngle(raw: unknown): number {
+  return ((clampNum(raw, -3600, 3600, DEFAULT_IMAGE_STYLE.shadowAngle) % 360) + 360) % 360;
+}
+
 /** Read raw node attrs (or parsed data-* values) into a complete style object. */
 export function normalizeImageStyle(raw: Record<string, unknown>): ImageStyleAttrs {
   return {
@@ -83,7 +87,7 @@ export function normalizeImageStyle(raw: Record<string, unknown>): ImageStyleAtt
     shadowBlur: clampNum(raw.shadowBlur, 0, 150, DEFAULT_IMAGE_STYLE.shadowBlur),
     shadowOpacity: clampNum(raw.shadowOpacity, 0, 100, DEFAULT_IMAGE_STYLE.shadowOpacity),
     shadowColor: clampColor(raw.shadowColor, DEFAULT_IMAGE_STYLE.shadowColor),
-    shadowAngle: ((clampNum(raw.shadowAngle, -3600, 3600, DEFAULT_IMAGE_STYLE.shadowAngle) % 360) + 360) % 360,
+    shadowAngle: normalizedShadowAngle(raw.shadowAngle),
     borderWidth: clampNum(raw.borderWidth, 0, 50, DEFAULT_IMAGE_STYLE.borderWidth),
     borderColor: clampColor(raw.borderColor, DEFAULT_IMAGE_STYLE.borderColor),
     borderStyle: choiceOf(raw.borderStyle, DEFAULT_IMAGE_STYLE.borderStyle, BORDER_STYLES),
