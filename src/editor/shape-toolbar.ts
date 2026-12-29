@@ -95,6 +95,12 @@ export function setupShapeToolbar(view: EditorView): void {
   bindNumberField(view, "shape-body-height", "bodyHeight");
 }
 
+/** Show or hide one field of the shape's bar. */
+function showField(id: string, visible: boolean): void {
+  const field = el(id);
+  if (field) field.hidden = !visible;
+}
+
 /** Refresh the shape's own controls for the current selection. */
 export function syncShapeToolbar(view: EditorView): void {
   const info = getSelectedShape(view);
@@ -112,8 +118,7 @@ export function syncShapeToolbar(view: EditorView): void {
   // A line's height IS its stroke, and a curved arrow's is its head plus the
   // bend: there is nothing to type in either case.
   const heightEditable = params.kind !== "line" && params.kind !== "arrow_curve";
-  const heightField = el("shape-height-field");
-  if (heightField) heightField.hidden = !heightEditable;
+  showField("shape-height-field", heightEditable);
   const height = el<HTMLInputElement>("shape-height");
   if (height) height.value = heightEditable ? String(box.height) : "";
 
@@ -121,17 +126,14 @@ export function syncShapeToolbar(view: EditorView): void {
   if (dash) dash.value = params.dash;
 
   const star = params.kind === "star";
-  const pointsField = el("shape-points-field");
-  if (pointsField) pointsField.hidden = !star;
-  const depthField = el("shape-depth-field");
-  if (depthField) depthField.hidden = !star;
+  showField("shape-points-field", star);
+  showField("shape-depth-field", star);
   const pointsInput = el<HTMLInputElement>("shape-points");
   if (pointsInput) pointsInput.value = star ? String(params.points) : "";
   const depthInput = el<HTMLInputElement>("shape-depth");
   if (depthInput) depthInput.value = star ? String(params.depth) : "";
 
-  const curveField = el("shape-curve-field");
-  if (curveField) curveField.hidden = params.kind !== "arrow_curve";
+  showField("shape-curve-field", params.kind === "arrow_curve");
   const curve = el<HTMLInputElement>("shape-curve");
   if (curve) curve.value = params.kind === "arrow_curve" ? String(params.curve) : "";
 
@@ -145,14 +147,10 @@ export function syncShapeToolbar(view: EditorView): void {
   const closed = isClosedShape(params.kind);
   const withHead = hasHead(params.kind);
   const withBody = hasBody(params.kind);
-  const fillField = el("shape-fill-field");
-  if (fillField) fillField.hidden = !closed;
-  const fillClear = el("shape-fill-clear");
-  if (fillClear) fillClear.hidden = !closed;
-  const headField = el("shape-head-field");
-  if (headField) headField.hidden = !withHead;
-  const bodyField = el("shape-body-field");
-  if (bodyField) bodyField.hidden = !withBody;
+  showField("shape-fill-field", closed);
+  showField("shape-fill-clear", closed);
+  showField("shape-head-field", withHead);
+  showField("shape-body-field", withBody);
   const fill = el<HTMLInputElement>("shape-fill");
   // An empty fill means "the contour's colour": the swatch shows that colour,
   // because that is what is painted.
