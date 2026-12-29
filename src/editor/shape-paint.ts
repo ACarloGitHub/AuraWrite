@@ -108,6 +108,19 @@ function outlineElement(
   return polygon;
 }
 
+/** A stroked path with no inside (the brace): nothing is filled. */
+function pathElement(params: ShapeParams, d: string, dashArray: string | null): SVGPathElement {
+  const path = svgElement("path");
+  path.setAttribute("d", d);
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", params.strokeColor);
+  path.setAttribute("stroke-width", String(params.strokeWidth));
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+  if (dashArray) path.setAttribute("stroke-dasharray", dashArray);
+  return path;
+}
+
 /**
  * Build the drawing of one shape inside its own box.
  *
@@ -149,15 +162,7 @@ export function buildShapeSvg(params: ShapeParams, box: ShapeBox, shadow?: Shape
   }
   if (geometry.path) {
     // A stroked path: the brace has no inside, so nothing is filled.
-    const path = svgElement("path");
-    path.setAttribute("d", geometry.path);
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", params.strokeColor);
-    path.setAttribute("stroke-width", String(params.strokeWidth));
-    path.setAttribute("stroke-linecap", "round");
-    path.setAttribute("stroke-linejoin", "round");
-    if (dashArray) path.setAttribute("stroke-dasharray", dashArray);
-    layer.appendChild(path);
+    layer.appendChild(pathElement(params, geometry.path, dashArray));
   }
   return svg;
 }
