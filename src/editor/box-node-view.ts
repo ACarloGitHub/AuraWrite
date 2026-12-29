@@ -106,14 +106,7 @@ export class StyledBoxNodeView implements NodeView {
 
   private syncVariant(node: PMNode): void {
     const attrs = node.attrs as Record<string, unknown>;
-    const variant = String(attrs.variant ?? "text");
-    if (this.dom.getAttribute("data-variant") !== variant) {
-      this.dom.setAttribute("data-variant", variant);
-    }
-    const align = String(attrs.align ?? "left");
-    if (this.dom.getAttribute("data-align") !== align) {
-      this.dom.setAttribute("data-align", align);
-    }
+    this.syncVariantMarkers(attrs);
     // U3: the box shows the same text condition (wrapped / unwrapped / overlap)
     // as the image and the figure.
     applyWrapMarker(this.dom, attrs);
@@ -134,6 +127,17 @@ export class StyledBoxNodeView implements NodeView {
     const light = isLightBgColor(normalizeBoxStyle(attrs).bgColor) ? "true" : "false";
     if (this.dom.getAttribute("data-light-bg") !== light) {
       this.dom.setAttribute("data-light-bg", light);
+    }
+  }
+
+  private syncVariantMarkers(attrs: Record<string, unknown>): void {
+    const variant = String(attrs.variant ?? "text");
+    if (this.dom.getAttribute("data-variant") !== variant) {
+      this.dom.setAttribute("data-variant", variant);
+    }
+    const align = String(attrs.align ?? "left");
+    if (this.dom.getAttribute("data-align") !== align) {
+      this.dom.setAttribute("data-align", align);
     }
   }
 
