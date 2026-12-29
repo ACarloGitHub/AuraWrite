@@ -175,6 +175,26 @@ function indentCmFromField(field: IndentField, raw: string): number | null {
   return roundCm(Math.max(field === "indentFirst" ? -lim : 0, Math.min(lim, n)));
 }
 
+/** Enter commits the field (blur); Escape puts it back to the document's value. */
+function onIndentFieldKey(
+  getView: () => EditorView | null,
+  inp: HTMLInputElement,
+  field: IndentField,
+  e: KeyboardEvent,
+): void {
+  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+  if (e.key === "Escape") {
+    const view = getView();
+    if (view) {
+      // The field has the focus, so the sync skips it: put the document's
+      // value back here, before the blur lets the typed one through.
+      inp.value = indentFieldText(shownBlock(view), field);
+      syncParagraphIndentInputs(view);
+    }
+    view?.focus();
+  }
+}
+
 /** Wire the three fields of the Paragraph panel (shared with the spacing). */
 export function setupParagraphIndent(getView: () => EditorView | null): void {
   for (const { id, field } of FIELD_IDS) {
@@ -187,18 +207,6 @@ export function setupParagraphIndent(getView: () => EditorView | null): void {
       setParagraphIndent(view, field, cm);
       view.focus();
     });
-    inp.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-      if (e.key === "Escape") {
-        const view = getView();
-        if (view) {
-          // The field has the focus, so the sync skips it: put the document's
-          // value back here, before the blur lets the typed one through.
-          inp.value = indentFieldText(shownBlock(view), field);
-          syncParagraphIndentInputs(view);
-        }
-        view?.focus();
-      }
-    });
+    inp.addEventListener("keydown", (e) => onIndentFieldKey(getView, inp, field, e));
   }
 }
