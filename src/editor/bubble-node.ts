@@ -134,6 +134,19 @@ function bubbleOpacityOf(attrs: Record<string, unknown>): number | null {
   return isFinite(opacity) && opacity < 100 ? opacity : null;
 }
 
+function bubbleBoxStyles(layout: BubbleLayout): string[] {
+  return [
+    `width: ${layout.bodyW}px`,
+    `height: ${layout.bodyH}px`,
+    // The box's air, on the BOX: the frame band still belongs to the balloon,
+    // so a press there selects it (the note's own rule).
+    `padding: ${layout.insetY + BUBBLE_PAD_Y}px ${layout.insetX + BUBBLE_PAD_X}px`,
+    "position: relative",
+    "display: flow-root",
+    "box-sizing: border-box",
+  ];
+}
+
 export const BUBBLE_NODE_SPEC: NodeSpec = {
   content: "block+",
   group: "block",
@@ -190,16 +203,7 @@ export const BUBBLE_NODE_SPEC: NodeSpec = {
 
     // D10 rule 1: the markup stands on its own — sizes, air and turn travel inline.
     // The element's box is the BODY; the drawing is placed around it.
-    const style: string[] = [
-      `width: ${layout.bodyW}px`,
-      `height: ${layout.bodyH}px`,
-      // The box's air, on the BOX: the frame band still belongs to the balloon,
-      // so a press there selects it (the note's own rule).
-      `padding: ${layout.insetY + BUBBLE_PAD_Y}px ${layout.insetX + BUBBLE_PAD_X}px`,
-      "position: relative",
-      "display: flow-root",
-      "box-sizing: border-box",
-    ];
+    const style: string[] = bubbleBoxStyles(layout);
     const floating = !node.attrs.free && isWrapping(condition) && (align === "left" || align === "right");
     if (floating) {
       const gap = floatGapPx(node.attrs as Record<string, unknown>, "bubble");
