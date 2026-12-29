@@ -166,47 +166,41 @@ export type SectionType = "book" | "part" | "chapter" | "generic" | "folder";
 // Default Entity Types for Novels
 // ============================================================================
 
-export const DEFAULT_ENTITY_TYPES: EntityType[] = [
-  {
-    id: "character",
+function defaultEntityType(
+  id: string,
+  name: string,
+  icon: string,
+  color: string,
+  fields: Record<string, string>
+): EntityType {
+  return {
+    id,
     project_id: "", // Will be set on creation
-    name: "Personaggio",
-    icon: "👤",
-    color: "#4a90d9",
-    fields_json: JSON.stringify({
-      età: "number",
-      descrizione: "text",
-      personalità: "text",
-      background: "text",
-    }),
+    name,
+    icon,
+    color,
+    fields_json: JSON.stringify(fields),
     created_at: Date.now(),
-  },
-  {
-    id: "location",
-    project_id: "",
-    name: "Luogo",
-    icon: "📍",
-    color: "#e74c3c",
-    fields_json: JSON.stringify({
-      descrizione: "text",
-      clima: "text",
-      importanza: "text",
-    }),
-    created_at: Date.now(),
-  },
-  {
-    id: "object",
-    project_id: "",
-    name: "Oggetto",
-    icon: "🎒",
-    color: "#f39c12",
-    fields_json: JSON.stringify({
-      descrizione: "text",
-      funzione: "text",
-      importanza: "text",
-    }),
-    created_at: Date.now(),
-  },
+  };
+}
+
+export const DEFAULT_ENTITY_TYPES: EntityType[] = [
+  defaultEntityType("character", "Personaggio", "👤", "#4a90d9", {
+    età: "number",
+    descrizione: "text",
+    personalità: "text",
+    background: "text",
+  }),
+  defaultEntityType("location", "Luogo", "📍", "#e74c3c", {
+    descrizione: "text",
+    clima: "text",
+    importanza: "text",
+  }),
+  defaultEntityType("object", "Oggetto", "🎒", "#f39c12", {
+    descrizione: "text",
+    funzione: "text",
+    importanza: "text",
+  }),
 ];
 
 // ============================================================================
