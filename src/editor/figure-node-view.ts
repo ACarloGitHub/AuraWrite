@@ -137,6 +137,11 @@ export class FigureNodeView implements NodeView {
     });
   }
 
+  private syncImageLabels(attrs: Record<string, unknown>): void {
+    if (this.img.alt !== (attrs.alt as string)) this.img.alt = (attrs.alt as string) || "";
+    if (this.img.title !== (attrs.title as string)) this.img.title = (attrs.title as string) || "";
+  }
+
   /** Mirror node attrs onto the DOM (cached idempotent writes). */
   private syncAttrs(attrs: Record<string, unknown>): void {
     const align = (attrs.align as string) || "center";
@@ -158,8 +163,7 @@ export class FigureNodeView implements NodeView {
     this.applyTransform(attrs);
     this.applyStyle(attrs);
 
-    if (this.img.alt !== (attrs.alt as string)) this.img.alt = (attrs.alt as string) || "";
-    if (this.img.title !== (attrs.title as string)) this.img.title = (attrs.title as string) || "";
+    this.syncImageLabels(attrs);
     const newSrc = (attrs.src as string) || "";
     if (newSrc !== this.rawSrc) {
       this.rawSrc = newSrc;
