@@ -26,6 +26,15 @@ function fieldNameOf(element: WritableField): string {
   return element.id || element.dataset.cmdKey || element.dataset.cmd || "this field";
 }
 
+function writeCheckboxField(element: HTMLInputElement, value: string | number, name: string): void {
+  const wanted = String(value).trim().toLowerCase();
+  if (!["true", "false", "on", "off", "checked", "unchecked", "1", "0"].includes(wanted)) {
+    throw new Error(`"${name}" is a checkbox: it takes true or false, not "${value}"`);
+  }
+  element.checked = ["true", "on", "checked", "1"].includes(wanted);
+  dispatchFieldEvents(element);
+}
+
 /**
  * Write into a field the way a person writes it: set it, then let the control's
  * own listener hear it.
@@ -41,12 +50,7 @@ export function writeIntoElement(element: WritableField, value: string | number)
   const name = fieldNameOf(element);
 
   if (element instanceof HTMLInputElement && (element.type === "checkbox" || element.type === "radio")) {
-    const wanted = text.trim().toLowerCase();
-    if (!["true", "false", "on", "off", "checked", "unchecked", "1", "0"].includes(wanted)) {
-      throw new Error(`"${name}" is a checkbox: it takes true or false, not "${value}"`);
-    }
-    element.checked = ["true", "on", "checked", "1"].includes(wanted);
-    dispatchFieldEvents(element);
+    writeCheckboxField(element, value, name);
     return;
   }
 
