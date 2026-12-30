@@ -82,12 +82,17 @@ function tblColumnWidthField(): HTMLInputElement | null {
   return document.getElementById(TBL_COL_WIDTH) as HTMLInputElement | null;
 }
 
+/** Il campo della larghezza della colonna, o l'errore se la pagina non ce l'ha. */
+function requireTblColumnWidthField(): HTMLInputElement {
+  const field = tblColumnWidthField();
+  if (!field) throw new Error(`no control with id "${TBL_COL_WIDTH}" is in the page`);
+  return field;
+}
+
 const tblColumnWidth: UiCommandBehavior = {
   name: TBL_COL_WIDTH,
   run: () => {
-    const element = tblColumnWidthField();
-    if (!element) throw new Error(`no control with id "${TBL_COL_WIDTH}" is in the page`);
-    element.focus();
+    requireTblColumnWidthField().focus();
   },
   set: (value) => {
     const wanted = Number(String(value).replace(",", "."));
