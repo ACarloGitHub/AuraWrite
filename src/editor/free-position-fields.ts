@@ -114,6 +114,11 @@ function preview(view: EditorView, pos: number, x: number, y: number): void {
   const prefix = node ? prefixOf(node) : null;
   if (!prefix) return;
   for (const other of ALL_PREFIXES) showPair(other, other === prefix);
+  previewFields(prefix, x, y);
+}
+
+/** Write the dragged element's numbers without the focus guard of the bar. */
+function previewFields(prefix: string, x: number, y: number): void {
   const xField = input(`${prefix}-x`);
   const yField = input(`${prefix}-y`);
   if (xField && Number.isFinite(x)) xField.value = offsetText(x);
