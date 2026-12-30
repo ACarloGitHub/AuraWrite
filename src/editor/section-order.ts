@@ -84,20 +84,16 @@ export function resolveSection(
     }
   }
 
-  const matches = parent
-    ? named.filter((section) => (section.parent_id ?? null) === parent.id)
-    : named;
-  if (matches.length === 0) {
-    return { ok: false, reason: `"${parent!.name}" has no section named "${wanted}".` };
-  }
-  if (!parent && matches.length > 1) {
+  if (named.length > 1) {
     return {
       ok: false,
-      reason: `${matches.length} sections are named "${wanted}": say which parent with "to".`,
+      reason: parent
+        ? `${named.length} sections are named "${wanted}": the move is ambiguous.`
+        : `${named.length} sections are named "${wanted}": say which parent with "to".`,
     };
   }
 
-  const section = matches[0];
+  const section = named[0];
   const parentId = parent ? parent.id : (section.parent_id ?? null);
 
   const siblings = list
