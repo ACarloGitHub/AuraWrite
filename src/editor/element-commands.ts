@@ -106,6 +106,15 @@ function fillEmptyDoc(tr: Transaction, paragraph: NodeType | undefined): Transac
   return tr;
 }
 
+/** The transaction that removes `info` and gives the empty document its paragraph. */
+function deleteElementTransaction(
+  tr: Transaction,
+  info: SelectedElementInfo,
+  paragraph: NodeType | undefined,
+): Transaction {
+  return fillEmptyDoc(tr.delete(info.pos, info.pos + info.node.nodeSize), paragraph);
+}
+
 /**
  * Delete the selected element, whatever kind it is. One command for the ONE
  * delete button of the bar: the element is removed with everything it carries,
@@ -115,8 +124,7 @@ export function removeSelectedElement(view: EditorView, names: readonly string[]
   const info = getSelectedElement(view, names);
   if (!info) return false;
   const { paragraph } = view.state.schema.nodes;
-  let tr = view.state.tr.delete(info.pos, info.pos + info.node.nodeSize);
-  tr = fillEmptyDoc(tr, paragraph);
+  const tr = deleteElementTransaction(view.state.tr, info, paragraph);
   view.dispatch(tr);
   view.focus();
   return true;
