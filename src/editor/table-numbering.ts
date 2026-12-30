@@ -69,6 +69,11 @@ function wordsOf(text: string): string {
   return text.replace(LEADING_NUMBER, "");
 }
 
+function leadingNumberLength(text: string): number {
+  const match = LEADING_NUMBER.exec(text);
+  return match ? match[0].length : 0;
+}
+
 /** Write the numbers the titles are missing or carrying wrong. */
 export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   const numbers = tableTitleNumbers(doc);
@@ -84,8 +89,7 @@ export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
     const text = node.textContent;
     const prefix = desiredPrefix(number, wordsOf(text));
     if (text.startsWith(prefix)) continue;
-    const match = LEADING_NUMBER.exec(text);
-    edits.push({ pos, cut: match ? match[0].length : 0, insert: prefix });
+    edits.push({ pos, cut: leadingNumberLength(text), insert: prefix });
   }
 
   // A title whose table has gone is no title any more: it keeps its words and
@@ -94,8 +98,8 @@ export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
     if (node.isText || node.type.name === "table") return false;
     if (!isTitleParagraph(node)) return true;
     if (numbered.has(pos)) return true;
-    const match = LEADING_NUMBER.exec(node.textContent);
-    if (match) edits.push({ pos, cut: match[0].length, insert: "" });
+    const cut = leadingNumberLength(node.textContent);
+    if (cut > 0) edits.push({ pos, cut, insert: "" });
     return false;
   });
 
