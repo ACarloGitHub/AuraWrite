@@ -60,6 +60,12 @@ function showPair(prefix: string, visible: boolean): void {
   if (yWrap) yWrap.hidden = !visible;
 }
 
+/** The element's own width: the attribute when the table names one, else the painted box. */
+function elementWidthOf(view: EditorView, node: PMNode, pos: number): number {
+  const dom = view.nodeDOM(pos);
+  return freeElementWidth(node) ?? (dom instanceof HTMLElement ? Math.round(dom.offsetWidth) : 0);
+}
+
 /** Fill the pair of one prefix, and hide every pair that is not this element's. */
 function paint(
   view: EditorView,
@@ -73,9 +79,7 @@ function paint(
   if (!node || !spec || !mine) return;
 
   const column = textColumn(view.dom as HTMLElement);
-  const dom = view.nodeDOM(pos);
-  const width =
-    freeElementWidth(node) ?? (dom instanceof HTMLElement ? Math.round(dom.offsetWidth) : 0);
+  const width = elementWidthOf(view, node, pos);
   const x = input(`${prefix}-x`);
   // A field being typed in is left alone: rewriting it under the caret would cut
   // the number in half at the first transaction.
