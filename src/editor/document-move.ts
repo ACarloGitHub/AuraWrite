@@ -22,6 +22,11 @@ function sectionDocuments(docs: readonly Document[], sectionId: string, excludeI
     .sort((a, b) => a.order_index - b.order_index);
 }
 
+/** The [id, order] pairs of a list, numbered from zero. */
+function orderPairs(docs: readonly Document[]): [string, number][] {
+  return docs.map((d, i) => [d.id, i] as [string, number]);
+}
+
 /** Write the move: `index` is 0-based among the destination section's documents. */
 export async function moveDocumentTo(docId: string, toSectionId: string, index: number): Promise<boolean> {
   const doc = documents.find((d) => d.id === docId);
@@ -31,10 +36,10 @@ export async function moveDocumentTo(docId: string, toSectionId: string, index: 
   const at = Math.max(0, Math.min(destination.length, Math.round(index)));
   destination.splice(at, 0, doc);
   try {
-    await updateDocumentsOrder(destination.map((d, i) => [d.id, i] as [string, number]));
+    await updateDocumentsOrder(orderPairs(destination));
     if (fromSectionId !== toSectionId) {
       const origin = sectionDocuments(documents, fromSectionId, docId);
-      await updateDocumentsOrder(origin.map((d, i) => [d.id, i] as [string, number]));
+      await updateDocumentsOrder(orderPairs(origin));
       doc.section_id = toSectionId;
       doc.order_index = at;
       doc.updated_at = Date.now();
