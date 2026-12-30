@@ -66,6 +66,20 @@ function documentsInSection(
   return { ok: true, named: filtered };
 }
 
+/** The one document a list names, or the ambiguity reason. */
+function singleDocument(
+  named: readonly Document[],
+  wanted: string,
+): { ok: true; doc: Document } | { ok: false; reason: string } {
+  if (named.length > 1) {
+    return {
+      ok: false,
+      reason: `${named.length} documents are titled "${wanted}": say which section contains it with "from".`,
+    };
+  }
+  return { ok: true, doc: named[0] };
+}
+
 /**
  * Find the document `title` refers to and where it goes.
  *
@@ -94,13 +108,9 @@ export function resolveDocument(
     if (!narrowed.ok) return narrowed;
     named = narrowed.named;
   }
-  if (named.length > 1) {
-    return {
-      ok: false,
-      reason: `${named.length} documents are titled "${wanted}": say which section contains it with "from".`,
-    };
-  }
-  const doc = named[0];
+  const matched = singleDocument(named, wanted);
+  if (!matched.ok) return matched;
+  const doc = matched.doc;
 
   let destination: Section | undefined;
   const wantedTo = (toSectionName ?? "").trim();
