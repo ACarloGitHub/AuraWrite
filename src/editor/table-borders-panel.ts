@@ -121,6 +121,15 @@ function bindPanelEscape(view: EditorView, element: HTMLElement): void {
   });
 }
 
+function bindOutsideClick(element: HTMLElement): void {
+  document.addEventListener("mousedown", (event) => {
+    if (element.classList.contains("hidden")) return;
+    const target = event.target as HTMLElement;
+    if (element.contains(target) || target.closest("#tbl-borders")) return;
+    hideBordersPanel();
+  });
+}
+
 function ensurePanel(view: EditorView): HTMLElement {
   if (panel) return panel;
 
@@ -135,13 +144,7 @@ function ensurePanel(view: EditorView): HTMLElement {
   bindPresetClicks(view, panel);
   bindPenFields();
   bindPanelEscape(view, panel);
-
-  document.addEventListener("mousedown", (event) => {
-    if (!panel || panel.classList.contains("hidden")) return;
-    const target = event.target as HTMLElement;
-    if (panel.contains(target) || target.closest("#tbl-borders")) return;
-    hideBordersPanel();
-  });
+  bindOutsideClick(panel);
 
   return panel;
 }
