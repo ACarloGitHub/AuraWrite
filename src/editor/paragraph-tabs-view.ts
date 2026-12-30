@@ -13,7 +13,7 @@
 import { Plugin, PluginKey } from "prosemirror-state";
 import type { EditorState } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
-import { getContentWidth, tabAdvancesFor } from "./pagination-cassie";
+import { getContentWidth, tabAdvancesFor, type TabPlacement } from "./pagination-cassie";
 import { getMargins } from "./pagination-state";
 
 const tabKey = new PluginKey<DecorationSet>("aw-tab-stops");
@@ -26,6 +26,17 @@ interface Cache {
 
 const cache: Cache = { doc: null, width: -1, set: DecorationSet.empty };
 
+/** The inline decoration of one tab: width rounded to two decimals, leader when set. */
+function tabDecoration(a: TabPlacement): Decoration {
+  const px = Math.round(a.widthPx * 100) / 100;
+  const attrs: Record<string, string> = {
+    class: a.leader ? "aw-tab aw-tab--leader" : "aw-tab",
+    style: a.leader ? `width: ${px}px; --aw-leader-w: ${px}px` : `width: ${px}px`,
+  };
+  if (a.leader) attrs["data-leader"] = a.leader;
+  return Decoration.inline(a.pos, a.pos + 1, attrs);
+}
+
 function build(state: EditorState): DecorationSet {
   const width = getContentWidth(getMargins());
   if (cache.doc === state.doc && cache.width === width) return cache.set;
@@ -33,13 +44,7 @@ function build(state: EditorState): DecorationSet {
   state.doc.forEach((node, offset) => {
     if (!node.textContent.includes("\t")) return;
     for (const a of tabAdvancesFor(node, width, offset)) {
-      const px = Math.round(a.widthPx * 100) / 100;
-      const attrs: Record<string, string> = {
-        class: a.leader ? "aw-tab aw-tab--leader" : "aw-tab",
-        style: a.leader ? `width: ${px}px; --aw-leader-w: ${px}px` : `width: ${px}px`,
-      };
-      if (a.leader) attrs["data-leader"] = a.leader;
-      decorations.push(Decoration.inline(a.pos, a.pos + 1, attrs));
+      decorations.push(tabDecoration(a));
     }
   });
   cache.doc = state.doc;
