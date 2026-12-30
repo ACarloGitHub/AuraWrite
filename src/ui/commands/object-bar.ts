@@ -98,6 +98,13 @@ function columnPercentOf(value: string | number): number {
   return wanted;
 }
 
+/** Lo stato della larghezza: `empty` o il valore (o `not in the page` se il campo manca). */
+function tblColumnWidthState(): string {
+  const field = tblColumnWidthField();
+  if (!field) return "not in the page";
+  return field.value === "" ? "empty" : field.value;
+}
+
 const tblColumnWidth: UiCommandBehavior = {
   name: TBL_COL_WIDTH,
   run: () => {
@@ -106,11 +113,7 @@ const tblColumnWidth: UiCommandBehavior = {
   set: (value) => {
     setInputValue(TBL_COL_WIDTH, columnPercentOf(value));
   },
-  state: () => {
-    const field = tblColumnWidthField();
-    if (!field) return "not in the page";
-    return field.value === "" ? "empty" : field.value;
-  },
+  state: tblColumnWidthState,
 };
 
 export const OBJECT_BAR_COMMANDS: UiCommandBehavior[] = [
