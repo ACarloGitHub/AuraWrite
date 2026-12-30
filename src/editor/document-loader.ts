@@ -60,6 +60,11 @@ function createViewState(view: EditorView, doc?: PMNode): EditorState {
   });
 }
 
+function mountDocumentState(view: EditorView, doc?: PMNode): void {
+  view.updateState(createViewState(view, doc));
+  askForBandMeasurement(view);
+}
+
 /**
  * Put exactly this document in front of the writer, and ask again for the space
  * its free elements reserve to the text. The two things are one step on purpose:
@@ -72,8 +77,7 @@ export function installDocument(view: EditorView, doc: PMNode, language: string 
   // change: no cell is rewritten here.
   installDocumentLanguage(language);
   const opened = prepareOpenedDocument(doc);
-  view.updateState(createViewState(view, opened));
-  askForBandMeasurement(view);
+  mountDocumentState(view, opened);
 }
 
 /** Show an empty document (File > New, and a file whose folder was deleted). */
@@ -82,8 +86,7 @@ export function installEmptyDocument(view: EditorView): void {
   // on, and a document that never had one must not find one (27-11).
   clearPageDecor();
   installDocumentLanguage(null);
-  view.updateState(createViewState(view));
-  askForBandMeasurement(view);
+  mountDocumentState(view);
 }
 
 /** Make the editor show exactly this stored text, through the one door. */
