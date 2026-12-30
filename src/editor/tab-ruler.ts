@@ -87,6 +87,11 @@ function sheetLeftOf(host: HTMLElement, hostRect: DOMRect, visualWidth: number):
     : hostRect.left + (hostRect.width - visualWidth) / 2;
 }
 
+function leftEndWidthOf(ruler: HTMLElement): number {
+  const leftEnd = ruler.querySelector<HTMLElement>(".tab-ruler__left");
+  return leftEnd?.offsetWidth ?? 0;
+}
+
 /** Place the ruler and hand the page width to the tab model. */
 export function syncTabRuler(view: EditorView): void {
   currentView = view;
@@ -118,8 +123,7 @@ export function syncTabRuler(view: EditorView): void {
   // It is visible before the end widths are measured: the row owner has just
   // removed the hidden attribute. A hidden element would report zero width and
   // the ruler would start under its own left buttons.
-  const leftEnd = ruler.querySelector<HTMLElement>(".tab-ruler__left");
-  const leftWidth = leftEnd?.offsetWidth ?? 0;
+  const leftWidth = leftEndWidthOf(ruler);
   const geometryChanged =
     Math.abs(contentCm - lastContentCm) > 0.01 ||
     Math.abs(originCm - lastOriginCm) > 0.01 ||
