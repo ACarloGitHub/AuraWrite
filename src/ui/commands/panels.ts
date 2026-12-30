@@ -56,7 +56,7 @@ function panelCloseCommand(name: string, panel: RailPanel): UiCommandBehavior {
     run: () => {
       setPanelOpen(panel, false);
     },
-    state: () => (isPanelOpen(panel) ? "open" : "closed"),
+    state: () => railStateOf(panel),
   };
 }
 
@@ -71,6 +71,11 @@ function panelOpenValueOf(id: string, value: string | number): boolean {
   return wanted === "open";
 }
 
+/** Lo stato di un pannello laterale: open o closed. */
+function railStateOf(panel: RailPanel): string {
+  return isPanelOpen(panel) ? "open" : "closed";
+}
+
 const PANEL_COMMANDS: UiCommandBehavior[] = [
   ...RAIL.map(({ id, panel }) => ({
     name: id,
@@ -80,7 +85,7 @@ const PANEL_COMMANDS: UiCommandBehavior[] = [
     set: (value: string | number) => {
       setPanelOpen(panel, panelOpenValueOf(id, value));
     },
-    state: () => (isPanelOpen(panel) ? "open" : "closed"),
+    state: () => railStateOf(panel),
   })),
   panelCloseCommand("ai-close", "ai"),
   panelCloseCommand("mcp-close", "mcp"),
