@@ -92,6 +92,19 @@ function forgetEvicted(evicted: EvictedRow[], id: string): void {
   if (index >= 0) evicted.splice(index, 1);
 }
 
+function restoreLastEvicted(
+  evicted: EvictedRow[],
+  place: string[],
+  ages: Map<string, number>,
+  nextAge: number
+): boolean {
+  const back = evicted.pop();
+  if (back === undefined) return false;
+  ages.set(back.id, nextAge);
+  placeAt(place, back.id, back.index);
+  return true;
+}
+
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const category = new Map(rows.map((row) => [row.id, row.category]));
   /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
@@ -147,11 +160,8 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
       return;
     }
     removeVisible(place, id);
-    const back = evicted.pop();
-    if (back !== undefined) {
-      age.set(back.id, ++clock);
-      placeAt(place, back.id, back.index);
-    }
+    const nextAge = clock + 1;
+    if (restoreLastEvicted(evicted, place, age, nextAge)) clock = nextAge;
   };
 
   const hide = (id: string): void => {
