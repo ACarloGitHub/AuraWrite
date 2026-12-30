@@ -80,6 +80,13 @@ function rulerMetrics(view: EditorView): {
   return { contentCm, originCm, pageCm, scale, visualWidth };
 }
 
+function sheetLeftOf(host: HTMLElement, hostRect: DOMRect, visualWidth: number): number {
+  const page = host.querySelector<HTMLElement>(".is-cassie-paged");
+  return page
+    ? page.getBoundingClientRect().left
+    : hostRect.left + (hostRect.width - visualWidth) / 2;
+}
+
 /** Place the ruler and hand the page width to the tab model. */
 export function syncTabRuler(view: EditorView): void {
   currentView = view;
@@ -106,10 +113,7 @@ export function syncTabRuler(view: EditorView): void {
   const { contentCm, originCm, pageCm, scale, visualWidth } = rulerMetrics(view);
   setTabRulerGeometry(contentCm, originCm, pageCm);
 
-  const page = host.querySelector<HTMLElement>(".is-cassie-paged");
-  const sheetLeft = page
-    ? page.getBoundingClientRect().left
-    : hostRect.left + (hostRect.width - visualWidth) / 2;
+  const sheetLeft = sheetLeftOf(host, hostRect, visualWidth);
 
   // It is visible before the end widths are measured: the row owner has just
   // removed the hidden attribute. A hidden element would report zero width and
