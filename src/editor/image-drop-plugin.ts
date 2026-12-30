@@ -18,6 +18,13 @@ function imageFilesOf(files: FileList): File[] {
   );
 }
 
+/** The pasted items that are image files. */
+function imageItemsOf(items: DataTransferItemList): DataTransferItem[] {
+  return Array.from(items).filter(
+    (item) => item.kind === "file" && item.type.startsWith("image/")
+  );
+}
+
 export function createImageDropPlugin() {
   return new Plugin({
     key: imageDropPluginKey,
@@ -54,9 +61,7 @@ export function createImagePastePlugin() {
         paste(view: EditorView, event: ClipboardEvent) {
           const items = event.clipboardData?.items;
           if (!items) return false;
-          const imageItems = Array.from(items).filter(
-            (item) => item.kind === "file" && item.type.startsWith("image/")
-          );
+          const imageItems = imageItemsOf(items);
           if (imageItems.length === 0) return false;
           event.preventDefault();
           (async () => {
