@@ -59,6 +59,11 @@ export function sectionById(id: string): Section | undefined {
   return sections.find((s) => s.id === id);
 }
 
+/** La sezione genitore, se il legame c'è ed esiste nell'elenco. */
+function parentSectionOf(section: Section): Section | undefined {
+  return section.parent_id ? sectionById(section.parent_id) : undefined;
+}
+
 export function childSectionsOf(parentId: string | null): Section[] {
   return sections
     .filter((s) => (s.parent_id ?? null) === parentId)
@@ -70,7 +75,7 @@ export function computeDepth(id: string): number {
   let n = sectionById(id);
   while (n && n.parent_id) {
     d++;
-    n = sectionById(n.parent_id);
+    n = parentSectionOf(n);
   }
   return d;
 }
@@ -85,7 +90,7 @@ export function isDescendantOf(ancestorId: string, candidateId: string): boolean
   let n = sectionById(candidateId);
   while (n && n.parent_id) {
     if (n.parent_id === ancestorId) return true;
-    n = sectionById(n.parent_id);
+    n = parentSectionOf(n);
   }
   return false;
 }
