@@ -51,6 +51,17 @@ function oldestAmong(ids: readonly string[], ages: ReadonlyMap<string, number>):
   }, null);
 }
 
+function evictionVictim(
+  place: readonly string[],
+  arrival: string,
+  category: ReadonlyMap<string, RowCategory>,
+  ages: ReadonlyMap<string, number>
+): string | null {
+  const others = place.filter((id) => id !== arrival);
+  const sameCategory = others.filter((id) => category.get(id) === category.get(arrival));
+  return oldestAmong(sameCategory.length > 0 ? sameCategory : others, ages);
+}
+
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const category = new Map(rows.map((row) => [row.id, row.category]));
   /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
@@ -77,9 +88,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   /** Fa posto a una riga appena arrivata: esce la vittima e l'arrivata ne prende il posto. */
   const makeRoom = (arrival: string): void => {
     if (place.length <= MAX_VISIBLE_ROWS) return;
-    const others = place.filter((id) => id !== arrival);
-    const sameCategory = others.filter((id) => category.get(id) === category.get(arrival));
-    const victim = oldestAmong(sameCategory.length > 0 ? sameCategory : others, age);
+    const victim = evictionVictim(place, arrival, category, age);
     if (victim === null) return;
 
     const arrivalIndex = place.indexOf(arrival);
