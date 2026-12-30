@@ -9,7 +9,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Fragment, Node as PMNode } from "prosemirror-model";
+import { Fragment, Node as PMNode, type NodeType, type Schema } from "prosemirror-model";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 
@@ -29,6 +29,24 @@ function figureAttrsFromImage(image: PMNode): Record<string, unknown> {
   delete attrs.caption;
   delete attrs.captionMemory;
   return attrs;
+}
+
+/**
+ * The hidden caption left its text on the image: restore it, so show/hide
+ * never loses a word.
+ */
+function captionFragment(schema: Schema, paragraph: NodeType, image: PMNode): Fragment {
+  const memory = String(image.attrs.captionMemory ?? "");
+  if (memory) {
+    let content: Fragment | undefined;
+    try {
+      content = Fragment.fromJSON(schema, JSON.parse(memory));
+    } catch {
+      content = undefined;
+    }
+    if (content && content.size > 0) return content;
+  }
+  return Fragment.from([paragraph.create()]);
 }
 
 /**
@@ -64,19 +82,7 @@ export function addCaptionToImage(view: EditorView, focus = true): boolean {
   if (!figureType || !paragraph) return false;
 
   const figAttrs = figureAttrsFromImage(image);
-
-  // The hidden caption left its text on the image: restore it, so show/hide
-  // never loses a word.
-  let content: Fragment | undefined;
-  const memory = String(image.attrs.captionMemory ?? "");
-  if (memory) {
-    try {
-      content = Fragment.fromJSON(schema, JSON.parse(memory));
-    } catch {
-      content = undefined;
-    }
-  }
-  if (!content || content.size === 0) content = Fragment.from([paragraph.create()]);
+  const content = captionFragment(schema, paragraph, image);
 
   let figure: PMNode;
   try {
