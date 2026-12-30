@@ -97,9 +97,16 @@ function bindShadowNumberField(
   });
 }
 
+function bindShadowColorField(view: EditorView): void {
+  const shadowColor = el<HTMLInputElement>("img-shadow-color");
+  shadowColor?.addEventListener("input", () => {
+    if (!shadowColor.value) return;
+    void setImageStyleAttrs(view, { shadowColor: shadowColor.value, shadowEnabled: true });
+  });
+}
+
 /** Bind the Style section controls once. */
 export function setupImageStyleToolbar(view: EditorView): void {
-  const shadowColor = el<HTMLInputElement>("img-shadow-color");
 
   // Radius
   bindRadiusField(view);
@@ -121,10 +128,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
   bindShadowNumberField(view, "img-shadow-opacity", "shadowOpacity", 0, 100);
   bindShadowNumberField(view, "img-shadow-angle", "shadowAngle", 0, 359);
 
-  shadowColor?.addEventListener("input", () => {
-    if (!shadowColor.value) return;
-    void setImageStyleAttrs(view, { shadowColor: shadowColor.value, shadowEnabled: true });
-  });
+  bindShadowColorField(view);
 }
 
 /** Refresh the Style section values for the currently selected image. */
