@@ -25,10 +25,14 @@ export const PROJECT_SORT_OPTIONS: ProjectSortOption[] = [
 
 const STORAGE_KEY = "aurawrite-project-sort";
 
-export function getProjectSortMode(): ProjectSortMode {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  const found = PROJECT_SORT_OPTIONS.find((o) => o.value === saved);
+/** The mode the stored value names, or the default when it is missing or unknown. */
+function modeFrom(value: string | null): ProjectSortMode {
+  const found = PROJECT_SORT_OPTIONS.find((o) => o.value === value);
   return found ? found.value : "date-desc";
+}
+
+export function getProjectSortMode(): ProjectSortMode {
+  return modeFrom(localStorage.getItem(STORAGE_KEY));
 }
 
 export function setProjectSortMode(mode: ProjectSortMode): void {
