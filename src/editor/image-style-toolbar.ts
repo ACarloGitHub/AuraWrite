@@ -29,9 +29,21 @@ function bindRadiusField(view: EditorView): void {
   });
 }
 
+function bindBorderStyleField(view: EditorView): void {
+  const borderStyle = el<HTMLSelectElement>("img-border-style");
+  borderStyle?.addEventListener("change", async () => {
+    const info = await getSelectedImage(view);
+    if (!info) return;
+    const patch: Record<string, unknown> = { borderStyle: borderStyle.value };
+    if (borderStyle.value !== "none" && !(info.node.attrs.borderWidth > 0)) {
+      patch.borderWidth = 2;
+    }
+    void setImageStyleAttrs(view, patch);
+  });
+}
+
 /** Bind the Style section controls once. */
 export function setupImageStyleToolbar(view: EditorView): void {
-  const borderStyle = el<HTMLSelectElement>("img-border-style");
   const borderWidth = el<HTMLInputElement>("img-border-width");
   const borderColor = el<HTMLInputElement>("img-border-color");
   const frameEffect = el<HTMLSelectElement>("img-frame-effect");
@@ -46,15 +58,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
   bindRadiusField(view);
 
   // Border style: choosing a style with width still 0 gives a sensible default
-  borderStyle?.addEventListener("change", async () => {
-    const info = await getSelectedImage(view);
-    if (!info) return;
-    const patch: Record<string, unknown> = { borderStyle: borderStyle.value };
-    if (borderStyle.value !== "none" && !(info.node.attrs.borderWidth > 0)) {
-      patch.borderWidth = 2;
-    }
-    void setImageStyleAttrs(view, patch);
-  });
+  bindBorderStyleField(view);
 
   // Border width: setting a width with no style picks solid
   borderWidth?.addEventListener("change", async () => {
