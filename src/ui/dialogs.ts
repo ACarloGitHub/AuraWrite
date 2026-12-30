@@ -40,6 +40,19 @@ function nameDialogMarkup(title: string, label: string, value: string, confirm: 
     `;
 }
 
+function confirmDialogMarkup(title: string, message: string, confirmLabel: string): string {
+  return `
+      <div class="save-dialog">
+        <h3>${escapeHtml(title)}</h3>
+        <p>${escapeHtml(message)}</p>
+        <div class="save-dialog-buttons">
+          <button class="save-dialog-btn" data-cmd="confirm-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
+          <button class="save-dialog-btn danger" data-cmd="confirm-dialog" data-cmd-key="confirm" data-action="confirm">${escapeHtml(confirmLabel)}</button>
+        </div>
+      </div>
+    `;
+}
+
 export function showNameDialog(options: {
   title: string;
   label: string;
@@ -97,16 +110,7 @@ export function showConfirmDialog(
   confirmLabel = "OK",
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    const overlay = createDialogOverlay(`
-      <div class="save-dialog">
-        <h3>${escapeHtml(title)}</h3>
-        <p>${escapeHtml(message)}</p>
-        <div class="save-dialog-buttons">
-          <button class="save-dialog-btn" data-cmd="confirm-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn danger" data-cmd="confirm-dialog" data-cmd-key="confirm" data-action="confirm">${escapeHtml(confirmLabel)}</button>
-        </div>
-      </div>
-    `);
+    const overlay = createDialogOverlay(confirmDialogMarkup(title, message, confirmLabel));
 
     // Handle button clicks
     overlay.querySelectorAll('.save-dialog-btn').forEach(btn => {
