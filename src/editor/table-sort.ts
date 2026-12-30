@@ -82,6 +82,11 @@ function keyTextOf(row: PMNode, column: number): string | null {
   return null;
 }
 
+/** Una cella che copre più righe: la riga non si può ordinare. */
+function hasVerticalMerge(row: PMNode): boolean {
+  return rowCells(row).some(({ rowspan }) => rowspan > 1);
+}
+
 /**
  * La tabella con le righe di corpo ordinate, o `null` quando non si può: colonna
  * che non esiste, tabella con celle unite in verticale.
@@ -96,7 +101,7 @@ export function sortTableRows(table: PMNode, spec: SortSpec): PMNode | null {
   // Una cella che copre più righe tiene insieme righe che l'ordinamento vorrebbe
   // separate: qui non si prova nemmeno.
   for (const row of body) {
-    for (const { rowspan } of rowCells(row)) if (rowspan > 1) return null;
+    if (hasVerticalMerge(row)) return null;
   }
   if (spec.column < 0 || spec.column >= TableMap.get(table).width) return null;
 
