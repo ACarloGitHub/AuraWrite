@@ -80,6 +80,26 @@ function singleDocument(
   return { ok: true, doc: named[0] };
 }
 
+/** The destination section: the one named `toName`, or the one that holds the document. */
+function destinationOf(
+  sections: readonly Section[],
+  doc: Document,
+  toName: string,
+): { ok: true; section: Section } | { ok: false; reason: string } {
+  let destination: Section | undefined;
+  if (toName) {
+    const to = sectionNamed(sections, toName);
+    if (!to.ok) return to;
+    destination = to.section;
+  } else {
+    destination = sections.find((section) => section.id === doc.section_id);
+  }
+  if (!destination) {
+    return { ok: false, reason: `The section that contains "${doc.title}" is no longer in the project.` };
+  }
+  return { ok: true, section: destination };
+}
+
 /**
  * Find the document `title` refers to and where it goes.
  *
@@ -112,18 +132,10 @@ export function resolveDocument(
   if (!matched.ok) return matched;
   const doc = matched.doc;
 
-  let destination: Section | undefined;
   const wantedTo = (toSectionName ?? "").trim();
-  if (wantedTo) {
-    const to = sectionNamed(sections, wantedTo);
-    if (!to.ok) return to;
-    destination = to.section;
-  } else {
-    destination = sections.find((section) => section.id === doc.section_id);
-  }
-  if (!destination) {
-    return { ok: false, reason: `The section that contains "${doc.title}" is no longer in the project.` };
-  }
+  const dest = destinationOf(sections, doc, wantedTo);
+  if (!dest.ok) return dest;
+  const destination = dest.section;
 
   const siblings = docs
     .filter((other) => other.section_id === destination!.id && other.id !== doc.id)
