@@ -52,6 +52,15 @@ function draggedHeight(startHeight: number, startY: number, clientY: number): nu
   return Math.max(MIN_ROW_PX, Math.round(startHeight + (clientY - startY)));
 }
 
+/** Scrive `rowHeight` sulla riga a `rowPos`, solo se il valore cambia. */
+function applyRowHeight(view: EditorView, rowPos: number, height: number): void {
+  const { state } = view;
+  const node = state.doc.nodeAt(rowPos);
+  if (!node || node.type.name !== "table_row") return;
+  if (node.attrs.rowHeight === height) return;
+  view.dispatch(state.tr.setNodeMarkup(rowPos, undefined, { ...node.attrs, rowHeight: height }));
+}
+
 export function createRowHeightPlugin(): Plugin {
   let drag: Drag | null = null;
 
@@ -59,12 +68,7 @@ export function createRowHeightPlugin(): Plugin {
     if (!drag) return;
     event.preventDefault();
     const height = draggedHeight(drag.startHeight, drag.startY, event.clientY);
-    const { view } = drag;
-    const { state } = view;
-    const node = state.doc.nodeAt(drag.rowPos);
-    if (!node || node.type.name !== "table_row") return;
-    if (node.attrs.rowHeight === height) return;
-    view.dispatch(state.tr.setNodeMarkup(drag.rowPos, undefined, { ...node.attrs, rowHeight: height }));
+    applyRowHeight(drag.view, drag.rowPos, height);
   };
 
   const onUp = (): void => {
