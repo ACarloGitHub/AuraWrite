@@ -43,14 +43,18 @@ export function columnWeights(table: PMNode): (number | null)[] {
   return weights;
 }
 
+function positiveWeight(weight: number | null): weight is number {
+  return weight !== null && weight > 0;
+}
+
 /** The widths as percentages of the text column, summing to 100. */
 export function columnPercents(weights: (number | null)[]): number[] {
   const count = weights.length;
   if (count === 0) return [];
-  const known = weights.filter((weight): weight is number => weight !== null && weight > 0);
+  const known = weights.filter(positiveWeight);
   if (known.length === 0) return weights.map(() => 100 / count);
   const average = known.reduce((sum, weight) => sum + weight, 0) / known.length;
-  const filled = weights.map((weight) => (weight !== null && weight > 0 ? weight : average));
+  const filled = weights.map((weight) => (positiveWeight(weight) ? weight : average));
   const total = filled.reduce((sum, weight) => sum + weight, 0);
   return filled.map((weight) => (weight / total) * 100);
 }
