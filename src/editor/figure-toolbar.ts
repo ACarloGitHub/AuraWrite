@@ -44,9 +44,15 @@ function patchFigure(view: EditorView, patch: Record<string, unknown>): void {
   void setFigureAttrs(view, patch);
 }
 
+function bindLayoutField(view: EditorView): void {
+  const layout = el<HTMLSelectElement>("fig-caption-layout");
+  layout?.addEventListener("change", () => {
+    patchFigure(view, { captionLayout: layout.value });
+  });
+}
+
 /** Bind the caption section controls once. */
 export function setupFigureToolbar(view: EditorView): void {
-  const layout = el<HTMLSelectElement>("fig-caption-layout");
   const gap = el<HTMLInputElement>("fig-caption-gap");
   const addCaption = el("img-add-caption");
   const captionBg = el<HTMLInputElement>("img-caption-bg");
@@ -54,9 +60,7 @@ export function setupFigureToolbar(view: EditorView): void {
   const padTop = el<HTMLInputElement>("img-caption-pad-top");
   const padBottom = el<HTMLInputElement>("img-caption-pad-bottom");
 
-  layout?.addEventListener("change", () => {
-    patchFigure(view, { captionLayout: layout.value });
-  });
+  bindLayoutField(view);
 
   gap?.addEventListener("change", () => {
     const v = parseIntOrNaN(gap.value);
