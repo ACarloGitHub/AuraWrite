@@ -75,22 +75,24 @@ const FIELDS: readonly string[] = [
   "tbl-valign",
 ];
 
+const TBL_COL_WIDTH = "tbl-col-width";
+
 const tblColumnWidth: UiCommandBehavior = {
-  name: "tbl-col-width",
+  name: TBL_COL_WIDTH,
   run: () => {
-    const element = document.getElementById("tbl-col-width");
-    if (!element) throw new Error(`no control with id "tbl-col-width" is in the page`);
+    const element = document.getElementById(TBL_COL_WIDTH);
+    if (!element) throw new Error(`no control with id "${TBL_COL_WIDTH}" is in the page`);
     (element as HTMLElement).focus();
   },
   set: (value) => {
     const wanted = Number(String(value).replace(",", "."));
     if (!Number.isFinite(wanted) || wanted < 5 || wanted > 95) {
-      throw new Error(`"tbl-col-width" takes a percentage from 5 to 95, not "${value}"`);
+      throw new Error(`"${TBL_COL_WIDTH}" takes a percentage from 5 to 95, not "${value}"`);
     }
-    setInputValue("tbl-col-width", wanted);
+    setInputValue(TBL_COL_WIDTH, wanted);
   },
   state: () => {
-    const field = document.getElementById("tbl-col-width") as HTMLInputElement | null;
+    const field = document.getElementById(TBL_COL_WIDTH) as HTMLInputElement | null;
     if (!field) return "not in the page";
     return field.value === "" ? "empty" : field.value;
   },
