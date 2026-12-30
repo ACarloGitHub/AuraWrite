@@ -9,7 +9,7 @@
 
 import type { EditorView } from "prosemirror-view";
 import { Node as PMNode, type ResolvedPos, type Schema } from "prosemirror-model";
-import { NodeSelection, type Selection, type Transaction } from "prosemirror-state";
+import { NodeSelection, type EditorState, type Selection, type Transaction } from "prosemirror-state";
 
 export interface SelectedElementInfo {
   pos: number;
@@ -46,6 +46,17 @@ function isNodeSelectionAt(selection: Selection, pos: number): boolean {
   return selection instanceof NodeSelection && selection.from === pos;
 }
 
+/** The markup transaction for `pos`, keeping the NodeSelection on it when it had one. */
+function nodeAttrsTransaction(
+  state: EditorState,
+  pos: number,
+  attrs: Record<string, unknown>,
+): Transaction {
+  const tr = state.tr.setNodeMarkup(pos, undefined, attrs);
+  if (isNodeSelectionAt(state.selection, pos)) tr.setSelection(NodeSelection.create(tr.doc, pos));
+  return tr;
+}
+
 /**
  * `setNodeMarkup` guarded: returns false instead of throwing on schema drift.
  *
@@ -65,10 +76,7 @@ export function setNodeAttrs(
   attrs: Record<string, unknown>,
 ): boolean {
   try {
-    const selected = isNodeSelectionAt(view.state.selection, pos);
-    const tr = view.state.tr.setNodeMarkup(pos, undefined, attrs);
-    if (selected) tr.setSelection(NodeSelection.create(tr.doc, pos));
-    view.dispatch(tr);
+    view.dispatch(nodeAttrsTransaction(view.state, pos, attrs));
     return true;
   } catch {
     return false;
