@@ -82,16 +82,17 @@ function choiceOf<T extends string>(value: unknown, allowed: T[], fallback: T): 
   return allowed.includes(candidate) ? candidate : fallback;
 }
 
+function normalizedWidthPx(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const n = clampNum(value, BOX_WIDTH_MIN, BOX_WIDTH_MAX, NaN);
+  return isFinite(n) ? n : null;
+}
+
 /** Read raw node attrs into a complete, clamped box style object. */
 export function normalizeBoxStyle(raw: Record<string, unknown>): BoxStyleAttrs {
   const borderStyle = choiceOf(raw.borderStyle, BOX_BORDER_STYLES, DEFAULT_BOX_STYLE.borderStyle);
   const variant = choiceOf(raw.variant, BOX_VARIANTS, DEFAULT_BOX_STYLE.variant);
   const align = choiceOf(raw.align, BOX_ALIGNS, DEFAULT_BOX_STYLE.align);
-  let widthPx: number | null = null;
-  if (raw.widthPx !== null && raw.widthPx !== undefined && raw.widthPx !== "") {
-    const n = clampNum(raw.widthPx, BOX_WIDTH_MIN, BOX_WIDTH_MAX, NaN);
-    if (isFinite(n)) widthPx = n;
-  }
   return {
     variant,
     align,
@@ -100,7 +101,7 @@ export function normalizeBoxStyle(raw: Record<string, unknown>): BoxStyleAttrs {
     borderColor: clampColor(raw.borderColor, DEFAULT_BOX_STYLE.borderColor),
     borderStyle,
     cornerRadius: clampNum(raw.cornerRadius, 0, 100, DEFAULT_BOX_STYLE.cornerRadius),
-    widthPx,
+    widthPx: normalizedWidthPx(raw.widthPx),
   };
 }
 
