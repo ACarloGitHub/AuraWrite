@@ -131,6 +131,11 @@ export function setupImageStyleToolbar(view: EditorView): void {
   bindShadowColorField(view);
 }
 
+function writeField(id: string, value: string): void {
+  const control = el<HTMLInputElement | HTMLSelectElement>(id);
+  if (control) control.value = value;
+}
+
 /** Refresh the Style section values for the currently selected image. */
 export async function syncImageStyleControls(view: EditorView): Promise<void> {
   const info = await getSelectedImage(view);
@@ -138,20 +143,11 @@ export async function syncImageStyleControls(view: EditorView): Promise<void> {
 
   const a = info.node.attrs;
 
-  const radius = el<HTMLInputElement>("img-radius");
-  if (radius) radius.value = a.cornerRadius ? String(a.cornerRadius) : "";
-
-  const borderStyle = el<HTMLSelectElement>("img-border-style");
-  if (borderStyle) borderStyle.value = (a.borderStyle as string) || "none";
-
-  const borderWidth = el<HTMLInputElement>("img-border-width");
-  if (borderWidth) borderWidth.value = a.borderWidth ? String(a.borderWidth) : "";
-
-  const borderColor = el<HTMLInputElement>("img-border-color");
-  if (borderColor) borderColor.value = (a.borderColor as string) || "#333333";
-
-  const frameEffect = el<HTMLSelectElement>("img-frame-effect");
-  if (frameEffect) frameEffect.value = (a.frameEffect as string) || "none";
+  writeField("img-radius", a.cornerRadius ? String(a.cornerRadius) : "");
+  writeField("img-border-style", (a.borderStyle as string) || "none");
+  writeField("img-border-width", a.borderWidth ? String(a.borderWidth) : "");
+  writeField("img-border-color", (a.borderColor as string) || "#333333");
+  writeField("img-frame-effect", (a.frameEffect as string) || "none");
 
   const shadowToggle = el<HTMLButtonElement>("img-shadow-toggle");
   const enabled = !!a.shadowEnabled;
@@ -161,15 +157,10 @@ export async function syncImageStyleControls(view: EditorView): Promise<void> {
   if (fields) fields.hidden = !enabled;
 
   if (enabled) {
-    const distance = el<HTMLInputElement>("img-shadow-distance");
-    if (distance) distance.value = String(a.shadowDistance ?? "");
-    const blur = el<HTMLInputElement>("img-shadow-blur");
-    if (blur) blur.value = String(a.shadowBlur ?? "");
-    const opacity = el<HTMLInputElement>("img-shadow-opacity");
-    if (opacity) opacity.value = String(a.shadowOpacity ?? "");
-    const color = el<HTMLInputElement>("img-shadow-color");
-    if (color) color.value = (a.shadowColor as string) || "#000000";
-    const angle = el<HTMLInputElement>("img-shadow-angle");
-    if (angle) angle.value = String(a.shadowAngle ?? "");
+    writeField("img-shadow-distance", String(a.shadowDistance ?? ""));
+    writeField("img-shadow-blur", String(a.shadowBlur ?? ""));
+    writeField("img-shadow-opacity", String(a.shadowOpacity ?? ""));
+    writeField("img-shadow-color", (a.shadowColor as string) || "#000000");
+    writeField("img-shadow-angle", String(a.shadowAngle ?? ""));
   }
 }
