@@ -101,6 +101,13 @@ async function blocksFrom(path: string, view: EditorView): Promise<{ nodes: PMNo
   return { nodes: blocksFromText(format, text, schema), format };
 }
 
+/** Splice the blocks after the block the caret is in, in one transaction. */
+function insertAfterCaret(view: EditorView, nodes: PMNode[]): void {
+  const { $head } = view.state.selection;
+  const target = $head.after($head.depth);
+  view.dispatch(view.state.tr.insert(target, nodes));
+}
+
 /**
  * Insert a document from `path` after the block the caret is in.
  *
@@ -115,8 +122,6 @@ export async function insertDocumentFromPath(
   if (nodes.length === 0) {
     throw new Error(`The document "${fileNameOf(path)}" is empty: nothing to insert.`);
   }
-  const { $head } = view.state.selection;
-  const target = $head.after($head.depth);
-  view.dispatch(view.state.tr.insert(target, nodes));
+  insertAfterCaret(view, nodes);
   return { blocks: nodes.length, format };
 }
