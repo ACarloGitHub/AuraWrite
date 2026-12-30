@@ -60,6 +60,18 @@ function dashArrayOf(dash: string): string | null {
   return null;
 }
 
+function applyStrokeAttributes(path: SVGPathElement, params: BubbleLayout["params"]): void {
+  if (params.strokeWidth > 0) {
+    path.setAttribute("stroke", params.strokeColor);
+    path.setAttribute("stroke-width", String(params.strokeWidth));
+    path.setAttribute("stroke-linejoin", "round");
+    const dashArray = dashArrayOf(params.dash);
+    if (dashArray) path.setAttribute("stroke-dasharray", dashArray);
+  } else {
+    path.setAttribute("stroke", "none");
+  }
+}
+
 /**
  * Build the drawing of one balloon, in the element's own coordinates (the body
  * starts at `layout.bodyLeft`, `layout.bodyTop`).
@@ -88,15 +100,7 @@ export function buildBubbleSvg(
   // leaves the contour alone. The drawing sits BEHIND the text, so the paint
   // never covers the words.
   path.setAttribute("fill", params.fill || "none");
-  if (params.strokeWidth > 0) {
-    path.setAttribute("stroke", params.strokeColor);
-    path.setAttribute("stroke-width", String(params.strokeWidth));
-    path.setAttribute("stroke-linejoin", "round");
-    const dashArray = dashArrayOf(params.dash);
-    if (dashArray) path.setAttribute("stroke-dasharray", dashArray);
-  } else {
-    path.setAttribute("stroke", "none");
-  }
+  applyStrokeAttributes(path, params);
   layer.appendChild(path);
   return svg;
 }
