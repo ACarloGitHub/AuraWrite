@@ -52,6 +52,14 @@ function prefixOf(node: PMNode): string | null {
   return kind ? (PREFIXES[kind] ?? null) : null;
 }
 
+/** Show or hide the label of one X/Y pair (the label travels with its field). */
+function showPair(prefix: string, visible: boolean): void {
+  const xWrap = wrapper(`${prefix}-x-field`);
+  const yWrap = wrapper(`${prefix}-y-field`);
+  if (xWrap) xWrap.hidden = !visible;
+  if (yWrap) yWrap.hidden = !visible;
+}
+
 /** Fill the pair of one prefix, and hide every pair that is not this element's. */
 function paint(
   view: EditorView,
@@ -61,10 +69,7 @@ function paint(
   spec: FreeSpec | null,
 ): void {
   const mine = !!node && !!spec && prefixOf(node) === prefix;
-  const xWrap = wrapper(`${prefix}-x-field`);
-  const yWrap = wrapper(`${prefix}-y-field`);
-  if (xWrap) xWrap.hidden = !mine;
-  if (yWrap) yWrap.hidden = !mine;
+  showPair(prefix, mine);
   if (!node || !spec || !mine) return;
 
   const column = textColumn(view.dom as HTMLElement);
@@ -95,12 +100,7 @@ function preview(view: EditorView, pos: number, x: number, y: number): void {
   const node = view.state.doc.nodeAt(pos);
   const prefix = node ? prefixOf(node) : null;
   if (!prefix) return;
-  for (const other of ALL_PREFIXES) {
-    const wrap = wrapper(`${other}-x-field`);
-    const wrapY = wrapper(`${other}-y-field`);
-    if (wrap) wrap.hidden = other !== prefix;
-    if (wrapY) wrapY.hidden = other !== prefix;
-  }
+  for (const other of ALL_PREFIXES) showPair(other, other === prefix);
   const xField = input(`${prefix}-x`);
   const yField = input(`${prefix}-y`);
   if (xField && Number.isFinite(x)) xField.value = String(Math.round(x));
