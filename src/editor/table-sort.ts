@@ -56,13 +56,18 @@ function headerRowIndex(table: PMNode): number {
   return header ? 0 : -1;
 }
 
+/** Quanto copre una cella in una direzione: almeno 1, numero o stringa. */
+function spanOf(value: unknown): number {
+  return Math.max(1, Number(value) || 1);
+}
+
 /** Le celle di ogni riga nell'ordine della griglia, con la loro colonna d'inizio. */
 function rowCells(row: PMNode): GridCell[] {
   const cells: GridCell[] = [];
   let col = 0;
   row.forEach((cell) => {
-    const span = Math.max(1, Number(cell.attrs.colspan) || 1);
-    const rowspan = Math.max(1, Number(cell.attrs.rowspan) || 1);
+    const span = spanOf(cell.attrs.colspan);
+    const rowspan = spanOf(cell.attrs.rowspan);
     cells.push({ cell, start: col, span, rowspan });
     col += span;
   });
