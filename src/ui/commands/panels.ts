@@ -76,8 +76,9 @@ function railStateOf(panel: RailPanel): string {
   return isPanelOpen(panel) ? "open" : "closed";
 }
 
-const PANEL_COMMANDS: UiCommandBehavior[] = [
-  ...RAIL.map(({ id, panel }) => ({
+/** Il comportamento di un pannello laterale: toggle, open/closed e stato. */
+function railCommandOf(id: string, panel: RailPanel): UiCommandBehavior {
+  return {
     name: id,
     run: () => {
       togglePanel(panel);
@@ -86,7 +87,11 @@ const PANEL_COMMANDS: UiCommandBehavior[] = [
       setPanelOpen(panel, panelOpenValueOf(id, value));
     },
     state: () => railStateOf(panel),
-  })),
+  };
+}
+
+const PANEL_COMMANDS: UiCommandBehavior[] = [
+  ...RAIL.map(({ id, panel }) => railCommandOf(id, panel)),
   panelCloseCommand("ai-close", "ai"),
   panelCloseCommand("mcp-close", "mcp"),
   ...WINDOW_STATES.map(([name, windowId]) =>
