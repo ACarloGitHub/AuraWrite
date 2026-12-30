@@ -88,14 +88,19 @@ export function markEverywhere(
   return sawText && all;
 }
 
+function hasMarkAtCaret(state: EditorView["state"], type: MarkType): boolean {
+  const { $from } = state.selection;
+  const marks = state.storedMarks ?? $from.marks();
+  return marks.some((mark) => mark.type === type);
+}
+
 function coversMark(view: EditorView, name: string): boolean {
   const { state } = view;
   const type = state.schema.marks[name];
   if (!type) return false;
-  const { empty, from, to, $from } = state.selection;
+  const { empty, from, to } = state.selection;
   if (empty) {
-    const marks = state.storedMarks ?? $from.marks();
-    return marks.some((mark) => mark.type === type);
+    return hasMarkAtCaret(state, type);
   }
   return markEverywhere(state.doc, from, to, type);
 }
