@@ -61,6 +61,11 @@ function applyRowHeight(view: EditorView, rowPos: number, height: number): void 
   view.dispatch(state.tr.setNodeMarkup(rowPos, undefined, { ...node.attrs, rowHeight: height }));
 }
 
+/** Accende o spegne il cursore del plugin sul DOM della vista. */
+function setRowCursor(view: EditorView, wanted: string): void {
+  if (view.dom.style.cursor !== wanted) view.dom.style.cursor = wanted;
+}
+
 export function createRowHeightPlugin(): Plugin {
   let drag: Drag | null = null;
 
@@ -105,7 +110,7 @@ export function createRowHeightPlugin(): Plugin {
           const row = closestRow(target);
           const near = !!row && nearBottom(row, event.clientY);
           const wanted = near ? "row-resize" : "";
-          if (view.dom.style.cursor !== wanted) view.dom.style.cursor = wanted;
+          setRowCursor(view, wanted);
           return false;
         },
       },
