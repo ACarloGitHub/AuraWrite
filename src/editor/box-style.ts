@@ -76,9 +76,14 @@ function clampNum(v: unknown, min: number, max: number, fallback: number): numbe
   return Math.min(max, Math.max(min, n));
 }
 
+function isHexColor(value: string): boolean {
+  return /^#[0-9a-fA-F]{3,8}$/.test(value);
+}
+
 function clampColor(v: unknown, fallback: string): string {
   if (typeof v !== "string") return fallback;
-  return /^#[0-9a-fA-F]{3,8}$/.test(v.trim()) ? v.trim() : fallback;
+  const trimmed = v.trim();
+  return isHexColor(trimmed) ? trimmed : fallback;
 }
 
 function choiceOf<T extends string>(value: unknown, allowed: T[], fallback: T): T {
