@@ -19,6 +19,11 @@ import { cellPaddingOf, cellPaddingVars } from "./table-padding";
 
 export const round2 = (value: number): number => Math.round(value * 100) / 100;
 
+function weightAt(colwidth: number[] | null, index: number): number | null {
+  const weight = colwidth ? Number(colwidth[index]) : NaN;
+  return Number.isFinite(weight) && weight > 0 ? weight : null;
+}
+
 /**
  * The first row's cells, expanded to one weight per grid column. A column
  * without a weight is `null` — it takes the average of the known ones, so a
@@ -32,8 +37,7 @@ export function columnWeights(table: PMNode): (number | null)[] {
     const colspan = Math.max(1, Number(cell.attrs.colspan) || 1);
     const colwidth = Array.isArray(cell.attrs.colwidth) ? cell.attrs.colwidth : null;
     for (let i = 0; i < colspan; i++) {
-      const weight = colwidth ? Number(colwidth[i]) : NaN;
-      weights.push(Number.isFinite(weight) && weight > 0 ? weight : null);
+      weights.push(weightAt(colwidth, i));
     }
   });
   return weights;
