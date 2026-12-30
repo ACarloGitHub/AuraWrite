@@ -105,6 +105,12 @@ function otherProjects(list: readonly Project[], id: string): Project[] {
     .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
 }
 
+/** The 0-based landing index from a 1-based position, clamped to `count` others. */
+function landingIndex(position: number, count: number): number {
+  const asked = Math.round(Number(position));
+  return Number.isFinite(asked) ? Math.max(0, Math.min(count, asked - 1)) : count;
+}
+
 /**
  * Find the project `name` refers to and where it goes in the manual order.
  *
@@ -123,7 +129,6 @@ export function resolveProjectMove(
   if (refusal) return refusal;
   const project = named[0];
   const siblings = otherProjects(list, project.id);
-  const asked = Math.round(Number(position));
-  const index = Number.isFinite(asked) ? Math.max(0, Math.min(siblings.length, asked - 1)) : siblings.length;
+  const index = landingIndex(position, siblings.length);
   return { ok: true, move: { id: project.id, index, of: siblings.length + 1 } };
 }
