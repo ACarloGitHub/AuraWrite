@@ -64,9 +64,14 @@ function parentSectionOf(section: Section): Section | undefined {
   return section.parent_id ? sectionById(section.parent_id) : undefined;
 }
 
+/** Vero se la sezione è figlia diretta del genitore indicato (null = radice). */
+function isChildOf(section: Section, parentId: string | null): boolean {
+  return (section.parent_id ?? null) === parentId;
+}
+
 export function childSectionsOf(parentId: string | null): Section[] {
   return sections
-    .filter((s) => (s.parent_id ?? null) === parentId)
+    .filter((s) => isChildOf(s, parentId))
     .sort((a, b) => a.order_index - b.order_index);
 }
 
