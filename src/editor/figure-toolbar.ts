@@ -82,11 +82,16 @@ function bindCaptionBgClearButton(view: EditorView): void {
   });
 }
 
+function bindPaddingField(view: EditorView, controlId: string, attr: string): void {
+  const input = el<HTMLInputElement>(controlId);
+  input?.addEventListener("change", () => {
+    const v = parseIntOrNaN(input.value);
+    patchFigure(view, { [attr]: isNaN(v) || v < 0 ? 0 : v });
+  });
+}
+
 /** Bind the caption section controls once. */
 export function setupFigureToolbar(view: EditorView): void {
-  const padTop = el<HTMLInputElement>("img-caption-pad-top");
-  const padBottom = el<HTMLInputElement>("img-caption-pad-bottom");
-
   bindLayoutField(view);
 
   bindGapField(view);
@@ -96,14 +101,8 @@ export function setupFigureToolbar(view: EditorView): void {
   bindCaptionBgField(view);
   bindCaptionBgClearButton(view);
 
-  padTop?.addEventListener("change", () => {
-    const v = parseIntOrNaN(padTop.value);
-    patchFigure(view, { captionPadTop: isNaN(v) || v < 0 ? 0 : v });
-  });
-  padBottom?.addEventListener("change", () => {
-    const v = parseIntOrNaN(padBottom.value);
-    patchFigure(view, { captionPadBottom: isNaN(v) || v < 0 ? 0 : v });
-  });
+  bindPaddingField(view, "img-caption-pad-top", "captionPadTop");
+  bindPaddingField(view, "img-caption-pad-bottom", "captionPadBottom");
 }
 
 /** Show/hide and refresh the caption controls for the current selection. */
