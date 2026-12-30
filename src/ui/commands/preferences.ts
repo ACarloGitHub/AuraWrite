@@ -78,29 +78,31 @@ const FIELDS: readonly string[] = [
   "pref-values-language",
 ];
 
+const API_KEY_ID = "pref-ai-api-key";
+
 /**
  * The API key belongs to the person: the agent never reads its value and never
  * replaces a stored one. The field can be filled only while it is empty.
  */
 const apiKey: UiCommandBehavior = {
-  name: "pref-ai-api-key",
+  name: API_KEY_ID,
   run: () => {
-    const element = document.getElementById("pref-ai-api-key");
-    if (!element) throw new Error(`no control with id "pref-ai-api-key" is in the page`);
+    const element = document.getElementById(API_KEY_ID);
+    if (!element) throw new Error(`no control with id "${API_KEY_ID}" is in the page`);
     (element as HTMLInputElement).focus();
   },
   set: (value) => {
-    const field = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
-    if (!field) throw new Error(`no control with id "pref-ai-api-key" is in the page`);
+    const field = document.getElementById(API_KEY_ID) as HTMLInputElement | null;
+    if (!field) throw new Error(`no control with id "${API_KEY_ID}" is in the page`);
     if (field.value !== "") {
       throw new Error(
-        `"pref-ai-api-key" already holds a key for this provider: only the person replaces it, by clearing the field and typing the new one.`,
+        `"${API_KEY_ID}" already holds a key for this provider: only the person replaces it, by clearing the field and typing the new one.`,
       );
     }
-    setInputValue("pref-ai-api-key", value);
+    setInputValue(API_KEY_ID, value);
   },
   state: () => {
-    const field = document.getElementById("pref-ai-api-key") as HTMLInputElement | null;
+    const field = document.getElementById(API_KEY_ID) as HTMLInputElement | null;
     if (!field) return "not in the page";
     return field.value === "" ? "empty" : "set";
   },
