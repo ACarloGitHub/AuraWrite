@@ -55,6 +55,15 @@ function bindShadowNumber(
   });
 }
 
+/** The shadow colour picker: a chosen colour turns the shadow on. */
+function bindShadowColor(view: EditorView): void {
+  const color = el<HTMLInputElement>("sh-color");
+  color?.addEventListener("input", () => {
+    if (!color.value) return;
+    patch(view, { shadowColor: color.value, shadowEnabled: true });
+  });
+}
+
 /** Bind the shadow controls once, at startup. */
 export function setupElementShadow(view: EditorView): void {
   el("sh-toggle")?.addEventListener("click", () => toggleShadow(view));
@@ -64,11 +73,7 @@ export function setupElementShadow(view: EditorView): void {
   bindShadowNumber(view, "sh-opacity", "shadowOpacity", 0, 100);
   bindShadowNumber(view, "sh-angle", "shadowAngle", 0, 359);
 
-  const color = el<HTMLInputElement>("sh-color");
-  color?.addEventListener("input", () => {
-    if (!color.value) return;
-    patch(view, { shadowColor: color.value, shadowEnabled: true });
-  });
+  bindShadowColor(view);
 }
 
 /** Show the block for the elements that have it, and mirror their numbers. */
