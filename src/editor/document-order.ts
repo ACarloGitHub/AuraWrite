@@ -100,6 +100,13 @@ function destinationOf(
   return { ok: true, section: destination };
 }
 
+/** The other documents of a section, in order. */
+function siblingsOf(docs: readonly Document[], sectionId: string, excludeId: string): Document[] {
+  return docs
+    .filter((other) => other.section_id === sectionId && other.id !== excludeId)
+    .sort((a, b) => a.order_index - b.order_index);
+}
+
 /**
  * Find the document `title` refers to and where it goes.
  *
@@ -137,9 +144,7 @@ export function resolveDocument(
   if (!dest.ok) return dest;
   const destination = dest.section;
 
-  const siblings = docs
-    .filter((other) => other.section_id === destination!.id && other.id !== doc.id)
-    .sort((a, b) => a.order_index - b.order_index);
+  const siblings = siblingsOf(docs, destination.id, doc.id);
   const asked = Math.round(Number(position));
   const index = Number.isFinite(asked) ? Math.max(0, Math.min(siblings.length, asked - 1)) : siblings.length;
   return {
