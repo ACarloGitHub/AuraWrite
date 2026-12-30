@@ -89,6 +89,15 @@ function matchingProjects(list: readonly Project[], wanted: string): Project[] {
   return list.filter((project) => sameProjectName(project.name, wanted));
 }
 
+/** The refusal when no project or more than one matches, or null when exactly one does. */
+function refusalFor(named: readonly Project[], wanted: string): ProjectResolution | null {
+  if (named.length === 0) return { ok: false, reason: `No project is named "${wanted}".` };
+  if (named.length > 1) {
+    return { ok: false, reason: `${named.length} projects are named "${wanted}": cannot tell which one.` };
+  }
+  return null;
+}
+
 /**
  * Find the project `name` refers to and where it goes in the manual order.
  *
@@ -103,10 +112,8 @@ export function resolveProjectMove(
   const wanted = (name ?? "").trim();
   if (!wanted) return { ok: false, reason: "move needs the project's name (the `name` argument)." };
   const named = matchingProjects(list, wanted);
-  if (named.length === 0) return { ok: false, reason: `No project is named "${wanted}".` };
-  if (named.length > 1) {
-    return { ok: false, reason: `${named.length} projects are named "${wanted}": cannot tell which one.` };
-  }
+  const refusal = refusalFor(named, wanted);
+  if (refusal) return refusal;
   const project = named[0];
   const siblings = list
     .filter((other) => other.id !== project.id)
