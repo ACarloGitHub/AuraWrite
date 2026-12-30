@@ -115,11 +115,8 @@ export async function resolveImageSrc(relativePath: string): Promise<string> {
   return resolveAssetUrl(relativePath);
 }
 
-function getImageDimensionsFromFile(
-  file: File
-): Promise<{ width: number; height: number } | null> {
+function measureImage(url: string): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       const dims = { width: img.naturalWidth, height: img.naturalHeight };
@@ -132,4 +129,10 @@ function getImageDimensionsFromFile(
     };
     img.src = url;
   });
+}
+
+function getImageDimensionsFromFile(
+  file: File
+): Promise<{ width: number; height: number } | null> {
+  return measureImage(URL.createObjectURL(file));
 }
