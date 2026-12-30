@@ -90,6 +90,17 @@ function submitNameDialog(input: HTMLInputElement | null): string | null {
   return value;
 }
 
+function bindConfirmEscape(overlay: HTMLElement, resolve: (value: boolean) => void): void {
+  const handleEscape = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      overlay.remove();
+      resolve(false);
+      document.removeEventListener('keydown', handleEscape);
+    }
+  };
+  document.addEventListener('keydown', handleEscape);
+}
+
 export function showNameDialog(options: {
   title: string;
   label: string;
@@ -153,13 +164,6 @@ export function showConfirmDialog(
     });
 
     // Handle Escape key
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        overlay.remove();
-        resolve(false);
-        document.removeEventListener('keydown', handleEscape);
-      }
-    };
-    document.addEventListener('keydown', handleEscape);
+    bindConfirmEscape(overlay, resolve);
   });
 }
