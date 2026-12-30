@@ -85,6 +85,13 @@ function apiKeyField(): HTMLInputElement | null {
   return document.getElementById(API_KEY_ID) as HTMLInputElement | null;
 }
 
+/** Il campo della chiave API, o l'errore se la pagina non ce l'ha. */
+function requireApiKeyField(): HTMLInputElement {
+  const field = apiKeyField();
+  if (!field) throw new Error(`no control with id "${API_KEY_ID}" is in the page`);
+  return field;
+}
+
 /**
  * The API key belongs to the person: the agent never reads its value and never
  * replaces a stored one. The field can be filled only while it is empty.
@@ -92,13 +99,10 @@ function apiKeyField(): HTMLInputElement | null {
 const apiKey: UiCommandBehavior = {
   name: API_KEY_ID,
   run: () => {
-    const element = apiKeyField();
-    if (!element) throw new Error(`no control with id "${API_KEY_ID}" is in the page`);
-    element.focus();
+    requireApiKeyField().focus();
   },
   set: (value) => {
-    const field = apiKeyField();
-    if (!field) throw new Error(`no control with id "${API_KEY_ID}" is in the page`);
+    const field = requireApiKeyField();
     if (field.value !== "") {
       throw new Error(
         `"${API_KEY_ID}" already holds a key for this provider: only the person replaces it, by clearing the field and typing the new one.`,
