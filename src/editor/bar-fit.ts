@@ -89,33 +89,53 @@ function rowsNeeded(
   tailWidth: number,
   maxRows: number,
 ): number | null {
-  let rows = 1;
-  let used = 0;
-  let inRow = 0;
+  let cursor: RowCursor = { rows: 1, used: 0, inRow: 0 };
 
   for (const width of widths) {
-    if (width > available) return null;
-    const step = inRow === 0 ? width : gap + width;
-    if (inRow === 0 || used + step <= available) {
-      used = inRow === 0 ? width : used + step;
-      inRow += 1;
-      continue;
-    }
-    rows += 1;
-    if (rows > maxRows) return null;
-    used = width;
-    inRow = 1;
+    const next = placeWidth(cursor, width, available, gap, maxRows);
+    if (next === null) return null;
+    cursor = next;
   }
 
   if (tailWidth > 0) {
-    const step = inRow === 0 ? tailWidth : gap + tailWidth;
-    if (tailWidth > available) return null;
-    if (inRow === 0 || used + step <= available) return rows;
-    rows += 1;
-    if (rows > maxRows) return null;
+    const next = placeWidth(cursor, tailWidth, available, gap, maxRows);
+    if (next === null) return null;
+    cursor = next;
   }
 
-  return rows;
+  return cursor.rows;
+}
+
+/** Dove sta il conteggio dopo qualche comando: righe aperte, spazio usato nell'ultima, comandi nell'ultima. */
+interface RowCursor {
+  rows: number;
+  used: number;
+  inRow: number;
+}
+
+/**
+ * Mette un comando nella riga in corso o ne apre una nuova; `null` quando non
+ * ci sta: è più largo della barra, o la riga nuova supererebbe il massimo.
+ */
+function placeWidth(
+  cursor: RowCursor,
+  width: number,
+  available: number,
+  gap: number,
+  maxRows: number,
+): RowCursor | null {
+  if (width > available) return null;
+  const step = cursor.inRow === 0 ? width : gap + width;
+  if (cursor.inRow === 0 || cursor.used + step <= available) {
+    return {
+      rows: cursor.rows,
+      used: cursor.inRow === 0 ? width : cursor.used + step,
+      inRow: cursor.inRow + 1,
+    };
+  }
+  const rows = cursor.rows + 1;
+  if (rows > maxRows) return null;
+  return { rows, used: width, inRow: 1 };
 }
 
 /**
