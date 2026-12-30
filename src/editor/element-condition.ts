@@ -28,16 +28,19 @@ function isTextCondition(value: unknown): value is TextCondition {
   return typeof value === "string" && (CONDITIONS as readonly string[]).includes(value);
 }
 
+/** The condition when nothing else is known. */
+const DEFAULT_CONDITION: TextCondition = "wrapped";
+
 /** Normalise a stored value into a condition (defensive: unknown = wrapped). */
 export function parseTextCondition(value: unknown): TextCondition {
   if (isTextCondition(value)) return value;
   // Back-compat with the stored boolean: only `false` meant "no wrap".
-  return value === false ? "overlap" : "wrapped";
+  return value === false ? "overlap" : DEFAULT_CONDITION;
 }
 
 /** The condition of a node, from its stored attribute. */
 export function textConditionOf(node: PMNode | null | undefined): TextCondition {
-  if (!node) return "wrapped";
+  if (!node) return DEFAULT_CONDITION;
   return parseTextCondition(node.attrs?.wrap);
 }
 
@@ -66,7 +69,7 @@ export function textConditionMarker(condition: TextCondition): string | null {
 /** Read the condition from a `data-wrap` marker value (re-import side). */
 export function textConditionFromMarker(value: string | null | undefined): TextCondition {
   if (value === null || value === undefined) return "overlap";
-  return value === "unwrapped" ? "unwrapped" : "wrapped";
+  return value === "unwrapped" ? "unwrapped" : DEFAULT_CONDITION;
 }
 
 /**
