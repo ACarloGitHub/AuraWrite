@@ -79,8 +79,8 @@ export function setupResizablePanels(): void {
     handle.addEventListener("dblclick", (e) => {
       e.preventDefault();
       widths = { ...widths, [target]: DEFAULTS[target] };
-      applyWidths();
       saveWidths(widths);
+      applyWidths();
     });
 
     handle.addEventListener("mousedown", (e) => {
