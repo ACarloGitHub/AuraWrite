@@ -105,6 +105,11 @@ export function setupFigureToolbar(view: EditorView): void {
   bindPaddingField(view, "img-caption-pad-bottom", "captionPadBottom");
 }
 
+function writeField(id: string, value: string): void {
+  const control = el<HTMLInputElement | HTMLSelectElement>(id);
+  if (control) control.value = value;
+}
+
 /** Show/hide and refresh the caption controls for the current selection. */
 export function syncFigureControls(view: EditorView): void {
   const section = el("figure-section");
@@ -134,18 +139,9 @@ export function syncFigureControls(view: EditorView): void {
   // visible, and the image's remembered settings when it is hidden.
   section.hidden = !figure;
 
-  const layout = el<HTMLSelectElement>("fig-caption-layout");
-  if (layout) layout.value = String(attrs.captionLayout ?? "below");
-
-  const gap = el<HTMLInputElement>("fig-caption-gap");
-  if (gap) gap.value = String(Number(attrs.captionGap ?? 0));
-
-  const bg = el<HTMLInputElement>("img-caption-bg");
-  if (bg) bg.value = String(attrs.captionBg ?? "") || "#ffffff";
-
-  const padTop = el<HTMLInputElement>("img-caption-pad-top");
-  if (padTop) padTop.value = String(attrs.captionPadTop ?? "");
-
-  const padBottom = el<HTMLInputElement>("img-caption-pad-bottom");
-  if (padBottom) padBottom.value = String(attrs.captionPadBottom ?? "");
+  writeField("fig-caption-layout", String(attrs.captionLayout ?? "below"));
+  writeField("fig-caption-gap", String(Number(attrs.captionGap ?? 0)));
+  writeField("img-caption-bg", String(attrs.captionBg ?? "") || "#ffffff");
+  writeField("img-caption-pad-top", String(attrs.captionPadTop ?? ""));
+  writeField("img-caption-pad-bottom", String(attrs.captionPadBottom ?? ""));
 }
