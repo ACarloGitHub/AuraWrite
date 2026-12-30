@@ -52,6 +52,11 @@ function paddingCmOf(value: unknown, fallback: number): number {
   return round2(Math.max(MIN_CM, Math.min(MAX_CM, cm)));
 }
 
+/** True when the value is a padding object (non-null object; arrays count). */
+function isPaddingObject(value: unknown): value is Partial<CellPadding> {
+  return !!value && typeof value === "object";
+}
+
 /**
  * Il riempimento di una tabella: quello che ha, oppure il margine di Word. Un
  * valore che non è un numero, o fuori misura, non passa: la cella non può
@@ -59,7 +64,7 @@ function paddingCmOf(value: unknown, fallback: number): number {
  */
 export function cellPaddingOf(attrs: Record<string, unknown> | null | undefined): CellPadding {
   const raw = attrs?.cellPadding as Partial<CellPadding> | null | undefined;
-  if (!raw || typeof raw !== "object") return { ...DEFAULT_CELL_PADDING };
+  if (!isPaddingObject(raw)) return { ...DEFAULT_CELL_PADDING };
   return {
     top: paddingCmOf(raw.top, DEFAULT_CELL_PADDING.top),
     right: paddingCmOf(raw.right, DEFAULT_CELL_PADDING.right),
@@ -94,6 +99,5 @@ export function cellPaddingTwips(padding: CellPadding): CellPadding {
 
 /** `true` quando la tabella porta un riempimento suo (e non il margine di Word). */
 export function hasCellPadding(attrs: Record<string, unknown> | null | undefined): boolean {
-  const raw = attrs?.cellPadding;
-  return !!raw && typeof raw === "object";
+  return isPaddingObject(attrs?.cellPadding);
 }
