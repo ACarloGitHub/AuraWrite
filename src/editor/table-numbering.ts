@@ -28,6 +28,11 @@ function isTitleParagraph(node: PMNode): boolean {
   return node.type.name === "paragraph" && node.attrs.tableCaption === "title";
 }
 
+function titleBeforeTable(doc: PMNode, tablePos: number): PMNode | null {
+  const before = doc.resolve(tablePos).nodeBefore;
+  return before && isTitleParagraph(before) ? before : null;
+}
+
 /**
  * The numbers the titles should carry: one per table that has a title above it,
  * counted in document order. A table without a title is not numbered (as in Word:
@@ -38,8 +43,8 @@ export function tableTitleNumbers(doc: PMNode): TableTitleNumber[] {
   let counter = 0;
   doc.descendants((node, pos) => {
     if (node.type.name !== "table") return true;
-    const before = doc.resolve(pos).nodeBefore;
-    if (before && isTitleParagraph(before)) {
+    const before = titleBeforeTable(doc, pos);
+    if (before) {
       numbers.push({ pos: pos - before.nodeSize, number: ++counter });
     }
     // Dentro una tabella non c'è un altro titolo da numerare: non si scende.
