@@ -75,6 +75,17 @@ function replaceWithParagraphAfter(
 }
 
 /**
+ * Keep the caption settings and the text on the bare image: hiding a caption
+ * is not deleting it, and showing it again must restore both unchanged.
+ */
+function bareImageAttrs(figure: PMNode): Record<string, unknown> {
+  const attrs: Record<string, unknown> = { ...figure.attrs };
+  attrs.captionMemory = JSON.stringify(figure.content.toJSON());
+  delete attrs.caption;
+  return attrs;
+}
+
+/**
  * The figure under a NodeSelection, the figure owning the selected inner
  * image, or the figure enclosing the caret (caption editing).
  */
@@ -135,12 +146,7 @@ export function removeFigureCaption(view: EditorView): boolean {
   const paragraph = schema.nodes.paragraph;
   if (!imageType || !paragraph) return false;
 
-  // Keep the caption settings and the text on the bare image: hiding a caption
-  // is not deleting it, and showing it again must restore both unchanged.
-  const imageAttrs: Record<string, unknown> = { ...figure.attrs };
-  imageAttrs.captionMemory = JSON.stringify(figure.content.toJSON());
-  delete imageAttrs.caption;
-  const bareImage = imageType.create(imageAttrs);
+  const bareImage = imageType.create(bareImageAttrs(figure));
 
   let tr = replaceWithParagraphAfter(view, pos, figure.nodeSize, bareImage);
   tr = tr.setSelection(NodeSelection.create(tr.doc, pos));
