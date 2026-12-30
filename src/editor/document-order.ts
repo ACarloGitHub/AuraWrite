@@ -107,6 +107,12 @@ function siblingsOf(docs: readonly Document[], sectionId: string, excludeId: str
     .sort((a, b) => a.order_index - b.order_index);
 }
 
+/** Where a 1-based position lands among `count` siblings: past the end it goes last. */
+function landingIndex(position: number, count: number): number {
+  const asked = Math.round(Number(position));
+  return Number.isFinite(asked) ? Math.max(0, Math.min(count, asked - 1)) : count;
+}
+
 /**
  * Find the document `title` refers to and where it goes.
  *
@@ -145,8 +151,7 @@ export function resolveDocument(
   const destination = dest.section;
 
   const siblings = siblingsOf(docs, destination.id, doc.id);
-  const asked = Math.round(Number(position));
-  const index = Number.isFinite(asked) ? Math.max(0, Math.min(siblings.length, asked - 1)) : siblings.length;
+  const index = landingIndex(position, siblings.length);
   return {
     ok: true,
     move: {
