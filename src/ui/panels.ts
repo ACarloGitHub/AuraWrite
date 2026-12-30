@@ -36,6 +36,11 @@ function panelElement(key: RailPanel): HTMLElement | null {
   return document.getElementById(PANELS[key].panelId);
 }
 
+/** Allinea il pulsante della chiave allo stato del pannello. */
+function setPanelPressed(key: RailPanel, open: boolean): void {
+  setPressed(document.getElementById(PANELS[key].buttonId), open);
+}
+
 /**
  * A panel that is not in the document yet (mount order, a page without the
  * shell) is not open: callers can ask before the markup exists.
@@ -56,7 +61,7 @@ export function setPanelOpen(key: RailPanel, open: boolean): boolean {
   if (!panel) return false;
   const changed = panel.classList.contains("hidden") === open;
   if (changed) panel.classList.toggle("hidden", !open);
-  setPressed(document.getElementById(PANELS[key].buttonId), open);
+  setPanelPressed(key, open);
   return changed;
 }
 
