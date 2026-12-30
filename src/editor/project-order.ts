@@ -84,6 +84,11 @@ export type ProjectResolution =
 const sameProjectName = (a: string, b: string): boolean =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** The projects whose name matches `wanted`, trimmed and case ignored. */
+function matchingProjects(list: readonly Project[], wanted: string): Project[] {
+  return list.filter((project) => sameProjectName(project.name, wanted));
+}
+
 /**
  * Find the project `name` refers to and where it goes in the manual order.
  *
@@ -97,7 +102,7 @@ export function resolveProjectMove(
 ): ProjectResolution {
   const wanted = (name ?? "").trim();
   if (!wanted) return { ok: false, reason: "move needs the project's name (the `name` argument)." };
-  const named = list.filter((project) => sameProjectName(project.name, wanted));
+  const named = matchingProjects(list, wanted);
   if (named.length === 0) return { ok: false, reason: `No project is named "${wanted}".` };
   if (named.length > 1) {
     return { ok: false, reason: `${named.length} projects are named "${wanted}": cannot tell which one.` };
