@@ -6,7 +6,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Node as PMNode, type Schema } from "prosemirror-model";
+import { Node as PMNode, type ResolvedPos, type Schema } from "prosemirror-model";
 import { TextSelection } from "prosemirror-state";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 
@@ -30,6 +30,16 @@ function newBubble(schema: Schema): PMNode | null {
   return bubbleType.create(null, paragraph.create());
 }
 
+/** Where the caret sits in a textblock, or "none" outside one (end wins on an empty block). */
+function textblockEdge($from: ResolvedPos): "start" | "end" | "middle" | "none" {
+  if (!$from.parent.isTextblock) return "none";
+  const atEnd = $from.parentOffset === $from.parent.content.size;
+  const atStart = $from.parentOffset === 0;
+  if (atEnd) return "end";
+  if (atStart) return "start";
+  return "middle";
+}
+
 /**
  * Insert an empty balloon (one paragraph inside) at the current position and
  * put the caret in it, so the words go inside the balloon straight away. The
@@ -45,18 +55,16 @@ export function insertBubble(view: EditorView): boolean {
   let tr = state.tr;
   let insertedPos: number;
 
-  const inTextblock = $from.parent.isTextblock;
-  const atEnd = inTextblock && $from.parentOffset === $from.parent.content.size;
-  const atStart = inTextblock && $from.parentOffset === 0;
+  const edge = textblockEdge($from);
 
-  if (inTextblock && !atEnd && !atStart) {
+  if (edge === "middle") {
     tr = tr.split($from.pos, 1);
     insertedPos = $from.pos + 1;
     tr = tr.insert(insertedPos, bubbleNode);
-  } else if (inTextblock && atEnd) {
+  } else if (edge === "end") {
     insertedPos = $from.after($from.depth);
     tr = tr.insert(insertedPos, bubbleNode);
-  } else if (inTextblock && atStart) {
+  } else if (edge === "start") {
     insertedPos = $from.before($from.depth);
     tr = tr.insert(insertedPos, bubbleNode);
   } else {
