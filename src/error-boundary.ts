@@ -1,7 +1,5 @@
 import { CLOSE_ICON } from "./ui/close-icon";
 
-let toastTimeout: ReturnType<typeof setTimeout> | null = null;
-
 export function initErrorBoundaries(): void {
   window.addEventListener("error", (event: ErrorEvent) => {
     showErrorToast(event.message || "An unexpected error occurred");
@@ -32,6 +30,8 @@ export function showToast(
   const toast = document.createElement("div");
   toast.className = `error-toast error-toast--${kind}`;
   toast.textContent = message;
+
+  let toastTimeout: ReturnType<typeof setTimeout> | null = null;
 
   const closeBtn = document.createElement("button");
   closeBtn.dataset.cmd = "error-toast-close";
