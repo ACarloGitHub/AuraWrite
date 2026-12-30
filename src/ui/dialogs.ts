@@ -81,6 +81,15 @@ function settleNameDialog(
   resolve(value);
 }
 
+function submitNameDialog(input: HTMLInputElement | null): string | null {
+  const value = (input?.value ?? '').trim();
+  if (!value) {
+    input?.focus();
+    return null;
+  }
+  return value;
+}
+
 export function showNameDialog(options: {
   title: string;
   label: string;
@@ -98,11 +107,8 @@ export function showNameDialog(options: {
       settleNameDialog(overlay, onKey, resolve, value);
     };
     const submit = (): void => {
-      const value = (input?.value ?? "").trim();
-      if (!value) {
-        input?.focus();
-        return;
-      }
+      const value = submitNameDialog(input);
+      if (value === null) return;
       finish(value);
     };
     const onKey = (e: KeyboardEvent): void => {
