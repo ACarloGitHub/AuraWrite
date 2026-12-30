@@ -156,6 +156,28 @@ function fitAll(
   return { rows, kept: [...ids], retreat: [] };
 }
 
+/** I puntini in coda: il prefisso più lungo che ci sta con loro, o il ripiego con tutti nei puntini. */
+function fitWithDots(
+  widths: readonly number[],
+  ids: readonly string[],
+  available: number,
+  gap: number,
+  dotsWidth: number,
+  maxRows: number,
+): BarFitResult {
+  // Servono i puntini: si tiene il prefisso più lungo che ci sta con loro.
+  for (let kept = ids.length - 1; kept >= 0; kept -= 1) {
+    const rows = rowsNeeded(widths.slice(0, kept), available, gap, dotsWidth, maxRows);
+    if (rows === null) continue;
+    const retreat = retreatFrom(ids, kept);
+    return { rows, kept: ids.slice(0, kept), retreat };
+  }
+
+  // Nemmeno i puntini da soli ci stanno: restano loro, e si ritira tutto. Il
+  // pulsante non sparisce mai, perché è l'unico modo di raggiungere il resto.
+  return { rows: 1, kept: [], retreat: retreatFrom(ids, 0) };
+}
+
 /**
  * Decide che cosa resta in barra e che cosa scende nei puntini.
  *
@@ -168,19 +190,8 @@ export function fitBar(items: readonly BarItem[], options: BarFitOptions): BarFi
   const { available, gap, dotsWidth, maxRows = MAX_BAR_ROWS } = options;
   const widths = items.map((item) => item.width);
   const ids = items.map((item) => item.id);
-
-  const withoutDots = fitAll(widths, ids, available, gap, maxRows);
-  if (withoutDots !== null) return withoutDots;
-
-  // Servono i puntini: si tiene il prefisso più lungo che ci sta con loro.
-  for (let kept = ids.length - 1; kept >= 0; kept -= 1) {
-    const rows = rowsNeeded(widths.slice(0, kept), available, gap, dotsWidth, maxRows);
-    if (rows === null) continue;
-    const retreat = retreatFrom(ids, kept);
-    return { rows, kept: ids.slice(0, kept), retreat };
-  }
-
-  // Nemmeno i puntini da soli ci stanno: restano loro, e si ritira tutto. Il
-  // pulsante non sparisce mai, perché è l'unico modo di raggiungere il resto.
-  return { rows: 1, kept: [], retreat: retreatFrom(ids, 0) };
+  return (
+    fitAll(widths, ids, available, gap, maxRows) ??
+    fitWithDots(widths, ids, available, gap, dotsWidth, maxRows)
+  );
 }
