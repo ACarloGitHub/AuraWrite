@@ -115,6 +115,17 @@ function applyTablePadding(table: HTMLTableElement, attrs: Record<string, unknow
   }
 }
 
+function isChromeMutation(
+  mutation: { type: string; target: Node },
+  table: HTMLTableElement,
+  colgroup: HTMLElement,
+): boolean {
+  return (
+    mutation.type === "attributes" &&
+    (mutation.target === table || colgroup.contains(mutation.target))
+  );
+}
+
 /**
  * The live table: the colgroup carries the widths as percentages and the table
  * stays at 100% of the text column. This is the node view; the static paths (the
@@ -151,10 +162,7 @@ export class TableWidthView {
 
   /** The view owns the table's chrome; only the rows are ProseMirror's. */
   ignoreMutation(mutation: { type: string; target: Node }): boolean {
-    return (
-      mutation.type === "attributes" &&
-      (mutation.target === this.table || this.colgroup.contains(mutation.target))
-    );
+    return isChromeMutation(mutation, this.table, this.colgroup);
   }
 
   /** Il margine interno, come variabili CSS: lo stesso nome nel foglio di stile. */
