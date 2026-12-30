@@ -70,14 +70,22 @@ function wireFindToggles(editorView: EditorView, findInput: HTMLInputElement | n
   ];
   for (const { id, key } of toggles) {
     const btn = document.getElementById(id);
-    btn?.addEventListener("click", () => {
-      const next = !getFindState()[key];
-      setFindOptions(editorView, { [key]: next });
-      setPressed(btn, next);
-      if (findInput) setFindQuery(findInput.value, editorView);
-      findInput?.focus();
-    });
+    btn?.addEventListener("click", () => toggleFindRule(editorView, key, btn, findInput));
   }
+}
+
+/** One click on a rule: flip it, repaint the button, re-run the query and return to the field. */
+function toggleFindRule(
+  editorView: EditorView,
+  key: "caseSensitive" | "wholeWord" | "regex",
+  btn: HTMLElement,
+  findInput: HTMLInputElement | null,
+): void {
+  const next = !getFindState()[key];
+  setFindOptions(editorView, { [key]: next });
+  setPressed(btn, next);
+  if (findInput) setFindQuery(findInput.value, editorView);
+  findInput?.focus();
 }
 
 export function setupFindReplaceUI(editorView: EditorView): void {
