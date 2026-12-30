@@ -17,33 +17,32 @@ function hasModifier(e: KeyboardEvent): boolean {
   return e.ctrlKey || e.metaKey;
 }
 
+/** Clicca la voce di menu con quel data-action, se c'è. */
+function clickMenuAction(action: "new" | "save" | "print"): void {
+  const btn = document.querySelector(
+    `.dropdown-item[data-action="${action}"]`
+  ) as HTMLButtonElement | null;
+  btn?.click();
+}
+
 export function setupAppShortcuts(deps: AppShortcutsDeps): void {
   const handleKeyDown = (e: KeyboardEvent) => {
     if (hasModifier(e) && e.key === "n") {
       e.preventDefault();
-      const newBtn = document.querySelector(
-        '.dropdown-item[data-action="new"]'
-      ) as HTMLButtonElement | null;
-      newBtn?.click();
+      clickMenuAction("new");
       return;
     }
     if (hasModifier(e) && e.key === "s") {
       e.preventDefault();
       // Ctrl+S always triggers File > Save (the current file), never the
       // project save (which has its own "Save Project" button).
-      const saveBtn = document.querySelector(
-        '.dropdown-item[data-action="save"]'
-      ) as HTMLButtonElement | null;
-      saveBtn?.click();
+      clickMenuAction("save");
     }
     if (hasModifier(e) && e.key === "p") {
       e.preventDefault();
       // Ctrl+P = direct print (system dialog printing the paginated
       // document), same as every word processor. Preview has its own entry.
-      const printBtn = document.querySelector(
-        '.dropdown-item[data-action="print"]'
-      ) as HTMLButtonElement | null;
-      printBtn?.click();
+      clickMenuAction("print");
     }
     if (hasModifier(e) && e.key === "f") {
       e.preventDefault();
