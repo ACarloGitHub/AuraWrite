@@ -64,6 +64,16 @@ function optionButton(cmd: string, key: string, label: string): HTMLButtonElemen
   return item;
 }
 
+function nameOption(userName: string | null): HTMLButtonElement {
+  const item = optionButton(
+    "field-kind",
+    "1",
+    userName ? `Author: ${userName}` : "Insert the user name",
+  );
+  item.dataset.fieldName = "1";
+  return item;
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
@@ -87,13 +97,7 @@ export function setupFieldPanel(view: EditorView): void {
     const locale = effectiveDocumentLanguage();
     list.textContent = "";
     if (kind === "name") {
-      const item = optionButton(
-        "field-kind",
-        "1",
-        userName ? `Author: ${userName}` : "Insert the user name",
-      );
-      item.dataset.fieldName = "1";
-      list.appendChild(item);
+      list.appendChild(nameOption(userName));
       return;
     }
     for (const fmt of formatsFor(kind)) {
