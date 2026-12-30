@@ -36,21 +36,25 @@ function bindColorInput(view: EditorView, id: string, key: string): void {
   });
 }
 
+/** Bind a clear button: a click writes an empty colour. */
+function bindColorClear(view: EditorView, id: string, key: string): void {
+  el(id)?.addEventListener("click", () => {
+    void setBoxAttrs(view, { [key]: "" });
+  });
+}
+
 /** Bind the box's own controls once. */
 export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
   if (!bar) return;
 
-  const bgClear = el("box-bg-clear");
   const borderStyle = el<HTMLSelectElement>("box-border-style");
   const borderWidth = el<HTMLInputElement>("box-border-width");
   const radius = el<HTMLInputElement>("box-radius");
   const width = el<HTMLInputElement>("box-width");
 
   bindColorInput(view, "box-bg", "bgColor");
-  bgClear?.addEventListener("click", () => {
-    void setBoxAttrs(view, { bgColor: "" });
-  });
+  bindColorClear(view, "box-bg-clear", "bgColor");
 
   // Choosing a stroke with width still 0 gives a sensible default width.
   borderStyle?.addEventListener("change", () => {
