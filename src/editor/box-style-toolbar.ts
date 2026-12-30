@@ -16,7 +16,7 @@
 
 import type { EditorView } from "prosemirror-view";
 import { getSelectedBox, setBoxAttrs, type SelectedBoxInfo } from "./box-commands";
-import { normalizeBoxStyle } from "./box-style";
+import { normalizeBoxStyle, type BoxStyleAttrs } from "./box-style";
 
 function el<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -115,6 +115,16 @@ function writeField(id: string, value: string): void {
   if (field) field.value = value;
 }
 
+/** Write every field of the box from its normalized style. */
+function syncStyleFields(a: BoxStyleAttrs): void {
+  writeField("box-bg", a.bgColor || "#ffffff");
+  writeField("box-border-style", a.borderStyle);
+  writeField("box-border-width", a.borderWidth ? String(a.borderWidth) : "");
+  writeField("box-border-color", a.borderColor || "#999999");
+  writeField("box-radius", String(a.cornerRadius));
+  writeField("box-width", a.widthPx != null ? String(a.widthPx) : "");
+}
+
 /** Bind the box's own controls once. */
 export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
@@ -148,11 +158,5 @@ export function syncBoxToolbar(view: EditorView): void {
   markActiveBox(view, info);
 
   const a = normalizeBoxStyle(info.node.attrs as Record<string, unknown>);
-
-  writeField("box-bg", a.bgColor || "#ffffff");
-  writeField("box-border-style", a.borderStyle);
-  writeField("box-border-width", a.borderWidth ? String(a.borderWidth) : "");
-  writeField("box-border-color", a.borderColor || "#999999");
-  writeField("box-radius", String(a.cornerRadius));
-  writeField("box-width", a.widthPx != null ? String(a.widthPx) : "");
+  syncStyleFields(a);
 }
