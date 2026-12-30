@@ -118,6 +118,15 @@ function sectionIndex(position: number, siblingCount: number): number {
     : siblingCount;
 }
 
+/** The parent the section will really land under, for the answer. */
+function destinationParent(
+  list: readonly Section[],
+  parent: Section | null,
+  parentId: string | null,
+): Section | null {
+  return parent ?? (parentId ? (list.find((other) => other.id === parentId) ?? null) : null);
+}
+
 /**
  * Find the section `name` refers to, and where the caller wants it to go.
  *
@@ -155,8 +164,7 @@ export function resolveSection(
 
   const siblings = siblingsOf(list, parentId, section.id);
   const index = sectionIndex(position, siblings.length);
-  const resultingParent =
-    parent ?? (parentId ? (list.find((other) => other.id === parentId) ?? null) : null);
+  const resultingParent = destinationParent(list, parent, parentId);
   return {
     ok: true,
     move: {
