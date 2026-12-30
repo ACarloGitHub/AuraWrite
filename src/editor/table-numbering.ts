@@ -24,6 +24,12 @@ export interface TableTitleNumber {
   number: number;
 }
 
+interface TitleEdit {
+  pos: number;
+  cut: number;
+  insert: string;
+}
+
 function isTitleParagraph(node: PMNode): boolean {
   return node.type.name === "paragraph" && node.attrs.tableCaption === "title";
 }
@@ -81,7 +87,7 @@ export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   // Every change to a title is local — take the old number off its front, put the
   // right one on — so they are collected first and applied from the END of the
   // document backwards: a change never moves the position of a title before it.
-  const edits: { pos: number; cut: number; insert: string }[] = [];
+  const edits: TitleEdit[] = [];
 
   for (const { pos, number } of numbers) {
     const node = doc.nodeAt(pos);
