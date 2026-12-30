@@ -80,6 +80,17 @@ function leadingNumberLength(text: string): number {
   return match ? match[0].length : 0;
 }
 
+function numberedTitleEdit(
+  node: PMNode,
+  pos: number,
+  number: number,
+): TitleEdit | null {
+  const text = node.textContent;
+  const prefix = desiredPrefix(number, wordsOf(text));
+  if (text.startsWith(prefix)) return null;
+  return { pos, cut: leadingNumberLength(text), insert: prefix };
+}
+
 /** Write the numbers the titles are missing or carrying wrong. */
 export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   const numbers = tableTitleNumbers(doc);
@@ -92,10 +103,8 @@ export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   for (const { pos, number } of numbers) {
     const node = doc.nodeAt(pos);
     if (!node) continue;
-    const text = node.textContent;
-    const prefix = desiredPrefix(number, wordsOf(text));
-    if (text.startsWith(prefix)) continue;
-    edits.push({ pos, cut: leadingNumberLength(text), insert: prefix });
+    const edit = numberedTitleEdit(node, pos, number);
+    if (edit) edits.push(edit);
   }
 
   // A title whose table has gone is no title any more: it keeps its words and
