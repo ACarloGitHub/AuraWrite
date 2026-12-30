@@ -110,6 +110,14 @@ function writeField(id: string, value: string): void {
   if (control) control.value = value;
 }
 
+function syncCaptionFields(attrs: Record<string, unknown>): void {
+  writeField("fig-caption-layout", String(attrs.captionLayout ?? "below"));
+  writeField("fig-caption-gap", String(Number(attrs.captionGap ?? 0)));
+  writeField("img-caption-bg", String(attrs.captionBg ?? "") || "#ffffff");
+  writeField("img-caption-pad-top", String(attrs.captionPadTop ?? ""));
+  writeField("img-caption-pad-bottom", String(attrs.captionPadBottom ?? ""));
+}
+
 /** Show/hide and refresh the caption controls for the current selection. */
 export function syncFigureControls(view: EditorView): void {
   const section = el("figure-section");
@@ -138,10 +146,5 @@ export function syncFigureControls(view: EditorView): void {
   // The fields live in the category panel; they follow the figure when it is
   // visible, and the image's remembered settings when it is hidden.
   section.hidden = !figure;
-
-  writeField("fig-caption-layout", String(attrs.captionLayout ?? "below"));
-  writeField("fig-caption-gap", String(Number(attrs.captionGap ?? 0)));
-  writeField("img-caption-bg", String(attrs.captionBg ?? "") || "#ffffff");
-  writeField("img-caption-pad-top", String(attrs.captionPadTop ?? ""));
-  writeField("img-caption-pad-bottom", String(attrs.captionPadBottom ?? ""));
+  syncCaptionFields(attrs);
 }
