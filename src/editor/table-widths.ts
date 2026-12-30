@@ -94,6 +94,16 @@ function colWidthStyle(percent: number): string {
   return `${round2(percent)}%`;
 }
 
+function syncColElements(colgroup: HTMLElement, count: number): NodeListOf<ChildNode> {
+  while (colgroup.childNodes.length > count) {
+    colgroup.removeChild(colgroup.lastChild as Node);
+  }
+  while (colgroup.childNodes.length < count) {
+    colgroup.appendChild(document.createElement("col"));
+  }
+  return colgroup.childNodes;
+}
+
 /**
  * The live table: the colgroup carries the widths as percentages and the table
  * stays at 100% of the text column. This is the node view; the static paths (the
@@ -152,13 +162,7 @@ export class TableWidthView {
 
   private writeColumns(): void {
     const percents = columnPercents(columnWeights(this.node));
-    while (this.colgroup.childNodes.length > percents.length) {
-      this.colgroup.removeChild(this.colgroup.lastChild as Node);
-    }
-    while (this.colgroup.childNodes.length < percents.length) {
-      this.colgroup.appendChild(document.createElement("col"));
-    }
-    const cols = this.colgroup.childNodes;
+    const cols = syncColElements(this.colgroup, percents.length);
     percents.forEach((percent, i) => {
       const style = colWidthStyle(percent);
       const col = cols[i] as HTMLElement;
