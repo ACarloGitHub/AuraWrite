@@ -82,6 +82,23 @@ function selfMoveError(
   return null;
 }
 
+/** The one section named, or the ambiguity refusal (different with or without a destination). */
+function matchedSection(
+  named: readonly Section[],
+  parent: Section | null,
+  wanted: string,
+): { ok: true; section: Section } | { ok: false; reason: string } {
+  if (named.length > 1) {
+    return {
+      ok: false,
+      reason: parent
+        ? `${named.length} sections are named "${wanted}": the move is ambiguous.`
+        : `${named.length} sections are named "${wanted}": say which parent with "to".`,
+    };
+  }
+  return { ok: true, section: named[0] };
+}
+
 /**
  * Find the section `name` refers to, and where the caller wants it to go.
  *
@@ -112,16 +129,9 @@ export function resolveSection(
     if (selfError) return selfError;
   }
 
-  if (named.length > 1) {
-    return {
-      ok: false,
-      reason: parent
-        ? `${named.length} sections are named "${wanted}": the move is ambiguous.`
-        : `${named.length} sections are named "${wanted}": say which parent with "to".`,
-    };
-  }
-
-  const section = named[0];
+  const matched = matchedSection(named, parent, wanted);
+  if (!matched.ok) return matched;
+  const section = matched.section;
   const parentId = parent ? parent.id : parentIdOf(section);
 
   const siblings = list
