@@ -104,6 +104,11 @@ function syncColElements(colgroup: HTMLElement, count: number): NodeListOf<Child
   return colgroup.childNodes;
 }
 
+function applyTableStyle(table: HTMLTableElement, style: unknown): void {
+  if (typeof style === "string" && style) table.setAttribute("data-table-style", style);
+  else table.removeAttribute("data-table-style");
+}
+
 /**
  * The live table: the colgroup carries the widths as percentages and the table
  * stays at 100% of the text column. This is the node view; the static paths (the
@@ -155,9 +160,7 @@ export class TableWidthView {
 
   /** Lo stile della tabella è un attributo del nodo: la vista lo porta sul DOM. */
   private writeStyle(): void {
-    const style = this.node.attrs.tableStyle;
-    if (typeof style === "string" && style) this.table.setAttribute("data-table-style", style);
-    else this.table.removeAttribute("data-table-style");
+    applyTableStyle(this.table, this.node.attrs.tableStyle);
   }
 
   private writeColumns(): void {
