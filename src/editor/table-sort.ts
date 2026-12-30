@@ -87,6 +87,14 @@ function hasVerticalMerge(row: PMNode): boolean {
   return rowCells(row).some(({ rowspan }) => rowspan > 1);
 }
 
+/** Una riga di corpo con la sua chiave già letta e la posizione di partenza. */
+interface SortEntry {
+  row: PMNode;
+  index: number;
+  text: string;
+  number: number | null;
+}
+
 /**
  * La tabella con le righe di corpo ordinate, o `null` quando non si può: colonna
  * che non esiste, tabella con celle unite in verticale.
@@ -105,7 +113,7 @@ export function sortTableRows(table: PMNode, spec: SortSpec): PMNode | null {
   }
   if (spec.column < 0 || spec.column >= TableMap.get(table).width) return null;
 
-  const keyed = body.map((row, index) => {
+  const keyed: SortEntry[] = body.map((row, index) => {
     const text = keyTextOf(row, spec.column) ?? "";
     const number = spec.type === "number" ? numericValueOf(text) : null;
     return { row, index, text, number };
