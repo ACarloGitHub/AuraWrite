@@ -47,6 +47,10 @@ function fieldElements(): FieldPanelElements | null {
   return { button, menu, list, autoBox, kindsBox };
 }
 
+function formatsFor(kind: FieldKind): DtFormat[] {
+  return kind === "time" ? TIME_FORMATS : DATE_FORMATS;
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
@@ -61,8 +65,6 @@ export function setupFieldPanel(view: EditorView): void {
       sampleTimer = null;
     }
   };
-
-  const formatsFor = (): DtFormat[] => (kind === "time" ? TIME_FORMATS : DATE_FORMATS);
 
   const renderList = (): void => {
     kindsBox.querySelectorAll<HTMLButtonElement>("[data-field-kind]").forEach((el) => {
@@ -85,7 +87,7 @@ export function setupFieldPanel(view: EditorView): void {
       list.appendChild(item);
       return;
     }
-    for (const fmt of formatsFor()) {
+    for (const fmt of formatsFor(kind)) {
       const item = document.createElement("button");
       item.type = "button";
       item.dataset.cmd = "field-format";
