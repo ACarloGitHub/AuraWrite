@@ -69,15 +69,16 @@ function saveWidths(w: Widths): void {
   }
 }
 
-export function setupResizablePanels(): void {
-  function applyWidths(): void {
-    const w = loadWidths();
-    const root = document.documentElement;
-    for (const k of Object.keys(STORAGE_KEYS) as PanelKey[]) {
-      root.style.setProperty(CSS_VARS[k], clampedWidth(k, w[k], window.innerWidth * MAX_RATIO[k]) + "px");
-    }
+/** Applies the saved widths (clamped) to the five CSS variables of the document. */
+function applyWidths(): void {
+  const w = loadWidths();
+  const root = document.documentElement;
+  for (const k of Object.keys(STORAGE_KEYS) as PanelKey[]) {
+    root.style.setProperty(CSS_VARS[k], clampedWidth(k, w[k], window.innerWidth * MAX_RATIO[k]) + "px");
   }
+}
 
+export function setupResizablePanels(): void {
   applyWidths();
   window.addEventListener("resize", applyWidths);
 
