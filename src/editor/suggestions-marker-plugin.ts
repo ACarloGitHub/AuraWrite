@@ -32,14 +32,18 @@ export const suggestionsMarkerPlugin = new Plugin({
   },
 });
 
+/** Le decorazioni del plugin che portano lo slot id dato. */
+function decorationsForSlot(state: any, slotId: string): Decoration[] {
+  const decorations = suggestionsMarkerPluginKey.getState(state);
+  if (!decorations) return [];
+  return decorations.find(null, null, (spec: any) => spec.id === slotId);
+}
+
 export function getPositionForSlot(
   state: any,
   slotId: string,
 ): { from: number; to: number } | null {
-  const decorations = suggestionsMarkerPluginKey.getState(state);
-  if (!decorations) return null;
-
-  const found = decorations.find(null, null, (spec: any) => spec.id === slotId);
+  const found = decorationsForSlot(state, slotId);
   if (found.length > 0) {
     return { from: found[0].from, to: found[0].to };
   }
@@ -74,12 +78,7 @@ export function removeSuggestionDecorations(
 
   const toRemove: Decoration[] = [];
   for (const slotId of slotIds) {
-    const found = decorations.find(
-      null,
-      null,
-      (spec: any) => spec.id === slotId,
-    );
-    toRemove.push(...found);
+    toRemove.push(...decorationsForSlot(state, slotId));
   }
 
   if (toRemove.length > 0) {
