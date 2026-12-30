@@ -10,26 +10,30 @@
 // ============================================================================
 
 import { updateDocument, updateDocumentsOrder } from "../database/db";
+import type { Document } from "../types/database";
 import { currentProject, documents, sections } from "./project-state";
 import { loadSections } from "./project-panel";
 import { resolveDocument } from "./document-order";
+
+/** The other documents of a section, in order_index order. */
+function sectionDocuments(docs: readonly Document[], sectionId: string, excludeId: string): Document[] {
+  return docs
+    .filter((d) => d.section_id === sectionId && d.id !== excludeId)
+    .sort((a, b) => a.order_index - b.order_index);
+}
 
 /** Write the move: `index` is 0-based among the destination section's documents. */
 export async function moveDocumentTo(docId: string, toSectionId: string, index: number): Promise<boolean> {
   const doc = documents.find((d) => d.id === docId);
   if (!doc) return false;
   const fromSectionId = doc.section_id;
-  const destination = documents
-    .filter((d) => d.section_id === toSectionId && d.id !== docId)
-    .sort((a, b) => a.order_index - b.order_index);
+  const destination = sectionDocuments(documents, toSectionId, docId);
   const at = Math.max(0, Math.min(destination.length, Math.round(index)));
   destination.splice(at, 0, doc);
   try {
     await updateDocumentsOrder(destination.map((d, i) => [d.id, i] as [string, number]));
     if (fromSectionId !== toSectionId) {
-      const origin = documents
-        .filter((d) => d.section_id === fromSectionId && d.id !== docId)
-        .sort((a, b) => a.order_index - b.order_index);
+      const origin = sectionDocuments(documents, fromSectionId, docId);
       await updateDocumentsOrder(origin.map((d, i) => [d.id, i] as [string, number]));
       doc.section_id = toSectionId;
       doc.order_index = at;
