@@ -5,8 +5,8 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Node as PMNode, type Schema } from "prosemirror-model";
-import { NodeSelection } from "prosemirror-state";
+import { Node as PMNode, type ResolvedPos, type Schema } from "prosemirror-model";
+import { NodeSelection, type Transaction } from "prosemirror-state";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 import {
   defaultShapeBox,
@@ -43,18 +43,11 @@ function shapeNodeFor(schema: Schema, kind: ShapeKind): PMNode | null {
   });
 }
 
-/**
- * Insert a shape at the caret and select it, so its bar appears at once — the
- * same gesture the image uses. The element is a whole block: mid-paragraph it
- * splits the paragraph, at a boundary it goes before or after.
- */
-export function insertShape(view: EditorView, kind: ShapeKind): boolean {
-  const { state } = view;
-  const shapeNode = shapeNodeFor(state.schema, kind);
-  if (!shapeNode) return false;
-
-  const { $from } = state.selection;
-  let tr = state.tr;
+function insertShapeAt(
+  tr: Transaction,
+  $from: ResolvedPos,
+  shapeNode: PMNode,
+): { tr: Transaction; insertedPos: number } {
   let insertedPos: number;
   const inTextblock = $from.parent.isTextblock;
   const atEnd = inTextblock && $from.parentOffset === $from.parent.content.size;
@@ -74,6 +67,22 @@ export function insertShape(view: EditorView, kind: ShapeKind): boolean {
     insertedPos = $from.pos;
     tr = tr.insert(insertedPos, shapeNode);
   }
+  return { tr, insertedPos };
+}
+
+/**
+ * Insert a shape at the caret and select it, so its bar appears at once — the
+ * same gesture the image uses. The element is a whole block: mid-paragraph it
+ * splits the paragraph, at a boundary it goes before or after.
+ */
+export function insertShape(view: EditorView, kind: ShapeKind): boolean {
+  const { state } = view;
+  const shapeNode = shapeNodeFor(state.schema, kind);
+  if (!shapeNode) return false;
+
+  const { $from } = state.selection;
+  const { tr: insertedTr, insertedPos } = insertShapeAt(state.tr, $from, shapeNode);
+  let tr = insertedTr;
 
   tr = tr.setSelection(NodeSelection.create(tr.doc, insertedPos));
   // The same shared rule as images and boxes: a paragraph after the element, so
