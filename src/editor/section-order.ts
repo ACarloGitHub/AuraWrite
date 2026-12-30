@@ -110,6 +110,14 @@ function siblingsOf(
     .sort((a, b) => a.order_index - b.order_index);
 }
 
+/** The 0-based insertion index for a 1-based position among siblingCount siblings. */
+function sectionIndex(position: number, siblingCount: number): number {
+  const asked = Math.round(Number(position));
+  return Number.isFinite(asked)
+    ? Math.max(0, Math.min(siblingCount, asked - 1))
+    : siblingCount;
+}
+
 /**
  * Find the section `name` refers to, and where the caller wants it to go.
  *
@@ -146,10 +154,7 @@ export function resolveSection(
   const parentId = parent ? parent.id : parentIdOf(section);
 
   const siblings = siblingsOf(list, parentId, section.id);
-  const asked = Math.round(Number(position));
-  const index = Number.isFinite(asked)
-    ? Math.max(0, Math.min(siblings.length, asked - 1))
-    : siblings.length;
+  const index = sectionIndex(position, siblings.length);
   const resultingParent =
     parent ?? (parentId ? (list.find((other) => other.id === parentId) ?? null) : null);
   return {
