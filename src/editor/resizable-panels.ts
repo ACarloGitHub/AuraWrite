@@ -84,6 +84,11 @@ function panelKeyOf(target: string | undefined): PanelKey | null {
   return target as PanelKey;
 }
 
+/** The widths with one panel's width replaced. */
+function widthsWith(widths: Widths, key: PanelKey, value: number): Widths {
+  return { ...widths, [key]: value };
+}
+
 export function setupResizablePanels(): void {
   applyWidths();
   window.addEventListener("resize", applyWidths);
@@ -96,7 +101,7 @@ export function setupResizablePanels(): void {
 
     handle.addEventListener("dblclick", (e) => {
       e.preventDefault();
-      widths = { ...widths, [target]: DEFAULTS[target] };
+      widths = widthsWith(widths, target, DEFAULTS[target]);
       saveWidths(widths);
       applyWidths();
     });
@@ -111,7 +116,7 @@ export function setupResizablePanels(): void {
 
       const onMove = (ev: MouseEvent) => {
         const next = clampedWidth(target, startWidth + dragDelta(target, startX, ev.clientX), maxWidth);
-        widths = { ...widths, [target]: next };
+        widths = widthsWith(widths, target, next);
         document.documentElement.style.setProperty(CSS_VARS[target], next + "px");
       };
 
