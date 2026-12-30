@@ -64,6 +64,12 @@ function bindDialogButtons(
   });
 }
 
+function bindOverlayCancel(overlay: HTMLElement, onCancel: () => void): void {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) onCancel();
+  });
+}
+
 export function showNameDialog(options: {
   title: string;
   label: string;
@@ -104,9 +110,7 @@ export function showNameDialog(options: {
       if (action === 'create') submit();
       else finish(null);
     });
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) finish(null);
-    });
+    bindOverlayCancel(overlay, () => finish(null));
     document.addEventListener('keydown', onKey);
     input?.focus();
     input?.select();
@@ -128,11 +132,9 @@ export function showConfirmDialog(
     });
 
     // Handle overlay click (cancel)
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        overlay.remove();
-        resolve(false);
-      }
+    bindOverlayCancel(overlay, () => {
+      overlay.remove();
+      resolve(false);
     });
 
     // Handle Escape key
