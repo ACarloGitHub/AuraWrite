@@ -59,9 +59,17 @@ function bindGapField(view: EditorView): void {
   });
 }
 
+function bindAddCaptionButton(view: EditorView): void {
+  const addCaption = el("img-add-caption");
+  addCaption?.addEventListener("click", () => {
+    // One control, one state: pressed means the caption is there.
+    if (getSelectedFigure(view)) removeFigureCaption(view);
+    else addCaptionToImage(view);
+  });
+}
+
 /** Bind the caption section controls once. */
 export function setupFigureToolbar(view: EditorView): void {
-  const addCaption = el("img-add-caption");
   const captionBg = el<HTMLInputElement>("img-caption-bg");
   const captionBgClear = el("img-caption-bg-clear");
   const padTop = el<HTMLInputElement>("img-caption-pad-top");
@@ -71,11 +79,7 @@ export function setupFigureToolbar(view: EditorView): void {
 
   bindGapField(view);
 
-  addCaption?.addEventListener("click", () => {
-    // One control, one state: pressed means the caption is there.
-    if (getSelectedFigure(view)) removeFigureCaption(view);
-    else addCaptionToImage(view);
-  });
+  bindAddCaptionButton(view);
 
   captionBg?.addEventListener("input", () => {
     if (captionBg.value) patchFigure(view, { captionBg: captionBg.value });
