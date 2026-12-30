@@ -122,6 +122,13 @@ function pxOf(value: number): string {
   return `${fmt(value)}px`;
 }
 
+function borderCssOf(style: BoxStyleAttrs): string | undefined {
+  if (style.borderWidth > 0 && style.borderStyle !== "none") {
+    return `${pxOf(style.borderWidth)} ${style.borderStyle} ${style.borderColor}`;
+  }
+  return undefined;
+}
+
 function hexRgb(color: string): [number, number, number] | null {
   const match = /^#([0-9a-fA-F]{6})$/.exec(color);
   if (!match) return null;
@@ -157,9 +164,8 @@ export interface BoxStyleCss {
 export function computeBoxCss(style: BoxStyleAttrs): BoxStyleCss {
   const css: BoxStyleCss = {};
   if (style.bgColor) css.background = style.bgColor;
-  if (style.borderWidth > 0 && style.borderStyle !== "none") {
-    css.border = `${pxOf(style.borderWidth)} ${style.borderStyle} ${style.borderColor}`;
-  }
+  const border = borderCssOf(style);
+  if (border !== undefined) css.border = border;
   css.borderRadius = pxOf(style.cornerRadius);
   if (style.widthPx != null) css.width = pxOf(style.widthPx);
   return css;
