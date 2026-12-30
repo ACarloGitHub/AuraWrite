@@ -93,6 +93,15 @@ function penSectionMarkup(): string {
   );
 }
 
+function bindPresetClicks(view: EditorView, element: HTMLElement): void {
+  element.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>("[data-preset]");
+    if (!button) return;
+    event.preventDefault();
+    apply(view, button.dataset.preset as BorderPreset);
+  });
+}
+
 function ensurePanel(view: EditorView): HTMLElement {
   if (panel) return panel;
 
@@ -104,12 +113,7 @@ function ensurePanel(view: EditorView): HTMLElement {
   widthInput = panel.querySelector<HTMLInputElement>("#tbl-border-width");
   colorInput = panel.querySelector<HTMLInputElement>("#tbl-border-color");
 
-  panel.addEventListener("click", (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLElement>("[data-preset]");
-    if (!button) return;
-    event.preventDefault();
-    apply(view, button.dataset.preset as BorderPreset);
-  });
+  bindPresetClicks(view, panel);
 
   // The fields only move the pen: the next preset click paints with it.
   const onPen = () => {
