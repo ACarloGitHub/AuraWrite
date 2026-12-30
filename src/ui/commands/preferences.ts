@@ -80,6 +80,11 @@ const FIELDS: readonly string[] = [
 
 const API_KEY_ID = "pref-ai-api-key";
 
+/** Il campo della chiave API, o `null` se la pagina non ce l'ha. */
+function apiKeyField(): HTMLInputElement | null {
+  return document.getElementById(API_KEY_ID) as HTMLInputElement | null;
+}
+
 /**
  * The API key belongs to the person: the agent never reads its value and never
  * replaces a stored one. The field can be filled only while it is empty.
@@ -87,12 +92,12 @@ const API_KEY_ID = "pref-ai-api-key";
 const apiKey: UiCommandBehavior = {
   name: API_KEY_ID,
   run: () => {
-    const element = document.getElementById(API_KEY_ID);
+    const element = apiKeyField();
     if (!element) throw new Error(`no control with id "${API_KEY_ID}" is in the page`);
-    (element as HTMLInputElement).focus();
+    element.focus();
   },
   set: (value) => {
-    const field = document.getElementById(API_KEY_ID) as HTMLInputElement | null;
+    const field = apiKeyField();
     if (!field) throw new Error(`no control with id "${API_KEY_ID}" is in the page`);
     if (field.value !== "") {
       throw new Error(
@@ -102,7 +107,7 @@ const apiKey: UiCommandBehavior = {
     setInputValue(API_KEY_ID, value);
   },
   state: () => {
-    const field = document.getElementById(API_KEY_ID) as HTMLInputElement | null;
+    const field = apiKeyField();
     if (!field) return "not in the page";
     return field.value === "" ? "empty" : "set";
   },
