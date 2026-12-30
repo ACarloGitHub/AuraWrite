@@ -136,6 +136,14 @@ function writeField(id: string, value: string): void {
   if (control) control.value = value;
 }
 
+function syncShadowFields(attrs: Record<string, unknown>): void {
+  writeField("img-shadow-distance", String(attrs.shadowDistance ?? ""));
+  writeField("img-shadow-blur", String(attrs.shadowBlur ?? ""));
+  writeField("img-shadow-opacity", String(attrs.shadowOpacity ?? ""));
+  writeField("img-shadow-color", (attrs.shadowColor as string) || "#000000");
+  writeField("img-shadow-angle", String(attrs.shadowAngle ?? ""));
+}
+
 /** Refresh the Style section values for the currently selected image. */
 export async function syncImageStyleControls(view: EditorView): Promise<void> {
   const info = await getSelectedImage(view);
@@ -156,11 +164,5 @@ export async function syncImageStyleControls(view: EditorView): Promise<void> {
   const fields = el<HTMLElement>("img-shadow-fields");
   if (fields) fields.hidden = !enabled;
 
-  if (enabled) {
-    writeField("img-shadow-distance", String(a.shadowDistance ?? ""));
-    writeField("img-shadow-blur", String(a.shadowBlur ?? ""));
-    writeField("img-shadow-opacity", String(a.shadowOpacity ?? ""));
-    writeField("img-shadow-color", (a.shadowColor as string) || "#000000");
-    writeField("img-shadow-angle", String(a.shadowAngle ?? ""));
-  }
+  if (enabled) syncShadowFields(a);
 }
