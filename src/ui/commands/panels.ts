@@ -90,6 +90,11 @@ function railCommandOf(id: string, panel: RailPanel): UiCommandBehavior {
   };
 }
 
+/** Lo stato di una scheda: shown se ha la classe active. */
+function preferenceTabState(name: string): string {
+  return document.getElementById(name)?.classList.contains("active") ? "shown" : "not shown";
+}
+
 const PANEL_COMMANDS: UiCommandBehavior[] = [
   ...RAIL.map(({ id, panel }) => railCommandOf(id, panel)),
   panelCloseCommand("ai-close", "ai"),
@@ -101,7 +106,7 @@ const PANEL_COMMANDS: UiCommandBehavior[] = [
   // right page before touching anything. The Agent tab is excluded.
   ...PREFERENCE_TABS.map((name) => ({
     name,
-    state: () => (document.getElementById(name)?.classList.contains("active") ? "shown" : "not shown"),
+    state: () => preferenceTabState(name),
   })),
 ];
 
