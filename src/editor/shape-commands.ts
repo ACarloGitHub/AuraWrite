@@ -12,7 +12,9 @@ import {
   defaultShapeBox,
   normalizeShapeParams,
   shapeBoxSize,
+  type ShapeBox,
   type ShapeKind,
+  type ShapeParams,
 } from "./shape-params";
 
 const SHAPE_NODE = "shape";
@@ -84,6 +86,29 @@ function shapeKindChanged(attrs: Record<string, unknown>, kind: ShapeKind): bool
   return kind !== normalizeShapeParams(attrs).kind;
 }
 
+function shapeBoxFor(
+  merged: Record<string, unknown>,
+  params: ShapeParams,
+  kindChanged: boolean,
+): ShapeBox {
+  // A new kind is born with its own height: a line takes its stroke's, an arrow a
+  // head-high box (inheriting the old height would leave a flat arrow), an
+  // ellipse the height it is drawn with.
+  const height =
+    params.kind === "line"
+      ? params.strokeWidth
+      : kindChanged
+        ? defaultShapeBox(params.kind).height
+        : merged.height;
+  // A brace is born with its own narrow box: inheriting an arrow's width would
+  // give it arms a hundred pixels long and a cusp in a corner.
+  const width =
+    kindChanged && params.kind === "brace"
+      ? defaultShapeBox("brace").width
+      : merged.width;
+  return shapeBoxSize({ ...merged, width, height });
+}
+
 /**
  * Insert a shape at the caret and select it, so its bar appears at once — the
  * same gesture the image uses. The element is a whole block: mid-paragraph it
@@ -121,20 +146,7 @@ export function setShapeAttrs(view: EditorView, patch: Record<string, unknown>):
   const merged = { ...info.node.attrs, ...patch } as Record<string, unknown>;
   const params = normalizeShapeParams(merged);
   const kindChanged = shapeKindChanged(info.node.attrs as Record<string, unknown>, params.kind);
-  // A new kind is born with its own height: a line takes its stroke's, an arrow a
-  // head-high box (inheriting the old height would leave a flat arrow), an
-  // ellipse the height it is drawn with.
-  const height = params.kind === "line"
-    ? params.strokeWidth
-    : kindChanged
-      ? defaultShapeBox(params.kind).height
-      : merged.height;
-  // A brace is born with its own narrow box: inheriting an arrow's width would
-  // give it arms a hundred pixels long and a cusp in a corner.
-  const width = kindChanged && params.kind === "brace"
-    ? defaultShapeBox("brace").width
-    : merged.width;
-  const box = shapeBoxSize({ ...merged, width, height });
+  const box = shapeBoxFor(merged, params, kindChanged);
   // The body must fit inside the head: a number the drawing cannot honour is a
   // number the bar must not show.
   const bodyRoom = Math.max(1, box.height - params.strokeWidth);
