@@ -101,6 +101,13 @@ function rejectStoredKey(field: HTMLInputElement): void {
   }
 }
 
+/** Lo stato della chiave: `empty` o `set` (o `not in the page` se il campo manca). */
+function apiKeyState(): string {
+  const field = apiKeyField();
+  if (!field) return "not in the page";
+  return field.value === "" ? "empty" : "set";
+}
+
 /**
  * The API key belongs to the person: the agent never reads its value and never
  * replaces a stored one. The field can be filled only while it is empty.
@@ -115,11 +122,7 @@ const apiKey: UiCommandBehavior = {
     rejectStoredKey(field);
     setInputValue(API_KEY_ID, value);
   },
-  state: () => {
-    const field = apiKeyField();
-    if (!field) return "not in the page";
-    return field.value === "" ? "empty" : "set";
-  },
+  state: apiKeyState,
 };
 
 export const PREFERENCES_COMMANDS: UiCommandBehavior[] = [
