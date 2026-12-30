@@ -55,6 +55,9 @@ export function setDocuments(list: Document[]): void {
 // Pure tree helpers (multibranch)
 // ---------------------------------------------------------------------------
 
+/** Il livello di una foglia/radice: ogni sezione conta 1 più i figli. */
+const BASE_DEPTH = 1;
+
 export function sectionById(id: string): Section | undefined {
   return sections.find((s) => s.id === id);
 }
@@ -79,7 +82,7 @@ export function childSectionsOf(parentId: string | null): Section[] {
 }
 
 export function computeDepth(id: string): number {
-  let d = 1;
+  let d = BASE_DEPTH;
   let n = sectionById(id);
   while (n && n.parent_id) {
     d++;
@@ -90,8 +93,8 @@ export function computeDepth(id: string): number {
 
 export function subtreeHeight(id: string): number {
   const kids = childSectionsOf(id);
-  if (kids.length === 0) return 1;
-  return 1 + Math.max(...kids.map((k) => subtreeHeight(k.id)));
+  if (kids.length === 0) return BASE_DEPTH;
+  return BASE_DEPTH + Math.max(...kids.map((k) => subtreeHeight(k.id)));
 }
 
 export function isDescendantOf(ancestorId: string, candidateId: string): boolean {
