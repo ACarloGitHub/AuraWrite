@@ -24,6 +24,10 @@ export interface TableTitleNumber {
   number: number;
 }
 
+function isTitleParagraph(node: PMNode): boolean {
+  return node.type.name === "paragraph" && node.attrs.tableCaption === "title";
+}
+
 /**
  * The numbers the titles should carry: one per table that has a title above it,
  * counted in document order. A table without a title is not numbered (as in Word:
@@ -35,7 +39,7 @@ export function tableTitleNumbers(doc: PMNode): TableTitleNumber[] {
   doc.descendants((node, pos) => {
     if (node.type.name !== "table") return true;
     const before = doc.resolve(pos).nodeBefore;
-    if (before && before.type.name === "paragraph" && before.attrs.tableCaption === "title") {
+    if (before && isTitleParagraph(before)) {
       numbers.push({ pos: pos - before.nodeSize, number: ++counter });
     }
     // Dentro una tabella non c'è un altro titolo da numerare: non si scende.
@@ -83,7 +87,7 @@ export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   // loses the number, so the rest of the document does not inherit a ghost.
   doc.descendants((node, pos) => {
     if (node.isText || node.type.name === "table") return false;
-    if (node.type.name !== "paragraph" || node.attrs.tableCaption !== "title") return true;
+    if (!isTitleParagraph(node)) return true;
     if (numbered.has(pos)) return true;
     const match = LEADING_NUMBER.exec(node.textContent);
     if (match) edits.push({ pos, cut: match[0].length, insert: "" });
