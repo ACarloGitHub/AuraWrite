@@ -47,14 +47,18 @@ function nearBottom(row: HTMLTableRowElement, clientY: number): boolean {
   return Math.abs(clientY - row.getBoundingClientRect().bottom) <= EDGE_PX;
 }
 
+/** L'altezza voluta dal trascinamento: arrotondata, mai sotto MIN_ROW_PX. */
+function draggedHeight(startHeight: number, startY: number, clientY: number): number {
+  return Math.max(MIN_ROW_PX, Math.round(startHeight + (clientY - startY)));
+}
+
 export function createRowHeightPlugin(): Plugin {
   let drag: Drag | null = null;
 
   const onMove = (event: MouseEvent): void => {
     if (!drag) return;
     event.preventDefault();
-    const wanted = Math.round(drag.startHeight + (event.clientY - drag.startY));
-    const height = Math.max(MIN_ROW_PX, wanted);
+    const height = draggedHeight(drag.startHeight, drag.startY, event.clientY);
     const { view } = drag;
     const { state } = view;
     const node = state.doc.nodeAt(drag.rowPos);
