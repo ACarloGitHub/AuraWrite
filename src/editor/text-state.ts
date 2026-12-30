@@ -119,8 +119,12 @@ function insideNode(view: EditorView, name: string): boolean {
   return hasAncestor(view.state.selection.$from, type);
 }
 
+function syncMarkControls(view: EditorView): void {
+  for (const [id, mark] of MARK_CONTROLS) declare(id, coversMark(view, mark));
+}
+
 /** Dichiara i dieci controlli dei marchi e dei blocchi. Idempotente, e a costo di una lettura. */
 export function syncTextState(view: EditorView): void {
-  for (const [id, mark] of MARK_CONTROLS) declare(id, coversMark(view, mark));
+  syncMarkControls(view);
   for (const [id, node] of BLOCK_CONTROLS) declare(id, insideNode(view, node));
 }
