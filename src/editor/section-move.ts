@@ -17,8 +17,9 @@ export async function moveSection(
   name: string,
   position: number,
   parentName?: string | null,
+  fromName?: string | null,
 ): Promise<{ ok: boolean; text: string }> {
-  const resolved = resolveSection(sections, name, position, parentName);
+  const resolved = resolveSection(sections, name, position, parentName, fromName);
   if (!resolved.ok) return { ok: false, text: resolved.reason };
   const { move } = resolved;
   const done = await persistMove(move.id, move.parentId, move.index);

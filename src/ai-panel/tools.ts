@@ -104,7 +104,7 @@ export const AVAILABLE_TOOLS: ToolDefinition[] = [
         action: {
           type: "string",
           enum: ["list", "click", "set", "indicate", "wait", "move", "depth"],
-          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control without running it (value = how many milliseconds to keep it, 300-10000, default 1800). wait: do nothing for value milliseconds (100-10000), for a sequence that a person can follow. move: put a project, a section or a document at another position among its siblings (name, position = 1-based; kind = section by default, document or project; to = the destination section; from = the section that contains a document when its title repeats). depth: put the selected element at level N of its page group's stack as the Layers window lists it (value = N, 1 = the top row, the front-most; the fixed text row counts as a row)."
+          description: "list: every command, one per line, with its area, what it does and whether it takes a value. click: run one. set: write the value into a command that takes one. indicate: point at a control without running it (value = how many milliseconds to keep it, 300-10000, default 1800). wait: do nothing for value milliseconds (100-10000), for a sequence that a person can follow. move: put a project, a section or a document at another position among its siblings (name, position = 1-based; kind = section by default, document or project; to = the destination section; from = the section that contains the item now when its title/name repeats: for a document its section, for a section its parent). depth: put the selected element at level N of its page group's stack as the Layers window lists it (value = N, 1 = the top row, the front-most; the fixed text row counts as a row)."
         },
         name: { type: "string", description: "click / set / indicate: the command's name, exactly as `list` returns it, for example btn-ebooks, theme-dark, zoom-slider, pref-tab-fonts." },
         area: { type: "string", description: "list: the area to show — panels, windows, preferences, theme, zoom, menus, toolbar, object-bar, rows." },
@@ -113,7 +113,7 @@ export const AVAILABLE_TOOLS: ToolDefinition[] = [
         position: { type: "number", description: "move: where it goes, counting from 1 among its siblings; past the end it lands last." },
         kind: { type: "string", enum: ["section", "document", "project"], description: "move: what `name` names — a section (the default), a project, or a document of the open project." },
         to: { type: "string", description: "move: for a section, the name of the section that will contain it; for a document, the destination section. Leave it out to keep it where it is and only change its position." },
-        from: { type: "string", description: "move a document: the name of the section that contains it now; needed only when two documents share the title." }
+        from: { type: "string", description: "move a document or a section: the name of the section that contains it now (its section for a document, its parent for a section); needed only when titles or names repeat." }
       },
       required: ["action"]
     }
@@ -1149,7 +1149,7 @@ async function uiCommandMove(args: Record<string, unknown>): Promise<ToolResult>
     return { tool: "ui_command", result: null, error: `move: kind is section, document or project, not "${kind}".` };
   }
   const { moveSection } = await import("../editor/section-move");
-  const moved = await moveSection(name, Math.round(position), to);
+  const moved = await moveSection(name, Math.round(position), to, from);
   return moved.ok
     ? { tool: "ui_command", result: moved.text }
     : { tool: "ui_command", result: null, error: moved.text };

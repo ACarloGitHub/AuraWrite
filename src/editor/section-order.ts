@@ -82,16 +82,43 @@ function selfMoveError(
   return null;
 }
 
+/** Restringe le candidate a quelle che stanno sotto la sezione nominata in `from`. */
+function sourceOf(
+  list: readonly Section[],
+  named: readonly Section[],
+  wanted: string,
+  fromName: string | null | undefined,
+): { ok: true; named: readonly Section[] } | { ok: false; reason: string } {
+  const wantedFrom = (fromName ?? "").trim();
+  if (!wantedFrom) return { ok: true, named };
+  const sources = sectionsNamed(list, wantedFrom);
+  if (sources.length === 0) {
+    return { ok: false, reason: `No section is named "${wantedFrom}".` };
+  }
+  if (sources.length > 1) {
+    return {
+      ok: false,
+      reason: `${sources.length} sections are named "${wantedFrom}": say which one it is by another name.`,
+    };
+  }
+  const source = sources[0];
+  const filtered = named.filter((section) => parentIdOf(section) === source.id);
+  if (filtered.length === 0) {
+    return { ok: false, reason: `"${source.name}" has no section named "${wanted}".` };
+  }
+  return { ok: true, named: filtered };
+}
+
 /** The one section named, or the ambiguity refusal (different with or without a destination). */
 function matchedSection(
   named: readonly Section[],
-  parent: Section | null,
+  contextual: boolean,
   wanted: string,
 ): { ok: true; section: Section } | { ok: false; reason: string } {
   if (named.length > 1) {
     return {
       ok: false,
-      reason: parent
+      reason: contextual
         ? `${named.length} sections are named "${wanted}": the move is ambiguous.`
         : `${named.length} sections are named "${wanted}": say which parent with "to".`,
     };
@@ -139,6 +166,7 @@ export function resolveSection(
   name: string,
   position: number,
   parentName?: string | null,
+  fromName?: string | null,
 ): SectionResolution {
   const wanted = (name ?? "").trim();
   if (!wanted) return { ok: false, reason: "move needs the section's name (the `name` argument)." };
@@ -147,8 +175,15 @@ export function resolveSection(
   if (!parentResult.ok) return parentResult;
   const parent = parentResult.parent;
 
-  const named = sectionsNamed(list, wanted);
+  let named: readonly Section[] = sectionsNamed(list, wanted);
   if (named.length === 0) return { ok: false, reason: `No section is named "${wanted}".` };
+
+  // `from` è la sezione che contiene ora l'omonima da spostare: restringe le
+  // candidate a quelle che stanno sotto quel padre. Senza `from` e con omonime
+  // resta l'ambiguità; `to` resta il padre di destinazione.
+  const sourceResult = sourceOf(list, named, wanted, fromName);
+  if (!sourceResult.ok) return sourceResult;
+  named = sourceResult.named;
 
   // «Dentro sé stessa» si guarda prima dell'ambiguità: una sezione non è figlia
   // di sé stessa, e il rifiuto deve dire la ragione vera.
@@ -157,7 +192,8 @@ export function resolveSection(
     if (selfError) return selfError;
   }
 
-  const matched = matchedSection(named, parent, wanted);
+  const contextual = Boolean(parent || (fromName ?? "").trim());
+  const matched = matchedSection(named, contextual, wanted);
   if (!matched.ok) return matched;
   const section = matched.section;
   const parentId = parent ? parent.id : parentIdOf(section);
