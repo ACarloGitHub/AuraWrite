@@ -42,15 +42,21 @@ function bindNumberField(
   });
 }
 
+/** Bind a select: its value goes straight to the patch. */
+function bindSelectField(view: EditorView, id: string, key: string): void {
+  const field = el<HTMLSelectElement>(id);
+  if (!field) return;
+  field.addEventListener("change", () => {
+    void setBubbleAttrs(view, { [key]: field.value });
+  });
+}
+
 /** Bind the balloon's own controls once. */
 export function setupBubbleToolbar(view: EditorView): void {
   const bar = el("bubble-controls");
   if (!bar) return;
 
-  const body = el<HTMLSelectElement>("bubble-body");
-  body?.addEventListener("change", () => {
-    void setBubbleAttrs(view, { body: body.value });
-  });
+  bindSelectField(view, "bubble-body", "body");
 
   bindNumberField(view, "bubble-at", (value) => ({ at: Math.max(0, Math.min(100, value)) }));
 
@@ -71,10 +77,7 @@ export function setupBubbleToolbar(view: EditorView): void {
     void setBubbleAttrs(view, { bgColor: "" });
   });
 
-  const style = el<HTMLSelectElement>("bubble-border-style");
-  style?.addEventListener("change", () => {
-    void setBubbleAttrs(view, { borderStyle: style.value });
-  });
+  bindSelectField(view, "bubble-border-style", "borderStyle");
 
   bindNumberField(view, "bubble-border-width", (value) => ({
     borderWidth: Math.max(0, Math.min(BUBBLE_STROKE_MAX, value)),
