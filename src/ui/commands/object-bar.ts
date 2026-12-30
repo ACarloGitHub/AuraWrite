@@ -89,17 +89,22 @@ function requireTblColumnWidthField(): HTMLInputElement {
   return field;
 }
 
+/** La percentuale della colonna: da 5 a 95, virgola o punto, altrimenti errore. */
+function columnPercentOf(value: string | number): number {
+  const wanted = Number(String(value).replace(",", "."));
+  if (!Number.isFinite(wanted) || wanted < 5 || wanted > 95) {
+    throw new Error(`"${TBL_COL_WIDTH}" takes a percentage from 5 to 95, not "${value}"`);
+  }
+  return wanted;
+}
+
 const tblColumnWidth: UiCommandBehavior = {
   name: TBL_COL_WIDTH,
   run: () => {
     requireTblColumnWidthField().focus();
   },
   set: (value) => {
-    const wanted = Number(String(value).replace(",", "."));
-    if (!Number.isFinite(wanted) || wanted < 5 || wanted > 95) {
-      throw new Error(`"${TBL_COL_WIDTH}" takes a percentage from 5 to 95, not "${value}"`);
-    }
-    setInputValue(TBL_COL_WIDTH, wanted);
+    setInputValue(TBL_COL_WIDTH, columnPercentOf(value));
   },
   state: () => {
     const field = tblColumnWidthField();
