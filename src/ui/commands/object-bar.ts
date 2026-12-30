@@ -77,12 +77,17 @@ const FIELDS: readonly string[] = [
 
 const TBL_COL_WIDTH = "tbl-col-width";
 
+/** Il campo della larghezza della colonna, o `null` se la pagina non ce l'ha. */
+function tblColumnWidthField(): HTMLInputElement | null {
+  return document.getElementById(TBL_COL_WIDTH) as HTMLInputElement | null;
+}
+
 const tblColumnWidth: UiCommandBehavior = {
   name: TBL_COL_WIDTH,
   run: () => {
-    const element = document.getElementById(TBL_COL_WIDTH);
+    const element = tblColumnWidthField();
     if (!element) throw new Error(`no control with id "${TBL_COL_WIDTH}" is in the page`);
-    (element as HTMLElement).focus();
+    element.focus();
   },
   set: (value) => {
     const wanted = Number(String(value).replace(",", "."));
@@ -92,7 +97,7 @@ const tblColumnWidth: UiCommandBehavior = {
     setInputValue(TBL_COL_WIDTH, wanted);
   },
   state: () => {
-    const field = document.getElementById(TBL_COL_WIDTH) as HTMLInputElement | null;
+    const field = tblColumnWidthField();
     if (!field) return "not in the page";
     return field.value === "" ? "empty" : field.value;
   },
