@@ -38,6 +38,20 @@ export function documentNodeFromJson(view: EditorView, text: string): PMNode {
   return view.state.schema.nodeFromJSON(migrateLegacyDocumentJson(raw));
 }
 
+function prepareOpenedDocument(doc: PMNode): PMNode {
+  // E5: opening re-renders the automatic fields (a date is a field, and the file
+  // carries the one it was saved with). The refreshed document is built HERE,
+  // before it reaches the editor: opening is not an edit, so nothing enters the
+  // undo history and the document is not marked as modified.
+  const opened = refreshAutoFields(doc, new Date(), effectiveDocumentLanguage());
+  // The fonts this document formats with have to be declared before its text is
+  // laid out, or the runs in a user font flash (and are measured, and are
+  // paginated) in the fallback face. Declaring a face opens no file: the file
+  // is fetched when the browser needs it.
+  registerDocumentFontFaces(opened);
+  return opened;
+}
+
 /**
  * Put exactly this document in front of the writer, and ask again for the space
  * its free elements reserve to the text. The two things are one step on purpose:
@@ -49,16 +63,7 @@ export function installDocument(view: EditorView, doc: PMNode, language: string 
   // document that does not say one follows the preferences. Opening is not a
   // change: no cell is rewritten here.
   installDocumentLanguage(language);
-  // E5: opening re-renders the automatic fields (a date is a field, and the file
-  // carries the one it was saved with). The refreshed document is built HERE,
-  // before it reaches the editor: opening is not an edit, so nothing enters the
-  // undo history and the document is not marked as modified.
-  const opened = refreshAutoFields(doc, new Date(), effectiveDocumentLanguage());
-  // The fonts this document formats with have to be declared before its text is
-  // laid out, or the runs in a user font flash (and are measured, and are
-  // paginated) in the fallback face. Declaring a face opens no file: the file
-  // is fetched when the browser needs it.
-  registerDocumentFontFaces(opened);
+  const opened = prepareOpenedDocument(doc);
   view.updateState(
     EditorState.create({
       schema: view.state.schema,
