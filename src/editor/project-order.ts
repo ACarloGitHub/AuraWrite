@@ -98,6 +98,13 @@ function refusalFor(named: readonly Project[], wanted: string): ProjectResolutio
   return null;
 }
 
+/** The other projects by `order_index`, the one with `id` excluded. */
+function otherProjects(list: readonly Project[], id: string): Project[] {
+  return list
+    .filter((other) => other.id !== id)
+    .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+}
+
 /**
  * Find the project `name` refers to and where it goes in the manual order.
  *
@@ -115,9 +122,7 @@ export function resolveProjectMove(
   const refusal = refusalFor(named, wanted);
   if (refusal) return refusal;
   const project = named[0];
-  const siblings = list
-    .filter((other) => other.id !== project.id)
-    .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+  const siblings = otherProjects(list, project.id);
   const asked = Math.round(Number(position));
   const index = Number.isFinite(asked) ? Math.max(0, Math.min(siblings.length, asked - 1)) : siblings.length;
   return { ok: true, move: { id: project.id, index, of: siblings.length + 1 } };
