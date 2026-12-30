@@ -39,12 +39,17 @@ export interface IndicateOutcome {
 let hideTimer: number | undefined;
 let marked: Element | null = null;
 
-/** Take the indicator away now. Safe to call when there is none. */
-export function clearAgentIndicator(): void {
+/** Ferma il timer dell'indicatore, se ce n'è uno acceso. */
+function stopHideTimer(): void {
   if (hideTimer !== undefined) {
     window.clearTimeout(hideTimer);
     hideTimer = undefined;
   }
+}
+
+/** Take the indicator away now. Safe to call when there is none. */
+export function clearAgentIndicator(): void {
+  stopHideTimer();
   marked?.classList.remove(MARKED_CLASS);
   marked = null;
   document.getElementById(INDICATOR_ID)?.remove();
