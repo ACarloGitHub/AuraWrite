@@ -118,6 +118,13 @@ function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
+function hexRgb(color: string): [number, number, number] | null {
+  const match = /^#([0-9a-fA-F]{6})$/.exec(color);
+  if (!match) return null;
+  const int = parseInt(match[1], 16);
+  return [(int >> 16) & 255, (int >> 8) & 255, int & 255];
+}
+
 /**
  * True when the given background hex color is light enough that dark text is
  * required for legibility on screen. Editor-display concern only: exports and
@@ -125,12 +132,9 @@ function fmt(n: number): string {
  */
 export function isLightBgColor(color: string | undefined | null): boolean {
   const raw = (color ?? "").trim();
-  const match = /^#([0-9a-fA-F]{6})$/.exec(raw);
-  if (!match) return false;
-  const int = parseInt(match[1], 16);
-  const r = (int >> 16) & 255;
-  const g = (int >> 8) & 255;
-  const b = int & 255;
+  const rgb = hexRgb(raw);
+  if (!rgb) return false;
+  const [r, g, b] = rgb;
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.72;
 }
