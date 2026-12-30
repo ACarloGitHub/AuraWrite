@@ -94,19 +94,19 @@ export function sortTableRows(table: PMNode, spec: SortSpec): PMNode | null {
   });
 
   keyed.sort((a, b) => {
-    let order: number;
     if (spec.type === "number") {
       // Un numero manca? Va in fondo, sempre, in tutti e due i versi.
       const aMissing = a.number === null;
       const bMissing = b.number === null;
-      if (aMissing && bMissing) order = a.index - b.index;
-      else if (aMissing) return 1;
-      else if (bMissing) return -1;
-      else order = (a.number ?? 0) - (b.number ?? 0);
-    } else {
-      order = COLLATOR.compare(a.text, b.text);
+      if (aMissing && bMissing) return a.index - b.index;
+      if (aMissing) return 1;
+      if (bMissing) return -1;
     }
-    if (order === 0) order = a.index - b.index; // stabile
+    const order =
+      spec.type === "number"
+        ? (a.number ?? 0) - (b.number ?? 0)
+        : COLLATOR.compare(a.text, b.text);
+    if (order === 0) return a.index - b.index; // stabile: il pareggio non si inverte
     return spec.direction === "asc" ? order : -order;
   });
 
