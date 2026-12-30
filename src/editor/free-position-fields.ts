@@ -66,6 +66,11 @@ function elementWidthOf(view: EditorView, node: PMNode, pos: number): number {
   return freeElementWidth(node) ?? (dom instanceof HTMLElement ? Math.round(dom.offsetWidth) : 0);
 }
 
+/** A position in whole pixels, as the field shows it. */
+function offsetText(value: number): string {
+  return String(Math.round(value));
+}
+
 /** Fill the pair of one prefix, and hide every pair that is not this element's. */
 function paint(
   view: EditorView,
@@ -84,10 +89,10 @@ function paint(
   // A field being typed in is left alone: rewriting it under the caret would cut
   // the number in half at the first transaction.
   if (x && document.activeElement !== x) {
-    x.value = String(Math.round(freeLeftPx(column, spec, width) - column.left));
+    x.value = offsetText(freeLeftPx(column, spec, width) - column.left);
   }
   const y = input(`${prefix}-y`);
-  if (y && document.activeElement !== y) y.value = String(Math.round(spec.yOff));
+  if (y && document.activeElement !== y) y.value = offsetText(spec.yOff);
 }
 
 /** The numbers of the selected element, or every pair hidden (not free, no element). */
@@ -107,8 +112,8 @@ function preview(view: EditorView, pos: number, x: number, y: number): void {
   for (const other of ALL_PREFIXES) showPair(other, other === prefix);
   const xField = input(`${prefix}-x`);
   const yField = input(`${prefix}-y`);
-  if (xField && Number.isFinite(x)) xField.value = String(Math.round(x));
-  if (yField && Number.isFinite(y)) yField.value = String(Math.round(y));
+  if (xField && Number.isFinite(x)) xField.value = offsetText(x);
+  if (yField && Number.isFinite(y)) yField.value = offsetText(y);
 }
 
 /**
