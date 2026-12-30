@@ -39,22 +39,30 @@ function toggleShadow(view: EditorView): void {
   patch(view, { shadowEnabled: !info.node.attrs.shadowEnabled });
 }
 
+/** One numeric shadow field: change writes the clamped value and turns the shadow on. */
+function bindShadowNumber(
+  view: EditorView,
+  id: string,
+  key: string,
+  min: number,
+  max: number,
+): void {
+  const input = el<HTMLInputElement>(id);
+  input?.addEventListener("change", () => {
+    const value = parseInt(input.value, 10);
+    if (isNaN(value)) return;
+    patch(view, { [key]: Math.max(min, Math.min(max, value)), shadowEnabled: true });
+  });
+}
+
 /** Bind the shadow controls once, at startup. */
 export function setupElementShadow(view: EditorView): void {
   el("sh-toggle")?.addEventListener("click", () => toggleShadow(view));
 
-  const bindNumber = (id: string, key: string, min: number, max: number): void => {
-    const input = el<HTMLInputElement>(id);
-    input?.addEventListener("change", () => {
-      const value = parseInt(input.value, 10);
-      if (isNaN(value)) return;
-      patch(view, { [key]: Math.max(min, Math.min(max, value)), shadowEnabled: true });
-    });
-  };
-  bindNumber("sh-distance", "shadowDistance", 0, 60);
-  bindNumber("sh-blur", "shadowBlur", 0, 100);
-  bindNumber("sh-opacity", "shadowOpacity", 0, 100);
-  bindNumber("sh-angle", "shadowAngle", 0, 359);
+  bindShadowNumber(view, "sh-distance", "shadowDistance", 0, 60);
+  bindShadowNumber(view, "sh-blur", "shadowBlur", 0, 100);
+  bindShadowNumber(view, "sh-opacity", "shadowOpacity", 0, 100);
+  bindShadowNumber(view, "sh-angle", "shadowAngle", 0, 359);
 
   const color = el<HTMLInputElement>("sh-color");
   color?.addEventListener("input", () => {
