@@ -27,6 +27,21 @@ function intOrNaN(value: string): number {
   return parseInt(value, 10);
 }
 
+/** Bind a numeric field: parseInt, ignored when NaN, then the clamped patch. */
+function bindNumberField(
+  view: EditorView,
+  id: string,
+  apply: (value: number) => Record<string, unknown>,
+): void {
+  const field = el<HTMLInputElement>(id);
+  if (!field) return;
+  field.addEventListener("change", () => {
+    const value = intOrNaN(field.value);
+    if (isNaN(value)) return;
+    void setBubbleAttrs(view, apply(value));
+  });
+}
+
 /** Bind the balloon's own controls once. */
 export function setupBubbleToolbar(view: EditorView): void {
   const bar = el("bubble-controls");
@@ -37,26 +52,15 @@ export function setupBubbleToolbar(view: EditorView): void {
     void setBubbleAttrs(view, { body: body.value });
   });
 
-  const at = el<HTMLInputElement>("bubble-at");
-  at?.addEventListener("change", () => {
-    const value = intOrNaN(at.value);
-    if (isNaN(value)) return;
-    void setBubbleAttrs(view, { at: Math.max(0, Math.min(100, value)) });
-  });
+  bindNumberField(view, "bubble-at", (value) => ({ at: Math.max(0, Math.min(100, value)) }));
 
-  const width = el<HTMLInputElement>("bubble-width");
-  width?.addEventListener("change", () => {
-    const value = intOrNaN(width.value);
-    if (isNaN(value)) return;
-    void setBubbleAttrs(view, { widthPx: Math.max(BUBBLE_WIDTH_MIN, Math.min(BUBBLE_WIDTH_MAX, value)) });
-  });
+  bindNumberField(view, "bubble-width", (value) => ({
+    widthPx: Math.max(BUBBLE_WIDTH_MIN, Math.min(BUBBLE_WIDTH_MAX, value)),
+  }));
 
-  const height = el<HTMLInputElement>("bubble-height");
-  height?.addEventListener("change", () => {
-    const value = intOrNaN(height.value);
-    if (isNaN(value)) return;
-    void setBubbleAttrs(view, { heightPx: Math.max(BUBBLE_HEIGHT_MIN, Math.min(BUBBLE_HEIGHT_MAX, value)) });
-  });
+  bindNumberField(view, "bubble-height", (value) => ({
+    heightPx: Math.max(BUBBLE_HEIGHT_MIN, Math.min(BUBBLE_HEIGHT_MAX, value)),
+  }));
 
   const bg = el<HTMLInputElement>("bubble-bg");
   bg?.addEventListener("input", () => {
@@ -72,12 +76,9 @@ export function setupBubbleToolbar(view: EditorView): void {
     void setBubbleAttrs(view, { borderStyle: style.value });
   });
 
-  const borderWidth = el<HTMLInputElement>("bubble-border-width");
-  borderWidth?.addEventListener("change", () => {
-    const value = intOrNaN(borderWidth.value);
-    if (isNaN(value)) return;
-    void setBubbleAttrs(view, { borderWidth: Math.max(0, Math.min(BUBBLE_STROKE_MAX, value)) });
-  });
+  bindNumberField(view, "bubble-border-width", (value) => ({
+    borderWidth: Math.max(0, Math.min(BUBBLE_STROKE_MAX, value)),
+  }));
 
   const borderColor = el<HTMLInputElement>("bubble-border-color");
   borderColor?.addEventListener("input", () => {
@@ -85,12 +86,9 @@ export function setupBubbleToolbar(view: EditorView): void {
     void setBubbleAttrs(view, { borderColor: borderColor.value });
   });
 
-  const radius = el<HTMLInputElement>("bubble-radius");
-  radius?.addEventListener("change", () => {
-    const value = intOrNaN(radius.value);
-    if (isNaN(value)) return;
-    void setBubbleAttrs(view, { cornerRadius: Math.max(0, Math.min(BUBBLE_RADIUS_MAX, value)) });
-  });
+  bindNumberField(view, "bubble-radius", (value) => ({
+    cornerRadius: Math.max(0, Math.min(BUBBLE_RADIUS_MAX, value)),
+  }));
 }
 
 /** Refresh the balloon's own controls for the current selection. */
