@@ -80,6 +80,13 @@ function hiddenIds(evicted: readonly EvictedRow[]): string[] {
   return evicted.map((entry) => entry.id).reverse();
 }
 
+function evictRow(place: string[], evicted: EvictedRow[], victim: string): number {
+  const victimIndex = place.indexOf(victim);
+  place.splice(victimIndex, 1);
+  evicted.push({ id: victim, index: victimIndex });
+  return victimIndex;
+}
+
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const category = new Map(rows.map((row) => [row.id, row.category]));
   /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
@@ -110,9 +117,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
     if (victim === null) return;
 
     const arrivalIndex = place.indexOf(arrival);
-    const victimIndex = place.indexOf(victim);
-    place.splice(victimIndex, 1);
-    evicted.push({ id: victim, index: victimIndex });
+    const victimIndex = evictRow(place, evicted, victim);
 
     const target = arrivalIndex < victimIndex ? victimIndex - 1 : victimIndex;
     removeVisible(place, arrival);
