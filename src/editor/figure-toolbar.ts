@@ -51,14 +51,6 @@ function bindLayoutField(view: EditorView): void {
   });
 }
 
-function bindGapField(view: EditorView): void {
-  const gap = el<HTMLInputElement>("fig-caption-gap");
-  gap?.addEventListener("change", () => {
-    const v = parseIntOrNaN(gap.value);
-    patchFigure(view, { captionGap: isNaN(v) || v < 0 ? 0 : Math.min(120, v) });
-  });
-}
-
 function bindAddCaptionButton(view: EditorView): void {
   const addCaption = el("img-add-caption");
   addCaption?.addEventListener("click", () => {
@@ -94,8 +86,6 @@ function bindPaddingField(view: EditorView, controlId: string, attr: string): vo
 export function setupFigureToolbar(view: EditorView): void {
   bindLayoutField(view);
 
-  bindGapField(view);
-
   bindAddCaptionButton(view);
 
   bindCaptionBgField(view);
@@ -112,7 +102,6 @@ function writeField(id: string, value: string): void {
 
 function syncCaptionFields(attrs: Record<string, unknown>): void {
   writeField("fig-caption-layout", String(attrs.captionLayout ?? "below"));
-  writeField("fig-caption-gap", String(Number(attrs.captionGap ?? 0)));
   writeField("img-caption-bg", String(attrs.captionBg ?? "") || "#ffffff");
   writeField("img-caption-pad-top", String(attrs.captionPadTop ?? ""));
   writeField("img-caption-pad-bottom", String(attrs.captionPadBottom ?? ""));
