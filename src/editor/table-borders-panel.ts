@@ -162,6 +162,15 @@ function showPenFields(): void {
   if (colorInput) colorInput.value = pen.color;
 }
 
+function placePanel(element: HTMLElement, button: HTMLElement): void {
+  const rect = button.getBoundingClientRect();
+  const width = element.offsetWidth || 220;
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+  const top = Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 60));
+  element.style.left = `${Math.round(left)}px`;
+  element.style.top = `${Math.round(top)}px`;
+}
+
 /** Show the panel under its button, with the pen of the cell under the caret. */
 export function toggleBordersPanel(view: EditorView, button: HTMLElement): void {
   const element = ensurePanel(view);
@@ -172,13 +181,7 @@ export function toggleBordersPanel(view: EditorView, button: HTMLElement): void 
 
   inheritPenFromCell(view);
   showPenFields();
-
-  const rect = button.getBoundingClientRect();
-  const width = element.offsetWidth || 220;
-  const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-  const top = Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 60));
-  element.style.left = `${Math.round(left)}px`;
-  element.style.top = `${Math.round(top)}px`;
+  placePanel(element, button);
   element.classList.remove("hidden");
 }
 
