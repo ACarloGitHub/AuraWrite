@@ -109,6 +109,12 @@ function applyTableStyle(table: HTMLTableElement, style: unknown): void {
   else table.removeAttribute("data-table-style");
 }
 
+function applyTablePadding(table: HTMLTableElement, attrs: Record<string, unknown>): void {
+  for (const [name, value] of Object.entries(cellPaddingVars(cellPaddingOf(attrs)))) {
+    table.style.setProperty(name, value);
+  }
+}
+
 /**
  * The live table: the colgroup carries the widths as percentages and the table
  * stays at 100% of the text column. This is the node view; the static paths (the
@@ -153,9 +159,7 @@ export class TableWidthView {
 
   /** Il margine interno, come variabili CSS: lo stesso nome nel foglio di stile. */
   private writePadding(): void {
-    for (const [name, value] of Object.entries(cellPaddingVars(cellPaddingOf(this.node.attrs)))) {
-      this.table.style.setProperty(name, value);
-    }
+    applyTablePadding(this.table, this.node.attrs);
   }
 
   /** Lo stile della tabella è un attributo del nodo: la vista lo porta sul DOM. */
