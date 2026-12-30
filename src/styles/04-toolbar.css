@@ -963,12 +963,12 @@ body.reader-mode .toolbar {
   display: none;
 }
 
-/* E5 — the field panel. Anchored to its group, not to the viewport: it is a
-   temporary home (chapter B re-places the bar), so it stays simple. */
+/* E5 — the field panel. Si apre sotto il pulsante col posizionamento condiviso
+   delle tendine (`positionDropdown`): in posizione fissa, come le altre
+   `.dropdown-menu`, perche' dentro la barra (`overflow: hidden`) una tendina
+   assoluta veniva ritagliata (difetto 170). */
 .field-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
+  position: fixed;
   /* Senza z-index la tendina finiva SOTTO il foglio dell'editor: la barra ha
      z-index 20, il foglio sta sopra. Stesso livello delle altre tendine. */
   z-index: 10000;

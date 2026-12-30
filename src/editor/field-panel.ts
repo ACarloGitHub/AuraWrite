@@ -21,6 +21,7 @@ import {
 } from "./field-value";
 import { insertField, newFieldAttrs, updateAllFields } from "./field-node";
 import { effectiveDocumentLanguage } from "./document-language";
+import { positionDropdown } from "./dropdown-position";
 
 let kind: FieldKind = "date";
 let auto = true;
@@ -86,6 +87,7 @@ export function setupFieldPanel(view: EditorView): void {
 
   const open = async (): Promise<void> => {
     menu.classList.remove("hidden");
+    positionDropdown(button, menu);
     if (userName === null) {
       try {
         userName = await invoke<string>("system_user_name");
