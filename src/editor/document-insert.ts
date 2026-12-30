@@ -70,6 +70,17 @@ function blocksOf(document: PMNode): PMNode[] {
   return nodes;
 }
 
+/** The blocks of a text format: markdown, plain text or our JSON. */
+function blocksFromText(
+  format: string,
+  text: string,
+  schema: EditorView["state"]["schema"],
+): PMNode[] {
+  if (format === "md") return blocksOf(PMNode.fromJSON(schema, fromMarkdown(text)));
+  if (format === "txt") return blocksOf(PMNode.fromJSON(schema, fromPlainText(text)));
+  return blocksOf(PMNode.fromJSON(schema, JSON.parse(text)));
+}
+
 /** The file, converted into blocks with the importer that extension already has. */
 async function blocksFrom(path: string, view: EditorView): Promise<{ nodes: PMNode[]; format: string }> {
   const schema = view.state.schema;
@@ -87,9 +98,7 @@ async function blocksFrom(path: string, view: EditorView): Promise<{ nodes: PMNo
     return { nodes: blocksOf(parseHTML(await readText(path))), format };
   }
   const text = await readText(path);
-  if (format === "md") return { nodes: blocksOf(PMNode.fromJSON(schema, fromMarkdown(text))), format };
-  if (format === "txt") return { nodes: blocksOf(PMNode.fromJSON(schema, fromPlainText(text))), format };
-  return { nodes: blocksOf(PMNode.fromJSON(schema, JSON.parse(text))), format };
+  return { nodes: blocksFromText(format, text, schema), format };
 }
 
 /**
