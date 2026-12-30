@@ -109,6 +109,12 @@ function markActiveBox(view: EditorView, info: SelectedBoxInfo): void {
   if (boxDom instanceof HTMLElement) boxDom.classList.add("aw-box--active");
 }
 
+/** Write a field's value when the element exists. */
+function writeField(id: string, value: string): void {
+  const field = el<HTMLInputElement | HTMLSelectElement>(id);
+  if (field) field.value = value;
+}
+
 /** Bind the box's own controls once. */
 export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
@@ -143,21 +149,10 @@ export function syncBoxToolbar(view: EditorView): void {
 
   const a = normalizeBoxStyle(info.node.attrs as Record<string, unknown>);
 
-  const bg = el<HTMLInputElement>("box-bg");
-  if (bg) bg.value = a.bgColor || "#ffffff";
-
-  const borderStyle = el<HTMLSelectElement>("box-border-style");
-  if (borderStyle) borderStyle.value = a.borderStyle;
-
-  const borderWidth = el<HTMLInputElement>("box-border-width");
-  if (borderWidth) borderWidth.value = a.borderWidth ? String(a.borderWidth) : "";
-
-  const borderColor = el<HTMLInputElement>("box-border-color");
-  if (borderColor) borderColor.value = a.borderColor || "#999999";
-
-  const radius = el<HTMLInputElement>("box-radius");
-  if (radius) radius.value = String(a.cornerRadius);
-
-  const width = el<HTMLInputElement>("box-width");
-  if (width) width.value = a.widthPx != null ? String(a.widthPx) : "";
+  writeField("box-bg", a.bgColor || "#ffffff");
+  writeField("box-border-style", a.borderStyle);
+  writeField("box-border-width", a.borderWidth ? String(a.borderWidth) : "");
+  writeField("box-border-color", a.borderColor || "#999999");
+  writeField("box-radius", String(a.cornerRadius));
+  writeField("box-width", a.widthPx != null ? String(a.widthPx) : "");
 }
