@@ -9,7 +9,7 @@
 // ============================================================================
 
 import { bearingToOffset, normalizeImageStyle, type ImageStyleAttrs } from "./image-style";
-import { elementTypeByName } from "./element-types";
+import { elementTypeByName, type ElementType } from "./element-types";
 
 export interface DecorationExtent {
   /** Extra horizontal room needed, in px (one side). */
@@ -23,6 +23,11 @@ const ZERO: DecorationExtent = { x: 0, y: 0 };
 /** The border width that shows: positive and not style "none". */
 function effectiveBorderWidth(style: ImageStyleAttrs): number {
   return style.borderWidth > 0 && style.borderStyle !== "none" ? style.borderWidth : 0;
+}
+
+/** The frame room: the border for outline frames, none for inside borders. */
+function frameWidth(type: ElementType, borderWidth: number): number {
+  return type.frameInside ? 0 : borderWidth;
 }
 
 /**
@@ -48,7 +53,7 @@ export function elementDecorationExtent(
   const borderWidth = effectiveBorderWidth(s);
   // The table says where the frame sits: outside the element (photo, figure:
   // an outline that claims room) or inside its own box (the box border).
-  const frame = type.frameInside ? 0 : borderWidth;
+  const frame = frameWidth(type, borderWidth);
   let x = frame;
   let y = frame;
   if (s.shadowEnabled) {
