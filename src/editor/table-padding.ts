@@ -35,6 +35,14 @@ export const PADDING_SIDES: PaddingSide[] = ["top", "right", "bottom", "left"];
 const MIN_CM = 0;
 const MAX_CM = 5;
 
+/** Il nome della variabile CSS per ciascun lato. */
+const PADDING_CSS_VAR: Record<PaddingSide, string> = {
+  top: "--aw-cell-pad-top",
+  right: "--aw-cell-pad-right",
+  bottom: "--aw-cell-pad-bottom",
+  left: "--aw-cell-pad-left",
+};
+
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** Un lato del riempimento in cm: finito, limitato a 0..5, arrotondato a due decimali. */
@@ -62,12 +70,11 @@ export function cellPaddingOf(attrs: Record<string, unknown> | null | undefined)
 
 /** Il padding come dichiarazioni CSS, da mettere sulla tabella (vista e foglio). */
 export function cellPaddingVars(padding: CellPadding): Record<string, string> {
-  return {
-    "--aw-cell-pad-top": `${padding.top}cm`,
-    "--aw-cell-pad-right": `${padding.right}cm`,
-    "--aw-cell-pad-bottom": `${padding.bottom}cm`,
-    "--aw-cell-pad-left": `${padding.left}cm`,
-  };
+  const vars: Record<string, string> = {};
+  for (const side of PADDING_SIDES) {
+    vars[PADDING_CSS_VAR[side]] = `${padding[side]}cm`;
+  }
+  return vars;
 }
 
 /** I twip di Word per un lato in cm. */
