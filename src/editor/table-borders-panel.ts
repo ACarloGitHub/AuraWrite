@@ -111,6 +111,16 @@ function bindPenFields(): void {
   colorInput?.addEventListener("input", onPen);
 }
 
+function bindPanelEscape(view: EditorView, element: HTMLElement): void {
+  element.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      hideBordersPanel();
+      view.focus();
+    }
+  });
+}
+
 function ensurePanel(view: EditorView): HTMLElement {
   if (panel) return panel;
 
@@ -124,14 +134,7 @@ function ensurePanel(view: EditorView): HTMLElement {
 
   bindPresetClicks(view, panel);
   bindPenFields();
-
-  panel.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      hideBordersPanel();
-      view.focus();
-    }
-  });
+  bindPanelEscape(view, panel);
 
   document.addEventListener("mousedown", (event) => {
     if (!panel || panel.classList.contains("hidden")) return;
