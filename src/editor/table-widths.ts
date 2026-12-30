@@ -63,9 +63,13 @@ export function columnPercents(weights: (number | null)[]): number[] {
   return filled.map((weight) => (weight / total) * 100);
 }
 
+function basisPointsOf(percent: number): number {
+  return Math.max(1, Math.round(percent * 100));
+}
+
 /** Percentages → the basis points written into `colwidth` (never below 1). */
 export function percentWeights(percents: number[]): number[] {
-  return percents.map((percent) => Math.max(1, Math.round(percent * 100)));
+  return percents.map(basisPointsOf);
 }
 
 /**
