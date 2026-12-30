@@ -13,11 +13,13 @@
 // and nomic-embed-text-v2-moe Q8_0. macOS Intel uses a separate pin because
 // upstream no longer publishes x64 macOS builds from December 2026.
 
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{self};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -340,6 +342,74 @@ pub fn resources_nomic_sha256(app: AppHandle) -> Result<String, String> {
     sha256_string(&model_path).ok_or_else(|| "failed to hash model".to_string())
 }
 
+pub(crate) const DOWNLOAD_CANCELLED: &str = "download cancelled";
+
+/// Cancel flags for downloads that are currently streaming, keyed by the
+/// download id that also labels the `download-progress` events (e.g. `nomic`,
+/// `llamacpp-cuda`, a chat model id). `download_cancel` sets the flag; the
+/// stream loop notices it, closes the file and removes the partial file.
+static ACTIVE_DOWNLOADS: OnceLock<Mutex<HashMap<String, Arc<AtomicBool>>>> = OnceLock::new();
+
+fn active_downloads() -> &'static Mutex<HashMap<String, Arc<AtomicBool>>> {
+    ACTIVE_DOWNLOADS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Handle for one download attempt. Registers the id when created and removes
+/// it on drop (only if the map still points at this attempt's flag, so a
+/// retry with the same id is not cancelled by a late cleanup).
+pub(crate) struct DownloadCancelHandle {
+    id: String,
+    flag: Arc<AtomicBool>,
+}
+
+impl DownloadCancelHandle {
+    pub(crate) fn register(id: &str) -> Self {
+        let flag = Arc::new(AtomicBool::new(false));
+        if let Ok(mut map) = active_downloads().lock() {
+            map.insert(id.to_string(), flag.clone());
+        }
+        Self { id: id.to_string(), flag }
+    }
+
+    pub(crate) fn is_cancelled(&self) -> bool {
+        self.flag.load(Ordering::Relaxed)
+    }
+}
+
+impl Drop for DownloadCancelHandle {
+    fn drop(&mut self) {
+        if let Ok(mut map) = active_downloads().lock() {
+            let same = map
+                .get(&self.id)
+                .map(|flag| Arc::ptr_eq(flag, &self.flag))
+                .unwrap_or(false);
+            if same {
+                map.remove(&self.id);
+            }
+        }
+    }
+}
+
+/// Ask a running download to stop. Returns true if a download with that id is
+/// active; the stream loop stops on the next tick and cleans up its partial file.
+pub fn request_download_cancel(id: &str) -> bool {
+    let flag = active_downloads()
+        .lock()
+        .ok()
+        .and_then(|map| map.get(id).cloned());
+    if let Some(flag) = flag {
+        flag.store(true, Ordering::Relaxed);
+        true
+    } else {
+        false
+    }
+}
+
+#[tauri::command]
+pub fn download_cancel(id: String) -> bool {
+    request_download_cancel(&id)
+}
+
 pub async fn download_to_file_async(
     app: &tauri::AppHandle,
     id: &str,
@@ -347,6 +417,7 @@ pub async fn download_to_file_async(
     url: &str,
     dest: &Path,
 ) -> Result<u64, String> {
+    let cancel = DownloadCancelHandle::register(id);
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("create dir: {}", e))?;
     }
@@ -394,6 +465,10 @@ pub async fn download_to_file_async(
                 let _ = fs::remove_file(&part_file);
                 format!("resume request failed: {}", e)
             })?;
+        if cancel.is_cancelled() {
+            let _ = fs::remove_file(&part_file);
+            return Err(DOWNLOAD_CANCELLED.to_string());
+        }
 
         if resp.status() == reqwest::StatusCode::PARTIAL_CONTENT {
             // Server supports resume — append to existing file
@@ -403,7 +478,7 @@ pub async fn download_to_file_async(
                 .map_err(|e| format!("open partial file for append: {}", e))?;
             return download_stream_to_file(
                 app, id, name, resp, &part_file, dest,
-                partial_size, Some(f),
+                partial_size, Some(f), &cancel,
             ).await;
         } else if resp.status().is_success() {
             // Server doesn't support Range — restart from scratch
@@ -412,7 +487,7 @@ pub async fn download_to_file_async(
                 .map_err(|e| format!("create partial file: {}", e))?;
             return download_stream_to_file(
                 app, id, name, resp, &part_file, dest,
-                0, Some(f),
+                0, Some(f), &cancel,
             ).await;
         } else {
             let _ = fs::remove_file(&part_file);
@@ -450,6 +525,9 @@ pub async fn download_to_file_async(
         .send()
         .await
         .map_err(|e| format!("download failed: {}", e))?;
+    if cancel.is_cancelled() {
+        return Err(DOWNLOAD_CANCELLED.to_string());
+    }
     if !resp.status().is_success() {
         let err_payload = serde_json::json!({
             "id": id,
@@ -469,7 +547,7 @@ pub async fn download_to_file_async(
         .map_err(|e| format!("create partial file: {}", e))?;
     download_stream_to_file(
         app, id, name, resp, &part_file, dest,
-        0, Some(f),
+        0, Some(f), &cancel,
     ).await
 }
 
@@ -482,10 +560,8 @@ async fn download_stream_to_file(
     dest: &Path,
     resume_from: u64,
     file_handle: Option<std::fs::File>,
+    cancel: &DownloadCancelHandle,
 ) -> Result<u64, String> {
-    use std::io::Write;
-    use futures_util::StreamExt;
-
     let total = resume_from + resp.content_length().unwrap_or(0);
     let start = std::time::Instant::now();
     let mut last_emit = std::time::Instant::now();
@@ -503,27 +579,128 @@ async fn download_stream_to_file(
         }),
     );
 
+    let part_size = stream_response_to_file(
+        resp,
+        part_file,
+        dest,
+        resume_from,
+        file_handle,
+        cancel,
+        &mut |downloaded, total| {
+            if last_emit.elapsed() >= Duration::from_millis(200) {
+                let elapsed = start.elapsed().as_secs_f64();
+                let effective_downloaded = downloaded - resume_from;
+                let speed_bps = if elapsed > 0.0 {
+                    (effective_downloaded as f64 / elapsed) as u64
+                } else {
+                    0
+                };
+                let eta = if total > downloaded && speed_bps > 0 {
+                    ((total - downloaded) as f64 / speed_bps as f64).max(0.0)
+                } else {
+                    -1.0
+                };
+                let eta_value = if eta < 0.0 { serde_json::Value::Null } else { serde_json::json!(eta) };
+                let _ = app.emit(
+                    "download-progress",
+                    serde_json::json!({
+                        "id": id,
+                        "name": name,
+                        "phase": if resume_from > 0 { "resuming" } else { "downloading" },
+                        "bytes": downloaded,
+                        "total": total,
+                        "speed_bps": speed_bps,
+                        "eta_seconds": eta_value,
+                    }),
+                );
+                last_emit = std::time::Instant::now();
+            }
+        },
+    )
+    .await?;
+
+    let _ = app.emit(
+        "download-progress",
+        serde_json::json!({
+            "id": id,
+            "name": name,
+            "phase": "done",
+            "bytes": part_size,
+            "total": total,
+            "speed_bps": 0,
+            "eta_seconds": null,
+        }),
+    );
+    Ok(part_size)
+}
+
+async fn stream_response_to_file<F>(
+    resp: reqwest::Response,
+    part_file: &Path,
+    dest: &Path,
+    resume_from: u64,
+    file_handle: Option<std::fs::File>,
+    cancel: &DownloadCancelHandle,
+    on_chunk: &mut F,
+) -> Result<u64, String>
+where
+    F: FnMut(u64, u64),
+{
+    use std::io::Write;
+    use futures_util::StreamExt;
+
+    let total = resume_from + resp.content_length().unwrap_or(0);
     let mut f = file_handle.ok_or_else(|| "no file handle".to_string())?;
     let mut downloaded: u64 = resume_from;
     let mut download_error: Option<String> = None;
     let mut stream = resp.bytes_stream();
 
     loop {
-        let chunk = match tokio::time::timeout(Duration::from_secs(120), stream.next()).await {
-            Ok(Some(Ok(c))) => c,
-            Ok(Some(Err(e))) => {
-                download_error = Some(format!("stream error: {}", e));
-                break;
+        if cancel.is_cancelled() {
+            let _ = f.flush();
+            drop(f);
+            let _ = fs::remove_file(part_file);
+            return Err(DOWNLOAD_CANCELLED.to_string());
+        }
+        // Wait for the next chunk, polling the cancel flag even while the
+        // stream is idle; the 120 s idle timeout resets on each chunk.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
+        let mut timed_out = false;
+        let chunk = loop {
+            if cancel.is_cancelled() {
+                let _ = f.flush();
+                drop(f);
+                let _ = fs::remove_file(part_file);
+                return Err(DOWNLOAD_CANCELLED.to_string());
             }
-            Ok(None) => break,
-            Err(_) => {
-                download_error = Some(
-                    "download timed out (no data received for 120 seconds). \
-                     The partial file is kept for resume."
-                        .to_string(),
-                );
-                break;
+            let now = tokio::time::Instant::now();
+            if now >= deadline {
+                timed_out = true;
+                break None;
             }
+            let wait = deadline
+                .saturating_duration_since(now)
+                .min(Duration::from_millis(200));
+            match tokio::time::timeout(wait, stream.next()).await {
+                Ok(Some(Ok(c))) => break Some(c),
+                Ok(Some(Err(e))) => {
+                    download_error = Some(format!("stream error: {}", e));
+                    break None;
+                }
+                Ok(None) => break None,
+                Err(_) => continue,
+            }
+        };
+        if timed_out {
+            download_error = Some(
+                "download timed out (no data received for 120 seconds). \
+                 The partial file is kept for resume."
+                    .to_string(),
+            );
+        }
+        let chunk = match chunk {
+            Some(c) => c,
+            None => break,
         };
         if let Err(e) = f.write_all(&chunk) {
             download_error = Some(format!("write error: {}", e));
@@ -536,34 +713,14 @@ async fn download_stream_to_file(
             let _ = f.flush();
         }
 
-        if last_emit.elapsed() >= Duration::from_millis(200) {
-            let elapsed = start.elapsed().as_secs_f64();
-            let effective_downloaded = downloaded - resume_from;
-            let speed_bps = if elapsed > 0.0 {
-                (effective_downloaded as f64 / elapsed) as u64
-            } else {
-                0
-            };
-            let eta = if total > downloaded && speed_bps > 0 {
-                ((total - downloaded) as f64 / speed_bps as f64).max(0.0)
-            } else {
-                -1.0
-            };
-            let eta_value = if eta < 0.0 { serde_json::Value::Null } else { serde_json::json!(eta) };
-            let _ = app.emit(
-                "download-progress",
-                serde_json::json!({
-                    "id": id,
-                    "name": name,
-                    "phase": if resume_from > 0 { "resuming" } else { "downloading" },
-                    "bytes": downloaded,
-                    "total": total,
-                    "speed_bps": speed_bps,
-                    "eta_seconds": eta_value,
-                }),
-            );
-            last_emit = std::time::Instant::now();
-        }
+        on_chunk(downloaded, total);
+    }
+
+    if cancel.is_cancelled() {
+        let _ = f.flush();
+        drop(f);
+        let _ = fs::remove_file(part_file);
+        return Err(DOWNLOAD_CANCELLED.to_string());
     }
 
     if let Some(err) = download_error {
@@ -595,25 +752,22 @@ async fn download_stream_to_file(
         ));
     }
 
+    if cancel.is_cancelled() {
+        let _ = fs::remove_file(part_file);
+        return Err(DOWNLOAD_CANCELLED.to_string());
+    }
+
     // Atomic rename: .part → final destination
     if dest.exists() {
         let _ = fs::remove_file(dest);
     }
     fs::rename(part_file, dest)
         .map_err(|e| format!("rename .part to final: {}", e))?;
+    if cancel.is_cancelled() {
+        let _ = fs::remove_file(dest);
+        return Err(DOWNLOAD_CANCELLED.to_string());
+    }
 
-    let _ = app.emit(
-        "download-progress",
-        serde_json::json!({
-            "id": id,
-            "name": name,
-            "phase": "done",
-            "bytes": part_size,
-            "total": total,
-            "speed_bps": 0,
-            "eta_seconds": null,
-        }),
-    );
     Ok(part_size)
 }
 
@@ -2586,5 +2740,233 @@ fn kill_pid(pid: u32) {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = Command::new("kill").args(["-9", &pid.to_string()]).output();
+    }
+}
+
+#[cfg(test)]
+mod download_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::thread;
+
+    struct TestServer {
+        url: String,
+        sent: Arc<AtomicUsize>,
+        stop: Arc<AtomicBool>,
+        handle: Option<thread::JoinHandle<()>>,
+    }
+
+    impl TestServer {
+        fn serve(total_bytes: usize, chunk: usize, delay_ms: u64) -> Self {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            let sent = Arc::new(AtomicUsize::new(0));
+            let stop = Arc::new(AtomicBool::new(false));
+            let sent_server = sent.clone();
+            let stop_server = stop.clone();
+            let handle = thread::spawn(move || {
+                let Ok((mut socket, _)) = listener.accept() else {
+                    return;
+                };
+                socket
+                    .set_write_timeout(Some(Duration::from_millis(500)))
+                    .ok();
+                socket
+                    .set_read_timeout(Some(Duration::from_millis(500)))
+                    .ok();
+                let mut request = Vec::new();
+                let mut buf = [0u8; 1024];
+                while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match socket.read(&mut buf) {
+                        Ok(0) => break,
+                        Ok(n) => request.extend_from_slice(&buf[..n]),
+                        Err(_) => break,
+                    }
+                }
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    total_bytes
+                );
+                if socket.write_all(header.as_bytes()).is_err() {
+                    return;
+                }
+                let payload = vec![b'x'; chunk];
+                let mut written = 0usize;
+                while written < total_bytes && !stop_server.load(Ordering::Relaxed) {
+                    let n = chunk.min(total_bytes - written);
+                    if socket.write_all(&payload[..n]).is_err() {
+                        break;
+                    }
+                    written += n;
+                    sent_server.store(written, Ordering::Relaxed);
+                    if delay_ms > 0 {
+                        thread::sleep(Duration::from_millis(delay_ms));
+                    }
+                }
+            });
+            Self {
+                url: format!("http://{}/file.bin", addr),
+                sent,
+                stop,
+                handle: Some(handle),
+            }
+        }
+
+        fn sent(&self) -> usize {
+            self.sent.load(Ordering::Relaxed)
+        }
+
+        fn stop_and_join(mut self) {
+            self.stop.store(true, Ordering::Relaxed);
+            if let Some(handle) = self.handle.take() {
+                let _ = handle.join();
+            }
+        }
+    }
+
+    fn unique_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "aurawrite-download-test-{}-{}-{}",
+            name,
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn block_on<F: std::future::Future>(future: F) -> F::Output {
+        tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(future)
+    }
+
+    #[test]
+    fn cancel_registry_marks_only_the_active_attempt() {
+        let handle = DownloadCancelHandle::register("test-registry-a");
+        assert!(!handle.is_cancelled());
+        assert!(request_download_cancel("test-registry-a"));
+        assert!(handle.is_cancelled());
+        assert!(!request_download_cancel("test-registry-unknown"));
+        drop(handle);
+        assert!(!request_download_cancel("test-registry-a"));
+
+        let fresh = DownloadCancelHandle::register("test-registry-a");
+        assert!(!fresh.is_cancelled());
+        assert!(!request_download_cancel("test-registry-b"));
+        assert!(download_cancel("test-registry-a".to_string()));
+        assert!(fresh.is_cancelled());
+    }
+
+    #[test]
+    fn stream_download_completes_and_renames_part() {
+        let server = TestServer::serve(64 * 1024, 16 * 1024, 0);
+        let dir = unique_dir("complete");
+        let dest = dir.join("model.bin");
+        let part = dir.join("model.bin.part");
+        let url = server.url.clone();
+
+        let (result, chunks) = block_on(async {
+            let client = reqwest::Client::new();
+            let resp = client.get(&url).send().await.unwrap();
+            let handle = DownloadCancelHandle::register("test-complete");
+            let file = fs::File::create(&part).unwrap();
+            let mut chunks = 0u64;
+            let result = stream_response_to_file(
+                resp,
+                &part,
+                &dest,
+                0,
+                Some(file),
+                &handle,
+                &mut |_downloaded, _total| {
+                    chunks += 1;
+                },
+            )
+            .await;
+            (result, chunks)
+        });
+
+        assert_eq!(result.unwrap(), 64 * 1024);
+        assert!(chunks > 0);
+        assert!(!part.exists());
+        assert!(dest.exists());
+        assert_eq!(fs::metadata(&dest).unwrap().len(), 64 * 1024);
+        server.stop_and_join();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn stream_download_cancel_stops_and_removes_partial() {
+        let server = TestServer::serve(32 * 1024 * 1024, 16 * 1024, 5);
+        let dir = unique_dir("cancel");
+        let dest = dir.join("model.bin");
+        let part = dir.join("model.bin.part");
+        let url = server.url.clone();
+        let part_for_task = part.clone();
+        let dest_for_task = dest.clone();
+
+        let (result, received) = block_on(async {
+            let client = reqwest::Client::new();
+            let resp = client.get(&url).send().await.unwrap();
+            let handle = DownloadCancelHandle::register("test-stream-cancel");
+            let received = Arc::new(AtomicUsize::new(0));
+            let received_task = received.clone();
+            let task = tokio::spawn(async move {
+                let file = fs::File::create(&part_for_task).unwrap();
+                let mut on_chunk = |downloaded: u64, _total: u64| {
+                    received_task.store(downloaded as usize, Ordering::Relaxed);
+                };
+                stream_response_to_file(
+                    resp,
+                    &part_for_task,
+                    &dest_for_task,
+                    0,
+                    Some(file),
+                    &handle,
+                    &mut on_chunk,
+                )
+                .await
+            });
+            let started = std::time::Instant::now();
+            while received.load(Ordering::Relaxed) == 0
+                && started.elapsed() < Duration::from_secs(5)
+            {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            let seen = received.load(Ordering::Relaxed);
+            assert!(seen > 0, "no bytes arrived before cancel");
+            assert!(part.exists(), "partial file must exist while streaming");
+            assert!(request_download_cancel("test-stream-cancel"));
+            let result = task.await.unwrap();
+            (result, seen)
+        });
+
+        assert!(received > 0);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("cancelled"));
+        assert!(!part.exists(), "partial file must be removed on cancel");
+        assert!(!dest.exists(), "destination must not be created on cancel");
+
+        let sent_after_cancel = server.sent();
+        thread::sleep(Duration::from_millis(150));
+        let sent_later = server.sent();
+        assert!(
+            sent_later <= sent_after_cancel + 64 * 1024,
+            "server kept sending after cancel: {} -> {}",
+            sent_after_cancel,
+            sent_later
+        );
+        server.stop_and_join();
+        let _ = fs::remove_dir_all(&dir);
     }
 }

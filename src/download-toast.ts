@@ -11,6 +11,8 @@
 // against the gray-blue palette and does not collide with the
 // green "success" toast or the red "error" toast.
 
+import { invoke } from "@tauri-apps/api/core";
+
 interface DownloadProgress {
   name: string;
   phase: "downloading" | "verifying" | "extracting" | "done" | "error" | "cancelled";
@@ -178,6 +180,8 @@ function wireToastButtons(state: DownloadState): void {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const t = (window as any).__TAURI__;
     t?.event?.emit?.("download-cancel", { id: state.id });
+    // Stop the real backend download and remove its partial files.
+    void invoke("download_cancel", { id: state.id }).catch(() => {});
     renderOne(state);
   });
   state.closeBtn.addEventListener("click", () => {

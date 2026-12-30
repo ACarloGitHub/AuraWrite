@@ -1531,6 +1531,7 @@ pub fn run() {
             resources_get_status,
             resources_verify_nomic,
             resources_nomic_sha256,
+            download_cancel,
             resources_download_llamacpp,
             resources_download_llamacpp_variant,
             resources_llamacpp_variant,

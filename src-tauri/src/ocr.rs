@@ -227,13 +227,18 @@ async fn download_one(
     client: &reqwest::Client,
     url: &str,
     dest: &std::path::Path,
+    cancel_id: &str,
 ) -> Result<u64, String> {
+    let cancel = crate::resources::DownloadCancelHandle::register(cancel_id);
     let resp = client
         .get(url)
         .header("Accept-Encoding", "identity")
         .send()
         .await
         .map_err(|e| format!("download request failed for {}: {}", url, e))?;
+    if cancel.is_cancelled() {
+        return Err(crate::resources::DOWNLOAD_CANCELLED.to_string());
+    }
     if !resp.status().is_success() {
         return Err(format!(
             "download failed: HTTP {} for {}",
@@ -252,12 +257,31 @@ async fn download_one(
     use tokio::io::AsyncWriteExt;
     let mut stream = resp.bytes_stream();
     let mut downloaded: u64 = 0;
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|e| format!("download stream error: {}", e))?;
+    loop {
+        if cancel.is_cancelled() {
+            drop(file);
+            let _ = fs::remove_file(dest);
+            return Err(crate::resources::DOWNLOAD_CANCELLED.to_string());
+        }
+        let next = tokio::time::timeout(
+            tokio::time::Duration::from_millis(200),
+            stream.next(),
+        )
+        .await;
+        let chunk = match next {
+            Ok(Some(chunk)) => chunk.map_err(|e| format!("download stream error: {}", e))?,
+            Ok(None) => break,
+            Err(_) => continue,
+        };
         file.write_all(&chunk)
             .await
             .map_err(|e| format!("write error: {}", e))?;
         downloaded += chunk.len() as u64;
+    }
+    if cancel.is_cancelled() {
+        drop(file);
+        let _ = fs::remove_file(dest);
+        return Err(crate::resources::DOWNLOAD_CANCELLED.to_string());
     }
     file.flush()
         .await
@@ -307,7 +331,7 @@ pub async fn ocr_download_language(app: AppHandle, lang: String) -> Result<(), S
     let best_dest = dir.join(OcrQuality::Best.stored_filename(&lang));
     if !best_dest.exists() {
         emit_progress(&app, &lang, OcrQuality::Best, "downloading", 0, 0).await;
-        let bytes = download_one(&client, &best_url(&lang), &best_dest).await?;
+        let bytes = download_one(&client, &best_url(&lang), &best_dest, &format!("ocr-lang-{}", lang)).await?;
         emit_progress(&app, &lang, OcrQuality::Best, "complete", bytes, bytes).await;
     }
 
@@ -315,7 +339,7 @@ pub async fn ocr_download_language(app: AppHandle, lang: String) -> Result<(), S
     let medium_dest = dir.join(OcrQuality::Medium.stored_filename(&lang));
     if !medium_dest.exists() {
         emit_progress(&app, &lang, OcrQuality::Medium, "downloading", 0, 0).await;
-        match download_one(&client, &medium_url(&lang), &medium_dest).await {
+        match download_one(&client, &medium_url(&lang), &medium_dest, &format!("ocr-lang-{}", lang)).await {
             Ok(bytes) => {
                 emit_progress(&app, &lang, OcrQuality::Medium, "complete", bytes, bytes).await;
             }
@@ -330,7 +354,7 @@ pub async fn ocr_download_language(app: AppHandle, lang: String) -> Result<(), S
     let fast_dest = dir.join(OcrQuality::Fast.stored_filename(&lang));
     if !fast_dest.exists() {
         emit_progress(&app, &lang, OcrQuality::Fast, "downloading", 0, 0).await;
-        let bytes = download_one(&client, &fast_url(&lang), &fast_dest).await?;
+        let bytes = download_one(&client, &fast_url(&lang), &fast_dest, &format!("ocr-lang-{}", lang)).await?;
         emit_progress(&app, &lang, OcrQuality::Fast, "complete", bytes, bytes).await;
     }
 
