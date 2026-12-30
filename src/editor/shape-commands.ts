@@ -5,7 +5,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Node as PMNode } from "prosemirror-model";
+import { Node as PMNode, type Schema } from "prosemirror-model";
 import { NodeSelection } from "prosemirror-state";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 import {
@@ -27,19 +27,13 @@ export function getSelectedShape(view: EditorView): SelectedShapeInfo | null {
   return getSelectedElement(view, [SHAPE_NODE]);
 }
 
-/**
- * Insert a shape at the caret and select it, so its bar appears at once — the
- * same gesture the image uses. The element is a whole block: mid-paragraph it
- * splits the paragraph, at a boundary it goes before or after.
- */
-export function insertShape(view: EditorView, kind: ShapeKind): boolean {
-  const { state } = view;
-  const shapeType = state.schema.nodes[SHAPE_NODE];
-  if (!shapeType) return false;
+function shapeNodeFor(schema: Schema, kind: ShapeKind): PMNode | null {
+  const shapeType = schema.nodes[SHAPE_NODE];
+  if (!shapeType) return null;
 
   const box = defaultShapeBox(kind);
   const params = normalizeShapeParams({ shape: kind });
-  const shapeNode = shapeType.create({
+  return shapeType.create({
     shape: params.kind,
     width: box.width,
     height: box.height,
@@ -47,6 +41,17 @@ export function insertShape(view: EditorView, kind: ShapeKind): boolean {
     strokeColor: params.strokeColor,
     headSize: params.headSize,
   });
+}
+
+/**
+ * Insert a shape at the caret and select it, so its bar appears at once — the
+ * same gesture the image uses. The element is a whole block: mid-paragraph it
+ * splits the paragraph, at a boundary it goes before or after.
+ */
+export function insertShape(view: EditorView, kind: ShapeKind): boolean {
+  const { state } = view;
+  const shapeNode = shapeNodeFor(state.schema, kind);
+  if (!shapeNode) return false;
 
   const { $from } = state.selection;
   let tr = state.tr;
