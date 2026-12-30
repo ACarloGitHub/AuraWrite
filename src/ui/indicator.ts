@@ -76,6 +76,21 @@ function notOnScreen(name: string): IndicateOutcome {
   };
 }
 
+/** Il marcatore: il div con la freccia, il nome puntato e l'angolo fuori dal controllo. */
+function createMarker(name: string, box: DOMRect): HTMLElement {
+  const marker = document.createElement("div");
+  marker.id = INDICATOR_ID;
+  marker.setAttribute("aria-hidden", "true");
+  // Read by the verification tool: which control is being pointed at.
+  marker.dataset.pointing = name;
+  marker.innerHTML = ARROW_SVG;
+  // The tip lands on the control's upper-left corner, two pixels out: near enough
+  // to say «this one», far enough never to cover the control's own sign or word.
+  marker.style.left = `${Math.round(box.left - MARK)}px`;
+  marker.style.top = `${Math.round(box.top - MARK)}px`;
+  return marker;
+}
+
 /**
  * The same mark, on an element the caller already has: a control the code created
  * has no id to look up, so the registry hands the element over directly.
@@ -91,17 +106,7 @@ export function indicateElement(element: Element, name: string, ms: number = DEF
   if (box.width === 0 || box.height === 0) {
     return notOnScreen(name);
   }
-  const marker = document.createElement("div");
-  marker.id = INDICATOR_ID;
-  marker.setAttribute("aria-hidden", "true");
-  // Read by the verification tool: which control is being pointed at.
-  marker.dataset.pointing = name;
-  marker.innerHTML = ARROW_SVG;
-  // The tip lands on the control's upper-left corner, two pixels out: near enough
-  // to say «this one», far enough never to cover the control's own sign or word.
-  marker.style.left = `${Math.round(box.left - MARK)}px`;
-  marker.style.top = `${Math.round(box.top - MARK)}px`;
-  document.body.appendChild(marker);
+  document.body.appendChild(createMarker(name, box));
 
   element.classList.add(MARKED_CLASS);
   marked = element;
