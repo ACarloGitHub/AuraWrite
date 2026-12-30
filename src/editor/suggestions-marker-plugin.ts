@@ -65,10 +65,11 @@ export function createSuggestionDecoration(
 }
 
 export function removeSuggestionDecorations(
-  tr: any,
+  state: any,
   slotIds: string[],
 ): { tr: any; removed: Decoration[] } {
-  const decorations = suggestionsMarkerPluginKey.getState(tr.state);
+  const tr = state.tr;
+  const decorations = suggestionsMarkerPluginKey.getState(state);
   if (!decorations) return { tr, removed: [] };
 
   const toRemove: Decoration[] = [];
@@ -82,7 +83,7 @@ export function removeSuggestionDecorations(
   }
 
   if (toRemove.length > 0) {
-    tr = tr.setMeta(suggestionsMarkerPluginKey, { remove: toRemove });
+    tr.setMeta(suggestionsMarkerPluginKey, { remove: toRemove });
   }
 
   return { tr, removed: toRemove };
