@@ -90,6 +90,10 @@ export function cellColwidth(weights: number[], col: number, colspan: number): n
   return Array.from({ length: colspan }, (_, i) => weights[col + i] ?? last);
 }
 
+function colWidthStyle(percent: number): string {
+  return `${round2(percent)}%`;
+}
+
 /**
  * The live table: the colgroup carries the widths as percentages and the table
  * stays at 100% of the text column. This is the node view; the static paths (the
@@ -156,7 +160,7 @@ export class TableWidthView {
     }
     const cols = this.colgroup.childNodes;
     percents.forEach((percent, i) => {
-      const style = `${round2(percent)}%`;
+      const style = colWidthStyle(percent);
       const col = cols[i] as HTMLElement;
       if (col.style.width !== style) col.style.width = style;
     });
