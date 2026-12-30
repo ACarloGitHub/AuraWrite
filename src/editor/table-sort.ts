@@ -101,6 +101,24 @@ function sortKeyOf(row: PMNode, spec: SortSpec): { text: string; number: number 
   return { text, number: spec.type === "number" ? numericValueOf(text) : null };
 }
 
+/** L'ordine di due voci: numero mancante in fondo, pareggio stabile, verso per le chiavi diverse. */
+function compareEntries(a: SortEntry, b: SortEntry, spec: SortSpec): number {
+  if (spec.type === "number") {
+    // Un numero manca? Va in fondo, sempre, in tutti e due i versi.
+    const aMissing = a.number === null;
+    const bMissing = b.number === null;
+    if (aMissing && bMissing) return a.index - b.index;
+    if (aMissing) return 1;
+    if (bMissing) return -1;
+  }
+  const order =
+    spec.type === "number"
+      ? (a.number ?? 0) - (b.number ?? 0)
+      : COLLATOR.compare(a.text, b.text);
+  if (order === 0) return a.index - b.index; // stabile: il pareggio non si inverte
+  return spec.direction === "asc" ? order : -order;
+}
+
 /**
  * La tabella con le righe di corpo ordinate, o `null` quando non si può: colonna
  * che non esiste, tabella con celle unite in verticale.
@@ -121,22 +139,7 @@ export function sortTableRows(table: PMNode, spec: SortSpec): PMNode | null {
 
   const keyed: SortEntry[] = body.map((row, index) => ({ row, index, ...sortKeyOf(row, spec) }));
 
-  keyed.sort((a, b) => {
-    if (spec.type === "number") {
-      // Un numero manca? Va in fondo, sempre, in tutti e due i versi.
-      const aMissing = a.number === null;
-      const bMissing = b.number === null;
-      if (aMissing && bMissing) return a.index - b.index;
-      if (aMissing) return 1;
-      if (bMissing) return -1;
-    }
-    const order =
-      spec.type === "number"
-        ? (a.number ?? 0) - (b.number ?? 0)
-        : COLLATOR.compare(a.text, b.text);
-    if (order === 0) return a.index - b.index; // stabile: il pareggio non si inverte
-    return spec.direction === "asc" ? order : -order;
-  });
+  keyed.sort((a, b) => compareEntries(a, b, spec));
 
   const ordered = keyed.map((entry) => entry.row);
   return table.type.create(table.attrs, header >= 0 ? [rows[header], ...ordered] : ordered);
