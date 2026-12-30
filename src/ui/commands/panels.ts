@@ -60,6 +60,17 @@ function panelCloseCommand(name: string, panel: RailPanel): UiCommandBehavior {
   };
 }
 
+/** Il valore open/closed di un pannello, o l'errore se non è uno dei due. */
+function panelOpenValueOf(id: string, value: string | number): boolean {
+  // "open" / "closed" — so a demonstration can leave a known state behind.
+  // A boolean is the mistake a model makes; say the words it must use.
+  const wanted = String(value).toLowerCase();
+  if (wanted !== "open" && wanted !== "closed") {
+    throw new Error(`"${id}" takes "open" or "closed", not "${value}"`);
+  }
+  return wanted === "open";
+}
+
 const PANEL_COMMANDS: UiCommandBehavior[] = [
   ...RAIL.map(({ id, panel }) => ({
     name: id,
@@ -67,13 +78,7 @@ const PANEL_COMMANDS: UiCommandBehavior[] = [
       togglePanel(panel);
     },
     set: (value: string | number) => {
-      // "open" / "closed" — so a demonstration can leave a known state behind.
-      // A boolean is the mistake a model makes; say the words it must use.
-      const wanted = String(value).toLowerCase();
-      if (wanted !== "open" && wanted !== "closed") {
-        throw new Error(`"${id}" takes "open" or "closed", not "${value}"`);
-      }
-      setPanelOpen(panel, wanted === "open");
+      setPanelOpen(panel, panelOpenValueOf(id, value));
     },
     state: () => (isPanelOpen(panel) ? "open" : "closed"),
   })),
