@@ -102,6 +102,15 @@ function bindPresetClicks(view: EditorView, element: HTMLElement): void {
   });
 }
 
+function bindPenFields(): void {
+  // The fields only move the pen: the next preset click paints with it.
+  const onPen = () => {
+    pen = readPen();
+  };
+  widthInput?.addEventListener("change", onPen);
+  colorInput?.addEventListener("input", onPen);
+}
+
 function ensurePanel(view: EditorView): HTMLElement {
   if (panel) return panel;
 
@@ -114,13 +123,7 @@ function ensurePanel(view: EditorView): HTMLElement {
   colorInput = panel.querySelector<HTMLInputElement>("#tbl-border-color");
 
   bindPresetClicks(view, panel);
-
-  // The fields only move the pen: the next preset click paints with it.
-  const onPen = () => {
-    pen = readPen();
-  };
-  widthInput?.addEventListener("change", onPen);
-  colorInput?.addEventListener("input", onPen);
+  bindPenFields();
 
   panel.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
