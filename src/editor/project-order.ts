@@ -39,14 +39,19 @@ export function setProjectSortMode(mode: ProjectSortMode): void {
   localStorage.setItem(STORAGE_KEY, mode);
 }
 
+/** Updated time, oldest first, for the date orderings. */
+function byUpdatedAt(a: Project, b: Project): number {
+  return a.updated_at - b.updated_at;
+}
+
 /** A copy in the chosen order; manual leaves the database order untouched. */
 export function sortProjects(list: Project[], mode: ProjectSortMode): Project[] {
   const copy = [...list];
   switch (mode) {
     case "date-desc":
-      return copy.sort((a, b) => b.updated_at - a.updated_at);
+      return copy.sort((a, b) => byUpdatedAt(b, a));
     case "date-asc":
-      return copy.sort((a, b) => a.updated_at - b.updated_at);
+      return copy.sort(byUpdatedAt);
     case "alpha":
       // Italian comparison: accents count as their letter, case is ignored.
       return copy.sort((a, b) => a.name.localeCompare(b.name, "it", { sensitivity: "base" }));
