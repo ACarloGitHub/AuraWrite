@@ -7,7 +7,7 @@
 
 import type { EditorView } from "prosemirror-view";
 import { Node as PMNode, type ResolvedPos, type Schema } from "prosemirror-model";
-import { TextSelection } from "prosemirror-state";
+import { TextSelection, type Transaction } from "prosemirror-state";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 
 const BUBBLE_NODE = "bubble";
@@ -40,6 +40,26 @@ function textblockEdge($from: ResolvedPos): "start" | "end" | "middle" | "none" 
   return "middle";
 }
 
+interface BubbleInsertion {
+  tr: Transaction;
+  insertedPos: number;
+}
+
+/** Insert the balloon at the caret's edge and give back the transaction and its position. */
+function insertBubbleAt(tr: Transaction, $from: ResolvedPos, bubbleNode: PMNode): BubbleInsertion {
+  const edge = textblockEdge($from);
+  if (edge === "middle") {
+    const splitTr = tr.split($from.pos, 1);
+    const insertedPos = $from.pos + 1;
+    return { tr: splitTr.insert(insertedPos, bubbleNode), insertedPos };
+  }
+  let insertedPos: number;
+  if (edge === "end") insertedPos = $from.after($from.depth);
+  else if (edge === "start") insertedPos = $from.before($from.depth);
+  else insertedPos = $from.pos;
+  return { tr: tr.insert(insertedPos, bubbleNode), insertedPos };
+}
+
 /**
  * Insert an empty balloon (one paragraph inside) at the current position and
  * put the caret in it, so the words go inside the balloon straight away. The
@@ -52,27 +72,8 @@ export function insertBubble(view: EditorView): boolean {
   if (!bubbleNode) return false;
 
   const { $from } = state.selection;
-  let tr = state.tr;
-  let insertedPos: number;
-
-  const edge = textblockEdge($from);
-
-  if (edge === "middle") {
-    tr = tr.split($from.pos, 1);
-    insertedPos = $from.pos + 1;
-    tr = tr.insert(insertedPos, bubbleNode);
-  } else if (edge === "end") {
-    insertedPos = $from.after($from.depth);
-    tr = tr.insert(insertedPos, bubbleNode);
-  } else if (edge === "start") {
-    insertedPos = $from.before($from.depth);
-    tr = tr.insert(insertedPos, bubbleNode);
-  } else {
-    insertedPos = $from.pos;
-    tr = tr.insert(insertedPos, bubbleNode);
-  }
-
-  tr = tr.setSelection(TextSelection.near(tr.doc.resolve(insertedPos + 1), 1));
+  const { tr: insertedTr, insertedPos } = insertBubbleAt(state.tr, $from, bubbleNode);
+  let tr = insertedTr.setSelection(TextSelection.near(insertedTr.doc.resolve(insertedPos + 1), 1));
   tr = ensureParagraphAfter(tr, insertedPos + bubbleNode.nodeSize, state.schema);
 
   view.dispatch(tr);
