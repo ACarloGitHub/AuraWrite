@@ -44,6 +44,10 @@ function hasPassthroughScheme(path: string): boolean {
   return PASSTHROUGH_SCHEMES.some((scheme) => path.startsWith(scheme));
 }
 
+function isAbsoluteLocalPath(path: string): boolean {
+  return /^[a-zA-Z]:[\\/]/.test(path) || path.startsWith("/");
+}
+
 async function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -85,7 +89,7 @@ export async function uploadImageFile(file: File): Promise<UploadedImage> {
 export async function resolveImageSrc(relativePath: string): Promise<string> {
   if (!relativePath) return "";
   if (hasPassthroughScheme(relativePath)) return relativePath;
-  if (relativePath.match(/^[a-zA-Z]:[\\/]/) || relativePath.startsWith("/")) {
+  if (isAbsoluteLocalPath(relativePath)) {
     return convertFileSrc(relativePath);
   }
   try {
