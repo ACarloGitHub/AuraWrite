@@ -51,9 +51,16 @@ function bindLayoutField(view: EditorView): void {
   });
 }
 
+function bindGapField(view: EditorView): void {
+  const gap = el<HTMLInputElement>("fig-caption-gap");
+  gap?.addEventListener("change", () => {
+    const v = parseIntOrNaN(gap.value);
+    patchFigure(view, { captionGap: isNaN(v) || v < 0 ? 0 : Math.min(120, v) });
+  });
+}
+
 /** Bind the caption section controls once. */
 export function setupFigureToolbar(view: EditorView): void {
-  const gap = el<HTMLInputElement>("fig-caption-gap");
   const addCaption = el("img-add-caption");
   const captionBg = el<HTMLInputElement>("img-caption-bg");
   const captionBgClear = el("img-caption-bg-clear");
@@ -62,10 +69,7 @@ export function setupFigureToolbar(view: EditorView): void {
 
   bindLayoutField(view);
 
-  gap?.addEventListener("change", () => {
-    const v = parseIntOrNaN(gap.value);
-    patchFigure(view, { captionGap: isNaN(v) || v < 0 ? 0 : Math.min(120, v) });
-  });
+  bindGapField(view);
 
   addCaption?.addEventListener("click", () => {
     // One control, one state: pressed means the caption is there.
