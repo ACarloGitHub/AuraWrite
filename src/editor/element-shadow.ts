@@ -82,6 +82,20 @@ function shadowSectionOf(info: SelectedElementInfo | null): boolean {
   return !!type && SHADOW_SECTIONS.has(type.toolbarSection);
 }
 
+/** Copy the shadow attributes into the five fields. */
+function writeShadowFields(attrs: Record<string, unknown>): void {
+  const distance = el<HTMLInputElement>("sh-distance");
+  if (distance) distance.value = String(attrs.shadowDistance ?? "");
+  const blur = el<HTMLInputElement>("sh-blur");
+  if (blur) blur.value = String(attrs.shadowBlur ?? "");
+  const opacity = el<HTMLInputElement>("sh-opacity");
+  if (opacity) opacity.value = String(attrs.shadowOpacity ?? "");
+  const color = el<HTMLInputElement>("sh-color");
+  if (color) color.value = (attrs.shadowColor as string) || "#000000";
+  const angle = el<HTMLInputElement>("sh-angle");
+  if (angle) angle.value = String(attrs.shadowAngle ?? "");
+}
+
 /** Show the block for the elements that have it, and mirror their numbers. */
 export function syncElementShadow(view: EditorView): void {
   const block = document.getElementById("element-shadow-controls");
@@ -97,14 +111,5 @@ export function syncElementShadow(view: EditorView): void {
   const fields = el("sh-fields");
   if (fields) fields.hidden = !enabled;
   if (!enabled) return;
-  const distance = el<HTMLInputElement>("sh-distance");
-  if (distance) distance.value = String(attrs.shadowDistance ?? "");
-  const blur = el<HTMLInputElement>("sh-blur");
-  if (blur) blur.value = String(attrs.shadowBlur ?? "");
-  const opacity = el<HTMLInputElement>("sh-opacity");
-  if (opacity) opacity.value = String(attrs.shadowOpacity ?? "");
-  const color = el<HTMLInputElement>("sh-color");
-  if (color) color.value = (attrs.shadowColor as string) || "#000000";
-  const angle = el<HTMLInputElement>("sh-angle");
-  if (angle) angle.value = String(attrs.shadowAngle ?? "");
+  writeShadowFields(attrs);
 }
