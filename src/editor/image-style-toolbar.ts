@@ -66,9 +66,15 @@ function bindBorderColorField(view: EditorView): void {
   });
 }
 
+function bindFrameEffectField(view: EditorView): void {
+  const frameEffect = el<HTMLSelectElement>("img-frame-effect");
+  frameEffect?.addEventListener("change", () => {
+    void setImageStyleAttrs(view, { frameEffect: frameEffect.value });
+  });
+}
+
 /** Bind the Style section controls once. */
 export function setupImageStyleToolbar(view: EditorView): void {
-  const frameEffect = el<HTMLSelectElement>("img-frame-effect");
   const shadowToggle = el<HTMLButtonElement>("img-shadow-toggle");
   const shadowDistance = el<HTMLInputElement>("img-shadow-distance");
   const shadowBlur = el<HTMLInputElement>("img-shadow-blur");
@@ -87,9 +93,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
 
   bindBorderColorField(view);
 
-  frameEffect?.addEventListener("change", () => {
-    void setImageStyleAttrs(view, { frameEffect: frameEffect.value });
-  });
+  bindFrameEffectField(view);
 
   shadowToggle?.addEventListener("click", async () => {
     const info = await getSelectedImage(view);
