@@ -48,6 +48,26 @@ function sectionsNamed(list: readonly Section[], name: string): Section[] {
   return list.filter((section) => sameName(section.name, name));
 }
 
+/** The destination parent named by the move, or null for the root; refuses missing or repeated names. */
+function parentOf(
+  list: readonly Section[],
+  parentName: string | null | undefined,
+): { ok: true; parent: Section | null } | { ok: false; reason: string } {
+  const wantedParent = (parentName ?? "").trim();
+  if (!wantedParent) return { ok: true, parent: null };
+  const parents = sectionsNamed(list, wantedParent);
+  if (parents.length === 0) {
+    return { ok: false, reason: `No section is named "${wantedParent}".` };
+  }
+  if (parents.length > 1) {
+    return {
+      ok: false,
+      reason: `${parents.length} sections are named "${wantedParent}": the destination is ambiguous.`,
+    };
+  }
+  return { ok: true, parent: parents[0] };
+}
+
 /**
  * Find the section `name` refers to, and where the caller wants it to go.
  *
@@ -64,21 +84,9 @@ export function resolveSection(
   const wanted = (name ?? "").trim();
   if (!wanted) return { ok: false, reason: "move needs the section's name (the `name` argument)." };
 
-  let parent: Section | null = null;
-  const wantedParent = (parentName ?? "").trim();
-  if (wantedParent) {
-    const parents = sectionsNamed(list, wantedParent);
-    if (parents.length === 0) {
-      return { ok: false, reason: `No section is named "${wantedParent}".` };
-    }
-    if (parents.length > 1) {
-      return {
-        ok: false,
-        reason: `${parents.length} sections are named "${wantedParent}": the destination is ambiguous.`,
-      };
-    }
-    parent = parents[0];
-  }
+  const parentResult = parentOf(list, parentName);
+  if (!parentResult.ok) return parentResult;
+  const parent = parentResult.parent;
 
   const named = sectionsNamed(list, wanted);
   if (named.length === 0) return { ok: false, reason: `No section is named "${wanted}".` };
