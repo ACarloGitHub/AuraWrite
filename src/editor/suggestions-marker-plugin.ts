@@ -3,6 +3,18 @@ import { Decoration, DecorationSet } from "prosemirror-view";
 
 export const suggestionsMarkerPluginKey = new PluginKey("suggestionsMarkers");
 
+/** Applica il meta add/remove del plugin al set già mappato. */
+function applyMarkerMeta(tr: any, set: DecorationSet): DecorationSet {
+  const meta = tr.getMeta(suggestionsMarkerPluginKey);
+  if (meta?.add) {
+    set = set.add(tr.doc, meta.add);
+  }
+  if (meta?.remove) {
+    set = set.remove(meta.remove);
+  }
+  return set;
+}
+
 export interface SuggestionDecoration {
   id: string;
   from: number;
@@ -13,17 +25,7 @@ export const suggestionsMarkerPlugin = new Plugin({
   key: suggestionsMarkerPluginKey,
   state: {
     init: () => DecorationSet.empty,
-    apply: (tr, set) => {
-      set = set.map(tr.mapping, tr.doc);
-      const meta = tr.getMeta(suggestionsMarkerPluginKey);
-      if (meta?.add) {
-        set = set.add(tr.doc, meta.add);
-      }
-      if (meta?.remove) {
-        set = set.remove(meta.remove);
-      }
-      return set;
-    },
+    apply: (tr, set) => applyMarkerMeta(tr, set.map(tr.mapping, tr.doc)),
   },
   props: {
     decorations(state) {
