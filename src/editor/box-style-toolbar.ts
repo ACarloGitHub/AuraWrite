@@ -86,12 +86,21 @@ function bindRadiusField(view: EditorView): void {
   });
 }
 
+/** Bind the width: empty, invalid and under 60 mean full column (null). */
+function bindWidthField(view: EditorView): void {
+  const field = el<HTMLInputElement>("box-width");
+  if (!field) return;
+  field.addEventListener("change", () => {
+    const v = parseIntOrNaN(field.value);
+    // Empty field = full column (null).
+    void setBoxAttrs(view, { widthPx: isNaN(v) || v < 60 ? null : v });
+  });
+}
+
 /** Bind the box's own controls once. */
 export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
   if (!bar) return;
-
-  const width = el<HTMLInputElement>("box-width");
 
   bindColorInput(view, "box-bg", "bgColor");
   bindColorClear(view, "box-bg-clear", "bgColor");
@@ -104,11 +113,7 @@ export function setupBoxToolbar(view: EditorView): void {
 
   bindRadiusField(view);
 
-  width?.addEventListener("change", () => {
-    const v = parseIntOrNaN(width.value);
-    // Empty field = full column (null).
-    void setBoxAttrs(view, { widthPx: isNaN(v) || v < 60 ? null : v });
-  });
+  bindWidthField(view);
 }
 
 /** Refresh the box's own controls for the current selection. */
