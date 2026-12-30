@@ -100,18 +100,18 @@ function isMenuOpen(menu: HTMLElement): boolean {
   return !menu.classList.contains("hidden");
 }
 
+function closeFieldMenu(menu: HTMLElement): void {
+  menu.classList.add("hidden");
+  if (sampleTimer !== null) {
+    window.clearInterval(sampleTimer);
+    sampleTimer = null;
+  }
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
   const { button, menu, list, autoBox, kindsBox } = els;
-
-  const close = (): void => {
-    menu.classList.add("hidden");
-    if (sampleTimer !== null) {
-      window.clearInterval(sampleTimer);
-      sampleTimer = null;
-    }
-  };
 
   const open = async (): Promise<void> => {
     menu.classList.remove("hidden");
@@ -134,12 +134,12 @@ export function setupFieldPanel(view: EditorView): void {
     const attrs = newFieldAttrs(kind, format, new Date(), effectiveDocumentLanguage(), userName ?? "");
     attrs.auto = kind !== "name" && auto;
     insertField(view, attrs);
-    close();
+    closeFieldMenu(menu);
   };
 
   button.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (isMenuOpen(menu)) close();
+    if (isMenuOpen(menu)) closeFieldMenu(menu);
     else void open();
   });
 
@@ -166,12 +166,12 @@ export function setupFieldPanel(view: EditorView): void {
 
   document.getElementById("field-update-all")?.addEventListener("click", () => {
     updateAllFields(view, new Date(), effectiveDocumentLanguage());
-    close();
+    closeFieldMenu(menu);
   });
 
   document.addEventListener("click", (event) => {
     if (!isMenuOpen(menu)) return;
     const node = event.target as Node;
-    if (!menu.contains(node) && !button.contains(node)) close();
+    if (!menu.contains(node) && !button.contains(node)) closeFieldMenu(menu);
   });
 }
