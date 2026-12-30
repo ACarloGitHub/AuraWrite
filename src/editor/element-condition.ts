@@ -31,6 +31,9 @@ function isTextCondition(value: unknown): value is TextCondition {
 /** The condition when nothing else is known. */
 const DEFAULT_CONDITION: TextCondition = "wrapped";
 
+/** The data-wrap value for unwrapped; the empty string means wrapped. */
+const UNWRAPPED_MARKER = "unwrapped";
+
 /** Normalise a stored value into a condition (defensive: unknown = wrapped). */
 export function parseTextCondition(value: unknown): TextCondition {
   if (isTextCondition(value)) return value;
@@ -62,14 +65,14 @@ export function isOverlap(condition: TextCondition): boolean {
 /** The `data-wrap` marker value for export: null means "do not emit". */
 export function textConditionMarker(condition: TextCondition): string | null {
   if (condition === "wrapped") return "";
-  if (condition === "unwrapped") return "unwrapped";
+  if (condition === "unwrapped") return UNWRAPPED_MARKER;
   return null;
 }
 
 /** Read the condition from a `data-wrap` marker value (re-import side). */
 export function textConditionFromMarker(value: string | null | undefined): TextCondition {
   if (value === null || value === undefined) return "overlap";
-  return value === "unwrapped" ? "unwrapped" : DEFAULT_CONDITION;
+  return value === UNWRAPPED_MARKER ? "unwrapped" : DEFAULT_CONDITION;
 }
 
 /**
