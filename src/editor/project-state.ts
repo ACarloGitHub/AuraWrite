@@ -69,10 +69,13 @@ function isChildOf(section: Section, parentId: string | null): boolean {
   return (section.parent_id ?? null) === parentId;
 }
 
+/** L'ordine delle sorelle: per order_index crescente. */
+function byOrderIndex(a: Section, b: Section): number {
+  return a.order_index - b.order_index;
+}
+
 export function childSectionsOf(parentId: string | null): Section[] {
-  return sections
-    .filter((s) => isChildOf(s, parentId))
-    .sort((a, b) => a.order_index - b.order_index);
+  return sections.filter((s) => isChildOf(s, parentId)).sort(byOrderIndex);
 }
 
 export function computeDepth(id: string): number {
