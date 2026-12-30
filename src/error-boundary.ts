@@ -15,17 +15,22 @@ export function initErrorBoundaries(): void {
 
 type ToastKind = "error" | "info" | "success";
 
-export function showToast(
-  message: string,
-  kind: ToastKind = "info",
-  duration = 5000
-): void {
+function ensureToastContainer(): HTMLElement {
   let container = document.getElementById("error-toast-container");
   if (!container) {
     container = document.createElement("div");
     container.id = "error-toast-container";
     document.body.appendChild(container);
   }
+  return container;
+}
+
+export function showToast(
+  message: string,
+  kind: ToastKind = "info",
+  duration = 5000
+): void {
+  const container = ensureToastContainer();
 
   const toast = document.createElement("div");
   toast.className = `error-toast error-toast--${kind}`;
