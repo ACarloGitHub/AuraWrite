@@ -14,7 +14,7 @@
  * grassetto non tocca niente. La regola di lettura è dichiarata sotto, e non è un'opinione.
  */
 import type { EditorView } from "prosemirror-view";
-import type { MarkType, Node as PMNode } from "prosemirror-model";
+import type { MarkType, Node as PMNode, NodeType, ResolvedPos } from "prosemirror-model";
 import { setPressed } from "../ui/pressed";
 
 /** L'ultimo valore scritto per ogni controllo: è la guardia contro le scritture inutili. */
@@ -105,15 +105,18 @@ function coversMark(view: EditorView, name: string): boolean {
   return markEverywhere(state.doc, from, to, type);
 }
 
-/** Il blocco è uno degli antenati del cursore? Lo stesso controllo che fa `handleToggleBlockquote`. */
-function insideNode(view: EditorView, name: string): boolean {
-  const type = view.state.schema.nodes[name];
-  if (!type) return false;
-  const { $from } = view.state.selection;
+function hasAncestor($from: ResolvedPos, type: NodeType): boolean {
   for (let depth = $from.depth; depth > 0; depth--) {
     if ($from.node(depth).type === type) return true;
   }
   return false;
+}
+
+/** Il blocco è uno degli antenati del cursore? Lo stesso controllo che fa `handleToggleBlockquote`. */
+function insideNode(view: EditorView, name: string): boolean {
+  const type = view.state.schema.nodes[name];
+  if (!type) return false;
+  return hasAncestor(view.state.selection.$from, type);
 }
 
 /** Dichiara i dieci controlli dei marchi e dei blocchi. Idempotente, e a costo di una lettura. */
