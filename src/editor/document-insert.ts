@@ -45,6 +45,11 @@ async function readBinary(path: string): Promise<ArrayBuffer> {
   return bytes.buffer;
 }
 
+/** The file name: the last path segment, or the path itself. */
+function fileNameOf(path: string): string {
+  return path.split(/[\\/]/).pop() || path;
+}
+
 /** The top-level blocks of a parsed document, ready to be spliced in. */
 function blocksOf(document: PMNode): PMNode[] {
   const nodes: PMNode[] = [];
@@ -59,7 +64,7 @@ async function blocksFrom(path: string, view: EditorView): Promise<{ nodes: PMNo
   // only when an HTML or DOCX path actually needs its parser (the same door
   // toolbar.ts uses).
   const { parseHTML } = await import("./editor");
-  const name = path.split(/[\\/]/).pop() || path;
+  const name = fileNameOf(path);
   const format = (name.split(".").pop() || "").toLowerCase();
   if (!(DOCUMENT_EXTENSIONS as readonly string[]).includes(format)) {
     throw new Error(
@@ -90,7 +95,7 @@ export async function insertDocumentFromPath(
 ): Promise<InsertedDocument> {
   const { nodes, format } = await blocksFrom(path, view);
   if (nodes.length === 0) {
-    throw new Error(`The document "${path.split(/[\\/]/).pop() || path}" is empty: nothing to insert.`);
+    throw new Error(`The document "${fileNameOf(path)}" is empty: nothing to insert.`);
   }
   const { $head } = view.state.selection;
   const target = $head.after($head.depth);
