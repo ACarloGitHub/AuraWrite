@@ -42,9 +42,24 @@ function bindBorderStyleField(view: EditorView): void {
   });
 }
 
+function bindBorderWidthField(view: EditorView): void {
+  const borderWidth = el<HTMLInputElement>("img-border-width");
+  borderWidth?.addEventListener("change", async () => {
+    const info = await getSelectedImage(view);
+    if (!info) return;
+    const v = parseIntOrNaN(borderWidth.value);
+    if (isNaN(v)) return;
+    const w = Math.max(0, Math.min(24, v));
+    const patch: Record<string, unknown> = { borderWidth: w };
+    if (w > 0 && (info.node.attrs.borderStyle as string) === "none") {
+      patch.borderStyle = "solid";
+    }
+    void setImageStyleAttrs(view, patch);
+  });
+}
+
 /** Bind the Style section controls once. */
 export function setupImageStyleToolbar(view: EditorView): void {
-  const borderWidth = el<HTMLInputElement>("img-border-width");
   const borderColor = el<HTMLInputElement>("img-border-color");
   const frameEffect = el<HTMLSelectElement>("img-frame-effect");
   const shadowToggle = el<HTMLButtonElement>("img-shadow-toggle");
@@ -61,18 +76,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
   bindBorderStyleField(view);
 
   // Border width: setting a width with no style picks solid
-  borderWidth?.addEventListener("change", async () => {
-    const info = await getSelectedImage(view);
-    if (!info) return;
-    const v = parseIntOrNaN(borderWidth.value);
-    if (isNaN(v)) return;
-    const w = Math.max(0, Math.min(24, v));
-    const patch: Record<string, unknown> = { borderWidth: w };
-    if (w > 0 && (info.node.attrs.borderStyle as string) === "none") {
-      patch.borderStyle = "solid";
-    }
-    void setImageStyleAttrs(view, patch);
-  });
+  bindBorderWidthField(view);
 
   borderColor?.addEventListener("input", () => {
     if (!borderColor.value) return;
