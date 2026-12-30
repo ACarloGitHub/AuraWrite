@@ -49,6 +49,20 @@ function captionFragment(schema: Schema, paragraph: NodeType, image: PMNode): Fr
   return Fragment.from([paragraph.create()]);
 }
 
+/** The figure node; if the schema refuses it, fall back to an empty caption. */
+function createFigure(
+  figureType: NodeType,
+  attrs: Record<string, unknown>,
+  content: Fragment,
+  paragraph: NodeType,
+): PMNode {
+  try {
+    return figureType.create(attrs, content);
+  } catch {
+    return figureType.create(attrs, Fragment.from([paragraph.create()]));
+  }
+}
+
 /**
  * The figure under a NodeSelection, the figure owning the selected inner
  * image, or the figure enclosing the caret (caption editing).
@@ -83,13 +97,7 @@ export function addCaptionToImage(view: EditorView, focus = true): boolean {
 
   const figAttrs = figureAttrsFromImage(image);
   const content = captionFragment(schema, paragraph, image);
-
-  let figure: PMNode;
-  try {
-    figure = figureType.create(figAttrs, content);
-  } catch {
-    figure = figureType.create(figAttrs, Fragment.from([paragraph.create()]));
-  }
+  const figure = createFigure(figureType, figAttrs, content, paragraph);
 
   const pos = selection.from;
   let tr = view.state.tr.replaceWith(pos, pos + image.nodeSize, figure);
