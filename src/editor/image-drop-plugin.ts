@@ -25,6 +25,13 @@ function imageItemsOf(items: DataTransferItemList): DataTransferItem[] {
   );
 }
 
+/** Insert dropped image files one after the other. */
+async function insertImageFiles(view: EditorView, files: File[]): Promise<void> {
+  for (const file of files) {
+    await insertImageFromFile(view, file);
+  }
+}
+
 export function createImageDropPlugin() {
   return new Plugin({
     key: imageDropPluginKey,
@@ -41,11 +48,7 @@ export function createImageDropPlugin() {
           event.preventDefault();
           const imageFiles = imageFilesOf(files);
           if (imageFiles.length === 0) return false;
-          (async () => {
-            for (const file of imageFiles) {
-              await insertImageFromFile(view, file);
-            }
-          })();
+          void insertImageFiles(view, imageFiles);
           return true;
         },
       },
