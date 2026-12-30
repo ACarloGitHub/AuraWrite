@@ -1,5 +1,10 @@
 import { CLOSE_ICON } from "./ui/close-icon";
 
+function asyncErrorMessage(reason: unknown): string {
+  const message = (reason as { message?: string } | null | undefined)?.message;
+  return message || String(reason) || "Unhandled async error";
+}
+
 export function initErrorBoundaries(): void {
   window.addEventListener("error", (event: ErrorEvent) => {
     showErrorToast(event.message || "An unexpected error occurred");
@@ -7,7 +12,7 @@ export function initErrorBoundaries(): void {
   });
 
   window.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
-    const msg = event.reason?.message || String(event.reason) || "Unhandled async error";
+    const msg = asyncErrorMessage(event.reason);
     showErrorToast(msg);
     console.error("[AuraWrite] Unhandled rejection:", event.reason);
   });
