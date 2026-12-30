@@ -70,6 +70,16 @@ function insertShapeAt(
   return { tr, insertedPos };
 }
 
+function finishShapeInsert(
+  tr: Transaction,
+  insertedPos: number,
+  node: PMNode,
+  schema: Schema,
+): Transaction {
+  tr = tr.setSelection(NodeSelection.create(tr.doc, insertedPos));
+  return ensureParagraphAfter(tr, insertedPos + node.nodeSize, schema);
+}
+
 /**
  * Insert a shape at the caret and select it, so its bar appears at once — the
  * same gesture the image uses. The element is a whole block: mid-paragraph it
@@ -84,10 +94,9 @@ export function insertShape(view: EditorView, kind: ShapeKind): boolean {
   const { tr: insertedTr, insertedPos } = insertShapeAt(state.tr, $from, shapeNode);
   let tr = insertedTr;
 
-  tr = tr.setSelection(NodeSelection.create(tr.doc, insertedPos));
   // The same shared rule as images and boxes: a paragraph after the element, so
   // the caret has a place to land below it.
-  tr = ensureParagraphAfter(tr, insertedPos + shapeNode.nodeSize, state.schema);
+  tr = finishShapeInsert(tr, insertedPos, shapeNode, state.schema);
 
   view.dispatch(tr);
   view.focus();
