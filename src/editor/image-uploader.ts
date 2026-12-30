@@ -48,6 +48,18 @@ function isAbsoluteLocalPath(path: string): boolean {
   return /^[a-zA-Z]:[\\/]/.test(path) || path.startsWith("/");
 }
 
+async function resolveAssetUrl(relativePath: string): Promise<string> {
+  try {
+    const absolutePath = await invoke<string>("get_image_asset_url", {
+      relativePath,
+    });
+    return convertFileSrc(absolutePath);
+  } catch (e) {
+    console.warn("[image] get_image_asset_url failed:", e);
+    return convertFileSrc(relativePath);
+  }
+}
+
 async function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -92,15 +104,7 @@ export async function resolveImageSrc(relativePath: string): Promise<string> {
   if (isAbsoluteLocalPath(relativePath)) {
     return convertFileSrc(relativePath);
   }
-  try {
-    const absolutePath = await invoke<string>("get_image_asset_url", {
-      relativePath,
-    });
-    return convertFileSrc(absolutePath);
-  } catch (e) {
-    console.warn("[image] get_image_asset_url failed:", e);
-    return convertFileSrc(relativePath);
-  }
+  return resolveAssetUrl(relativePath);
 }
 
 function getImageDimensionsFromFile(
