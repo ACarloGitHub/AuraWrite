@@ -41,6 +41,11 @@ export interface RowStack {
   hidden(): string[];
 }
 
+interface EvictedRow {
+  id: string;
+  index: number;
+}
+
 /** Quante righe si vedono insieme sotto la barra principale. */
 export const MAX_VISIBLE_ROWS = 3;
 
@@ -71,6 +76,10 @@ function placeAt(place: string[], id: string, index: number): void {
   place.splice(Math.min(index, place.length), 0, id);
 }
 
+function hiddenIds(evicted: readonly EvictedRow[]): string[] {
+  return evicted.map((entry) => entry.id).reverse();
+}
+
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const category = new Map(rows.map((row) => [row.id, row.category]));
   /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
@@ -78,7 +87,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   /** L'ordine di vista, dall'alto in basso. */
   const place: string[] = [];
   /** Le righe uscite, in ordine di uscita, con il posto che avevano. */
-  const evicted: { id: string; index: number }[] = [];
+  const evicted: EvictedRow[] = [];
   let clock = 0;
 
   const isOpen = (id: string): boolean => age.has(id);
@@ -87,7 +96,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
 
   const visible = (): string[] => [...place];
 
-  const hidden = (): string[] => evicted.map((entry) => entry.id).reverse();
+  const hidden = (): string[] => hiddenIds(evicted);
 
   const forget = (id: string): void => {
     const index = evicted.findIndex((entry) => entry.id === id);
