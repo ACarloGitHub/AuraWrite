@@ -109,6 +109,32 @@ function shapeBoxFor(
   return shapeBoxSize({ ...merged, width, height });
 }
 
+function shapeAttrsPatch(
+  merged: Record<string, unknown>,
+  params: ShapeParams,
+  box: ShapeBox,
+): Record<string, unknown> {
+  // The body must fit inside the head: a number the drawing cannot honour is a
+  // number the bar must not show.
+  const bodyRoom = Math.max(1, box.height - params.strokeWidth);
+  return {
+    ...merged,
+    shape: params.kind,
+    strokeWidth: params.strokeWidth,
+    strokeColor: params.strokeColor,
+    fill: params.fill,
+    headSize: params.headSize,
+    bodyHeight: Math.max(1, Math.min(params.bodyHeight, bodyRoom)),
+    dash: params.dash,
+    curve: params.curve,
+    points: params.points,
+    depth: params.depth,
+    cusp: params.cusp,
+    width: box.width,
+    height: box.height,
+  };
+}
+
 /**
  * Insert a shape at the caret and select it, so its bar appears at once — the
  * same gesture the image uses. The element is a whole block: mid-paragraph it
@@ -147,23 +173,5 @@ export function setShapeAttrs(view: EditorView, patch: Record<string, unknown>):
   const params = normalizeShapeParams(merged);
   const kindChanged = shapeKindChanged(info.node.attrs as Record<string, unknown>, params.kind);
   const box = shapeBoxFor(merged, params, kindChanged);
-  // The body must fit inside the head: a number the drawing cannot honour is a
-  // number the bar must not show.
-  const bodyRoom = Math.max(1, box.height - params.strokeWidth);
-  return setNodeAttrs(view, info.pos, {
-    ...merged,
-    shape: params.kind,
-    strokeWidth: params.strokeWidth,
-    strokeColor: params.strokeColor,
-    fill: params.fill,
-    headSize: params.headSize,
-    bodyHeight: Math.max(1, Math.min(params.bodyHeight, bodyRoom)),
-    dash: params.dash,
-    curve: params.curve,
-    points: params.points,
-    depth: params.depth,
-    cusp: params.cusp,
-    width: box.width,
-    height: box.height,
-  });
+  return setNodeAttrs(view, info.pos, shapeAttrsPatch(merged, params, box));
 }
