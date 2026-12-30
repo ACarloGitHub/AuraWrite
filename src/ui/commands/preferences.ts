@@ -92,6 +92,15 @@ function requireApiKeyField(): HTMLInputElement {
   return field;
 }
 
+/** Una chiave già scritta non si sostituisce: la persona la cancella prima. */
+function rejectStoredKey(field: HTMLInputElement): void {
+  if (field.value !== "") {
+    throw new Error(
+      `"${API_KEY_ID}" already holds a key for this provider: only the person replaces it, by clearing the field and typing the new one.`,
+    );
+  }
+}
+
 /**
  * The API key belongs to the person: the agent never reads its value and never
  * replaces a stored one. The field can be filled only while it is empty.
@@ -103,11 +112,7 @@ const apiKey: UiCommandBehavior = {
   },
   set: (value) => {
     const field = requireApiKeyField();
-    if (field.value !== "") {
-      throw new Error(
-        `"${API_KEY_ID}" already holds a key for this provider: only the person replaces it, by clearing the field and typing the new one.`,
-      );
-    }
+    rejectStoredKey(field);
     setInputValue(API_KEY_ID, value);
   },
   state: () => {
