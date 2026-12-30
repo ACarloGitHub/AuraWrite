@@ -76,12 +76,21 @@ function bindBorderWidthField(view: EditorView): void {
   });
 }
 
+/** Bind the corner radius: a negative or invalid value becomes 0. */
+function bindRadiusField(view: EditorView): void {
+  const field = el<HTMLInputElement>("box-radius");
+  if (!field) return;
+  field.addEventListener("change", () => {
+    const v = parseIntOrNaN(field.value);
+    void setBoxAttrs(view, { cornerRadius: isNaN(v) || v < 0 ? 0 : v });
+  });
+}
+
 /** Bind the box's own controls once. */
 export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
   if (!bar) return;
 
-  const radius = el<HTMLInputElement>("box-radius");
   const width = el<HTMLInputElement>("box-width");
 
   bindColorInput(view, "box-bg", "bgColor");
@@ -93,10 +102,7 @@ export function setupBoxToolbar(view: EditorView): void {
 
   bindColorInput(view, "box-border-color", "borderColor");
 
-  radius?.addEventListener("change", () => {
-    const v = parseIntOrNaN(radius.value);
-    void setBoxAttrs(view, { cornerRadius: isNaN(v) || v < 0 ? 0 : v });
-  });
+  bindRadiusField(view);
 
   width?.addEventListener("change", () => {
     const v = parseIntOrNaN(width.value);
