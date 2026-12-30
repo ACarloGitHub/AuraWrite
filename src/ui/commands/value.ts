@@ -35,6 +35,13 @@ function writeCheckboxField(element: HTMLInputElement, value: string | number, n
   dispatchFieldEvents(element);
 }
 
+function writeNumberField(element: HTMLInputElement, text: string, name: string): void {
+  const asNumber = Number(text);
+  if (!Number.isFinite(asNumber)) throw new Error(`"${name}" takes a number, not "${text}"`);
+  element.value = String(asNumber);
+  dispatchFieldEvents(element);
+}
+
 /**
  * Write into a field the way a person writes it: set it, then let the control's
  * own listener hear it.
@@ -56,10 +63,7 @@ export function writeIntoElement(element: WritableField, value: string | number)
 
   const isNumberField = element instanceof HTMLInputElement && (element.type === "range" || element.type === "number");
   if (isNumberField) {
-    const asNumber = Number(text);
-    if (!Number.isFinite(asNumber)) throw new Error(`"${name}" takes a number, not "${text}"`);
-    element.value = String(asNumber);
-    dispatchFieldEvents(element);
+    writeNumberField(element, text, name);
     return;
   }
 
