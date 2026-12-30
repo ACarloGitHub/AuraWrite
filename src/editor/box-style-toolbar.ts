@@ -15,7 +15,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { getSelectedBox, setBoxAttrs } from "./box-commands";
+import { getSelectedBox, setBoxAttrs, type SelectedBoxInfo } from "./box-commands";
 import { normalizeBoxStyle } from "./box-style";
 
 function el<T extends HTMLElement>(id: string): T | null {
@@ -102,6 +102,13 @@ function clearActiveBoxes(): void {
   document.querySelectorAll(".aw-box--active").forEach((el) => el.classList.remove("aw-box--active"));
 }
 
+/** Clear the old marker and mark the box's node, when it is an HTMLElement. */
+function markActiveBox(view: EditorView, info: SelectedBoxInfo): void {
+  clearActiveBoxes();
+  const boxDom = view.nodeDOM(info.pos);
+  if (boxDom instanceof HTMLElement) boxDom.classList.add("aw-box--active");
+}
+
 /** Bind the box's own controls once. */
 export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
@@ -132,9 +139,7 @@ export function syncBoxToolbar(view: EditorView): void {
   // The handles follow the SAME rule as this bar: the box is "active" whenever
   // it is node-selected OR the caret is inside it, so in flow they appear as
   // soon as the box is picked, exactly like in Free.
-  clearActiveBoxes();
-  const boxDom = view.nodeDOM(info.pos);
-  if (boxDom instanceof HTMLElement) boxDom.classList.add("aw-box--active");
+  markActiveBox(view, info);
 
   const a = normalizeBoxStyle(info.node.attrs as Record<string, unknown>);
 
