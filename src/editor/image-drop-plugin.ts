@@ -11,6 +11,13 @@ function dragHasFiles(event: DragEvent): boolean {
   return Array.from(types).includes("Files");
 }
 
+/** The image files of a drop, recognised by extension. */
+function imageFilesOf(files: FileList): File[] {
+  return Array.from(files).filter((f) =>
+    /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.name)
+  );
+}
+
 export function createImageDropPlugin() {
   return new Plugin({
     key: imageDropPluginKey,
@@ -25,9 +32,7 @@ export function createImageDropPlugin() {
           const files = event.dataTransfer?.files;
           if (!files || files.length === 0) return false;
           event.preventDefault();
-          const imageFiles = Array.from(files).filter((f) =>
-            /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.name)
-          );
+          const imageFiles = imageFilesOf(files);
           if (imageFiles.length === 0) return false;
           (async () => {
             for (const file of imageFiles) {
