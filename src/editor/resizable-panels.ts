@@ -29,6 +29,11 @@ type PanelKey = "ai" | "projects" | "suggestions" | "mcp" | "ebooks";
 type Widths = Record<PanelKey, number>;
 const LEFT_EDGED: ReadonlyArray<PanelKey> = ["ai", "mcp"];
 
+/** A width limited to the panel's minimum and to the share of the window it may take. */
+function clampedWidth(key: PanelKey, width: number, maxWidth: number): number {
+  return Math.max(MIN[key], Math.min(width, maxWidth));
+}
+
 export function setupResizablePanels(): void {
   function loadWidths(): Widths {
     const out: Widths = { ...DEFAULTS };
@@ -62,8 +67,7 @@ export function setupResizablePanels(): void {
     const w = loadWidths();
     const root = document.documentElement;
     for (const k of Object.keys(STORAGE_KEYS) as PanelKey[]) {
-      const maxW = window.innerWidth * MAX_RATIO[k];
-      root.style.setProperty(CSS_VARS[k], Math.max(MIN[k], Math.min(w[k], maxW)) + "px");
+      root.style.setProperty(CSS_VARS[k], clampedWidth(k, w[k], window.innerWidth * MAX_RATIO[k]) + "px");
     }
   }
 
@@ -89,13 +93,12 @@ export function setupResizablePanels(): void {
       const startX = e.clientX;
       const startWidth = widths[target];
       const maxWidth = window.innerWidth * MAX_RATIO[target];
-      const minWidth = MIN[target];
       handle.classList.add("panel-resize-handle--active");
 
       const onMove = (ev: MouseEvent) => {
         const growRight = !LEFT_EDGED.includes(target);
         const dx = growRight ? ev.clientX - startX : startX - ev.clientX;
-        const next = Math.max(minWidth, Math.min(startWidth + dx, maxWidth));
+        const next = clampedWidth(target, startWidth + dx, maxWidth);
         widths = { ...widths, [target]: next };
         document.documentElement.style.setProperty(CSS_VARS[target], next + "px");
       };
