@@ -54,6 +54,12 @@ function attachShadowFilter(
   layer.setAttribute("filter", `url(#${filter.getAttribute("id")})`);
 }
 
+function dashArrayOf(dash: string): string | null {
+  if (dash === "dashed") return "6 4";
+  if (dash === "dotted") return "0.1 4";
+  return null;
+}
+
 /**
  * Build the drawing of one balloon, in the element's own coordinates (the body
  * starts at `layout.bodyLeft`, `layout.bodyTop`).
@@ -86,8 +92,8 @@ export function buildBubbleSvg(
     path.setAttribute("stroke", params.strokeColor);
     path.setAttribute("stroke-width", String(params.strokeWidth));
     path.setAttribute("stroke-linejoin", "round");
-    if (params.dash === "dashed") path.setAttribute("stroke-dasharray", "6 4");
-    else if (params.dash === "dotted") path.setAttribute("stroke-dasharray", "0.1 4");
+    const dashArray = dashArrayOf(params.dash);
+    if (dashArray) path.setAttribute("stroke-dasharray", dashArray);
   } else {
     path.setAttribute("stroke", "none");
   }
