@@ -74,6 +74,12 @@ function showField(id: string, visible: boolean): void {
   if (field) field.hidden = !visible;
 }
 
+/** Write a field's value when the element exists. */
+function writeField(id: string, value: string): void {
+  const field = el<HTMLInputElement | HTMLSelectElement>(id);
+  if (field) field.value = value;
+}
+
 /** Bind the balloon's own controls once. */
 export function setupBubbleToolbar(view: EditorView): void {
   const bar = el("bubble-controls");
@@ -113,33 +119,17 @@ export function syncBubbleToolbar(view: EditorView): void {
   if (!info) return;
   const params = normalizeBubbleParams(info.node.attrs as Record<string, unknown>);
 
-  const body = el<HTMLSelectElement>("bubble-body");
-  if (body) body.value = params.body;
-
-  const at = el<HTMLInputElement>("bubble-at");
-  if (at) at.value = String(Math.round(params.at));
-
-  const width = el<HTMLInputElement>("bubble-width");
-  if (width) width.value = String(params.width);
-
-  const height = el<HTMLInputElement>("bubble-height");
-  if (height) height.value = String(params.height);
-
+  writeField("bubble-body", params.body);
+  writeField("bubble-at", String(Math.round(params.at)));
+  writeField("bubble-width", String(params.width));
+  writeField("bubble-height", String(params.height));
   // The swatch cannot be empty: white stands for "no fill", which the × sets.
-  const bg = el<HTMLInputElement>("bubble-bg");
-  if (bg) bg.value = params.fill || "#ffffff";
-
-  const style = el<HTMLSelectElement>("bubble-border-style");
-  if (style) style.value = params.dash;
-
-  const borderWidth = el<HTMLInputElement>("bubble-border-width");
-  if (borderWidth) borderWidth.value = String(params.strokeWidth);
-
-  const borderColor = el<HTMLInputElement>("bubble-border-color");
-  if (borderColor) borderColor.value = params.strokeColor;
+  writeField("bubble-bg", params.fill || "#ffffff");
+  writeField("bubble-border-style", params.dash);
+  writeField("bubble-border-width", String(params.strokeWidth));
+  writeField("bubble-border-color", params.strokeColor);
 
   // A rectangle has corners to round; an ellipse has none to offer.
   showField("bubble-radius-field", params.body !== "ellipse");
-  const radius = el<HTMLInputElement>("bubble-radius");
-  if (radius) radius.value = params.body === "ellipse" ? "" : String(params.radius);
+  writeField("bubble-radius", params.body === "ellipse" ? "" : String(params.radius));
 }
