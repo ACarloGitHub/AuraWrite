@@ -29,13 +29,28 @@ let auto = true;
 let userName: string | null = null;
 let sampleTimer: number | null = null;
 
-export function setupFieldPanel(view: EditorView): void {
+interface FieldPanelElements {
+  button: HTMLButtonElement;
+  menu: HTMLElement;
+  list: HTMLElement;
+  autoBox: HTMLInputElement | null;
+  kindsBox: HTMLElement;
+}
+
+function fieldElements(): FieldPanelElements | null {
   const button = document.getElementById("btn-field") as HTMLButtonElement | null;
   const menu = document.getElementById("field-menu") as HTMLElement | null;
   const list = document.getElementById("field-format-list") as HTMLElement | null;
   const autoBox = document.getElementById("field-auto") as HTMLInputElement | null;
   const kindsBox = document.getElementById("field-kinds") as HTMLElement | null;
-  if (!button || !menu || !list || !kindsBox) return;
+  if (!button || !menu || !list || !kindsBox) return null;
+  return { button, menu, list, autoBox, kindsBox };
+}
+
+export function setupFieldPanel(view: EditorView): void {
+  const els = fieldElements();
+  if (!els) return;
+  const { button, menu, list, autoBox, kindsBox } = els;
 
   const isOpen = () => !menu.classList.contains("hidden");
 
