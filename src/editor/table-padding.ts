@@ -37,6 +37,13 @@ const MAX_CM = 5;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
+/** Un lato del riempimento in cm: finito, limitato a 0..5, arrotondato a due decimali. */
+function paddingCmOf(value: unknown, fallback: number): number {
+  const cm = Number(value);
+  if (!Number.isFinite(cm)) return fallback;
+  return round2(Math.max(MIN_CM, Math.min(MAX_CM, cm)));
+}
+
 /**
  * Il riempimento di una tabella: quello che ha, oppure il margine di Word. Un
  * valore che non è un numero, o fuori misura, non passa: la cella non può
@@ -45,16 +52,11 @@ const round2 = (value: number): number => Math.round(value * 100) / 100;
 export function cellPaddingOf(attrs: Record<string, unknown> | null | undefined): CellPadding {
   const raw = attrs?.cellPadding as Partial<CellPadding> | null | undefined;
   if (!raw || typeof raw !== "object") return { ...DEFAULT_CELL_PADDING };
-  const read = (side: PaddingSide, fallback: number): number => {
-    const value = Number(raw[side]);
-    if (!Number.isFinite(value)) return fallback;
-    return round2(Math.max(MIN_CM, Math.min(MAX_CM, value)));
-  };
   return {
-    top: read("top", DEFAULT_CELL_PADDING.top),
-    right: read("right", DEFAULT_CELL_PADDING.right),
-    bottom: read("bottom", DEFAULT_CELL_PADDING.bottom),
-    left: read("left", DEFAULT_CELL_PADDING.left),
+    top: paddingCmOf(raw.top, DEFAULT_CELL_PADDING.top),
+    right: paddingCmOf(raw.right, DEFAULT_CELL_PADDING.right),
+    bottom: paddingCmOf(raw.bottom, DEFAULT_CELL_PADDING.bottom),
+    left: paddingCmOf(raw.left, DEFAULT_CELL_PADDING.left),
   };
 }
 
