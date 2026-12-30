@@ -90,6 +90,10 @@ export function applyDocumentJson(view: EditorView, text: string): void {
   installDocument(view, documentNodeFromJson(view, text), language);
 }
 
+function refreshBandOnce(view: EditorView, force: boolean): void {
+  if (!view.isDestroyed) refreshFreeWrapBands(view, force ? { force: true } : undefined);
+}
+
 /**
  * After a document is REPLACED (opened, not edited) the space a free element
  * reserves to the text has to be measured again, and it has to be asked for
@@ -110,20 +114,17 @@ function askForBandMeasurement(view: EditorView): void {
   // producevano nessuna fascia (0 pezzi, 0 fasce in memoria), mentre la stessa
   // misura chiamata da qui le produce. Il documento appena aperto deve mostrare
   // subito lo spazio riservato al testo, senza dover cliccare.
-  const ask = (force: boolean): void => {
-    if (!view.isDestroyed) refreshFreeWrapBands(view, force ? { force: true } : undefined);
-  };
   // `force`: opening a document is a deliberate action, and a page that has just
   // been built needs several passes to settle (band -> text -> anchor -> band).
   // Without it the third measurement stays withheld and the lines run under the
   // pictures until something else forces a measure - which is exactly what the
   // print preview used to do, moving everything as it opened (L01, 2026-10-23).
-  ask(true);
+  refreshBandOnce(view, true);
   window.requestAnimationFrame(() => {
-    ask(false);
-    window.requestAnimationFrame(() => ask(false));
+    refreshBandOnce(view, false);
+    window.requestAnimationFrame(() => refreshBandOnce(view, false));
   });
-  window.setTimeout(() => ask(true), 250);
+  window.setTimeout(() => refreshBandOnce(view, true), 250);
 }
 
 /** Empty the editor, the same way an empty stored document empties it. */
