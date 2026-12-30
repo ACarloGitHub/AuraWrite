@@ -150,6 +150,13 @@ function selectKind(
   renderList(list, kindsBox);
 }
 
+function clickedFormat(event: MouseEvent): string | null {
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-field-format]");
+  if (target?.dataset.fieldFormat) return target.dataset.fieldFormat;
+  if ((event.target as HTMLElement).closest("[data-field-name]")) return "";
+  return null;
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
@@ -168,12 +175,8 @@ export function setupFieldPanel(view: EditorView): void {
   });
 
   list.addEventListener("click", (event) => {
-    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-field-format]");
-    if (target?.dataset.fieldFormat) {
-      insertFieldFromPanel(view, target.dataset.fieldFormat, menu);
-      return;
-    }
-    if ((event.target as HTMLElement).closest("[data-field-name]")) insertFieldFromPanel(view, "", menu);
+    const format = clickedFormat(event);
+    if (format !== null) insertFieldFromPanel(view, format, menu);
   });
 
   autoBox?.addEventListener("change", () => {
