@@ -51,16 +51,20 @@ function tooltipTop(rect: DOMRect): number {
   return below + tooltip.offsetHeight > window.innerHeight ? Math.max(4, above) : below;
 }
 
+/** La coordinata orizzontale del fumetto, dentro i bordi della finestra. */
+function tooltipLeft(rect: DOMRect): number {
+  return Math.min(
+    Math.max(4, Math.round(rect.left + rect.width / 2 - tooltip.offsetWidth / 2)),
+    window.innerWidth - tooltip.offsetWidth - 4,
+  );
+}
+
 function show(el: HTMLElement, text: string): void {
   tooltip.textContent = text;
   tooltip.hidden = false;
   const rect = el.getBoundingClientRect();
   tooltip.style.top = `${tooltipTop(rect)}px`;
-  const left = Math.min(
-    Math.max(4, Math.round(rect.left + rect.width / 2 - tooltip.offsetWidth / 2)),
-    window.innerWidth - tooltip.offsetWidth - 4,
-  );
-  tooltip.style.left = `${left}px`;
+  tooltip.style.left = `${tooltipLeft(rect)}px`;
 }
 
 /**
