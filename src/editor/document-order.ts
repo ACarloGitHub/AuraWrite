@@ -45,6 +45,11 @@ function sectionNamed(
   return { ok: true, section: found[0] };
 }
 
+/** The documents whose title matches `wanted` (trim + minuscole). */
+function documentsTitled(docs: readonly Document[], wanted: string): Document[] {
+  return docs.filter((doc) => sameName(doc.title, wanted));
+}
+
 /**
  * Find the document `title` refers to and where it goes.
  *
@@ -64,7 +69,7 @@ export function resolveDocument(
   const wanted = (title ?? "").trim();
   if (!wanted) return { ok: false, reason: "move needs the document's title (the `name` argument)." };
 
-  let named = docs.filter((doc) => sameName(doc.title, wanted));
+  let named = documentsTitled(docs, wanted);
   if (named.length === 0) return { ok: false, reason: `No document is titled "${wanted}".` };
 
   const wantedFrom = (fromSectionName ?? "").trim();
