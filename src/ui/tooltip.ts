@@ -25,16 +25,21 @@ let timer = 0;
 /** Il titolo tolto all'elemento puntato, da rimettere all'uscita. */
 let held: { el: HTMLElement; title: string } | null = null;
 
+/** Rimette il title tolto all'elemento puntato, se c'è. */
+function restoreHeldTitle(): void {
+  if (held) {
+    held.el.setAttribute("title", held.title);
+    held = null;
+  }
+}
+
 function cancel(): void {
   if (timer) {
     window.clearTimeout(timer);
     timer = 0;
   }
   tooltip.hidden = true;
-  if (held) {
-    held.el.setAttribute("title", held.title);
-    held = null;
-  }
+  restoreHeldTitle();
 }
 
 function show(el: HTMLElement, text: string): void {
