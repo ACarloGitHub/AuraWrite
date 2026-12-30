@@ -127,6 +127,11 @@ export function updateBubbleSvg(svg: SVGSVGElement, layout: BubbleLayout): void 
   if (path) path.setAttribute("d", bubblePathData(layout));
 }
 
+function shadowKeyPart(shadow?: ShapeShadow | null): string {
+  if (!shadow) return "";
+  return `${shadow.dx},${shadow.dy},${shadow.blur},${shadow.color},${shadow.opacity}`;
+}
+
 /**
  * A short signature of the drawing's STYLE: when this changes the SVG is built
  * again (filter, stroke, fill); when only the geometry changes, the view updates
@@ -139,6 +144,6 @@ export function bubbleStyleKey(params: BubbleLayout["params"], shadow?: ShapeSha
     params.strokeColor,
     params.strokeWidth,
     params.dash,
-    shadow ? `${shadow.dx},${shadow.dy},${shadow.blur},${shadow.color},${shadow.opacity}` : "",
+    shadowKeyPart(shadow),
   ].join("|");
 }
