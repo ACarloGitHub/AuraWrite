@@ -125,6 +125,10 @@ function hexRgb(color: string): [number, number, number] | null {
   return [(int >> 16) & 255, (int >> 8) & 255, int & 255];
 }
 
+function luminanceOf(r: number, g: number, b: number): number {
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
 /**
  * True when the given background hex color is light enough that dark text is
  * required for legibility on screen. Editor-display concern only: exports and
@@ -135,8 +139,7 @@ export function isLightBgColor(color: string | undefined | null): boolean {
   const rgb = hexRgb(raw);
   if (!rgb) return false;
   const [r, g, b] = rgb;
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.72;
+  return luminanceOf(r, g, b) > 0.72;
 }
 
 export interface BoxStyleCss {
