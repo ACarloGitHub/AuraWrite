@@ -44,6 +44,13 @@ export interface RowStack {
 /** Quante righe si vedono insieme sotto la barra principale. */
 export const MAX_VISIBLE_ROWS = 3;
 
+function oldestAmong(ids: readonly string[], ages: ReadonlyMap<string, number>): string | null {
+  return ids.reduce<string | null>((best, id) => {
+    if (best === null) return id;
+    return (ages.get(id) ?? 0) < (ages.get(best) ?? 0) ? id : best;
+  }, null);
+}
+
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const category = new Map(rows.map((row) => [row.id, row.category]));
   /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
@@ -62,12 +69,6 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
 
   const hidden = (): string[] => evicted.map((entry) => entry.id).reverse();
 
-  const oldest = (ids: readonly string[]): string | null =>
-    ids.reduce<string | null>((best, id) => {
-      if (best === null) return id;
-      return (age.get(id) ?? 0) < (age.get(best) ?? 0) ? id : best;
-    }, null);
-
   const forget = (id: string): void => {
     const index = evicted.findIndex((entry) => entry.id === id);
     if (index >= 0) evicted.splice(index, 1);
@@ -78,7 +79,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
     if (place.length <= MAX_VISIBLE_ROWS) return;
     const others = place.filter((id) => id !== arrival);
     const sameCategory = others.filter((id) => category.get(id) === category.get(arrival));
-    const victim = oldest(sameCategory.length > 0 ? sameCategory : others);
+    const victim = oldestAmong(sameCategory.length > 0 ? sameCategory : others, age);
     if (victim === null) return;
 
     const arrivalIndex = place.indexOf(arrival);
