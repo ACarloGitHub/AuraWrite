@@ -55,6 +55,14 @@ function formatOf(name: string): string {
   return (name.split(".").pop() || "").toLowerCase();
 }
 
+/** Throws with the accepted list unless the extension is one this door reads. */
+function requireReadableFormat(name: string, format: string): void {
+  if ((DOCUMENT_EXTENSIONS as readonly string[]).includes(format)) return;
+  throw new Error(
+    `Not a document type AuraWrite reads: ".${format || "?"}" (${name}). Accepted: ${DOCUMENT_EXTENSIONS.join(", ")}. ODT and PDF are not readable yet.`,
+  );
+}
+
 /** The top-level blocks of a parsed document, ready to be spliced in. */
 function blocksOf(document: PMNode): PMNode[] {
   const nodes: PMNode[] = [];
@@ -71,11 +79,7 @@ async function blocksFrom(path: string, view: EditorView): Promise<{ nodes: PMNo
   const { parseHTML } = await import("./editor");
   const name = fileNameOf(path);
   const format = formatOf(name);
-  if (!(DOCUMENT_EXTENSIONS as readonly string[]).includes(format)) {
-    throw new Error(
-      `Not a document type AuraWrite reads: ".${format || "?"}" (${name}). Accepted: ${DOCUMENT_EXTENSIONS.join(", ")}. ODT and PDF are not readable yet.`,
-    );
-  }
+  requireReadableFormat(name, format);
   if (format === "docx") {
     return { nodes: blocksOf(parseHTML(await fromDocx(await readBinary(path)))), format };
   }
