@@ -26,6 +26,23 @@ function setSvgBounds(svg: SVGSVGElement, width: number, height: number): void {
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 }
 
+function createShadowFilter(shadow: ShapeShadow): SVGFilterElement {
+  const filter = svgElement<SVGFilterElement>("filter");
+  filter.setAttribute("id", `aw-bubble-shadow-${++bubbleShadowSeq}`);
+  filter.setAttribute("x", "-50%");
+  filter.setAttribute("y", "-50%");
+  filter.setAttribute("width", "200%");
+  filter.setAttribute("height", "200%");
+  const drop = svgElement<SVGElement>("feDropShadow");
+  drop.setAttribute("dx", String(shadow.dx));
+  drop.setAttribute("dy", String(shadow.dy));
+  drop.setAttribute("stdDeviation", String(Math.max(0.01, shadow.blur / 2)));
+  drop.setAttribute("flood-color", shadow.color);
+  drop.setAttribute("flood-opacity", String(shadow.opacity));
+  filter.appendChild(drop);
+  return filter;
+}
+
 /**
  * Build the drawing of one balloon, in the element's own coordinates (the body
  * starts at `layout.bodyLeft`, `layout.bodyTop`).
@@ -46,19 +63,7 @@ export function buildBubbleSvg(
 
   const layer = svgElement<SVGGElement>("g");
   if (shadow) {
-    const filter = svgElement<SVGFilterElement>("filter");
-    filter.setAttribute("id", `aw-bubble-shadow-${++bubbleShadowSeq}`);
-    filter.setAttribute("x", "-50%");
-    filter.setAttribute("y", "-50%");
-    filter.setAttribute("width", "200%");
-    filter.setAttribute("height", "200%");
-    const drop = svgElement<SVGElement>("feDropShadow");
-    drop.setAttribute("dx", String(shadow.dx));
-    drop.setAttribute("dy", String(shadow.dy));
-    drop.setAttribute("stdDeviation", String(Math.max(0.01, shadow.blur / 2)));
-    drop.setAttribute("flood-color", shadow.color);
-    drop.setAttribute("flood-opacity", String(shadow.opacity));
-    filter.appendChild(drop);
+    const filter = createShadowFilter(shadow);
     svg.appendChild(filter);
     layer.setAttribute("filter", `url(#${filter.getAttribute("id")})`);
   }
