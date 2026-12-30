@@ -70,13 +70,18 @@ export function cellPaddingVars(padding: CellPadding): Record<string, string> {
   };
 }
 
+/** I twip di Word per un lato in cm. */
+function twipsOf(cm: number): number {
+  return Math.round(cm * TWIPS_PER_CM);
+}
+
 /** Il padding nei twip di Word (`w:tblCellMar`). */
 export function cellPaddingTwips(padding: CellPadding): CellPadding {
   return {
-    top: Math.round(padding.top * TWIPS_PER_CM),
-    right: Math.round(padding.right * TWIPS_PER_CM),
-    bottom: Math.round(padding.bottom * TWIPS_PER_CM),
-    left: Math.round(padding.left * TWIPS_PER_CM),
+    top: twipsOf(padding.top),
+    right: twipsOf(padding.right),
+    bottom: twipsOf(padding.bottom),
+    left: twipsOf(padding.left),
   };
 }
 
