@@ -25,39 +25,36 @@ function clickMenuAction(action: "new" | "save" | "print"): void {
   btn?.click();
 }
 
+type ShortcutAction = "new" | "save" | "print" | "find" | "zoomIn" | "zoomOut";
+
+/** L'azione che la scorciatoia chiede, o null se il tasto non è una scorciatoia. */
+function shortcutAction(e: KeyboardEvent): ShortcutAction | null {
+  if (!hasModifier(e)) return null;
+  if (e.key === "n") return "new";
+  if (e.key === "s") return "save";
+  if (e.key === "p") return "print";
+  if (e.key === "f" || e.key === "h") return "find";
+  if (e.key === "+" || e.key === "=") return "zoomIn";
+  if (e.key === "-") return "zoomOut";
+  return null;
+}
+
 export function setupAppShortcuts(deps: AppShortcutsDeps): void {
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (hasModifier(e) && e.key === "n") {
-      e.preventDefault();
-      clickMenuAction("new");
-      return;
-    }
-    if (hasModifier(e) && e.key === "s") {
-      e.preventDefault();
-      // Ctrl+S always triggers File > Save (the current file), never the
-      // project save (which has its own "Save Project" button).
-      clickMenuAction("save");
-    }
-    if (hasModifier(e) && e.key === "p") {
-      e.preventDefault();
-      // Ctrl+P = direct print (system dialog printing the paginated
-      // document), same as every word processor. Preview has its own entry.
-      clickMenuAction("print");
-    }
-    if (hasModifier(e) && e.key === "f") {
-      e.preventDefault();
+    const action = shortcutAction(e);
+    if (!action) return;
+    e.preventDefault();
+    // Ctrl+S always triggers File > Save (the current file), never the
+    // project save (which has its own "Save Project" button).
+    // Ctrl+P = direct print (system dialog printing the paginated
+    // document), same as every word processor. Preview has its own entry.
+    if (action === "new" || action === "save" || action === "print") {
+      clickMenuAction(action);
+    } else if (action === "find") {
       deps.openFindBar();
-    }
-    if (hasModifier(e) && e.key === "h") {
-      e.preventDefault();
-      deps.openFindBar();
-    }
-    if (hasModifier(e) && (e.key === "+" || e.key === "=")) {
-      e.preventDefault();
+    } else if (action === "zoomIn") {
       deps.zoomIn();
-    }
-    if (hasModifier(e) && e.key === "-") {
-      e.preventDefault();
+    } else {
       deps.zoomOut();
     }
   };
