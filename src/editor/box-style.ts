@@ -77,23 +77,28 @@ function clampColor(v: unknown, fallback: string): string {
   return /^#[0-9a-fA-F]{3,8}$/.test(v.trim()) ? v.trim() : fallback;
 }
 
+function choiceOf<T extends string>(value: unknown, allowed: T[], fallback: T): T {
+  const candidate = String(value ?? fallback) as T;
+  return allowed.includes(candidate) ? candidate : fallback;
+}
+
 /** Read raw node attrs into a complete, clamped box style object. */
 export function normalizeBoxStyle(raw: Record<string, unknown>): BoxStyleAttrs {
-  const bs = String(raw.borderStyle ?? DEFAULT_BOX_STYLE.borderStyle) as BoxBorderStyle;
-  const bv = String(raw.variant ?? DEFAULT_BOX_STYLE.variant) as BoxVariant;
-  const al = String(raw.align ?? DEFAULT_BOX_STYLE.align) as BoxAlign;
+  const borderStyle = choiceOf(raw.borderStyle, BOX_BORDER_STYLES, DEFAULT_BOX_STYLE.borderStyle);
+  const variant = choiceOf(raw.variant, BOX_VARIANTS, DEFAULT_BOX_STYLE.variant);
+  const align = choiceOf(raw.align, BOX_ALIGNS, DEFAULT_BOX_STYLE.align);
   let widthPx: number | null = null;
   if (raw.widthPx !== null && raw.widthPx !== undefined && raw.widthPx !== "") {
     const n = clampNum(raw.widthPx, BOX_WIDTH_MIN, BOX_WIDTH_MAX, NaN);
     if (isFinite(n)) widthPx = n;
   }
   return {
-    variant: BOX_VARIANTS.includes(bv) ? bv : DEFAULT_BOX_STYLE.variant,
-    align: BOX_ALIGNS.includes(al) ? al : DEFAULT_BOX_STYLE.align,
+    variant,
+    align,
     bgColor: clampColor(raw.bgColor, ""),
     borderWidth: clampNum(raw.borderWidth, 0, 24, DEFAULT_BOX_STYLE.borderWidth),
     borderColor: clampColor(raw.borderColor, DEFAULT_BOX_STYLE.borderColor),
-    borderStyle: BOX_BORDER_STYLES.includes(bs) ? bs : DEFAULT_BOX_STYLE.borderStyle,
+    borderStyle,
     cornerRadius: clampNum(raw.cornerRadius, 0, 100, DEFAULT_BOX_STYLE.cornerRadius),
     widthPx,
   };
