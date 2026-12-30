@@ -17,12 +17,8 @@ import {
 import { closeOnEscape, setSecondaryRowOpen } from "./secondary-bar";
 import { setPressed } from "../ui/pressed";
 
-export function openFindBar(): void {
-  const findInput = document.getElementById("find-input") as HTMLInputElement | null;
-  setSecondaryRowOpen("find", true);
-  // The three rules survive the bar's close (they are the writer's choice,
-  // not the bar's): the buttons must say what the engine is actually doing,
-  // or the next open shows a stale face. Caught by the screenshot proof.
+/** Paint the three rule buttons with the engine's current state. */
+function syncFindRules(): void {
   const s = getFindState();
   const pressed: [string, boolean][] = [
     ["find-case", s.caseSensitive],
@@ -32,6 +28,15 @@ export function openFindBar(): void {
   for (const [id, on] of pressed) {
     setPressed(document.getElementById(id), on);
   }
+}
+
+export function openFindBar(): void {
+  const findInput = document.getElementById("find-input") as HTMLInputElement | null;
+  setSecondaryRowOpen("find", true);
+  // The three rules survive the bar's close (they are the writer's choice,
+  // not the bar's): the buttons must say what the engine is actually doing,
+  // or the next open shows a stale face. Caught by the screenshot proof.
+  syncFindRules();
   findInput?.focus();
   findInput?.select();
 }
