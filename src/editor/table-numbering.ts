@@ -91,6 +91,17 @@ function numberedTitleEdit(
   return { pos, cut: leadingNumberLength(text), insert: prefix };
 }
 
+function numberedTitleEdits(doc: PMNode, numbers: TableTitleNumber[]): TitleEdit[] {
+  const edits: TitleEdit[] = [];
+  for (const { pos, number } of numbers) {
+    const node = doc.nodeAt(pos);
+    if (!node) continue;
+    const edit = numberedTitleEdit(node, pos, number);
+    if (edit) edits.push(edit);
+  }
+  return edits;
+}
+
 /** Write the numbers the titles are missing or carrying wrong. */
 export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   const numbers = tableTitleNumbers(doc);
@@ -98,14 +109,7 @@ export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   // Every change to a title is local — take the old number off its front, put the
   // right one on — so they are collected first and applied from the END of the
   // document backwards: a change never moves the position of a title before it.
-  const edits: TitleEdit[] = [];
-
-  for (const { pos, number } of numbers) {
-    const node = doc.nodeAt(pos);
-    if (!node) continue;
-    const edit = numberedTitleEdit(node, pos, number);
-    if (edit) edits.push(edit);
-  }
+  const edits = numberedTitleEdits(doc, numbers);
 
   // A title whose table has gone is no title any more: it keeps its words and
   // loses the number, so the rest of the document does not inherit a ghost.
