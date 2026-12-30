@@ -99,6 +99,14 @@ function refreshBandOnce(view: EditorView, force: boolean): void {
   if (!view.isDestroyed) refreshFreeWrapBands(view, force ? { force: true } : undefined);
 }
 
+function scheduleBandFollowUps(view: EditorView): void {
+  window.requestAnimationFrame(() => {
+    refreshBandOnce(view, false);
+    window.requestAnimationFrame(() => refreshBandOnce(view, false));
+  });
+  window.setTimeout(() => refreshBandOnce(view, true), 250);
+}
+
 /**
  * After a document is REPLACED (opened, not edited) the space a free element
  * reserves to the text has to be measured again, and it has to be asked for
@@ -125,11 +133,7 @@ function askForBandMeasurement(view: EditorView): void {
   // pictures until something else forces a measure - which is exactly what the
   // print preview used to do, moving everything as it opened (L01, 2026-10-23).
   refreshBandOnce(view, true);
-  window.requestAnimationFrame(() => {
-    refreshBandOnce(view, false);
-    window.requestAnimationFrame(() => refreshBandOnce(view, false));
-  });
-  window.setTimeout(() => refreshBandOnce(view, true), 250);
+  scheduleBandFollowUps(view);
 }
 
 function clearDocumentContent(view: EditorView): void {
