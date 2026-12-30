@@ -82,13 +82,24 @@ function bindShadowToggleField(view: EditorView): void {
   });
 }
 
+function bindShadowNumberField(
+  view: EditorView,
+  controlId: string,
+  key: string,
+  min: number,
+  max: number
+): void {
+  const input = el<HTMLInputElement>(controlId);
+  input?.addEventListener("change", () => {
+    const v = parseIntOrNaN(input.value);
+    if (isNaN(v)) return;
+    void setImageStyleAttrs(view, { [key]: Math.max(min, Math.min(max, v)), shadowEnabled: true });
+  });
+}
+
 /** Bind the Style section controls once. */
 export function setupImageStyleToolbar(view: EditorView): void {
-  const shadowDistance = el<HTMLInputElement>("img-shadow-distance");
-  const shadowBlur = el<HTMLInputElement>("img-shadow-blur");
-  const shadowOpacity = el<HTMLInputElement>("img-shadow-opacity");
   const shadowColor = el<HTMLInputElement>("img-shadow-color");
-  const shadowAngle = el<HTMLInputElement>("img-shadow-angle");
 
   // Radius
   bindRadiusField(view);
@@ -105,17 +116,10 @@ export function setupImageStyleToolbar(view: EditorView): void {
 
   bindShadowToggleField(view);
 
-  const bindShadow = (input: HTMLInputElement | null, key: string, min: number, max: number) => {
-    input?.addEventListener("change", () => {
-      const v = parseIntOrNaN(input.value);
-      if (isNaN(v)) return;
-      void setImageStyleAttrs(view, { [key]: Math.max(min, Math.min(max, v)), shadowEnabled: true });
-    });
-  };
-  bindShadow(shadowDistance, "shadowDistance", 0, 60);
-  bindShadow(shadowBlur, "shadowBlur", 0, 100);
-  bindShadow(shadowOpacity, "shadowOpacity", 0, 100);
-  bindShadow(shadowAngle, "shadowAngle", 0, 359);
+  bindShadowNumberField(view, "img-shadow-distance", "shadowDistance", 0, 60);
+  bindShadowNumberField(view, "img-shadow-blur", "shadowBlur", 0, 100);
+  bindShadowNumberField(view, "img-shadow-opacity", "shadowOpacity", 0, 100);
+  bindShadowNumberField(view, "img-shadow-angle", "shadowAngle", 0, 359);
 
   shadowColor?.addEventListener("input", () => {
     if (!shadowColor.value) return;
