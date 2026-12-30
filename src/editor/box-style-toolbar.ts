@@ -26,23 +26,28 @@ function parseIntOrNaN(v: string): number {
   return parseInt(v, 10);
 }
 
+/** Bind a colour input: an empty swatch is ignored, else the colour goes to the patch. */
+function bindColorInput(view: EditorView, id: string, key: string): void {
+  const field = el<HTMLInputElement>(id);
+  if (!field) return;
+  field.addEventListener("input", () => {
+    if (!field.value) return;
+    void setBoxAttrs(view, { [key]: field.value });
+  });
+}
+
 /** Bind the box's own controls once. */
 export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
   if (!bar) return;
 
-  const bg = el<HTMLInputElement>("box-bg");
   const bgClear = el("box-bg-clear");
   const borderStyle = el<HTMLSelectElement>("box-border-style");
   const borderWidth = el<HTMLInputElement>("box-border-width");
-  const borderColor = el<HTMLInputElement>("box-border-color");
   const radius = el<HTMLInputElement>("box-radius");
   const width = el<HTMLInputElement>("box-width");
 
-  bg?.addEventListener("input", () => {
-    if (!bg.value) return;
-    void setBoxAttrs(view, { bgColor: bg.value });
-  });
+  bindColorInput(view, "box-bg", "bgColor");
   bgClear?.addEventListener("click", () => {
     void setBoxAttrs(view, { bgColor: "" });
   });
@@ -71,10 +76,7 @@ export function setupBoxToolbar(view: EditorView): void {
     void setBoxAttrs(view, patch);
   });
 
-  borderColor?.addEventListener("input", () => {
-    if (!borderColor.value) return;
-    void setBoxAttrs(view, { borderColor: borderColor.value });
-  });
+  bindColorInput(view, "box-border-color", "borderColor");
 
   radius?.addEventListener("change", () => {
     const v = parseIntOrNaN(radius.value);
