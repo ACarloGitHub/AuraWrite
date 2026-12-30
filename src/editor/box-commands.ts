@@ -6,8 +6,8 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Node as PMNode, type Schema } from "prosemirror-model";
-import { TextSelection } from "prosemirror-state";
+import { Node as PMNode, type ResolvedPos, type Schema } from "prosemirror-model";
+import { TextSelection, type Transaction } from "prosemirror-state";
 import { DEFAULT_BOX_STYLE, TEXT_BOX_PRESET, normalizeBoxStyle } from "./box-style";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 
@@ -32,24 +32,17 @@ function boxNodeFor(schema: Schema): PMNode | null {
   return boxType.create(attrs, paragraph.create());
 }
 
-/**
- * Insert an empty box (one paragraph inside) at the current position and
- * place the caret inside it. Splitting behaviour mirrors image insertion:
- * mid-paragraph splits, boundaries insert before/after the current block.
- */
-export function insertStyledBox(view: EditorView): boolean {
-  const { state } = view;
-  const boxNode = boxNodeFor(state.schema);
-  if (!boxNode) return false;
-
-  const { $from } = state.selection;
-  let tr = state.tr;
-  let insertedPos: number;
-
+/** Insert the box at the caret position, splitting a middle paragraph. */
+function insertBoxAt(
+  tr: Transaction,
+  $from: ResolvedPos,
+  boxNode: PMNode,
+): { tr: Transaction; insertedPos: number } {
   const inTextblock = $from.parent.isTextblock;
   const atEnd = inTextblock && $from.parentOffset === $from.parent.content.size;
   const atStart = inTextblock && $from.parentOffset === 0;
 
+  let insertedPos: number;
   if (inTextblock && !atEnd && !atStart) {
     tr = tr.split($from.pos, 1);
     insertedPos = $from.pos + 1;
@@ -64,6 +57,23 @@ export function insertStyledBox(view: EditorView): boolean {
     insertedPos = $from.pos;
     tr = tr.insert(insertedPos, boxNode);
   }
+  return { tr, insertedPos };
+}
+
+/**
+ * Insert an empty box (one paragraph inside) at the current position and
+ * place the caret inside it. Splitting behaviour mirrors image insertion:
+ * mid-paragraph splits, boundaries insert before/after the current block.
+ */
+export function insertStyledBox(view: EditorView): boolean {
+  const { state } = view;
+  const boxNode = boxNodeFor(state.schema);
+  if (!boxNode) return false;
+
+  const { $from } = state.selection;
+  const inserted = insertBoxAt(state.tr, $from, boxNode);
+  let tr = inserted.tr;
+  const insertedPos = inserted.insertedPos;
 
   // Caret goes INSIDE the box's first paragraph so typing starts immediately.
   tr = tr.setSelection(TextSelection.near(tr.doc.resolve(insertedPos + 1), 1));
