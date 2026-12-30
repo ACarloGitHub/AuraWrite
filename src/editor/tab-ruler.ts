@@ -92,6 +92,17 @@ function leftEndWidthOf(ruler: HTMLElement): number {
   return leftEnd?.offsetWidth ?? 0;
 }
 
+function rememberGeometry(contentCm: number, originCm: number, visualWidth: number): boolean {
+  const changed =
+    Math.abs(contentCm - lastContentCm) > 0.01 ||
+    Math.abs(originCm - lastOriginCm) > 0.01 ||
+    Math.abs(visualWidth - lastVisualWidth) > 0.5;
+  lastContentCm = contentCm;
+  lastOriginCm = originCm;
+  lastVisualWidth = visualWidth;
+  return changed;
+}
+
 /** Place the ruler and hand the page width to the tab model. */
 export function syncTabRuler(view: EditorView): void {
   currentView = view;
@@ -124,13 +135,7 @@ export function syncTabRuler(view: EditorView): void {
   // removed the hidden attribute. A hidden element would report zero width and
   // the ruler would start under its own left buttons.
   const leftWidth = leftEndWidthOf(ruler);
-  const geometryChanged =
-    Math.abs(contentCm - lastContentCm) > 0.01 ||
-    Math.abs(originCm - lastOriginCm) > 0.01 ||
-    Math.abs(visualWidth - lastVisualWidth) > 0.5;
-  lastContentCm = contentCm;
-  lastOriginCm = originCm;
-  lastVisualWidth = visualWidth;
+  const geometryChanged = rememberGeometry(contentCm, originCm, visualWidth);
   strip.style.width = `${Math.round(visualWidth)}px`;
   strip.style.setProperty("--tab-cm", `${CM_TO_PX * scale}px`);
 
