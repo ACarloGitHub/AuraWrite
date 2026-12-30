@@ -74,6 +74,12 @@ function nameOption(userName: string | null): HTMLButtonElement {
   return item;
 }
 
+function paintKinds(kindsBox: HTMLElement, kind: FieldKind): void {
+  kindsBox.querySelectorAll<HTMLButtonElement>("[data-field-kind]").forEach((el) => {
+    el.classList.toggle("is-active", el.dataset.fieldKind === kind);
+  });
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
@@ -90,9 +96,7 @@ export function setupFieldPanel(view: EditorView): void {
   };
 
   const renderList = (): void => {
-    kindsBox.querySelectorAll<HTMLButtonElement>("[data-field-kind]").forEach((el) => {
-      el.classList.toggle("is-active", el.dataset.fieldKind === kind);
-    });
+    paintKinds(kindsBox, kind);
     const now = new Date();
     const locale = effectiveDocumentLanguage();
     list.textContent = "";
