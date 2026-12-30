@@ -32,6 +32,14 @@ async function insertImageFiles(view: EditorView, files: File[]): Promise<void> 
   }
 }
 
+/** Insert the pasted image items one after the other, skipping empty ones. */
+async function insertImageItems(view: EditorView, items: DataTransferItem[]): Promise<void> {
+  for (const item of items) {
+    const file = item.getAsFile();
+    if (file) await insertImageFromFile(view, file);
+  }
+}
+
 export function createImageDropPlugin() {
   return new Plugin({
     key: imageDropPluginKey,
@@ -67,12 +75,7 @@ export function createImagePastePlugin() {
           const imageItems = imageItemsOf(items);
           if (imageItems.length === 0) return false;
           event.preventDefault();
-          (async () => {
-            for (const item of imageItems) {
-              const file = item.getAsFile();
-              if (file) await insertImageFromFile(view, file);
-            }
-          })();
+          void insertImageItems(view, imageItems);
           return true;
         },
       },
