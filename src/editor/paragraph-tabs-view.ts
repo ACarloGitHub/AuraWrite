@@ -49,14 +49,19 @@ function decorationsFor(state: EditorState, width: number): Decoration[] {
   return decorations;
 }
 
-function build(state: EditorState): DecorationSet {
-  const width = getContentWidth(getMargins());
-  if (cache.doc === state.doc && cache.width === width) return cache.set;
-  const decorations = decorationsFor(state, width);
+/** Store the built set in the module cache and give it back. */
+function cacheDecorations(state: EditorState, width: number, decorations: Decoration[]): DecorationSet {
   cache.doc = state.doc;
   cache.width = width;
   cache.set = decorations.length ? DecorationSet.create(state.doc, decorations) : DecorationSet.empty;
   return cache.set;
+}
+
+function build(state: EditorState): DecorationSet {
+  const width = getContentWidth(getMargins());
+  if (cache.doc === state.doc && cache.width === width) return cache.set;
+  const decorations = decorationsFor(state, width);
+  return cacheDecorations(state, width, decorations);
 }
 
 export function createTabStopsPlugin(): Plugin<DecorationSet> {
