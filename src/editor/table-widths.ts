@@ -67,6 +67,10 @@ function basisPointsOf(percent: number): number {
   return Math.max(1, Math.round(percent * 100));
 }
 
+function twipsOf(percent: number, contentPx: number): number {
+  return Math.max(1, Math.round((percent / 100) * contentPx * 15));
+}
+
 /** Percentages → the basis points written into `colwidth` (never below 1). */
 export function percentWeights(percents: number[]): number[] {
   return percents.map(basisPointsOf);
@@ -77,7 +81,7 @@ export function percentWeights(percents: number[]): number[] {
  * Word wants: a column is a length there, not a proportion (docx.ts).
  */
 export function columnTwips(percents: number[], contentPx: number): number[] {
-  return percents.map((percent) => Math.max(1, Math.round((percent / 100) * contentPx * 15)));
+  return percents.map((percent) => twipsOf(percent, contentPx));
 }
 
 /** The `colwidth` array of a cell that starts at `col` and covers `colspan`. */
