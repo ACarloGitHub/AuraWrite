@@ -138,6 +138,11 @@ function placeWidth(
   return { rows, used: width, inRow: 1 };
 }
 
+/** I comandi che scendono nei puntini, dal primo che esce (l'ultimo della barra). */
+function retreatFrom(ids: readonly string[], kept: number): string[] {
+  return ids.slice(kept).reverse();
+}
+
 /**
  * Decide che cosa resta in barra e che cosa scende nei puntini.
  *
@@ -160,11 +165,11 @@ export function fitBar(items: readonly BarItem[], options: BarFitOptions): BarFi
   for (let kept = ids.length - 1; kept >= 0; kept -= 1) {
     const rows = rowsNeeded(widths.slice(0, kept), available, gap, dotsWidth, maxRows);
     if (rows === null) continue;
-    const retreat = ids.slice(kept).reverse();
+    const retreat = retreatFrom(ids, kept);
     return { rows, kept: ids.slice(0, kept), retreat };
   }
 
   // Nemmeno i puntini da soli ci stanno: restano loro, e si ritira tutto. Il
   // pulsante non sparisce mai, perché è l'unico modo di raggiungere il resto.
-  return { rows: 1, kept: [], retreat: [...ids].reverse() };
+  return { rows: 1, kept: [], retreat: retreatFrom(ids, 0) };
 }
