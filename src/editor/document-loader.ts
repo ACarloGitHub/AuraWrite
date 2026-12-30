@@ -52,6 +52,14 @@ function prepareOpenedDocument(doc: PMNode): PMNode {
   return opened;
 }
 
+function createViewState(view: EditorView, doc?: PMNode): EditorState {
+  return EditorState.create({
+    schema: view.state.schema,
+    ...(doc ? { doc } : {}),
+    plugins: view.state.plugins,
+  });
+}
+
 /**
  * Put exactly this document in front of the writer, and ask again for the space
  * its free elements reserve to the text. The two things are one step on purpose:
@@ -64,13 +72,7 @@ export function installDocument(view: EditorView, doc: PMNode, language: string 
   // change: no cell is rewritten here.
   installDocumentLanguage(language);
   const opened = prepareOpenedDocument(doc);
-  view.updateState(
-    EditorState.create({
-      schema: view.state.schema,
-      doc: opened,
-      plugins: view.state.plugins,
-    }),
-  );
+  view.updateState(createViewState(view, opened));
   askForBandMeasurement(view);
 }
 
@@ -80,12 +82,7 @@ export function installEmptyDocument(view: EditorView): void {
   // on, and a document that never had one must not find one (27-11).
   clearPageDecor();
   installDocumentLanguage(null);
-  view.updateState(
-    EditorState.create({
-      schema: view.state.schema,
-      plugins: view.state.plugins,
-    }),
-  );
+  view.updateState(createViewState(view));
   askForBandMeasurement(view);
 }
 
