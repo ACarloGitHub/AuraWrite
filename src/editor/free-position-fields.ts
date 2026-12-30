@@ -71,6 +71,14 @@ function offsetText(value: number): string {
   return String(Math.round(value));
 }
 
+/**
+ * Write a field's text unless it is the one being typed in: rewriting it under
+ * the caret would cut the number in half at the first transaction.
+ */
+function paintField(field: HTMLInputElement | null, text: string): void {
+  if (field && document.activeElement !== field) field.value = text;
+}
+
 /** Fill the pair of one prefix, and hide every pair that is not this element's. */
 function paint(
   view: EditorView,
@@ -86,13 +94,9 @@ function paint(
   const column = textColumn(view.dom as HTMLElement);
   const width = elementWidthOf(view, node, pos);
   const x = input(`${prefix}-x`);
-  // A field being typed in is left alone: rewriting it under the caret would cut
-  // the number in half at the first transaction.
-  if (x && document.activeElement !== x) {
-    x.value = offsetText(freeLeftPx(column, spec, width) - column.left);
-  }
+  paintField(x, offsetText(freeLeftPx(column, spec, width) - column.left));
   const y = input(`${prefix}-y`);
-  if (y && document.activeElement !== y) y.value = offsetText(spec.yOff);
+  paintField(y, offsetText(spec.yOff));
 }
 
 /** The numbers of the selected element, or every pair hidden (not free, no element). */
