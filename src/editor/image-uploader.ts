@@ -14,6 +14,16 @@ import { invoke, convertFileSrc } from "@tauri-apps/api/core";
  */
 export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"];
 
+const PASSTHROUGH_SCHEMES = [
+  "http://",
+  "https://",
+  "data:",
+  "file:",
+  "blob:",
+  "tauri:",
+  "asset:",
+];
+
 export function isImageFilename(name: string): boolean {
   const lower = name.toLowerCase();
   return IMAGE_EXTENSIONS.some((ext) => lower.endsWith("." + ext));
@@ -28,6 +38,10 @@ export function getImageMimeType(filename: string): string {
   if (lower.endsWith(".bmp")) return "image/bmp";
   if (lower.endsWith(".svg")) return "image/svg+xml";
   return "application/octet-stream";
+}
+
+function hasPassthroughScheme(path: string): boolean {
+  return PASSTHROUGH_SCHEMES.some((scheme) => path.startsWith(scheme));
 }
 
 async function readFileAsBase64(file: File): Promise<string> {
@@ -70,17 +84,7 @@ export async function uploadImageFile(file: File): Promise<UploadedImage> {
 
 export async function resolveImageSrc(relativePath: string): Promise<string> {
   if (!relativePath) return "";
-  if (
-    relativePath.startsWith("http://") ||
-    relativePath.startsWith("https://") ||
-    relativePath.startsWith("data:") ||
-    relativePath.startsWith("file:") ||
-    relativePath.startsWith("blob:") ||
-    relativePath.startsWith("tauri:") ||
-    relativePath.startsWith("asset:")
-  ) {
-    return relativePath;
-  }
+  if (hasPassthroughScheme(relativePath)) return relativePath;
   if (relativePath.match(/^[a-zA-Z]:[\\/]/) || relativePath.startsWith("/")) {
     return convertFileSrc(relativePath);
   }
