@@ -143,6 +143,19 @@ function retreatFrom(ids: readonly string[], kept: number): string[] {
   return ids.slice(kept).reverse();
 }
 
+/** Tutti i comandi in barra, senza puntini: `null` quando non ci stanno. */
+function fitAll(
+  widths: readonly number[],
+  ids: readonly string[],
+  available: number,
+  gap: number,
+  maxRows: number,
+): BarFitResult | null {
+  const rows = rowsNeeded(widths, available, gap, 0, maxRows);
+  if (rows === null) return null;
+  return { rows, kept: [...ids], retreat: [] };
+}
+
 /**
  * Decide che cosa resta in barra e che cosa scende nei puntini.
  *
@@ -156,10 +169,8 @@ export function fitBar(items: readonly BarItem[], options: BarFitOptions): BarFi
   const widths = items.map((item) => item.width);
   const ids = items.map((item) => item.id);
 
-  const withoutDots = rowsNeeded(widths, available, gap, 0, maxRows);
-  if (withoutDots !== null) {
-    return { rows: withoutDots, kept: [...ids], retreat: [] };
-  }
+  const withoutDots = fitAll(widths, ids, available, gap, maxRows);
+  if (withoutDots !== null) return withoutDots;
 
   // Servono i puntini: si tiene il prefisso più lungo che ci sta con loro.
   for (let kept = ids.length - 1; kept >= 0; kept -= 1) {
