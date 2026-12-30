@@ -25,17 +25,7 @@ export const pageBreakPlugin = new Plugin({
                 label.textContent = "⏎ Page Break";
                 wrapper.appendChild(label);
 
-                const removeBtn = document.createElement("button");
-                removeBtn.dataset.cmd = "page-break-remove";
-                removeBtn.className = "page-break-remove";
-                removeBtn.textContent = "×";
-                removeBtn.title = "Remove page break";
-                removeBtn.addEventListener("click", (e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  removePageBreak(view, pos);
-                });
-                wrapper.appendChild(removeBtn);
+                wrapper.appendChild(pageBreakRemoveButton(view, pos));
 
                 return wrapper;
               },
@@ -52,6 +42,20 @@ export const pageBreakPlugin = new Plugin({
     },
   },
 });
+
+function pageBreakRemoveButton(view: EditorView, pos: number): HTMLButtonElement {
+  const removeBtn = document.createElement("button");
+  removeBtn.dataset.cmd = "page-break-remove";
+  removeBtn.className = "page-break-remove";
+  removeBtn.textContent = "×";
+  removeBtn.title = "Remove page break";
+  removeBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    removePageBreak(view, pos);
+  });
+  return removeBtn;
+}
 
 function removePageBreak(view: EditorView, pos: number): void {
   const { state } = view;
