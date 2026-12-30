@@ -17,6 +17,11 @@ export function isWritableField(element: HTMLElement | null): element is Writabl
   );
 }
 
+function dispatchFieldEvents(element: WritableField): void {
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 /**
  * Write into a field the way a person writes it: set it, then let the control's
  * own listener hear it.
@@ -37,8 +42,7 @@ export function writeIntoElement(element: WritableField, value: string | number)
       throw new Error(`"${name}" is a checkbox: it takes true or false, not "${value}"`);
     }
     element.checked = ["true", "on", "checked", "1"].includes(wanted);
-    element.dispatchEvent(new Event("input", { bubbles: true }));
-    element.dispatchEvent(new Event("change", { bubbles: true }));
+    dispatchFieldEvents(element);
     return;
   }
 
@@ -47,8 +51,7 @@ export function writeIntoElement(element: WritableField, value: string | number)
     const asNumber = Number(text);
     if (!Number.isFinite(asNumber)) throw new Error(`"${name}" takes a number, not "${text}"`);
     element.value = String(asNumber);
-    element.dispatchEvent(new Event("input", { bubbles: true }));
-    element.dispatchEvent(new Event("change", { bubbles: true }));
+    dispatchFieldEvents(element);
     return;
   }
 
@@ -56,8 +59,7 @@ export function writeIntoElement(element: WritableField, value: string | number)
     throw new Error(`"${name}" has no option "${text}"`);
   }
   element.value = text;
-  element.dispatchEvent(new Event("input", { bubbles: true }));
-  element.dispatchEvent(new Event("change", { bubbles: true }));
+  dispatchFieldEvents(element);
 }
 
 /** Write a value the way a person writes it, by id. */
