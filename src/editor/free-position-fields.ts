@@ -129,32 +129,35 @@ function previewDetail(event: Event): { pos: number; x: number; y: number } | nu
   return { pos: detail.pos, x: Number(detail.x), y: Number(detail.y) };
 }
 
+type PositionPart = { xFrom: "left"; xOff: number } | { yOff: number };
+
+/** Bind one X or Y field: a valid number goes to setFreePosition, else resync. */
+function bindPositionField(
+  view: EditorView,
+  id: string,
+  partOf: (value: number) => PositionPart,
+): void {
+  const field = input(id);
+  if (!field) return;
+  field.addEventListener("change", async () => {
+    const value = parseFloat(field.value);
+    if (!Number.isFinite(value)) {
+      syncFreePositionFields(view);
+      return;
+    }
+    const { setFreePosition } = await import("./free-commands");
+    if (!setFreePosition(view, partOf(value))) syncFreePositionFields(view);
+  });
+}
+
 /**
  * Bind the eight fields once. Both numbers go through `setFreePosition`, the same
  * function the release of a drag calls: one writer for a free element's place.
  */
 export function setupFreePositionFields(view: EditorView): void {
   for (const prefix of ALL_PREFIXES) {
-    const x = input(`${prefix}-x`);
-    x?.addEventListener("change", async () => {
-      const value = parseFloat(x.value);
-      if (!Number.isFinite(value)) {
-        syncFreePositionFields(view);
-        return;
-      }
-      const { setFreePosition } = await import("./free-commands");
-      if (!setFreePosition(view, { xFrom: "left", xOff: value })) syncFreePositionFields(view);
-    });
-    const y = input(`${prefix}-y`);
-    y?.addEventListener("change", async () => {
-      const value = parseFloat(y.value);
-      if (!Number.isFinite(value)) {
-        syncFreePositionFields(view);
-        return;
-      }
-      const { setFreePosition } = await import("./free-commands");
-      if (!setFreePosition(view, { yOff: value })) syncFreePositionFields(view);
-    });
+    bindPositionField(view, `${prefix}-x`, (value) => ({ xFrom: "left", xOff: value }));
+    bindPositionField(view, `${prefix}-y`, (value) => ({ yOff: value }));
   }
 
   window.addEventListener("aurawrite:free-position-preview", (event) => {
