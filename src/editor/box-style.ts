@@ -66,8 +66,12 @@ const BOX_BORDER_STYLES: BoxBorderStyle[] = ["none", "solid", "dashed", "dotted"
 const BOX_VARIANTS: BoxVariant[] = ["text", "note"];
 const BOX_ALIGNS: BoxAlign[] = ["left", "center", "right"];
 
+function parsedNumber(value: unknown): number {
+  return typeof value === "number" ? value : parseFloat(String(value));
+}
+
 function clampNum(v: unknown, min: number, max: number, fallback: number): number {
-  const n = typeof v === "number" ? v : parseFloat(String(v));
+  const n = parsedNumber(v);
   if (!isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
 }
