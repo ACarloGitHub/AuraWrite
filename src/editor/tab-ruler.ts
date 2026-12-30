@@ -108,6 +108,11 @@ function paintStrip(strip: HTMLElement, visualWidth: number, scale: number): voi
   strip.style.setProperty("--tab-cm", `${CM_TO_PX * scale}px`);
 }
 
+function placeRuler(ruler: HTMLElement, sheetLeft: number, leftWidth: number): void {
+  ruler.style.left = `${Math.round(sheetLeft - leftWidth - LEFT_NUDGE)}px`;
+  ruler.style.top = `${Math.round(lowestToolbarBottom() + 3)}px`;
+}
+
 /** Place the ruler and hand the page width to the tab model. */
 export function syncTabRuler(view: EditorView): void {
   currentView = view;
@@ -145,8 +150,7 @@ export function syncTabRuler(view: EditorView): void {
 
   // The ruler is the whole sheet, margins included; the left controls sit
   // outside it, so the sheet's left edge is the strip's left edge.
-  ruler.style.left = `${Math.round(sheetLeft - leftWidth - LEFT_NUDGE)}px`;
-  ruler.style.top = `${Math.round(lowestToolbarBottom() + 3)}px`;
+  placeRuler(ruler, sheetLeft, leftWidth);
 
   if (geometryChanged) syncParagraphTabsInputs(view);
   startFollowing();
