@@ -1472,5 +1472,5 @@ kbd {
 
 .download-progress-cancel:hover,
 .download-progress-retry:hover {
-  background: var(--color-bg, #f5f5f5);
+  background: var(--color-background);
 }

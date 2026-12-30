@@ -871,15 +871,15 @@
   line-height: 1;
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  background: var(--color-bg-secondary);
+  background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
   padding: 0;
 }
 
 .model-refresh-btn:hover {
-  background: var(--color-accent);
-  color: var(--color-bg);
+  background: var(--color-primary);
+  color: white;
 }
 
 .model-refresh-btn:disabled {
