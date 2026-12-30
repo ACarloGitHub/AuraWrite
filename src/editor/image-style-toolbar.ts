@@ -58,9 +58,16 @@ function bindBorderWidthField(view: EditorView): void {
   });
 }
 
+function bindBorderColorField(view: EditorView): void {
+  const borderColor = el<HTMLInputElement>("img-border-color");
+  borderColor?.addEventListener("input", () => {
+    if (!borderColor.value) return;
+    void setImageStyleAttrs(view, { borderColor: borderColor.value });
+  });
+}
+
 /** Bind the Style section controls once. */
 export function setupImageStyleToolbar(view: EditorView): void {
-  const borderColor = el<HTMLInputElement>("img-border-color");
   const frameEffect = el<HTMLSelectElement>("img-frame-effect");
   const shadowToggle = el<HTMLButtonElement>("img-shadow-toggle");
   const shadowDistance = el<HTMLInputElement>("img-shadow-distance");
@@ -78,10 +85,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
   // Border width: setting a width with no style picks solid
   bindBorderWidthField(view);
 
-  borderColor?.addEventListener("input", () => {
-    if (!borderColor.value) return;
-    void setImageStyleAttrs(view, { borderColor: borderColor.value });
-  });
+  bindBorderColorField(view);
 
   frameEffect?.addEventListener("change", () => {
     void setImageStyleAttrs(view, { frameEffect: frameEffect.value });
