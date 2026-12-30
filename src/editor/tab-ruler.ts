@@ -37,6 +37,13 @@ function el<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
 
+function rulerChrome(): { ruler: HTMLElement; strip: HTMLElement } | null {
+  const ruler = el(RULER_ID);
+  const strip = el(STRIP_ID);
+  if (!ruler || !strip) return null;
+  return { ruler, strip };
+}
+
 /** The bottom of the lowest visible row above the sheet, or the main tabs row. */
 function lowestToolbarBottom(): number {
   const main = document.querySelector<HTMLElement>(".toolbar");
@@ -59,9 +66,9 @@ function lowestToolbarBottom(): number {
 /** Place the ruler and hand the page width to the tab model. */
 export function syncTabRuler(view: EditorView): void {
   currentView = view;
-  const ruler = el(RULER_ID);
-  const strip = el(STRIP_ID);
-  if (!ruler || !strip) return;
+  const chrome = rulerChrome();
+  if (!chrome) return;
+  const { ruler, strip } = chrome;
 
   // The row owner (`secondary-bar.ts`) decides whether the Tabs toolbar is
   // visible: this module only places the ruler when it is. Remembering the
