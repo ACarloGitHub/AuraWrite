@@ -61,6 +61,13 @@ function bindColorInput(view: EditorView, id: string, key: string): void {
   });
 }
 
+/** Bind a clear button: a click writes an empty colour. */
+function bindColorClear(view: EditorView, id: string, key: string): void {
+  el(id)?.addEventListener("click", () => {
+    void setBubbleAttrs(view, { [key]: "" });
+  });
+}
+
 /** Bind the balloon's own controls once. */
 export function setupBubbleToolbar(view: EditorView): void {
   const bar = el("bubble-controls");
@@ -79,9 +86,7 @@ export function setupBubbleToolbar(view: EditorView): void {
   }));
 
   bindColorInput(view, "bubble-bg", "bgColor");
-  el("bubble-bg-clear")?.addEventListener("click", () => {
-    void setBubbleAttrs(view, { bgColor: "" });
-  });
+  bindColorClear(view, "bubble-bg-clear", "bgColor");
 
   bindSelectField(view, "bubble-border-style", "borderStyle");
 
