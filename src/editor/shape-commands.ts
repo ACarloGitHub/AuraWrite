@@ -80,6 +80,10 @@ function finishShapeInsert(
   return ensureParagraphAfter(tr, insertedPos + node.nodeSize, schema);
 }
 
+function shapeKindChanged(attrs: Record<string, unknown>, kind: ShapeKind): boolean {
+  return kind !== normalizeShapeParams(attrs).kind;
+}
+
 /**
  * Insert a shape at the caret and select it, so its bar appears at once — the
  * same gesture the image uses. The element is a whole block: mid-paragraph it
@@ -116,7 +120,7 @@ export function setShapeAttrs(view: EditorView, patch: Record<string, unknown>):
   if (!info) return false;
   const merged = { ...info.node.attrs, ...patch } as Record<string, unknown>;
   const params = normalizeShapeParams(merged);
-  const kindChanged = params.kind !== normalizeShapeParams(info.node.attrs as Record<string, unknown>).kind;
+  const kindChanged = shapeKindChanged(info.node.attrs as Record<string, unknown>, params.kind);
   // A new kind is born with its own height: a line takes its stroke's, an arrow a
   // head-high box (inheriting the old height would leave a flat arrow), an
   // ellipse the height it is drawn with.
