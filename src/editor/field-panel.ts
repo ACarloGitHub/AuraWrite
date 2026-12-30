@@ -108,6 +108,14 @@ function closeFieldMenu(menu: HTMLElement): void {
   }
 }
 
+async function loadUserName(): Promise<void> {
+  try {
+    userName = await invoke<string>("system_user_name");
+  } catch {
+    userName = "";
+  }
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
@@ -116,13 +124,7 @@ export function setupFieldPanel(view: EditorView): void {
   const open = async (): Promise<void> => {
     menu.classList.remove("hidden");
     positionDropdown(button, menu);
-    if (userName === null) {
-      try {
-        userName = await invoke<string>("system_user_name");
-      } catch {
-        userName = "";
-      }
-    }
+    if (userName === null) await loadUserName();
     renderList(list, kindsBox);
     // The samples follow the clock while the panel is open, like Word's list.
     sampleTimer = window.setInterval(() => {
