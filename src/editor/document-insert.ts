@@ -50,6 +50,11 @@ function fileNameOf(path: string): string {
   return path.split(/[\\/]/).pop() || path;
 }
 
+/** The extension of a file name, in lowercase (or the whole name without a dot). */
+function formatOf(name: string): string {
+  return (name.split(".").pop() || "").toLowerCase();
+}
+
 /** The top-level blocks of a parsed document, ready to be spliced in. */
 function blocksOf(document: PMNode): PMNode[] {
   const nodes: PMNode[] = [];
@@ -65,7 +70,7 @@ async function blocksFrom(path: string, view: EditorView): Promise<{ nodes: PMNo
   // toolbar.ts uses).
   const { parseHTML } = await import("./editor");
   const name = fileNameOf(path);
-  const format = (name.split(".").pop() || "").toLowerCase();
+  const format = formatOf(name);
   if (!(DOCUMENT_EXTENSIONS as readonly string[]).includes(format)) {
     throw new Error(
       `Not a document type AuraWrite reads: ".${format || "?"}" (${name}). Accepted: ${DOCUMENT_EXTENSIONS.join(", ")}. ODT and PDF are not readable yet.`,
