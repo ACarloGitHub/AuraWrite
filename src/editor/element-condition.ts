@@ -23,11 +23,14 @@ export type TextCondition = "wrapped" | "unwrapped" | "overlap";
 
 const CONDITIONS: readonly TextCondition[] = ["wrapped", "unwrapped", "overlap"];
 
+/** True when the value is one of the three conditions. */
+function isTextCondition(value: unknown): value is TextCondition {
+  return typeof value === "string" && (CONDITIONS as readonly string[]).includes(value);
+}
+
 /** Normalise a stored value into a condition (defensive: unknown = wrapped). */
 export function parseTextCondition(value: unknown): TextCondition {
-  if (typeof value === "string" && (CONDITIONS as readonly string[]).includes(value)) {
-    return value as TextCondition;
-  }
+  if (isTextCondition(value)) return value;
   // Back-compat with the stored boolean: only `false` meant "no wrap".
   return value === false ? "overlap" : "wrapped";
 }
