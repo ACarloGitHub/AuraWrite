@@ -132,17 +132,17 @@ async function openFieldMenu(
   }, 1000);
 }
 
+function insertFieldFromPanel(view: EditorView, format: string, menu: HTMLElement): void {
+  const attrs = newFieldAttrs(kind, format, new Date(), effectiveDocumentLanguage(), userName ?? "");
+  attrs.auto = kind !== "name" && auto;
+  insertField(view, attrs);
+  closeFieldMenu(menu);
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
   const { button, menu, list, autoBox, kindsBox } = els;
-
-  const insert = (format: string): void => {
-    const attrs = newFieldAttrs(kind, format, new Date(), effectiveDocumentLanguage(), userName ?? "");
-    attrs.auto = kind !== "name" && auto;
-    insertField(view, attrs);
-    closeFieldMenu(menu);
-  };
 
   button.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -161,10 +161,10 @@ export function setupFieldPanel(view: EditorView): void {
   list.addEventListener("click", (event) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>("[data-field-format]");
     if (target?.dataset.fieldFormat) {
-      insert(target.dataset.fieldFormat);
+      insertFieldFromPanel(view, target.dataset.fieldFormat, menu);
       return;
     }
-    if ((event.target as HTMLElement).closest("[data-field-name]")) insert("");
+    if ((event.target as HTMLElement).closest("[data-field-name]")) insertFieldFromPanel(view, "", menu);
   });
 
   autoBox?.addEventListener("change", () => {
