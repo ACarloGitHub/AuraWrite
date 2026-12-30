@@ -99,6 +99,17 @@ function matchedSection(
   return { ok: true, section: named[0] };
 }
 
+/** The siblings a section will have under parentId, in order, excluding itself. */
+function siblingsOf(
+  list: readonly Section[],
+  parentId: string | null,
+  excludeId: string,
+): Section[] {
+  return list
+    .filter((other) => parentIdOf(other) === parentId && other.id !== excludeId)
+    .sort((a, b) => a.order_index - b.order_index);
+}
+
 /**
  * Find the section `name` refers to, and where the caller wants it to go.
  *
@@ -134,9 +145,7 @@ export function resolveSection(
   const section = matched.section;
   const parentId = parent ? parent.id : parentIdOf(section);
 
-  const siblings = list
-    .filter((other) => parentIdOf(other) === parentId && other.id !== section.id)
-    .sort((a, b) => a.order_index - b.order_index);
+  const siblings = siblingsOf(list, parentId, section.id);
   const asked = Math.round(Number(position));
   const index = Number.isFinite(asked)
     ? Math.max(0, Math.min(siblings.length, asked - 1))
