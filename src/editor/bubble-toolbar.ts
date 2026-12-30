@@ -51,6 +51,16 @@ function bindSelectField(view: EditorView, id: string, key: string): void {
   });
 }
 
+/** Bind a colour input: an empty swatch is ignored, else the colour goes to the patch. */
+function bindColorInput(view: EditorView, id: string, key: string): void {
+  const field = el<HTMLInputElement>(id);
+  if (!field) return;
+  field.addEventListener("input", () => {
+    if (!field.value) return;
+    void setBubbleAttrs(view, { [key]: field.value });
+  });
+}
+
 /** Bind the balloon's own controls once. */
 export function setupBubbleToolbar(view: EditorView): void {
   const bar = el("bubble-controls");
@@ -68,11 +78,7 @@ export function setupBubbleToolbar(view: EditorView): void {
     heightPx: Math.max(BUBBLE_HEIGHT_MIN, Math.min(BUBBLE_HEIGHT_MAX, value)),
   }));
 
-  const bg = el<HTMLInputElement>("bubble-bg");
-  bg?.addEventListener("input", () => {
-    if (!bg.value) return;
-    void setBubbleAttrs(view, { bgColor: bg.value });
-  });
+  bindColorInput(view, "bubble-bg", "bgColor");
   el("bubble-bg-clear")?.addEventListener("click", () => {
     void setBubbleAttrs(view, { bgColor: "" });
   });
@@ -83,11 +89,7 @@ export function setupBubbleToolbar(view: EditorView): void {
     borderWidth: Math.max(0, Math.min(BUBBLE_STROKE_MAX, value)),
   }));
 
-  const borderColor = el<HTMLInputElement>("bubble-border-color");
-  borderColor?.addEventListener("input", () => {
-    if (!borderColor.value) return;
-    void setBubbleAttrs(view, { borderColor: borderColor.value });
-  });
+  bindColorInput(view, "bubble-border-color", "borderColor");
 
   bindNumberField(view, "bubble-radius", (value) => ({
     cornerRadius: Math.max(0, Math.min(BUBBLE_RADIUS_MAX, value)),
