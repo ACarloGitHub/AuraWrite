@@ -67,6 +67,37 @@ export function firstVisibleIndex(text: string): number {
 }
 
 /**
+ * The first visible character of the block's TEXT: leading atoms (fields,
+ * hard breaks) are skipped, because a field is not a character that can wear
+ * the drop-cap style. T1.37 decision: the letter after a leading field becomes
+ * the big one. `index` counts characters as `node.textContent` does (a leaf
+ * with `leafText` counts its string), so the page walk finds it with the same
+ * number.
+ */
+function firstVisibleTextChar(node: PMNode): { char: string; index: number } | null {
+  let offset = 0;
+  let found: { char: string; index: number } | null = null;
+  node.forEach((child) => {
+    if (found) return;
+    if (child.isText) {
+      const text = child.text ?? "";
+      const local = firstVisibleIndex(text);
+      if (local >= 0) {
+        found = { char: text[local], index: offset + local };
+      } else {
+        offset += text.length;
+      }
+    } else if (child.isLeaf) {
+      const leafText = child.type.spec.leafText;
+      offset += leafText ? leafText(child).length : 0;
+    } else {
+      offset += child.textContent.length;
+    }
+  });
+  return found;
+}
+
+/**
  * The band the letter reserves, in the same numbers the walk uses: the width is
  * the glyph measured at the size the letter is drawn with (N lines of the
  * paragraph) plus the gap; the height is exactly N lines.
@@ -79,10 +110,10 @@ export function dropCapBandOf(
 ): { widthPx: number; heightPx: number; gapPx: number; index: number; sizePx: number } | null {
   const cap = dropCapOf(node);
   if (!cap) return null;
-  const text = node.textContent;
-  const index = firstVisibleIndex(text);
-  if (index < 0) return null;
-  const char = text[index];
+  const hit = firstVisibleTextChar(node);
+  if (!hit) return null;
+  const char = hit.char;
+  const index = hit.index;
   const linePx = base.sizePx * lineFactor;
   const sizePx = cap.lines * linePx;
   // The letter wears the paragraph's own face; only its size is computed.
@@ -130,28 +161,24 @@ export function dropCapRanges(
     if (node.type.name !== "paragraph" && node.type.name !== "heading") return true;
     const band = bandFor(node);
     if (!band) return true;
-    const index = firstVisibleIndex(node.textContent);
-    if (index < 0) return true;
-    // `offset` conta i caratteri come li conta `textContent` (un hard_break
-    // vale 0, un leaf con leafText la sua stringa); `pm` conta le unità di
-    // documento (un leaf vale 1). Il carattere sta a `pm + (index - offset)`.
-    let offset = 0;
+    // T1.37: il range cade nel primo nodo di TESTO con un carattere visibile;
+    // gli atomi in testa (campi, hard_break) si saltano e non producono range.
     let pm = 0;
+    let found = false;
     node.forEach((child) => {
+      if (found) return false;
       if (child.isText) {
         const text = child.text ?? "";
-        if (index >= offset && index < offset + text.length) {
-          const from = pos + 1 + pm + (index - offset);
+        const local = firstVisibleIndex(text);
+        if (local >= 0) {
+          const from = pos + 1 + pm + local;
           out.push({ from, to: from + 1, band });
+          found = true;
+          return false;
         }
-        offset += text.length;
-      } else if (child.isLeaf) {
-        const leafText = child.type.spec.leafText;
-        offset += leafText ? leafText(child).length : 0;
-      } else {
-        offset += child.textContent.length;
       }
       pm += child.nodeSize;
+      return;
     });
     return true;
   });
@@ -272,10 +299,14 @@ function domGapCm(block: HTMLElement): number {
   return Number.isFinite(gapCm) && gapCm >= 0 ? gapCm : DEFAULT_DROP_CAP_GAP_CM;
 }
 
-/** Avvolge la prima lettera visibile del blocco nello span dato; true se l'ha fatto. */
+/** Avvolge la prima lettera visibile del testo nello span dato; salta i campi. */
 function wrapFirstLetter(block: HTMLElement, span: HTMLElement): boolean {
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    // T1.37: il testo dentro un campo (atomo) non è la lettera del capolettera:
+    // resta al campo, e la lettera grande è la prima del testo dopo il campo.
+    const parent = node.parentElement;
+    if (parent && parent.closest("[data-aw-field]")) continue;
     const text = node.nodeValue ?? "";
     const index = text.search(/\S/);
     if (index < 0) continue;

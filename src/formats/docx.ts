@@ -2179,7 +2179,9 @@ function runsWithoutFirstLetter(node: any): TextRun[] {
   let taken = false;
   node.forEach((child: any) => {
     if (!child.isText) {
-      out.push(new TextRun({ text: getTextContent(child) }));
+      // T1.37: il capolettera salta i campi in testa ma il campo resta nel
+      // paragrafo di riposo, come field Word (DATE/TIME/AUTHOR), non svuotato.
+      out.push(child.type?.name === "field" ? fieldRun(child) : new TextRun({ text: getTextContent(child) }));
       return;
     }
     let text = child.text ?? "";
