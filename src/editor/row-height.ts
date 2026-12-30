@@ -42,6 +42,11 @@ function rowInfo(view: EditorView, row: HTMLTableRowElement): { pos: number; nod
   return { pos: $pos.before(), node };
 }
 
+/** Il puntatore è a non più di EDGE_PX dal bordo inferiore della riga. */
+function nearBottom(row: HTMLTableRowElement, clientY: number): boolean {
+  return Math.abs(clientY - row.getBoundingClientRect().bottom) <= EDGE_PX;
+}
+
 export function createRowHeightPlugin(): Plugin {
   let drag: Drag | null = null;
 
@@ -73,7 +78,7 @@ export function createRowHeightPlugin(): Plugin {
           const row = closestRow(target);
           if (!row) return false;
           const rect = row.getBoundingClientRect();
-          if (Math.abs(event.clientY - rect.bottom) > EDGE_PX) return false;
+          if (!nearBottom(row, event.clientY)) return false;
 
           const info = rowInfo(view, row);
           if (!info) return false;
@@ -90,7 +95,7 @@ export function createRowHeightPlugin(): Plugin {
           if (drag) return false;
           const target = event.target as HTMLElement | null;
           const row = closestRow(target);
-          const near = !!row && Math.abs(event.clientY - row.getBoundingClientRect().bottom) <= EDGE_PX;
+          const near = !!row && nearBottom(row, event.clientY);
           const wanted = near ? "row-resize" : "";
           if (view.dom.style.cursor !== wanted) view.dom.style.cursor = wanted;
           return false;
