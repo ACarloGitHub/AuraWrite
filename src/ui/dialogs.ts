@@ -53,6 +53,17 @@ function confirmDialogMarkup(title: string, message: string, confirmLabel: strin
     `;
 }
 
+function bindDialogButtons(
+  overlay: HTMLElement,
+  onAction: (action: string | null) => void,
+): void {
+  overlay.querySelectorAll('.save-dialog-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      onAction(btn.getAttribute('data-action'));
+    });
+  });
+}
+
 export function showNameDialog(options: {
   title: string;
   label: string;
@@ -89,11 +100,9 @@ export function showNameDialog(options: {
       }
     };
 
-    overlay.querySelectorAll('.save-dialog-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (btn.getAttribute('data-action') === 'create') submit();
-        else finish(null);
-      });
+    bindDialogButtons(overlay, (action) => {
+      if (action === 'create') submit();
+      else finish(null);
     });
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) finish(null);
@@ -113,12 +122,9 @@ export function showConfirmDialog(
     const overlay = createDialogOverlay(confirmDialogMarkup(title, message, confirmLabel));
 
     // Handle button clicks
-    overlay.querySelectorAll('.save-dialog-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const action = btn.getAttribute('data-action');
-        overlay.remove();
-        resolve(action === 'confirm');
-      });
+    bindDialogButtons(overlay, (action) => {
+      overlay.remove();
+      resolve(action === 'confirm');
     });
 
     // Handle overlay click (cancel)
