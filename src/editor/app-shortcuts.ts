@@ -12,9 +12,14 @@ export interface AppShortcutsDeps {
   zoomOut: () => void;
 }
 
+/** Vero con Ctrl o Meta premuto. */
+function hasModifier(e: KeyboardEvent): boolean {
+  return e.ctrlKey || e.metaKey;
+}
+
 export function setupAppShortcuts(deps: AppShortcutsDeps): void {
   const handleKeyDown = (e: KeyboardEvent) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "n") {
+    if (hasModifier(e) && e.key === "n") {
       e.preventDefault();
       const newBtn = document.querySelector(
         '.dropdown-item[data-action="new"]'
@@ -22,7 +27,7 @@ export function setupAppShortcuts(deps: AppShortcutsDeps): void {
       newBtn?.click();
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+    if (hasModifier(e) && e.key === "s") {
       e.preventDefault();
       // Ctrl+S always triggers File > Save (the current file), never the
       // project save (which has its own "Save Project" button).
@@ -31,7 +36,7 @@ export function setupAppShortcuts(deps: AppShortcutsDeps): void {
       ) as HTMLButtonElement | null;
       saveBtn?.click();
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === "p") {
+    if (hasModifier(e) && e.key === "p") {
       e.preventDefault();
       // Ctrl+P = direct print (system dialog printing the paginated
       // document), same as every word processor. Preview has its own entry.
@@ -40,19 +45,19 @@ export function setupAppShortcuts(deps: AppShortcutsDeps): void {
       ) as HTMLButtonElement | null;
       printBtn?.click();
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === "f") {
+    if (hasModifier(e) && e.key === "f") {
       e.preventDefault();
       deps.openFindBar();
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === "h") {
+    if (hasModifier(e) && e.key === "h") {
       e.preventDefault();
       deps.openFindBar();
     }
-    if ((e.ctrlKey || e.metaKey) && (e.key === "+" || e.key === "=")) {
+    if (hasModifier(e) && (e.key === "+" || e.key === "=")) {
       e.preventDefault();
       deps.zoomIn();
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === "-") {
+    if (hasModifier(e) && e.key === "-") {
       e.preventDefault();
       deps.zoomOut();
     }
