@@ -105,14 +105,17 @@ export function buildBubbleSvg(
   return svg;
 }
 
+function roundedCoord(n: number): string {
+  return (Math.round(n * 10) / 10).toString();
+}
+
 /** The path of the balloon in the element's coordinates, as SVG path data. */
 export function bubblePathData(layout: BubbleLayout): string {
   const points = layout.outline;
   if (points.length < 3) return "";
-  const round = (n: number): string => (Math.round(n * 10) / 10).toString();
-  let d = `M ${round(points[0].x)} ${round(points[0].y)}`;
+  let d = `M ${roundedCoord(points[0].x)} ${roundedCoord(points[0].y)}`;
   for (let i = 1; i < points.length; i++) {
-    d += ` L ${round(points[i].x)} ${round(points[i].y)}`;
+    d += ` L ${roundedCoord(points[i].x)} ${roundedCoord(points[i].y)}`;
   }
   return `${d} Z`;
 }
