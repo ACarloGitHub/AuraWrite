@@ -15,6 +15,14 @@
 
 import { escapeHtml } from "../html-escape";
 
+function createDialogOverlay(html: string): HTMLDivElement {
+  const overlay = document.createElement('div');
+  overlay.className = 'save-dialog-overlay';
+  overlay.innerHTML = html;
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
 export function showNameDialog(options: {
   title: string;
   label: string;
@@ -22,10 +30,7 @@ export function showNameDialog(options: {
   confirm?: string;
 }): Promise<string | null> {
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'save-dialog-overlay';
-
-    overlay.innerHTML = `
+    const overlay = createDialogOverlay(`
       <div class="save-dialog">
         <h3>${escapeHtml(options.title)}</h3>
         <div class="form-group">
@@ -38,9 +43,7 @@ export function showNameDialog(options: {
           <button class="save-dialog-btn primary" data-cmd="name-dialog" data-cmd-key="create" data-action="create">${escapeHtml(options.confirm ?? "Create")}</button>
         </div>
       </div>
-    `;
-
-    document.body.appendChild(overlay);
+    `);
 
     const input = overlay.querySelector('#nd-name') as HTMLInputElement | null;
 
@@ -88,10 +91,7 @@ export function showConfirmDialog(
   confirmLabel = "OK",
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'save-dialog-overlay';
-
-    overlay.innerHTML = `
+    const overlay = createDialogOverlay(`
       <div class="save-dialog">
         <h3>${escapeHtml(title)}</h3>
         <p>${escapeHtml(message)}</p>
@@ -100,9 +100,7 @@ export function showConfirmDialog(
           <button class="save-dialog-btn danger" data-cmd="confirm-dialog" data-cmd-key="confirm" data-action="confirm">${escapeHtml(confirmLabel)}</button>
         </div>
       </div>
-    `;
-
-    document.body.appendChild(overlay);
+    `);
 
     // Handle button clicks
     overlay.querySelectorAll('.save-dialog-btn').forEach(btn => {
