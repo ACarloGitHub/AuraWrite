@@ -72,6 +72,16 @@ function show(el: HTMLElement, text: string): void {
   placeTooltip(el);
 }
 
+/** Tiene il titolo e accende il timer della comparsa. */
+function holdTitle(el: HTMLElement, title: string): void {
+  held = { el, title };
+  el.removeAttribute("title");
+  timer = window.setTimeout(() => {
+    timer = 0;
+    show(el, title);
+  }, DELAY_MS);
+}
+
 /**
  * Aggancia il suggerimento a tutta l'app: un solo ascoltatore delegato, nessun
  * elemento da registrare. Chiamata una volta, all'avvio.
@@ -92,12 +102,7 @@ export function setupCommandTooltips(): void {
     }
     if (held?.el === el) return;
     cancel();
-    held = { el, title };
-    el.removeAttribute("title");
-    timer = window.setTimeout(() => {
-      timer = 0;
-      show(el, title);
-    }, DELAY_MS);
+    holdTitle(el, title);
   });
 
   document.addEventListener("pointerout", (event) => {
