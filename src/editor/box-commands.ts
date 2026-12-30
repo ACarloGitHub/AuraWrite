@@ -93,9 +93,17 @@ export function insertStyledBox(view: EditorView): boolean {
   return true;
 }
 
+/** Merge a patch over the box's current attrs. */
+function boxAttrsPatch(
+  attrs: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  return { ...attrs, ...patch };
+}
+
 /** Patch any subset of the box style attrs on the selected/enclosing box. */
 export function setBoxAttrs(view: EditorView, patch: Record<string, unknown>): boolean {
   const info = getSelectedBox(view);
   if (!info) return false;
-  return setNodeAttrs(view, info.pos, { ...info.node.attrs, ...patch });
+  return setNodeAttrs(view, info.pos, boxAttrsPatch(info.node.attrs, patch));
 }
