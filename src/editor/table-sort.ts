@@ -37,6 +37,14 @@ export interface SortSpec {
  */
 const COLLATOR = new Intl.Collator("it", { sensitivity: "base" });
 
+/** Una cella della riga nella griglia: il nodo, la colonna dove parte, quanto copre. */
+interface GridCell {
+  cell: PMNode;
+  start: number;
+  span: number;
+  rowspan: number;
+}
+
 /** La posizione della riga di testa, se la tabella ne ha una. */
 function headerRowIndex(table: PMNode): number {
   const first = table.firstChild;
@@ -49,8 +57,8 @@ function headerRowIndex(table: PMNode): number {
 }
 
 /** Le celle di ogni riga nell'ordine della griglia, con la loro colonna d'inizio. */
-function rowCells(row: PMNode): { cell: PMNode; start: number; span: number; rowspan: number }[] {
-  const cells: { cell: PMNode; start: number; span: number; rowspan: number }[] = [];
+function rowCells(row: PMNode): GridCell[] {
+  const cells: GridCell[] = [];
   let col = 0;
   row.forEach((cell) => {
     const span = Math.max(1, Number(cell.attrs.colspan) || 1);
