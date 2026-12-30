@@ -113,6 +113,14 @@ function placeRuler(ruler: HTMLElement, sheetLeft: number, leftWidth: number): v
   ruler.style.top = `${Math.round(lowestToolbarBottom() + 3)}px`;
 }
 
+function stopFollowing(): void {
+  following = false;
+  if (frame) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  }
+}
+
 /** Place the ruler and hand the page width to the tab model. */
 export function syncTabRuler(view: EditorView): void {
   currentView = view;
@@ -124,11 +132,7 @@ export function syncTabRuler(view: EditorView): void {
   // visible: this module only places the ruler when it is. Remembering the
   // visibility here as well would give the ruler a second owner.
   if (!getTabsMode() || !isSecondaryRowVisible("tabs")) {
-    following = false;
-    if (frame) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
+    stopFollowing();
     return;
   }
 
@@ -163,7 +167,7 @@ function startFollowing(): void {
   const tick = (): void => {
     frame = 0;
     if (!getTabsMode() || !currentView) {
-      following = false;
+      stopFollowing();
       return;
     }
     syncTabRuler(currentView);
