@@ -80,13 +80,8 @@ function presetSectionMarkup(): string {
   );
 }
 
-function ensurePanel(view: EditorView): HTMLElement {
-  if (panel) return panel;
-
-  panel = document.createElement("div");
-  panel.className = "table-dropdown table-borders-panel hidden";
-  panel.innerHTML =
-    presetSectionMarkup() +
+function penSectionMarkup(): string {
+  return (
     '<div class="table-borders-pen">' +
     '<label class="table-picker-field">Thickness ' +
     `<input id="tbl-border-width" type="number" min="${MIN_WIDTH_PT}" max="${MAX_WIDTH_PT}" step="0.25" value="${DEFAULT_PEN.widthPt}" />` +
@@ -94,7 +89,16 @@ function ensurePanel(view: EditorView): HTMLElement {
     '<label class="table-picker-field">Colour ' +
     `<input id="tbl-border-color" type="color" value="${DEFAULT_PEN.color}" />` +
     "</label>" +
-    "</div>";
+    "</div>"
+  );
+}
+
+function ensurePanel(view: EditorView): HTMLElement {
+  if (panel) return panel;
+
+  panel = document.createElement("div");
+  panel.className = "table-dropdown table-borders-panel hidden";
+  panel.innerHTML = presetSectionMarkup() + penSectionMarkup();
   document.body.appendChild(panel);
 
   widthInput = panel.querySelector<HTMLInputElement>("#tbl-border-width");
