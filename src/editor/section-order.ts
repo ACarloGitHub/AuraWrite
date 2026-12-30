@@ -43,6 +43,11 @@ function parentIdOf(section: Section): string | null {
   return section.parent_id ?? null;
 }
 
+/** Every section whose name matches, case and outer spaces ignored. */
+function sectionsNamed(list: readonly Section[], name: string): Section[] {
+  return list.filter((section) => sameName(section.name, name));
+}
+
 /**
  * Find the section `name` refers to, and where the caller wants it to go.
  *
@@ -62,7 +67,7 @@ export function resolveSection(
   let parent: Section | null = null;
   const wantedParent = (parentName ?? "").trim();
   if (wantedParent) {
-    const parents = list.filter((section) => sameName(section.name, wantedParent));
+    const parents = sectionsNamed(list, wantedParent);
     if (parents.length === 0) {
       return { ok: false, reason: `No section is named "${wantedParent}".` };
     }
@@ -75,7 +80,7 @@ export function resolveSection(
     parent = parents[0];
   }
 
-  const named = list.filter((section) => sameName(section.name, wanted));
+  const named = sectionsNamed(list, wanted);
   if (named.length === 0) return { ok: false, reason: `No section is named "${wanted}".` };
 
   // «Dentro sé stessa» si guarda PRIMA di chiedere se il padre ha una figlia con
