@@ -21,9 +21,16 @@ function parseIntOrNaN(v: string): number {
   return parseInt(v, 10);
 }
 
+function bindRadiusField(view: EditorView): void {
+  const radius = el<HTMLInputElement>("img-radius");
+  radius?.addEventListener("change", () => {
+    const v = parseIntOrNaN(radius.value);
+    void setImageStyleAttrs(view, { cornerRadius: isNaN(v) || v < 0 ? 0 : v });
+  });
+}
+
 /** Bind the Style section controls once. */
 export function setupImageStyleToolbar(view: EditorView): void {
-  const radius = el<HTMLInputElement>("img-radius");
   const borderStyle = el<HTMLSelectElement>("img-border-style");
   const borderWidth = el<HTMLInputElement>("img-border-width");
   const borderColor = el<HTMLInputElement>("img-border-color");
@@ -36,10 +43,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
   const shadowAngle = el<HTMLInputElement>("img-shadow-angle");
 
   // Radius
-  radius?.addEventListener("change", () => {
-    const v = parseIntOrNaN(radius.value);
-    void setImageStyleAttrs(view, { cornerRadius: isNaN(v) || v < 0 ? 0 : v });
-  });
+  bindRadiusField(view);
 
   // Border style: choosing a style with width still 0 gives a sensible default
   borderStyle?.addEventListener("change", async () => {
