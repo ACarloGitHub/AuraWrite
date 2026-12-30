@@ -23,6 +23,23 @@ function createDialogOverlay(html: string): HTMLDivElement {
   return overlay;
 }
 
+function nameDialogMarkup(title: string, label: string, value: string, confirm: string): string {
+  return `
+      <div class="save-dialog">
+        <h3>${escapeHtml(title)}</h3>
+        <div class="form-group">
+          <label for="nd-name">${escapeHtml(label)}</label>
+          <input type="text" id="nd-name" data-cmd="name-dialog" data-cmd-key="name"
+                 value="${escapeHtml(value)}" autofocus>
+        </div>
+        <div class="save-dialog-buttons">
+          <button class="save-dialog-btn" data-cmd="name-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
+          <button class="save-dialog-btn primary" data-cmd="name-dialog" data-cmd-key="create" data-action="create">${escapeHtml(confirm)}</button>
+        </div>
+      </div>
+    `;
+}
+
 export function showNameDialog(options: {
   title: string;
   label: string;
@@ -30,20 +47,9 @@ export function showNameDialog(options: {
   confirm?: string;
 }): Promise<string | null> {
   return new Promise((resolve) => {
-    const overlay = createDialogOverlay(`
-      <div class="save-dialog">
-        <h3>${escapeHtml(options.title)}</h3>
-        <div class="form-group">
-          <label for="nd-name">${escapeHtml(options.label)}</label>
-          <input type="text" id="nd-name" data-cmd="name-dialog" data-cmd-key="name"
-                 value="${escapeHtml(options.value ?? "")}" autofocus>
-        </div>
-        <div class="save-dialog-buttons">
-          <button class="save-dialog-btn" data-cmd="name-dialog" data-cmd-key="cancel" data-action="cancel">Cancel</button>
-          <button class="save-dialog-btn primary" data-cmd="name-dialog" data-cmd-key="create" data-action="create">${escapeHtml(options.confirm ?? "Create")}</button>
-        </div>
-      </div>
-    `);
+    const overlay = createDialogOverlay(
+      nameDialogMarkup(options.title, options.label, options.value ?? "", options.confirm ?? "Create"),
+    );
 
     const input = overlay.querySelector('#nd-name') as HTMLInputElement | null;
 
