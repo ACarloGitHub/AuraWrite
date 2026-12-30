@@ -115,6 +115,12 @@ function orphanTitleEdits(doc: PMNode, numbered: Set<number>): TitleEdit[] {
   return edits;
 }
 
+function applyTitleEdit(tr: Transaction, edit: TitleEdit): void {
+  const { pos, cut, insert } = edit;
+  if (cut > 0) tr.replaceWith(pos + 1, pos + 1 + cut, []);
+  if (insert) tr.insertText(insert, pos + 1);
+}
+
 /** Write the numbers the titles are missing or carrying wrong. */
 export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   const numbers = tableTitleNumbers(doc);
@@ -129,9 +135,8 @@ export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   edits.push(...orphanTitleEdits(doc, numbered));
 
   edits.sort((a, b) => b.pos - a.pos);
-  for (const { pos, cut, insert } of edits) {
-    if (cut > 0) tr.replaceWith(pos + 1, pos + 1 + cut, []);
-    if (insert) tr.insertText(insert, pos + 1);
+  for (const edit of edits) {
+    applyTitleEdit(tr, edit);
   }
   return edits.length > 0;
 }
