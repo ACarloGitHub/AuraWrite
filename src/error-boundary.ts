@@ -25,6 +25,11 @@ function ensureToastContainer(): HTMLElement {
   return container;
 }
 
+function fadeOutToast(toast: HTMLElement): void {
+  toast.classList.add("error-toast--fade");
+  setTimeout(() => toast.remove(), 300);
+}
+
 export function showToast(
   message: string,
   kind: ToastKind = "info",
@@ -43,8 +48,7 @@ export function showToast(
   closeBtn.className = "error-toast-close";
   closeBtn.innerHTML = CLOSE_ICON;
   closeBtn.addEventListener("click", () => {
-    toast.classList.add("error-toast--fade");
-    setTimeout(() => toast.remove(), 300);
+    fadeOutToast(toast);
     if (toastTimeout) clearTimeout(toastTimeout);
   });
 
@@ -56,8 +60,7 @@ export function showToast(
   });
 
   toastTimeout = setTimeout(() => {
-    toast.classList.add("error-toast--fade");
-    setTimeout(() => toast.remove(), 300);
+    fadeOutToast(toast);
   }, duration);
 }
 
