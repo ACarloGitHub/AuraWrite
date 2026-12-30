@@ -47,6 +47,20 @@ function closeFindRow(view: EditorView): void {
   clearFind(view);
 }
 
+/** The find field: typing refreshes the query and Enter jumps to the first match. */
+function wireFindInput(editorView: EditorView, findInput: HTMLInputElement | null): void {
+  findInput?.addEventListener("input", () => {
+    setFindQuery(findInput.value, editorView);
+  });
+
+  findInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      goToFirstMatch(editorView, true);
+    }
+  });
+}
+
 export function setupFindReplaceUI(editorView: EditorView): void {
   const findInput = document.getElementById("find-input") as HTMLInputElement | null;
   const replaceInput = document.getElementById("replace-input") as HTMLInputElement | null;
@@ -60,16 +74,7 @@ export function setupFindReplaceUI(editorView: EditorView): void {
 
   document.getElementById("find-close")?.addEventListener("click", closeFindBar);
 
-  findInput?.addEventListener("input", () => {
-    setFindQuery(findInput.value, editorView);
-  });
-
-  findInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      goToFirstMatch(editorView, true);
-    }
-  });
+  wireFindInput(editorView, findInput);
 
   // Esc closes the row from anywhere in it (the same rule as the other rows),
   // not only from the input.
