@@ -156,6 +156,27 @@ function fitAll(
   return { rows, kept: [...ids], retreat: [] };
 }
 
+/** Quanti comandi restano in barra con i puntini in coda, e in quante righe. */
+interface DotsFit {
+  kept: number;
+  rows: number;
+}
+
+/** Servono i puntini: il prefisso più lungo che ci sta con loro, o `null` se nemmeno i puntini ci stanno. */
+function fittingPrefix(
+  widths: readonly number[],
+  available: number,
+  gap: number,
+  dotsWidth: number,
+  maxRows: number,
+): DotsFit | null {
+  for (let kept = widths.length - 1; kept >= 0; kept -= 1) {
+    const rows = rowsNeeded(widths.slice(0, kept), available, gap, dotsWidth, maxRows);
+    if (rows !== null) return { kept, rows };
+  }
+  return null;
+}
+
 /** I puntini in coda: il prefisso più lungo che ci sta con loro, o il ripiego con tutti nei puntini. */
 function fitWithDots(
   widths: readonly number[],
@@ -165,17 +186,13 @@ function fitWithDots(
   dotsWidth: number,
   maxRows: number,
 ): BarFitResult {
-  // Servono i puntini: si tiene il prefisso più lungo che ci sta con loro.
-  for (let kept = ids.length - 1; kept >= 0; kept -= 1) {
-    const rows = rowsNeeded(widths.slice(0, kept), available, gap, dotsWidth, maxRows);
-    if (rows === null) continue;
-    const retreat = retreatFrom(ids, kept);
-    return { rows, kept: ids.slice(0, kept), retreat };
+  const fit = fittingPrefix(widths, available, gap, dotsWidth, maxRows);
+  if (fit === null) {
+    // Nemmeno i puntini da soli ci stanno: restano loro, e si ritira tutto. Il
+    // pulsante non sparisce mai, perché è l'unico modo di raggiungere il resto.
+    return { rows: 1, kept: [], retreat: retreatFrom(ids, 0) };
   }
-
-  // Nemmeno i puntini da soli ci stanno: restano loro, e si ritira tutto. Il
-  // pulsante non sparisce mai, perché è l'unico modo di raggiungere il resto.
-  return { rows: 1, kept: [], retreat: retreatFrom(ids, 0) };
+  return { rows: fit.rows, kept: ids.slice(0, fit.kept), retreat: retreatFrom(ids, fit.kept) };
 }
 
 /**
