@@ -70,6 +70,17 @@ function bindOverlayCancel(overlay: HTMLElement, onCancel: () => void): void {
   });
 }
 
+function settleNameDialog(
+  overlay: HTMLElement,
+  onKey: (e: KeyboardEvent) => void,
+  resolve: (value: string | null) => void,
+  value: string | null,
+): void {
+  overlay.remove();
+  document.removeEventListener('keydown', onKey);
+  resolve(value);
+}
+
 export function showNameDialog(options: {
   title: string;
   label: string;
@@ -84,9 +95,7 @@ export function showNameDialog(options: {
     const input = overlay.querySelector('#nd-name') as HTMLInputElement | null;
 
     const finish = (value: string | null): void => {
-      overlay.remove();
-      document.removeEventListener('keydown', onKey);
-      resolve(value);
+      settleNameDialog(overlay, onKey, resolve, value);
     };
     const submit = (): void => {
       const value = (input?.value ?? "").trim();
