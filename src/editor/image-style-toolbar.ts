@@ -73,9 +73,17 @@ function bindFrameEffectField(view: EditorView): void {
   });
 }
 
+function bindShadowToggleField(view: EditorView): void {
+  const shadowToggle = el<HTMLButtonElement>("img-shadow-toggle");
+  shadowToggle?.addEventListener("click", async () => {
+    const info = await getSelectedImage(view);
+    if (!info) return;
+    void setImageStyleAttrs(view, { shadowEnabled: !info.node.attrs.shadowEnabled });
+  });
+}
+
 /** Bind the Style section controls once. */
 export function setupImageStyleToolbar(view: EditorView): void {
-  const shadowToggle = el<HTMLButtonElement>("img-shadow-toggle");
   const shadowDistance = el<HTMLInputElement>("img-shadow-distance");
   const shadowBlur = el<HTMLInputElement>("img-shadow-blur");
   const shadowOpacity = el<HTMLInputElement>("img-shadow-opacity");
@@ -95,11 +103,7 @@ export function setupImageStyleToolbar(view: EditorView): void {
 
   bindFrameEffectField(view);
 
-  shadowToggle?.addEventListener("click", async () => {
-    const info = await getSelectedImage(view);
-    if (!info) return;
-    void setImageStyleAttrs(view, { shadowEnabled: !info.node.attrs.shadowEnabled });
-  });
+  bindShadowToggleField(view);
 
   const bindShadow = (input: HTMLInputElement | null, key: string, min: number, max: number) => {
     input?.addEventListener("change", () => {
