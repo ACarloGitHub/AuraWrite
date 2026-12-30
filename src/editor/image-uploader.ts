@@ -60,13 +60,17 @@ async function resolveAssetUrl(relativePath: string): Promise<string> {
   }
 }
 
+function stripDataUrlPrefix(result: string): string {
+  const commaIdx = result.indexOf(",");
+  return commaIdx >= 0 ? result.substring(commaIdx + 1) : result;
+}
+
 async function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result as string;
-      const commaIdx = result.indexOf(",");
-      resolve(commaIdx >= 0 ? result.substring(commaIdx + 1) : result);
+      resolve(stripDataUrlPrefix(result));
     };
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
