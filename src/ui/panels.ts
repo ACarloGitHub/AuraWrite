@@ -41,6 +41,13 @@ function setPanelPressed(key: RailPanel, open: boolean): void {
   setPressed(document.getElementById(PANELS[key].buttonId), open);
 }
 
+/** Applica lo stato al pannello e dice se e' cambiato. */
+function changePanelVisibility(panel: HTMLElement, open: boolean): boolean {
+  const changed = panel.classList.contains("hidden") === open;
+  if (changed) panel.classList.toggle("hidden", !open);
+  return changed;
+}
+
 /**
  * A panel that is not in the document yet (mount order, a page without the
  * shell) is not open: callers can ask before the markup exists.
@@ -59,8 +66,7 @@ export function isPanelOpen(key: RailPanel): boolean {
 export function setPanelOpen(key: RailPanel, open: boolean): boolean {
   const panel = panelElement(key);
   if (!panel) return false;
-  const changed = panel.classList.contains("hidden") === open;
-  if (changed) panel.classList.toggle("hidden", !open);
+  const changed = changePanelVisibility(panel, open);
   setPanelPressed(key, open);
   return changed;
 }
