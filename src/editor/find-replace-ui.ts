@@ -41,13 +41,18 @@ export function openFindBar(): void {
   findInput?.select();
 }
 
+/** Close the find row and forget the search. */
+function closeFindRow(view: EditorView): void {
+  setSecondaryRowOpen("find", false);
+  clearFind(view);
+}
+
 export function setupFindReplaceUI(editorView: EditorView): void {
   const findInput = document.getElementById("find-input") as HTMLInputElement | null;
   const replaceInput = document.getElementById("replace-input") as HTMLInputElement | null;
 
   function closeFindBar(): void {
-    setSecondaryRowOpen("find", false);
-    clearFind(editorView);
+    closeFindRow(editorView);
   }
 
   const btnFind = document.getElementById("btn-find");
