@@ -60,6 +60,11 @@ function insertBubbleAt(tr: Transaction, $from: ResolvedPos, bubbleNode: PMNode)
   return { tr: tr.insert(insertedPos, bubbleNode), insertedPos };
 }
 
+/** Put the caret in the empty paragraph of the node just inserted at `insertedPos`. */
+function placeCaretInsideNode(tr: Transaction, insertedPos: number): Transaction {
+  return tr.setSelection(TextSelection.near(tr.doc.resolve(insertedPos + 1), 1));
+}
+
 /**
  * Insert an empty balloon (one paragraph inside) at the current position and
  * put the caret in it, so the words go inside the balloon straight away. The
@@ -73,7 +78,7 @@ export function insertBubble(view: EditorView): boolean {
 
   const { $from } = state.selection;
   const { tr: insertedTr, insertedPos } = insertBubbleAt(state.tr, $from, bubbleNode);
-  let tr = insertedTr.setSelection(TextSelection.near(insertedTr.doc.resolve(insertedPos + 1), 1));
+  let tr = placeCaretInsideNode(insertedTr, insertedPos);
   tr = ensureParagraphAfter(tr, insertedPos + bubbleNode.nodeSize, state.schema);
 
   view.dispatch(tr);
