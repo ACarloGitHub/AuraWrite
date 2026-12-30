@@ -69,18 +69,24 @@ function apply(view: EditorView, preset: BorderPreset): void {
   view.focus();
 }
 
+function presetSectionMarkup(): string {
+  return (
+    '<div class="table-borders-presets">' +
+    PRESETS.map(
+      (p) =>
+        `<button type="button" class="table-borders-preset" data-preset="${p.preset}" title="${p.title}">${p.label}</button>`,
+    ).join("") +
+    "</div>"
+  );
+}
+
 function ensurePanel(view: EditorView): HTMLElement {
   if (panel) return panel;
 
   panel = document.createElement("div");
   panel.className = "table-dropdown table-borders-panel hidden";
   panel.innerHTML =
-    '<div class="table-borders-presets">' +
-    PRESETS.map(
-      (p) =>
-        `<button type="button" class="table-borders-preset" data-preset="${p.preset}" title="${p.title}">${p.label}</button>`,
-    ).join("") +
-    "</div>" +
+    presetSectionMarkup() +
     '<div class="table-borders-pen">' +
     '<label class="table-picker-field">Thickness ' +
     `<input id="tbl-border-width" type="number" min="${MIN_WIDTH_PT}" max="${MAX_WIDTH_PT}" step="0.25" value="${DEFAULT_PEN.widthPt}" />` +
