@@ -43,6 +43,17 @@ function createShadowFilter(shadow: ShapeShadow): SVGFilterElement {
   return filter;
 }
 
+function attachShadowFilter(
+  svg: SVGSVGElement,
+  layer: SVGGElement,
+  shadow?: ShapeShadow | null,
+): void {
+  if (!shadow) return;
+  const filter = createShadowFilter(shadow);
+  svg.appendChild(filter);
+  layer.setAttribute("filter", `url(#${filter.getAttribute("id")})`);
+}
+
 /**
  * Build the drawing of one balloon, in the element's own coordinates (the body
  * starts at `layout.bodyLeft`, `layout.bodyTop`).
@@ -62,11 +73,7 @@ export function buildBubbleSvg(
   svg.style.overflow = "visible";
 
   const layer = svgElement<SVGGElement>("g");
-  if (shadow) {
-    const filter = createShadowFilter(shadow);
-    svg.appendChild(filter);
-    layer.setAttribute("filter", `url(#${filter.getAttribute("id")})`);
-  }
+  attachShadowFilter(svg, layer, shadow);
   svg.appendChild(layer);
 
   const path = svgElement<SVGPathElement>("path");
