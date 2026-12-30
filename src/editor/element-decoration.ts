@@ -8,7 +8,7 @@
 // how much room the decorations claim.
 // ============================================================================
 
-import { bearingToOffset, normalizeImageStyle } from "./image-style";
+import { bearingToOffset, normalizeImageStyle, type ImageStyleAttrs } from "./image-style";
 import { elementTypeByName } from "./element-types";
 
 export interface DecorationExtent {
@@ -19,6 +19,11 @@ export interface DecorationExtent {
 }
 
 const ZERO: DecorationExtent = { x: 0, y: 0 };
+
+/** The border width that shows: positive and not style "none". */
+function effectiveBorderWidth(style: ImageStyleAttrs): number {
+  return style.borderWidth > 0 && style.borderStyle !== "none" ? style.borderWidth : 0;
+}
 
 /**
  * Extent of frame + shadow beyond the element box.
@@ -40,7 +45,7 @@ export function elementDecorationExtent(
   const type = elementTypeByName(typeName);
   if (!type) return ZERO;
   const s = normalizeImageStyle(attrs ?? {});
-  const borderWidth = s.borderWidth > 0 && s.borderStyle !== "none" ? s.borderWidth : 0;
+  const borderWidth = effectiveBorderWidth(s);
   // The table says where the frame sits: outside the element (photo, figure:
   // an outline that claims room) or inside its own box (the box border).
   const frame = type.frameInside ? 0 : borderWidth;
