@@ -100,6 +100,12 @@ export function ensureParagraphAfter(tr: Transaction, endPos: number, schema: Sc
   return needsParagraphAt(tr, endPos, paragraph) ? tr.insert(endPos, paragraph.create()) : tr;
 }
 
+/** Give a paragraph to a document left with no blocks, when the schema has one. */
+function fillEmptyDoc(tr: Transaction, paragraph: NodeType | undefined): Transaction {
+  if (tr.doc.childCount === 0 && paragraph) return tr.insert(0, paragraph.create());
+  return tr;
+}
+
 /**
  * Delete the selected element, whatever kind it is. One command for the ONE
  * delete button of the bar: the element is removed with everything it carries,
@@ -110,9 +116,7 @@ export function removeSelectedElement(view: EditorView, names: readonly string[]
   if (!info) return false;
   const { paragraph } = view.state.schema.nodes;
   let tr = view.state.tr.delete(info.pos, info.pos + info.node.nodeSize);
-  if (tr.doc.childCount === 0 && paragraph) {
-    tr = tr.insert(0, paragraph.create());
-  }
+  tr = fillEmptyDoc(tr, paragraph);
   view.dispatch(tr);
   view.focus();
   return true;
