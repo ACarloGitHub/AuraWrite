@@ -67,6 +67,10 @@ function removeVisible(place: string[], id: string): void {
   if (index >= 0) place.splice(index, 1);
 }
 
+function placeAt(place: string[], id: string, index: number): void {
+  place.splice(Math.min(index, place.length), 0, id);
+}
+
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const category = new Map(rows.map((row) => [row.id, row.category]));
   /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
@@ -103,7 +107,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
 
     const target = arrivalIndex < victimIndex ? victimIndex - 1 : victimIndex;
     removeVisible(place, arrival);
-    place.splice(Math.min(target, place.length), 0, arrival);
+    placeAt(place, arrival, target);
   };
 
   const open = (id: string): void => {
@@ -112,7 +116,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
       const entry = evicted.find((item) => item.id === id);
       if (!entry) return;
       forget(id);
-      place.splice(Math.min(entry.index, place.length), 0, id);
+      placeAt(place, id, entry.index);
       makeRoom(id);
       return;
     }
@@ -132,7 +136,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
     const back = evicted.pop();
     if (back !== undefined) {
       age.set(back.id, ++clock);
-      place.splice(Math.min(back.index, place.length), 0, back.id);
+      placeAt(place, back.id, back.index);
     }
   };
 
