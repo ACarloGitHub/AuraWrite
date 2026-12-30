@@ -43,12 +43,26 @@ function bindColorClear(view: EditorView, id: string, key: string): void {
   });
 }
 
+/** Bind the border style: a stroke with width still 0 gets a sensible default width. */
+function bindBorderStyleField(view: EditorView): void {
+  const field = el<HTMLSelectElement>("box-border-style");
+  if (!field) return;
+  field.addEventListener("change", () => {
+    const info = getSelectedBox(view);
+    if (!info) return;
+    const patch: Record<string, unknown> = { borderStyle: field.value };
+    if (field.value !== "none" && !(info.node.attrs.borderWidth > 0)) {
+      patch.borderWidth = 1;
+    }
+    void setBoxAttrs(view, patch);
+  });
+}
+
 /** Bind the box's own controls once. */
 export function setupBoxToolbar(view: EditorView): void {
   const bar = el("box-controls");
   if (!bar) return;
 
-  const borderStyle = el<HTMLSelectElement>("box-border-style");
   const borderWidth = el<HTMLInputElement>("box-border-width");
   const radius = el<HTMLInputElement>("box-radius");
   const width = el<HTMLInputElement>("box-width");
@@ -56,16 +70,7 @@ export function setupBoxToolbar(view: EditorView): void {
   bindColorInput(view, "box-bg", "bgColor");
   bindColorClear(view, "box-bg-clear", "bgColor");
 
-  // Choosing a stroke with width still 0 gives a sensible default width.
-  borderStyle?.addEventListener("change", () => {
-    const info = getSelectedBox(view);
-    if (!info) return;
-    const patch: Record<string, unknown> = { borderStyle: borderStyle.value };
-    if (borderStyle.value !== "none" && !(info.node.attrs.borderWidth > 0)) {
-      patch.borderWidth = 1;
-    }
-    void setBoxAttrs(view, patch);
-  });
+  bindBorderStyleField(view);
 
   borderWidth?.addEventListener("change", () => {
     const info = getSelectedBox(view);
