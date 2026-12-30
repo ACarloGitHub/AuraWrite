@@ -61,6 +61,20 @@ function insertBoxAt(
 }
 
 /**
+ * Finish the insertion: the caret goes INSIDE the box's first paragraph so
+ * typing starts immediately, then the host paragraph follows the shared rule.
+ */
+function finishBoxInsert(
+  tr: Transaction,
+  insertedPos: number,
+  node: PMNode,
+  schema: Schema,
+): Transaction {
+  tr = tr.setSelection(TextSelection.near(tr.doc.resolve(insertedPos + 1), 1));
+  return ensureParagraphAfter(tr, insertedPos + node.nodeSize, schema);
+}
+
+/**
  * Insert an empty box (one paragraph inside) at the current position and
  * place the caret inside it. Splitting behaviour mirrors image insertion:
  * mid-paragraph splits, boundaries insert before/after the current block.
@@ -72,14 +86,7 @@ export function insertStyledBox(view: EditorView): boolean {
 
   const { $from } = state.selection;
   const inserted = insertBoxAt(state.tr, $from, boxNode);
-  let tr = inserted.tr;
-  const insertedPos = inserted.insertedPos;
-
-  // Caret goes INSIDE the box's first paragraph so typing starts immediately.
-  tr = tr.setSelection(TextSelection.near(tr.doc.resolve(insertedPos + 1), 1));
-
-  // Host paragraph after the box: same shared rule as images (element-commands).
-  tr = ensureParagraphAfter(tr, insertedPos + boxNode.nodeSize, state.schema);
+  const tr = finishBoxInsert(inserted.tr, inserted.insertedPos, boxNode, state.schema);
 
   view.dispatch(tr);
   view.focus();
