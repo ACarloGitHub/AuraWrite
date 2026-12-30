@@ -49,6 +49,17 @@ const PREFERENCE_TABS: readonly string[] = [
   "pref-tab-maintenance",
 ];
 
+/** Chiude il pannello indicato, senza toggle. */
+function panelCloseCommand(name: string, panel: RailPanel): UiCommandBehavior {
+  return {
+    name,
+    run: () => {
+      setPanelOpen(panel, false);
+    },
+    state: () => (isPanelOpen(panel) ? "open" : "closed"),
+  };
+}
+
 const PANEL_COMMANDS: UiCommandBehavior[] = [
   ...RAIL.map(({ id, panel }) => ({
     name: id,
@@ -66,20 +77,8 @@ const PANEL_COMMANDS: UiCommandBehavior[] = [
     },
     state: () => (isPanelOpen(panel) ? "open" : "closed"),
   })),
-  {
-    name: "ai-close",
-    run: () => {
-      setPanelOpen("ai", false);
-    },
-    state: () => (isPanelOpen("ai") ? "open" : "closed"),
-  },
-  {
-    name: "mcp-close",
-    run: () => {
-      setPanelOpen("mcp", false);
-    },
-    state: () => (isPanelOpen("mcp") ? "open" : "closed"),
-  },
+  panelCloseCommand("ai-close", "ai"),
+  panelCloseCommand("mcp-close", "mcp"),
   ...WINDOW_STATES.map(([name, windowId]) =>
     stateCommand(name, visibilityState(windowId, "open", "closed")),
   ),
