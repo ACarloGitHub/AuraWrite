@@ -8,12 +8,21 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Node as PMNode, type Schema } from "prosemirror-model";
+import { Node as PMNode, type ResolvedPos, type Schema } from "prosemirror-model";
 import { NodeSelection, type Transaction } from "prosemirror-state";
 
 export interface SelectedElementInfo {
   pos: number;
   node: PMNode;
+}
+
+/** The listed element that encloses the caret, deepest first. */
+function enclosingElement($from: ResolvedPos, names: readonly string[]): SelectedElementInfo | null {
+  for (let d = $from.depth; d >= 1; d--) {
+    const node = $from.node(d);
+    if (names.includes(node.type.name)) return { pos: $from.before(d), node };
+  }
+  return null;
 }
 
 /**
@@ -29,11 +38,7 @@ export function getSelectedElement(
     return { pos: selection.from, node: selection.node };
   }
   const { $from } = selection;
-  for (let d = $from.depth; d >= 1; d--) {
-    const node = $from.node(d);
-    if (names.includes(node.type.name)) return { pos: $from.before(d), node };
-  }
-  return null;
+  return enclosingElement($from, names);
 }
 
 /**
