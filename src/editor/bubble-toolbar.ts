@@ -68,6 +68,12 @@ function bindColorClear(view: EditorView, id: string, key: string): void {
   });
 }
 
+/** Show or hide a field's label. */
+function showField(id: string, visible: boolean): void {
+  const field = el(id);
+  if (field) field.hidden = !visible;
+}
+
 /** Bind the balloon's own controls once. */
 export function setupBubbleToolbar(view: EditorView): void {
   const bar = el("bubble-controls");
@@ -133,8 +139,7 @@ export function syncBubbleToolbar(view: EditorView): void {
   if (borderColor) borderColor.value = params.strokeColor;
 
   // A rectangle has corners to round; an ellipse has none to offer.
-  const radiusField = el("bubble-radius-field");
-  if (radiusField) radiusField.hidden = params.body === "ellipse";
+  showField("bubble-radius-field", params.body !== "ellipse");
   const radius = el<HTMLInputElement>("bubble-radius");
   if (radius) radius.value = params.body === "ellipse" ? "" : String(params.radius);
 }
