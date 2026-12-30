@@ -87,6 +87,11 @@ function evictRow(place: string[], evicted: EvictedRow[], victim: string): numbe
   return victimIndex;
 }
 
+function forgetEvicted(evicted: EvictedRow[], id: string): void {
+  const index = evicted.findIndex((entry) => entry.id === id);
+  if (index >= 0) evicted.splice(index, 1);
+}
+
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const category = new Map(rows.map((row) => [row.id, row.category]));
   /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
@@ -104,11 +109,6 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const visible = (): string[] => [...place];
 
   const hidden = (): string[] => hiddenIds(evicted);
-
-  const forget = (id: string): void => {
-    const index = evicted.findIndex((entry) => entry.id === id);
-    if (index >= 0) evicted.splice(index, 1);
-  };
 
   /** Fa posto a una riga appena arrivata: esce la vittima e l'arrivata ne prende il posto. */
   const makeRoom = (arrival: string): void => {
@@ -129,7 +129,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
     if (isOpen(id)) {
       const entry = evicted.find((item) => item.id === id);
       if (!entry) return;
-      forget(id);
+      forgetEvicted(evicted, id);
       placeAt(place, id, entry.index);
       makeRoom(id);
       return;
@@ -143,7 +143,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
     if (!isOpen(id)) return;
     age.delete(id);
     if (!isVisible(id)) {
-      forget(id);
+      forgetEvicted(evicted, id);
       return;
     }
     removeVisible(place, id);
@@ -157,7 +157,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const hide = (id: string): void => {
     if (!isOpen(id)) return;
     age.delete(id);
-    forget(id);
+    forgetEvicted(evicted, id);
     removeVisible(place, id);
   };
 
