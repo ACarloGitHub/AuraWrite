@@ -96,12 +96,14 @@ function renderList(list: HTMLElement, kindsBox: HTMLElement): void {
   }
 }
 
+function isMenuOpen(menu: HTMLElement): boolean {
+  return !menu.classList.contains("hidden");
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
   const { button, menu, list, autoBox, kindsBox } = els;
-
-  const isOpen = () => !menu.classList.contains("hidden");
 
   const close = (): void => {
     menu.classList.add("hidden");
@@ -124,7 +126,7 @@ export function setupFieldPanel(view: EditorView): void {
     renderList(list, kindsBox);
     // The samples follow the clock while the panel is open, like Word's list.
     sampleTimer = window.setInterval(() => {
-      if (isOpen() && kind !== "name") renderList(list, kindsBox);
+      if (isMenuOpen(menu) && kind !== "name") renderList(list, kindsBox);
     }, 1000);
   };
 
@@ -137,7 +139,7 @@ export function setupFieldPanel(view: EditorView): void {
 
   button.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (isOpen()) close();
+    if (isMenuOpen(menu)) close();
     else void open();
   });
 
@@ -168,7 +170,7 @@ export function setupFieldPanel(view: EditorView): void {
   });
 
   document.addEventListener("click", (event) => {
-    if (!isOpen()) return;
+    if (!isMenuOpen(menu)) return;
     const node = event.target as Node;
     if (!menu.contains(node) && !button.contains(node)) close();
   });
