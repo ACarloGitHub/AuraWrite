@@ -42,15 +42,20 @@ function cancel(): void {
   restoreHeldTitle();
 }
 
-function show(el: HTMLElement, text: string): void {
-  tooltip.textContent = text;
-  tooltip.hidden = false;
-  const rect = el.getBoundingClientRect();
+/** La coordinata verticale del fumetto: sotto, o sopra se sotto non c'è posto. */
+function tooltipTop(rect: DOMRect): number {
   // Sotto il comando; sopra i comandi in fondo alla finestra (il footer), dove
   // sotto non c'è posto.
   const below = rect.bottom + 6;
   const above = rect.top - tooltip.offsetHeight - 6;
-  tooltip.style.top = `${below + tooltip.offsetHeight > window.innerHeight ? Math.max(4, above) : below}px`;
+  return below + tooltip.offsetHeight > window.innerHeight ? Math.max(4, above) : below;
+}
+
+function show(el: HTMLElement, text: string): void {
+  tooltip.textContent = text;
+  tooltip.hidden = false;
+  const rect = el.getBoundingClientRect();
+  tooltip.style.top = `${tooltipTop(rect)}px`;
   const left = Math.min(
     Math.max(4, Math.round(rect.left + rect.width / 2 - tooltip.offsetWidth / 2)),
     window.innerWidth - tooltip.offsetWidth - 4,
