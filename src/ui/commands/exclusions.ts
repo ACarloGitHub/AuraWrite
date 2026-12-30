@@ -32,6 +32,9 @@ function exclusion(name: string, why: string): UiExclusion {
 /** The reason shared by the switches of the agent's own tools. */
 const AGENT_TOOLS_WHY = "Agent tab: the agent's own tools";
 
+/** The reason shared by the actions that delete the agent's own data. */
+const AGENT_DATA_WHY = "Agent tab: deletes the agent's own data";
+
 export const UI_EXCLUSIONS: readonly UiExclusion[] = [
   exclusion("pref-tab-agent", "Agent tab: permissions, authorized folders, the agent's own tools and data"),
   exclusion("pref-agent-workspace-path", "Agent tab: the workspace path is a permission"),
@@ -49,10 +52,10 @@ export const UI_EXCLUSIONS: readonly UiExclusion[] = [
   exclusion("pref-agent-clear-session", "Agent tab: granted permissions for the session"),
   exclusion("pref-agent-reset-workspace", "Agent tab: erases the agent's workspace"),
   exclusion("agent-permissions-list", "Agent tab: the granted permissions"),
-  exclusion("pref-data-chat-delete", "Agent tab: deletes the agent's own data"),
-  exclusion("pref-data-rag-delete", "Agent tab: deletes the agent's own data"),
-  exclusion("pref-data-wiki-delete", "Agent tab: deletes the agent's own data"),
-  exclusion("pref-data-plans-delete", "Agent tab: deletes the agent's own data"),
+  exclusion("pref-data-chat-delete", AGENT_DATA_WHY),
+  exclusion("pref-data-rag-delete", AGENT_DATA_WHY),
+  exclusion("pref-data-wiki-delete", AGENT_DATA_WHY),
+  exclusion("pref-data-plans-delete", AGENT_DATA_WHY),
   exclusion("pref-data-delete-all", "Agent tab: deletes all of the agent's own data"),
   exclusion(
     "pref-ai-manual-delete",
