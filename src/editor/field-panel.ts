@@ -51,6 +51,19 @@ function formatsFor(kind: FieldKind): DtFormat[] {
   return kind === "time" ? TIME_FORMATS : DATE_FORMATS;
 }
 
+function optionButton(cmd: string, key: string, label: string): HTMLButtonElement {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.dataset.cmd = cmd;
+  item.dataset.cmdKey = key;
+  item.className = "dropdown-menu__item field-panel__option";
+  const span = document.createElement("span");
+  span.className = "dropdown-menu__label";
+  span.textContent = label;
+  item.appendChild(span);
+  return item;
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
@@ -74,30 +87,18 @@ export function setupFieldPanel(view: EditorView): void {
     const locale = effectiveDocumentLanguage();
     list.textContent = "";
     if (kind === "name") {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.dataset.cmd = "field-kind";
-      item.dataset.cmdKey = "1";
-      item.className = "dropdown-menu__item field-panel__option";
+      const item = optionButton(
+        "field-kind",
+        "1",
+        userName ? `Author: ${userName}` : "Insert the user name",
+      );
       item.dataset.fieldName = "1";
-      const label = document.createElement("span");
-      label.className = "dropdown-menu__label";
-      label.textContent = userName ? `Author: ${userName}` : "Insert the user name";
-      item.appendChild(label);
       list.appendChild(item);
       return;
     }
     for (const fmt of formatsFor(kind)) {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.dataset.cmd = "field-format";
-      item.dataset.cmdKey = fmt.key;
-      item.className = "dropdown-menu__item field-panel__option";
+      const item = optionButton("field-format", fmt.key, renderFormat(fmt, now, locale));
       item.dataset.fieldFormat = fmt.key;
-      const sample = document.createElement("span");
-      sample.className = "dropdown-menu__label";
-      sample.textContent = renderFormat(fmt, now, locale);
-      item.appendChild(sample);
       list.appendChild(item);
     }
   };
