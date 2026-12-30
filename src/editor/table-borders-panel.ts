@@ -157,6 +157,11 @@ function inheritPenFromCell(view: EditorView): void {
   }
 }
 
+function showPenFields(): void {
+  if (widthInput) widthInput.value = String(pen.widthPt);
+  if (colorInput) colorInput.value = pen.color;
+}
+
 /** Show the panel under its button, with the pen of the cell under the caret. */
 export function toggleBordersPanel(view: EditorView, button: HTMLElement): void {
   const element = ensurePanel(view);
@@ -166,8 +171,7 @@ export function toggleBordersPanel(view: EditorView, button: HTMLElement): void 
   }
 
   inheritPenFromCell(view);
-  if (widthInput) widthInput.value = String(pen.widthPt);
-  if (colorInput) colorInput.value = pen.color;
+  showPenFields();
 
   const rect = button.getBoundingClientRect();
   const width = element.offsetWidth || 220;
