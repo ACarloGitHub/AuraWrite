@@ -78,6 +78,12 @@ function applyWidths(): void {
   }
 }
 
+/** The panel a resize handle names; `null` when the name is unknown. */
+function panelKeyOf(target: string | undefined): PanelKey | null {
+  if (!target || !(target in STORAGE_KEYS)) return null;
+  return target as PanelKey;
+}
+
 export function setupResizablePanels(): void {
   applyWidths();
   window.addEventListener("resize", applyWidths);
@@ -85,8 +91,8 @@ export function setupResizablePanels(): void {
   let widths = loadWidths();
 
   document.querySelectorAll<HTMLElement>(".panel-resize-handle").forEach((handle) => {
-    const target = handle.dataset.resize as PanelKey | undefined;
-    if (!target || !(target in STORAGE_KEYS)) return;
+    const target = panelKeyOf(handle.dataset.resize);
+    if (!target) return;
 
     handle.addEventListener("dblclick", (e) => {
       e.preventDefault();
