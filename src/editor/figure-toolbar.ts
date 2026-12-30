@@ -75,9 +75,15 @@ function bindCaptionBgField(view: EditorView): void {
   });
 }
 
+function bindCaptionBgClearButton(view: EditorView): void {
+  const captionBgClear = el("img-caption-bg-clear");
+  captionBgClear?.addEventListener("click", () => {
+    patchFigure(view, { captionBg: "" });
+  });
+}
+
 /** Bind the caption section controls once. */
 export function setupFigureToolbar(view: EditorView): void {
-  const captionBgClear = el("img-caption-bg-clear");
   const padTop = el<HTMLInputElement>("img-caption-pad-top");
   const padBottom = el<HTMLInputElement>("img-caption-pad-bottom");
 
@@ -88,9 +94,7 @@ export function setupFigureToolbar(view: EditorView): void {
   bindAddCaptionButton(view);
 
   bindCaptionBgField(view);
-  captionBgClear?.addEventListener("click", () => {
-    patchFigure(view, { captionBg: "" });
-  });
+  bindCaptionBgClearButton(view);
 
   padTop?.addEventListener("change", () => {
     const v = parseIntOrNaN(padTop.value);
