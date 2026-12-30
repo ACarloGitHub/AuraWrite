@@ -1,5 +1,6 @@
 import { Decoration, DecorationSet } from "prosemirror-view";
 import { Plugin, PluginKey } from "prosemirror-state";
+import type { EditorState } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
 const pageBreakPluginKey = new PluginKey("pageBreakPlugin");
@@ -7,29 +8,31 @@ const pageBreakPluginKey = new PluginKey("pageBreakPlugin");
 export const pageBreakPlugin = new Plugin({
   key: pageBreakPluginKey,
   props: {
-    decorations(state) {
-      const decorations: Decoration[] = [];
-
-      state.doc.descendants((node, pos) => {
-        if (node.type.name === "paragraph" && node.attrs.pageBreakBefore) {
-          // Create a widget decoration before the paragraph
-          decorations.push(
-            Decoration.widget(
-              pos,
-              (view) => pageBreakWidget(view, pos),
-              {
-                side: -1,
-                key: `pageBreak-${pos}`,
-              },
-            ),
-          );
-        }
-      });
-
-      return DecorationSet.create(state.doc, decorations);
-    },
+    decorations: (state) => pageBreakDecorations(state),
   },
 });
+
+function pageBreakDecorations(state: EditorState): DecorationSet {
+  const decorations: Decoration[] = [];
+
+  state.doc.descendants((node, pos) => {
+    if (node.type.name === "paragraph" && node.attrs.pageBreakBefore) {
+      // Create a widget decoration before the paragraph
+      decorations.push(
+        Decoration.widget(
+          pos,
+          (view) => pageBreakWidget(view, pos),
+          {
+            side: -1,
+            key: `pageBreak-${pos}`,
+          },
+        ),
+      );
+    }
+  });
+
+  return DecorationSet.create(state.doc, decorations);
+}
 
 function pageBreakWidget(view: EditorView, pos: number): HTMLElement {
   const wrapper = document.createElement("div");
