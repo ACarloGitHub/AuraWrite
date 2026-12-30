@@ -44,6 +44,11 @@ function byUpdatedAt(a: Project, b: Project): number {
   return a.updated_at - b.updated_at;
 }
 
+/** Italian alphabetical comparison: accents count as their letter, case is ignored. */
+function compareProjectNames(a: Project, b: Project): number {
+  return a.name.localeCompare(b.name, "it", { sensitivity: "base" });
+}
+
 /** A copy in the chosen order; manual leaves the database order untouched. */
 export function sortProjects(list: Project[], mode: ProjectSortMode): Project[] {
   const copy = [...list];
@@ -53,8 +58,7 @@ export function sortProjects(list: Project[], mode: ProjectSortMode): Project[] 
     case "date-asc":
       return copy.sort(byUpdatedAt);
     case "alpha":
-      // Italian comparison: accents count as their letter, case is ignored.
-      return copy.sort((a, b) => a.name.localeCompare(b.name, "it", { sensitivity: "base" }));
+      return copy.sort(compareProjectNames);
     case "manual":
     default:
       return copy;
