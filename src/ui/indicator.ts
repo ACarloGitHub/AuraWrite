@@ -67,6 +67,15 @@ export function indicateUiControl(name: string, ms: number = DEFAULT_MS): Indica
   return indicateElement(element, name, ms);
 }
 
+/** L'esito quando il controllo non ha un box sullo schermo: niente da puntare. */
+function notOnScreen(name: string): IndicateOutcome {
+  return {
+    ok: false,
+    name,
+    error: `"${name}" is not on screen right now: it is inside a closed menu, a closed panel, or a toolbar tab that is not open, so there is nothing to point at.`,
+  };
+}
+
 /**
  * The same mark, on an element the caller already has: a control the code created
  * has no id to look up, so the registry hands the element over directly.
@@ -80,11 +89,7 @@ export function indicateElement(element: Element, name: string, ms: number = DEF
   // box: the arrow would land off screen while the answer said «pointing» — a lie (seen on
   // 2026-12-14 with quote, which lived only inside the Decorations menu). Say it instead.
   if (box.width === 0 || box.height === 0) {
-    return {
-      ok: false,
-      name,
-      error: `"${name}" is not on screen right now: it is inside a closed menu, a closed panel, or a toolbar tab that is not open, so there is nothing to point at.`,
-    };
+    return notOnScreen(name);
   }
   const marker = document.createElement("div");
   marker.id = INDICATOR_ID;
