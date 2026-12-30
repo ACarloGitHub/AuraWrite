@@ -41,9 +41,14 @@ const BLOCK_CONTROLS: ReadonlyArray<readonly [string, string]> = [
   ["btn-code-block-decor", "code_block"],
 ];
 
-function declare(id: string, on: boolean): void {
-  if (lastWritten.get(id) === on) return;
+function recordWritten(id: string, on: boolean): boolean {
+  if (lastWritten.get(id) === on) return false;
   lastWritten.set(id, on);
+  return true;
+}
+
+function declare(id: string, on: boolean): void {
+  if (!recordWritten(id, on)) return;
   setPressed(document.getElementById(id), on);
 }
 
