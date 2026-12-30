@@ -88,6 +88,16 @@ function toggleFindRule(
   findInput?.focus();
 }
 
+/** The two replace buttons: the field's value is read when the button is pressed. */
+function wireReplaceButtons(editorView: EditorView, replaceInput: HTMLInputElement | null): void {
+  document.getElementById("replace-one")?.addEventListener("click", () => {
+    if (replaceInput) replaceOne(editorView, replaceInput.value);
+  });
+  document.getElementById("replace-all")?.addEventListener("click", () => {
+    if (replaceInput) replaceAll(editorView, replaceInput.value);
+  });
+}
+
 export function setupFindReplaceUI(editorView: EditorView): void {
   const findInput = document.getElementById("find-input") as HTMLInputElement | null;
   const replaceInput = document.getElementById("replace-input") as HTMLInputElement | null;
@@ -112,10 +122,5 @@ export function setupFindReplaceUI(editorView: EditorView): void {
 
   // The three rules: each toggle re-runs the query under the new rule.
   wireFindToggles(editorView, findInput);
-  document.getElementById("replace-one")?.addEventListener("click", () => {
-    if (replaceInput) replaceOne(editorView, replaceInput.value);
-  });
-  document.getElementById("replace-all")?.addEventListener("click", () => {
-    if (replaceInput) replaceAll(editorView, replaceInput.value);
-  });
+  wireReplaceButtons(editorView, replaceInput);
 }
