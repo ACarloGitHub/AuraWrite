@@ -62,6 +62,11 @@ function evictionVictim(
   return oldestAmong(sameCategory.length > 0 ? sameCategory : others, ages);
 }
 
+function removeVisible(place: string[], id: string): void {
+  const index = place.indexOf(id);
+  if (index >= 0) place.splice(index, 1);
+}
+
 export function createRowStack(rows: readonly RowDefinition[]): RowStack {
   const category = new Map(rows.map((row) => [row.id, row.category]));
   /** Età di apertura: assente = chiusa. Più alto = aperta più di recente. */
@@ -97,8 +102,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
     evicted.push({ id: victim, index: victimIndex });
 
     const target = arrivalIndex < victimIndex ? victimIndex - 1 : victimIndex;
-    const from = place.indexOf(arrival);
-    if (from >= 0) place.splice(from, 1);
+    removeVisible(place, arrival);
     place.splice(Math.min(target, place.length), 0, arrival);
   };
 
@@ -124,7 +128,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
       forget(id);
       return;
     }
-    place.splice(place.indexOf(id), 1);
+    removeVisible(place, id);
     const back = evicted.pop();
     if (back !== undefined) {
       age.set(back.id, ++clock);
@@ -136,8 +140,7 @@ export function createRowStack(rows: readonly RowDefinition[]): RowStack {
     if (!isOpen(id)) return;
     age.delete(id);
     forget(id);
-    const index = place.indexOf(id);
-    if (index >= 0) place.splice(index, 1);
+    removeVisible(place, id);
   };
 
   const toggle = (id: string): void => {
