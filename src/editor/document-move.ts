@@ -32,24 +32,34 @@ function clampMoveIndex(index: number, length: number): number {
   return Math.max(0, Math.min(length, Math.round(index)));
 }
 
+/** Write both orders and, when the section changes, the document's new section and position. */
+async function writeDocumentMove(
+  doc: Document,
+  toSectionId: string,
+  at: number,
+  destination: Document[],
+): Promise<void> {
+  const fromSectionId = doc.section_id;
+  await updateDocumentsOrder(orderPairs(destination));
+  if (fromSectionId !== toSectionId) {
+    const origin = sectionDocuments(documents, fromSectionId, doc.id);
+    await updateDocumentsOrder(orderPairs(origin));
+    doc.section_id = toSectionId;
+    doc.order_index = at;
+    doc.updated_at = Date.now();
+    await updateDocument(doc);
+  }
+}
+
 /** Write the move: `index` is 0-based among the destination section's documents. */
 export async function moveDocumentTo(docId: string, toSectionId: string, index: number): Promise<boolean> {
   const doc = documents.find((d) => d.id === docId);
   if (!doc) return false;
-  const fromSectionId = doc.section_id;
   const destination = sectionDocuments(documents, toSectionId, docId);
   const at = clampMoveIndex(index, destination.length);
   destination.splice(at, 0, doc);
   try {
-    await updateDocumentsOrder(orderPairs(destination));
-    if (fromSectionId !== toSectionId) {
-      const origin = sectionDocuments(documents, fromSectionId, docId);
-      await updateDocumentsOrder(orderPairs(origin));
-      doc.section_id = toSectionId;
-      doc.order_index = at;
-      doc.updated_at = Date.now();
-      await updateDocument(doc);
-    }
+    await writeDocumentMove(doc, toSectionId, at, destination);
   } catch (e) {
     console.error("[documents] the move failed:", e);
     return false;
