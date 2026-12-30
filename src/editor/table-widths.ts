@@ -94,7 +94,7 @@ function colWidthStyle(percent: number): string {
   return `${round2(percent)}%`;
 }
 
-function syncColElements(colgroup: HTMLElement, count: number): NodeListOf<ChildNode> {
+function syncColElements(colgroup: HTMLElement, count: number): NodeListOf<Node> {
   while (colgroup.childNodes.length > count) {
     colgroup.removeChild(colgroup.lastChild as Node);
   }
