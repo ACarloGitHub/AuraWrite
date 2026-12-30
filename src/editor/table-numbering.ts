@@ -102,6 +102,19 @@ function numberedTitleEdits(doc: PMNode, numbers: TableTitleNumber[]): TitleEdit
   return edits;
 }
 
+function orphanTitleEdits(doc: PMNode, numbered: Set<number>): TitleEdit[] {
+  const edits: TitleEdit[] = [];
+  doc.descendants((node, pos) => {
+    if (node.isText || node.type.name === "table") return false;
+    if (!isTitleParagraph(node)) return true;
+    if (numbered.has(pos)) return true;
+    const cut = leadingNumberLength(node.textContent);
+    if (cut > 0) edits.push({ pos, cut, insert: "" });
+    return false;
+  });
+  return edits;
+}
+
 /** Write the numbers the titles are missing or carrying wrong. */
 export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
   const numbers = tableTitleNumbers(doc);
@@ -113,14 +126,7 @@ export function applyTableNumbers(doc: PMNode, tr: Transaction): boolean {
 
   // A title whose table has gone is no title any more: it keeps its words and
   // loses the number, so the rest of the document does not inherit a ghost.
-  doc.descendants((node, pos) => {
-    if (node.isText || node.type.name === "table") return false;
-    if (!isTitleParagraph(node)) return true;
-    if (numbered.has(pos)) return true;
-    const cut = leadingNumberLength(node.textContent);
-    if (cut > 0) edits.push({ pos, cut, insert: "" });
-    return false;
-  });
+  edits.push(...orphanTitleEdits(doc, numbered));
 
   edits.sort((a, b) => b.pos - a.pos);
   for (const { pos, cut, insert } of edits) {
