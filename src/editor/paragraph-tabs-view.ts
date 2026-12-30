@@ -37,9 +37,8 @@ function tabDecoration(a: TabPlacement): Decoration {
   return Decoration.inline(a.pos, a.pos + 1, attrs);
 }
 
-function build(state: EditorState): DecorationSet {
-  const width = getContentWidth(getMargins());
-  if (cache.doc === state.doc && cache.width === width) return cache.set;
+/** One inline decoration per tab of every top-level node that holds one. */
+function decorationsFor(state: EditorState, width: number): Decoration[] {
   const decorations: Decoration[] = [];
   state.doc.forEach((node, offset) => {
     if (!node.textContent.includes("\t")) return;
@@ -47,6 +46,13 @@ function build(state: EditorState): DecorationSet {
       decorations.push(tabDecoration(a));
     }
   });
+  return decorations;
+}
+
+function build(state: EditorState): DecorationSet {
+  const width = getContentWidth(getMargins());
+  if (cache.doc === state.doc && cache.width === width) return cache.set;
+  const decorations = decorationsFor(state, width);
   cache.doc = state.doc;
   cache.width = width;
   cache.set = decorations.length ? DecorationSet.create(state.doc, decorations) : DecorationSet.empty;
