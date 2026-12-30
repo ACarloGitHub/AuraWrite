@@ -149,6 +149,14 @@ function ensurePanel(view: EditorView): HTMLElement {
   return panel;
 }
 
+function inheritPenFromCell(view: EditorView): void {
+  const cell = cellAt(view);
+  const inherited = cell ? parseBorder(cell.attrs.borderTop) : null;
+  if (inherited && inherited !== "none") {
+    pen = { widthPt: inherited.widthPt, color: inherited.color };
+  }
+}
+
 /** Show the panel under its button, with the pen of the cell under the caret. */
 export function toggleBordersPanel(view: EditorView, button: HTMLElement): void {
   const element = ensurePanel(view);
@@ -157,11 +165,7 @@ export function toggleBordersPanel(view: EditorView, button: HTMLElement): void 
     return;
   }
 
-  const cell = cellAt(view);
-  const inherited = cell ? parseBorder(cell.attrs.borderTop) : null;
-  if (inherited && inherited !== "none") {
-    pen = { widthPt: inherited.widthPt, color: inherited.color };
-  }
+  inheritPenFromCell(view);
   if (widthInput) widthInput.value = String(pen.widthPt);
   if (colorInput) colorInput.value = pen.color;
 
