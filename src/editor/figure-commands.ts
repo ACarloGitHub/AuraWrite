@@ -10,7 +10,7 @@
 
 import type { EditorView } from "prosemirror-view";
 import { Fragment, Node as PMNode, type NodeType, type Schema } from "prosemirror-model";
-import { NodeSelection, TextSelection } from "prosemirror-state";
+import { NodeSelection, TextSelection, type Transaction } from "prosemirror-state";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 
 const FIGURE_NODE = "figure";
@@ -63,6 +63,17 @@ function createFigure(
   }
 }
 
+/** Replaces the node at `pos` with `replacement` and makes sure a paragraph follows. */
+function replaceWithParagraphAfter(
+  view: EditorView,
+  pos: number,
+  size: number,
+  replacement: PMNode,
+): Transaction {
+  const tr = view.state.tr.replaceWith(pos, pos + size, replacement);
+  return ensureParagraphAfter(tr, pos + replacement.nodeSize, view.state.schema);
+}
+
 /**
  * The figure under a NodeSelection, the figure owning the selected inner
  * image, or the figure enclosing the caret (caption editing).
@@ -100,8 +111,7 @@ export function addCaptionToImage(view: EditorView, focus = true): boolean {
   const figure = createFigure(figureType, figAttrs, content, paragraph);
 
   const pos = selection.from;
-  let tr = view.state.tr.replaceWith(pos, pos + image.nodeSize, figure);
-  tr = ensureParagraphAfter(tr, pos + figure.nodeSize, schema);
+  let tr = replaceWithParagraphAfter(view, pos, image.nodeSize, figure);
   // Caret inside the caption (first text position), ready to type.
   const $caret = tr.doc.resolve(pos + 1);
   tr = tr.setSelection(TextSelection.near($caret, 1));
@@ -132,8 +142,7 @@ export function removeFigureCaption(view: EditorView): boolean {
   delete imageAttrs.caption;
   const bareImage = imageType.create(imageAttrs);
 
-  let tr = view.state.tr.replaceWith(pos, pos + figure.nodeSize, bareImage);
-  tr = ensureParagraphAfter(tr, pos + bareImage.nodeSize, schema);
+  let tr = replaceWithParagraphAfter(view, pos, figure.nodeSize, bareImage);
   tr = tr.setSelection(NodeSelection.create(tr.doc, pos));
   view.dispatch(tr);
   view.focus();
