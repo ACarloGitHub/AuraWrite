@@ -29,6 +29,9 @@ function exclusion(name: string, why: string): UiExclusion {
   return { name, why };
 }
 
+/** The reason shared by the switches of the agent's own tools. */
+const AGENT_TOOLS_WHY = "Agent tab: the agent's own tools";
+
 export const UI_EXCLUSIONS: readonly UiExclusion[] = [
   exclusion("pref-tab-agent", "Agent tab: permissions, authorized folders, the agent's own tools and data"),
   exclusion("pref-agent-workspace-path", "Agent tab: the workspace path is a permission"),
@@ -38,10 +41,10 @@ export const UI_EXCLUSIONS: readonly UiExclusion[] = [
   ),
   exclusion("pref-agent-channel-stop", "Agent tab: closing the channel is the person's decision, not the agent's"),
   exclusion("pref-agent-workspace-open", "Agent tab: opening the workspace is a permission"),
-  exclusion("pref-agent-web-search", "Agent tab: the agent's own tools"),
-  exclusion("pref-agent-file-system", "Agent tab: the agent's own tools"),
-  exclusion("pref-agent-shell-exec", "Agent tab: the agent's own tools"),
-  exclusion("pref-agent-planner", "Agent tab: the agent's own tools"),
+  exclusion("pref-agent-web-search", AGENT_TOOLS_WHY),
+  exclusion("pref-agent-file-system", AGENT_TOOLS_WHY),
+  exclusion("pref-agent-shell-exec", AGENT_TOOLS_WHY),
+  exclusion("pref-agent-planner", AGENT_TOOLS_WHY),
   exclusion("pref-agent-add-folder", "Agent tab: authorized folders are a permission"),
   exclusion("pref-agent-clear-session", "Agent tab: granted permissions for the session"),
   exclusion("pref-agent-reset-workspace", "Agent tab: erases the agent's workspace"),
