@@ -68,6 +68,20 @@ function parentOf(
   return { ok: true, parent: parents[0] };
 }
 
+/** The refusal when the move would put a section inside itself or one of its descendants. */
+function selfMoveError(
+  list: readonly Section[],
+  named: readonly Section[],
+  parent: Section,
+): SectionResolution | null {
+  for (const candidate of named) {
+    if (parent.id === candidate.id || isInside(list, candidate.id, parent.id)) {
+      return { ok: false, reason: `"${candidate.name}" cannot be moved inside itself.` };
+    }
+  }
+  return null;
+}
+
 /**
  * Find the section `name` refers to, and where the caller wants it to go.
  *
@@ -91,15 +105,11 @@ export function resolveSection(
   const named = sectionsNamed(list, wanted);
   if (named.length === 0) return { ok: false, reason: `No section is named "${wanted}".` };
 
-  // «Dentro sé stessa» si guarda PRIMA di chiedere se il padre ha una figlia con
-  // quel nome: una sezione non è figlia di sé stessa, quindi cercarla lì darebbe
-  // «non esiste» invece della ragione vera.
+  // «Dentro sé stessa» si guarda prima dell'ambiguità: una sezione non è figlia
+  // di sé stessa, e il rifiuto deve dire la ragione vera.
   if (parent) {
-    for (const candidate of named) {
-      if (parent.id === candidate.id || isInside(list, candidate.id, parent.id)) {
-        return { ok: false, reason: `"${candidate.name}" cannot be moved inside itself.` };
-      }
-    }
+    const selfError = selfMoveError(list, named, parent);
+    if (selfError) return selfError;
   }
 
   if (named.length > 1) {
