@@ -6,30 +6,30 @@
  * localStorage key (same key as the preferences store) — never change the
  * key or the sub-field names, or saved panel widths are orphaned.
  */
+const STORAGE_KEY = "aurawrite-preferences";
+const DEFAULTS = { ai: 360, projects: 320, suggestions: 320, mcp: 320, ebooks: 320 } as const;
+const MIN = { ai: 200, projects: 180, suggestions: 200, mcp: 200, ebooks: 200 } as const;
+const MAX_RATIO = { ai: 0.8, projects: 0.6, suggestions: 0.6, mcp: 0.6, ebooks: 0.6 } as const;
+const STORAGE_KEYS = {
+  ai: "aiChatPanelWidth",
+  projects: "projectPanelWidth",
+  suggestions: "suggestionsPanelWidth",
+  mcp: "mcpPanelWidth",
+  ebooks: "ebooksPanelWidth",
+} as const;
+const CSS_VARS = {
+  ai: "--ai-panel-width",
+  projects: "--project-panel-width",
+  suggestions: "--suggestions-panel-width",
+  mcp: "--mcp-panel-width",
+  ebooks: "--ebooks-panel-width",
+} as const;
+
+type PanelKey = "ai" | "projects" | "suggestions" | "mcp" | "ebooks";
+type Widths = Record<PanelKey, number>;
+const LEFT_EDGED: ReadonlyArray<PanelKey> = ["ai", "mcp"];
+
 export function setupResizablePanels(): void {
-  const STORAGE_KEY = "aurawrite-preferences";
-  const DEFAULTS = { ai: 360, projects: 320, suggestions: 320, mcp: 320, ebooks: 320 } as const;
-  const MIN = { ai: 200, projects: 180, suggestions: 200, mcp: 200, ebooks: 200 } as const;
-  const MAX_RATIO = { ai: 0.8, projects: 0.6, suggestions: 0.6, mcp: 0.6, ebooks: 0.6 } as const;
-  const STORAGE_KEYS = {
-    ai: "aiChatPanelWidth",
-    projects: "projectPanelWidth",
-    suggestions: "suggestionsPanelWidth",
-    mcp: "mcpPanelWidth",
-    ebooks: "ebooksPanelWidth",
-  } as const;
-  const CSS_VARS = {
-    ai: "--ai-panel-width",
-    projects: "--project-panel-width",
-    suggestions: "--suggestions-panel-width",
-    mcp: "--mcp-panel-width",
-    ebooks: "--ebooks-panel-width",
-  } as const;
-
-  type PanelKey = "ai" | "projects" | "suggestions" | "mcp" | "ebooks";
-  type Widths = Record<PanelKey, number>;
-  const LEFT_EDGED: ReadonlyArray<PanelKey> = ["ai", "mcp"];
-
   function loadWidths(): Widths {
     const out: Widths = { ...DEFAULTS };
     try {
