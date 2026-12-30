@@ -21,6 +21,17 @@ export interface SelectedFigureInfo {
 }
 
 /**
+ * The figure carries every photo attr except the legacy `caption` attribute
+ * and the hidden-caption memory, which only the bare image keeps.
+ */
+function figureAttrsFromImage(image: PMNode): Record<string, unknown> {
+  const attrs: Record<string, unknown> = { ...image.attrs };
+  delete attrs.caption;
+  delete attrs.captionMemory;
+  return attrs;
+}
+
+/**
  * The figure under a NodeSelection, the figure owning the selected inner
  * image, or the figure enclosing the caret (caption editing).
  */
@@ -52,10 +63,7 @@ export function addCaptionToImage(view: EditorView, focus = true): boolean {
   const paragraph = schema.nodes.paragraph;
   if (!figureType || !paragraph) return false;
 
-  // The figure carries every photo attr except the legacy `caption` attribute.
-  const figAttrs: Record<string, unknown> = { ...image.attrs };
-  delete figAttrs.caption;
-  delete figAttrs.captionMemory;
+  const figAttrs = figureAttrsFromImage(image);
 
   // The hidden caption left its text on the image: restore it, so show/hide
   // never loses a word.
