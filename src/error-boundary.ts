@@ -30,6 +30,18 @@ function fadeOutToast(toast: HTMLElement): void {
   setTimeout(() => toast.remove(), 300);
 }
 
+function toastCloseButton(toast: HTMLElement, cancelAutoDismiss: () => void): HTMLButtonElement {
+  const closeBtn = document.createElement("button");
+  closeBtn.dataset.cmd = "error-toast-close";
+  closeBtn.className = "error-toast-close";
+  closeBtn.innerHTML = CLOSE_ICON;
+  closeBtn.addEventListener("click", () => {
+    fadeOutToast(toast);
+    cancelAutoDismiss();
+  });
+  return closeBtn;
+}
+
 export function showToast(
   message: string,
   kind: ToastKind = "info",
@@ -43,12 +55,7 @@ export function showToast(
 
   let toastTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  const closeBtn = document.createElement("button");
-  closeBtn.dataset.cmd = "error-toast-close";
-  closeBtn.className = "error-toast-close";
-  closeBtn.innerHTML = CLOSE_ICON;
-  closeBtn.addEventListener("click", () => {
-    fadeOutToast(toast);
+  const closeBtn = toastCloseButton(toast, () => {
     if (toastTimeout) clearTimeout(toastTimeout);
   });
 
