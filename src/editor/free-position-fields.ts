@@ -120,6 +120,15 @@ function preview(view: EditorView, pos: number, x: number, y: number): void {
   if (yField && Number.isFinite(y)) yField.value = offsetText(y);
 }
 
+/** The position the drag preview speaks about, when the event carries one. */
+function previewDetail(event: Event): { pos: number; x: number; y: number } | null {
+  const detail = (event as CustomEvent).detail as
+    | { pos?: number; x?: number; y?: number }
+    | undefined;
+  if (!detail || typeof detail.pos !== "number") return null;
+  return { pos: detail.pos, x: Number(detail.x), y: Number(detail.y) };
+}
+
 /**
  * Bind the eight fields once. Both numbers go through `setFreePosition`, the same
  * function the release of a drag calls: one writer for a free element's place.
@@ -149,10 +158,8 @@ export function setupFreePositionFields(view: EditorView): void {
   }
 
   window.addEventListener("aurawrite:free-position-preview", (event) => {
-    const detail = (event as CustomEvent).detail as
-      | { pos?: number; x?: number; y?: number }
-      | undefined;
-    if (!detail || typeof detail.pos !== "number") return;
-    preview(view, detail.pos, Number(detail.x), Number(detail.y));
+    const detail = previewDetail(event);
+    if (!detail) return;
+    preview(view, detail.pos, detail.x, detail.y);
   });
 }
