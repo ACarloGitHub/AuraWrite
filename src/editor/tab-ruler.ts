@@ -103,6 +103,11 @@ function rememberGeometry(contentCm: number, originCm: number, visualWidth: numb
   return changed;
 }
 
+function paintStrip(strip: HTMLElement, visualWidth: number, scale: number): void {
+  strip.style.width = `${Math.round(visualWidth)}px`;
+  strip.style.setProperty("--tab-cm", `${CM_TO_PX * scale}px`);
+}
+
 /** Place the ruler and hand the page width to the tab model. */
 export function syncTabRuler(view: EditorView): void {
   currentView = view;
@@ -136,8 +141,7 @@ export function syncTabRuler(view: EditorView): void {
   // the ruler would start under its own left buttons.
   const leftWidth = leftEndWidthOf(ruler);
   const geometryChanged = rememberGeometry(contentCm, originCm, visualWidth);
-  strip.style.width = `${Math.round(visualWidth)}px`;
-  strip.style.setProperty("--tab-cm", `${CM_TO_PX * scale}px`);
+  paintStrip(strip, visualWidth, scale);
 
   // The ruler is the whole sheet, margins included; the left controls sit
   // outside it, so the sheet's left edge is the strip's left edge.
