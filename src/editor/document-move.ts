@@ -27,13 +27,18 @@ function orderPairs(docs: readonly Document[]): [string, number][] {
   return docs.map((d, i) => [d.id, i] as [string, number]);
 }
 
+/** Clamp a move index into [0, length], rounded to the nearest integer. */
+function clampMoveIndex(index: number, length: number): number {
+  return Math.max(0, Math.min(length, Math.round(index)));
+}
+
 /** Write the move: `index` is 0-based among the destination section's documents. */
 export async function moveDocumentTo(docId: string, toSectionId: string, index: number): Promise<boolean> {
   const doc = documents.find((d) => d.id === docId);
   if (!doc) return false;
   const fromSectionId = doc.section_id;
   const destination = sectionDocuments(documents, toSectionId, docId);
-  const at = Math.max(0, Math.min(destination.length, Math.round(index)));
+  const at = clampMoveIndex(index, destination.length);
   destination.splice(at, 0, doc);
   try {
     await updateDocumentsOrder(orderPairs(destination));
