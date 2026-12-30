@@ -50,6 +50,22 @@ function documentsTitled(docs: readonly Document[], wanted: string): Document[] 
   return docs.filter((doc) => sameName(doc.title, wanted));
 }
 
+/** Keeps only the documents of the section named `fromName`, or says why not. */
+function documentsInSection(
+  named: readonly Document[],
+  sections: readonly Section[],
+  fromName: string,
+  wanted: string,
+): { ok: true; named: Document[] } | { ok: false; reason: string } {
+  const from = sectionNamed(sections, fromName);
+  if (!from.ok) return from;
+  const filtered = named.filter((doc) => doc.section_id === from.section.id);
+  if (filtered.length === 0) {
+    return { ok: false, reason: `"${from.section.name}" has no document titled "${wanted}".` };
+  }
+  return { ok: true, named: filtered };
+}
+
 /**
  * Find the document `title` refers to and where it goes.
  *
@@ -74,12 +90,9 @@ export function resolveDocument(
 
   const wantedFrom = (fromSectionName ?? "").trim();
   if (wantedFrom) {
-    const from = sectionNamed(sections, wantedFrom);
-    if (!from.ok) return from;
-    named = named.filter((doc) => doc.section_id === from.section.id);
-    if (named.length === 0) {
-      return { ok: false, reason: `"${from.section.name}" has no document titled "${wanted}".` };
-    }
+    const narrowed = documentsInSection(named, sections, wantedFrom, wanted);
+    if (!narrowed.ok) return narrowed;
+    named = narrowed.named;
   }
   if (named.length > 1) {
     return {
