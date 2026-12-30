@@ -16,19 +16,7 @@ export const pageBreakPlugin = new Plugin({
           decorations.push(
             Decoration.widget(
               pos,
-              (view) => {
-                const wrapper = document.createElement("div");
-                wrapper.className = "page-break-widget";
-
-                const label = document.createElement("span");
-                label.className = "page-break-label";
-                label.textContent = "⏎ Page Break";
-                wrapper.appendChild(label);
-
-                wrapper.appendChild(pageBreakRemoveButton(view, pos));
-
-                return wrapper;
-              },
+              (view) => pageBreakWidget(view, pos),
               {
                 side: -1,
                 key: `pageBreak-${pos}`,
@@ -42,6 +30,20 @@ export const pageBreakPlugin = new Plugin({
     },
   },
 });
+
+function pageBreakWidget(view: EditorView, pos: number): HTMLElement {
+  const wrapper = document.createElement("div");
+  wrapper.className = "page-break-widget";
+
+  const label = document.createElement("span");
+  label.className = "page-break-label";
+  label.textContent = "⏎ Page Break";
+  wrapper.appendChild(label);
+
+  wrapper.appendChild(pageBreakRemoveButton(view, pos));
+
+  return wrapper;
+}
 
 function pageBreakRemoveButton(view: EditorView, pos: number): HTMLButtonElement {
   const removeBtn = document.createElement("button");
