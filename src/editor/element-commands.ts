@@ -8,7 +8,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Node as PMNode, type ResolvedPos, type Schema } from "prosemirror-model";
+import { Node as PMNode, type NodeType, type ResolvedPos, type Schema } from "prosemirror-model";
 import { NodeSelection, type EditorState, type Selection, type Transaction } from "prosemirror-state";
 
 export interface SelectedElementInfo {
@@ -83,6 +83,12 @@ export function setNodeAttrs(
   }
 }
 
+/** Whether a paragraph has to be added at `endPos`: nothing or a different node is there. */
+function needsParagraphAt(tr: Transaction, endPos: number, paragraph: NodeType): boolean {
+  const nodeAfter = tr.doc.nodeAt(endPos);
+  return !nodeAfter || nodeAfter.type !== paragraph;
+}
+
 /**
  * Insert an empty paragraph after `endPos` when nothing else follows, so the
  * caret always has a place to land below an inserted element (Google Docs and
@@ -91,11 +97,7 @@ export function setNodeAttrs(
 export function ensureParagraphAfter(tr: Transaction, endPos: number, schema: Schema): Transaction {
   const paragraph = schema.nodes.paragraph;
   if (!paragraph) return tr;
-  const nodeAfter = tr.doc.nodeAt(endPos);
-  if (!nodeAfter || nodeAfter.type !== paragraph) {
-    return tr.insert(endPos, paragraph.create());
-  }
-  return tr;
+  return needsParagraphAt(tr, endPos, paragraph) ? tr.insert(endPos, paragraph.create()) : tr;
 }
 
 /**
