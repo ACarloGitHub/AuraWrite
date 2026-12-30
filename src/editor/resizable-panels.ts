@@ -39,22 +39,23 @@ function dragDelta(target: PanelKey, startX: number, clientX: number): number {
   return LEFT_EDGED.includes(target) ? startX - clientX : clientX - startX;
 }
 
-export function setupResizablePanels(): void {
-  function loadWidths(): Widths {
-    const out: Widths = { ...DEFAULTS };
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        for (const k of Object.keys(STORAGE_KEYS) as PanelKey[]) {
-          const v = parsed[STORAGE_KEYS[k]];
-          if (typeof v === "number") out[k] = v;
-        }
+/** The saved widths, on top of the defaults; unknown or non-numeric fields are ignored. */
+function loadWidths(): Widths {
+  const out: Widths = { ...DEFAULTS };
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      for (const k of Object.keys(STORAGE_KEYS) as PanelKey[]) {
+        const v = parsed[STORAGE_KEYS[k]];
+        if (typeof v === "number") out[k] = v;
       }
-    } catch { /* fall through */ }
-    return out;
-  }
+    }
+  } catch { /* fall through */ }
+  return out;
+}
 
+export function setupResizablePanels(): void {
   function saveWidths(w: Widths): void {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
