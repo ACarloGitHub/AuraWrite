@@ -55,20 +55,21 @@ function loadWidths(): Widths {
   return out;
 }
 
-export function setupResizablePanels(): void {
-  function saveWidths(w: Widths): void {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      for (const k of Object.keys(STORAGE_KEYS) as PanelKey[]) {
-        parsed[STORAGE_KEYS[k]] = w[k];
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-    } catch (e) {
-      console.warn("[resize] failed to save panel widths:", e);
+/** Writes the five widths back into the preferences object, keeping its other fields. */
+function saveWidths(w: Widths): void {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    for (const k of Object.keys(STORAGE_KEYS) as PanelKey[]) {
+      parsed[STORAGE_KEYS[k]] = w[k];
     }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+  } catch (e) {
+    console.warn("[resize] failed to save panel widths:", e);
   }
+}
 
+export function setupResizablePanels(): void {
   function applyWidths(): void {
     const w = loadWidths();
     const root = document.documentElement;
