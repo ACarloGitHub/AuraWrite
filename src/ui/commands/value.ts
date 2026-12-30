@@ -22,6 +22,10 @@ function dispatchFieldEvents(element: WritableField): void {
   element.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+function fieldNameOf(element: WritableField): string {
+  return element.id || element.dataset.cmdKey || element.dataset.cmd || "this field";
+}
+
 /**
  * Write into a field the way a person writes it: set it, then let the control's
  * own listener hear it.
@@ -34,7 +38,7 @@ export function writeIntoElement(element: WritableField, value: string | number)
   const text = String(value);
   // Un controllo creato dal codice non ha id: il nome per la ragione dell'errore
   // è la chiave con cui l'agente lo ha chiamato.
-  const name = element.id || element.dataset.cmdKey || element.dataset.cmd || "this field";
+  const name = fieldNameOf(element);
 
   if (element instanceof HTMLInputElement && (element.type === "checkbox" || element.type === "radio")) {
     const wanted = text.trim().toLowerCase();
