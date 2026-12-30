@@ -95,6 +95,12 @@ interface SortEntry {
   number: number | null;
 }
 
+/** La chiave di una riga: il testo della colonna e, se serve, il suo numero. */
+function sortKeyOf(row: PMNode, spec: SortSpec): { text: string; number: number | null } {
+  const text = keyTextOf(row, spec.column) ?? "";
+  return { text, number: spec.type === "number" ? numericValueOf(text) : null };
+}
+
 /**
  * La tabella con le righe di corpo ordinate, o `null` quando non si può: colonna
  * che non esiste, tabella con celle unite in verticale.
@@ -113,11 +119,7 @@ export function sortTableRows(table: PMNode, spec: SortSpec): PMNode | null {
   }
   if (spec.column < 0 || spec.column >= TableMap.get(table).width) return null;
 
-  const keyed: SortEntry[] = body.map((row, index) => {
-    const text = keyTextOf(row, spec.column) ?? "";
-    const number = spec.type === "number" ? numericValueOf(text) : null;
-    return { row, index, text, number };
-  });
+  const keyed: SortEntry[] = body.map((row, index) => ({ row, index, ...sortKeyOf(row, spec) }));
 
   keyed.sort((a, b) => {
     if (spec.type === "number") {
