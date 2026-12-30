@@ -118,6 +118,10 @@ function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
+function pxOf(value: number): string {
+  return `${fmt(value)}px`;
+}
+
 function hexRgb(color: string): [number, number, number] | null {
   const match = /^#([0-9a-fA-F]{6})$/.exec(color);
   if (!match) return null;
@@ -154,9 +158,9 @@ export function computeBoxCss(style: BoxStyleAttrs): BoxStyleCss {
   const css: BoxStyleCss = {};
   if (style.bgColor) css.background = style.bgColor;
   if (style.borderWidth > 0 && style.borderStyle !== "none") {
-    css.border = `${fmt(style.borderWidth)}px ${style.borderStyle} ${style.borderColor}`;
+    css.border = `${pxOf(style.borderWidth)} ${style.borderStyle} ${style.borderColor}`;
   }
-  css.borderRadius = `${fmt(style.cornerRadius)}px`;
-  if (style.widthPx != null) css.width = `${fmt(style.widthPx)}px`;
+  css.borderRadius = pxOf(style.cornerRadius);
+  if (style.widthPx != null) css.width = pxOf(style.widthPx);
   return css;
 }
