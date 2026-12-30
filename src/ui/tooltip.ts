@@ -59,12 +59,17 @@ function tooltipLeft(rect: DOMRect): number {
   );
 }
 
-function show(el: HTMLElement, text: string): void {
-  tooltip.textContent = text;
-  tooltip.hidden = false;
+/** Mette il fumetto sotto (o sopra) l'elemento, dentro la finestra. */
+function placeTooltip(el: HTMLElement): void {
   const rect = el.getBoundingClientRect();
   tooltip.style.top = `${tooltipTop(rect)}px`;
   tooltip.style.left = `${tooltipLeft(rect)}px`;
+}
+
+function show(el: HTMLElement, text: string): void {
+  tooltip.textContent = text;
+  tooltip.hidden = false;
+  placeTooltip(el);
 }
 
 /**
