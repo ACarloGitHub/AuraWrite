@@ -20,6 +20,12 @@ function svgElement<T extends SVGElement>(tag: string): T {
   return document.createElementNS(SVG_NS, tag) as unknown as T;
 }
 
+function setSvgBounds(svg: SVGSVGElement, width: number, height: number): void {
+  svg.setAttribute("width", String(width));
+  svg.setAttribute("height", String(height));
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+}
+
 /**
  * Build the drawing of one balloon, in the element's own coordinates (the body
  * starts at `layout.bodyLeft`, `layout.bodyTop`).
@@ -33,9 +39,7 @@ export function buildBubbleSvg(
   const height = Math.max(1, layout.boxH);
 
   const svg = svgElement<SVGSVGElement>("svg");
-  svg.setAttribute("width", String(width));
-  svg.setAttribute("height", String(height));
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  setSvgBounds(svg, width, height);
   // The contour sits half a stroke outside the outline and the shadow is drawn
   // beyond the box: the drawing must be allowed to leave its own rectangle.
   svg.style.overflow = "visible";
@@ -106,9 +110,7 @@ export function bubbleShadowOf(attrs: Record<string, unknown> | undefined): Shap
 export function updateBubbleSvg(svg: SVGSVGElement, layout: BubbleLayout): void {
   const width = Math.max(1, layout.boxW);
   const height = Math.max(1, layout.boxH);
-  svg.setAttribute("width", String(width));
-  svg.setAttribute("height", String(height));
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  setSvgBounds(svg, width, height);
   const path = svg.querySelector("path");
   if (path) path.setAttribute("d", bubblePathData(layout));
 }
