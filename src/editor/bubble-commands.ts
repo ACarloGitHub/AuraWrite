@@ -6,7 +6,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { Node as PMNode } from "prosemirror-model";
+import { Node as PMNode, type Schema } from "prosemirror-model";
 import { TextSelection } from "prosemirror-state";
 import { ensureParagraphAfter, getSelectedElement, setNodeAttrs } from "./element-commands";
 
@@ -22,6 +22,14 @@ export function getSelectedBubble(view: EditorView): SelectedBubbleInfo | null {
   return getSelectedElement(view, [BUBBLE_NODE]);
 }
 
+/** The empty balloon to insert: one paragraph inside, or null when the schema lacks it. */
+function newBubble(schema: Schema): PMNode | null {
+  const bubbleType = schema.nodes[BUBBLE_NODE];
+  const paragraph = schema.nodes.paragraph;
+  if (!bubbleType || !paragraph) return null;
+  return bubbleType.create(null, paragraph.create());
+}
+
 /**
  * Insert an empty balloon (one paragraph inside) at the current position and
  * put the caret in it, so the words go inside the balloon straight away. The
@@ -30,11 +38,9 @@ export function getSelectedBubble(view: EditorView): SelectedBubbleInfo | null {
  */
 export function insertBubble(view: EditorView): boolean {
   const { state } = view;
-  const bubbleType = state.schema.nodes[BUBBLE_NODE];
-  const paragraph = state.schema.nodes.paragraph;
-  if (!bubbleType || !paragraph) return false;
+  const bubbleNode = newBubble(state.schema);
+  if (!bubbleNode) return false;
 
-  const bubbleNode = bubbleType.create(null, paragraph.create());
   const { $from } = state.selection;
   let tr = state.tr;
   let insertedPos: number;
