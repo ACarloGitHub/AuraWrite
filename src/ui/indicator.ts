@@ -91,6 +91,16 @@ function createMarker(name: string, box: DOMRect): HTMLElement {
   return marker;
 }
 
+/** Il rettangolo del controllo come lo riporta l'esito: quattro numeri arrotondati. */
+function roundedRect(box: DOMRect): { x: number; y: number; width: number; height: number } {
+  return {
+    x: Math.round(box.left),
+    y: Math.round(box.top),
+    width: Math.round(box.width),
+    height: Math.round(box.height),
+  };
+}
+
 /**
  * The same mark, on an element the caller already has: a control the code created
  * has no id to look up, so the registry hands the element over directly.
@@ -116,11 +126,6 @@ export function indicateElement(element: Element, name: string, ms: number = DEF
   return {
     ok: true,
     name,
-    rect: {
-      x: Math.round(box.left),
-      y: Math.round(box.top),
-      width: Math.round(box.width),
-      height: Math.round(box.height),
-    },
+    rect: roundedRect(box),
   };
 }
