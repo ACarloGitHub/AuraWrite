@@ -31,12 +31,17 @@ const PANELS: Record<RailPanel, PanelRefs> = {
   ebooks: { panelId: "ebook-panel", buttonId: "btn-ebooks" },
 };
 
+/** Il pannello di una chiave, se e' nel documento. */
+function panelElement(key: RailPanel): HTMLElement | null {
+  return document.getElementById(PANELS[key].panelId);
+}
+
 /**
  * A panel that is not in the document yet (mount order, a page without the
  * shell) is not open: callers can ask before the markup exists.
  */
 export function isPanelOpen(key: RailPanel): boolean {
-  const panel = document.getElementById(PANELS[key].panelId);
+  const panel = panelElement(key);
   return panel ? !panel.classList.contains("hidden") : false;
 }
 
@@ -47,12 +52,11 @@ export function isPanelOpen(key: RailPanel): boolean {
  * the opening work (a list reload, a first-time notice) has to run.
  */
 export function setPanelOpen(key: RailPanel, open: boolean): boolean {
-  const { panelId, buttonId } = PANELS[key];
-  const panel = document.getElementById(panelId);
+  const panel = panelElement(key);
   if (!panel) return false;
   const changed = panel.classList.contains("hidden") === open;
   if (changed) panel.classList.toggle("hidden", !open);
-  setPressed(document.getElementById(buttonId), open);
+  setPressed(document.getElementById(PANELS[key].buttonId), open);
   return changed;
 }
 
