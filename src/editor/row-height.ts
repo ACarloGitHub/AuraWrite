@@ -23,6 +23,11 @@ interface Drag {
   startHeight: number;
 }
 
+/** La riga `<tr>` più vicina al bersaglio dell'evento, o null. */
+function closestRow(target: HTMLElement | null): HTMLTableRowElement | null {
+  return (target?.closest("tr") as HTMLTableRowElement | null) ?? null;
+}
+
 /** The row node under a `<tr>`, and its position in the document. */
 function rowInfo(view: EditorView, row: HTMLTableRowElement): { pos: number; node: PMNode } | null {
   let start: number;
@@ -65,7 +70,7 @@ export function createRowHeightPlugin(): Plugin {
       handleDOMEvents: {
         mousedown(view: EditorView, event: MouseEvent) {
           const target = event.target as HTMLElement | null;
-          const row = target?.closest("tr") as HTMLTableRowElement | null;
+          const row = closestRow(target);
           if (!row) return false;
           const rect = row.getBoundingClientRect();
           if (Math.abs(event.clientY - rect.bottom) > EDGE_PX) return false;
@@ -84,7 +89,7 @@ export function createRowHeightPlugin(): Plugin {
         mousemove(view: EditorView, event: MouseEvent) {
           if (drag) return false;
           const target = event.target as HTMLElement | null;
-          const row = target?.closest("tr") as HTMLTableRowElement | null;
+          const row = closestRow(target);
           const near = !!row && Math.abs(event.clientY - row.getBoundingClientRect().bottom) <= EDGE_PX;
           const wanted = near ? "row-resize" : "";
           if (view.dom.style.cursor !== wanted) view.dom.style.cursor = wanted;
