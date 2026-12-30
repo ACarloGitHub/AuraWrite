@@ -80,6 +80,22 @@ function paintKinds(kindsBox: HTMLElement, kind: FieldKind): void {
   });
 }
 
+function renderList(list: HTMLElement, kindsBox: HTMLElement): void {
+  paintKinds(kindsBox, kind);
+  const now = new Date();
+  const locale = effectiveDocumentLanguage();
+  list.textContent = "";
+  if (kind === "name") {
+    list.appendChild(nameOption(userName));
+    return;
+  }
+  for (const fmt of formatsFor(kind)) {
+    const item = optionButton("field-format", fmt.key, renderFormat(fmt, now, locale));
+    item.dataset.fieldFormat = fmt.key;
+    list.appendChild(item);
+  }
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
@@ -95,22 +111,6 @@ export function setupFieldPanel(view: EditorView): void {
     }
   };
 
-  const renderList = (): void => {
-    paintKinds(kindsBox, kind);
-    const now = new Date();
-    const locale = effectiveDocumentLanguage();
-    list.textContent = "";
-    if (kind === "name") {
-      list.appendChild(nameOption(userName));
-      return;
-    }
-    for (const fmt of formatsFor(kind)) {
-      const item = optionButton("field-format", fmt.key, renderFormat(fmt, now, locale));
-      item.dataset.fieldFormat = fmt.key;
-      list.appendChild(item);
-    }
-  };
-
   const open = async (): Promise<void> => {
     menu.classList.remove("hidden");
     positionDropdown(button, menu);
@@ -121,10 +121,10 @@ export function setupFieldPanel(view: EditorView): void {
         userName = "";
       }
     }
-    renderList();
+    renderList(list, kindsBox);
     // The samples follow the clock while the panel is open, like Word's list.
     sampleTimer = window.setInterval(() => {
-      if (isOpen() && kind !== "name") renderList();
+      if (isOpen() && kind !== "name") renderList(list, kindsBox);
     }, 1000);
   };
 
@@ -146,7 +146,7 @@ export function setupFieldPanel(view: EditorView): void {
     if (!target) return;
     kind = (target.dataset.fieldKind as FieldKind) ?? "date";
     if (autoBox) autoBox.checked = kind !== "name" && auto;
-    renderList();
+    renderList(list, kindsBox);
   });
 
   list.addEventListener("click", (event) => {
