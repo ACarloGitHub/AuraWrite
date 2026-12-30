@@ -34,6 +34,11 @@ function clampedWidth(key: PanelKey, width: number, maxWidth: number): number {
   return Math.max(MIN[key], Math.min(width, maxWidth));
 }
 
+/** How far the pointer moved in the direction that widens the panel. */
+function dragDelta(target: PanelKey, startX: number, clientX: number): number {
+  return LEFT_EDGED.includes(target) ? startX - clientX : clientX - startX;
+}
+
 export function setupResizablePanels(): void {
   function loadWidths(): Widths {
     const out: Widths = { ...DEFAULTS };
@@ -96,9 +101,7 @@ export function setupResizablePanels(): void {
       handle.classList.add("panel-resize-handle--active");
 
       const onMove = (ev: MouseEvent) => {
-        const growRight = !LEFT_EDGED.includes(target);
-        const dx = growRight ? ev.clientX - startX : startX - ev.clientX;
-        const next = clampedWidth(target, startWidth + dx, maxWidth);
+        const next = clampedWidth(target, startWidth + dragDelta(target, startX, ev.clientX), maxWidth);
         widths = { ...widths, [target]: next };
         document.documentElement.style.setProperty(CSS_VARS[target], next + "px");
       };
