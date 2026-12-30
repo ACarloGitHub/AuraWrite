@@ -116,21 +116,26 @@ async function loadUserName(): Promise<void> {
   }
 }
 
+async function openFieldMenu(
+  button: HTMLElement,
+  menu: HTMLElement,
+  list: HTMLElement,
+  kindsBox: HTMLElement,
+): Promise<void> {
+  menu.classList.remove("hidden");
+  positionDropdown(button, menu);
+  if (userName === null) await loadUserName();
+  renderList(list, kindsBox);
+  // The samples follow the clock while the panel is open, like Word's list.
+  sampleTimer = window.setInterval(() => {
+    if (isMenuOpen(menu) && kind !== "name") renderList(list, kindsBox);
+  }, 1000);
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
   const { button, menu, list, autoBox, kindsBox } = els;
-
-  const open = async (): Promise<void> => {
-    menu.classList.remove("hidden");
-    positionDropdown(button, menu);
-    if (userName === null) await loadUserName();
-    renderList(list, kindsBox);
-    // The samples follow the clock while the panel is open, like Word's list.
-    sampleTimer = window.setInterval(() => {
-      if (isMenuOpen(menu) && kind !== "name") renderList(list, kindsBox);
-    }, 1000);
-  };
 
   const insert = (format: string): void => {
     const attrs = newFieldAttrs(kind, format, new Date(), effectiveDocumentLanguage(), userName ?? "");
@@ -142,7 +147,7 @@ export function setupFieldPanel(view: EditorView): void {
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     if (isMenuOpen(menu)) closeFieldMenu(menu);
-    else void open();
+    else void openFieldMenu(button, menu, list, kindsBox);
   });
 
   kindsBox.addEventListener("click", (event) => {
