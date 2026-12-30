@@ -77,6 +77,12 @@ async function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
+function assertImageFilename(name: string): void {
+  if (!isImageFilename(name)) {
+    throw new Error(`File ${name} is not a recognized image format`);
+  }
+}
+
 export interface UploadedImage {
   src: string;
   filename: string;
@@ -85,9 +91,7 @@ export interface UploadedImage {
 }
 
 export async function uploadImageFile(file: File): Promise<UploadedImage> {
-  if (!isImageFilename(file.name)) {
-    throw new Error(`File ${file.name} is not a recognized image format`);
-  }
+  assertImageFilename(file.name);
   const base64 = await readFileAsBase64(file);
   const relativePath: string = await invoke("save_image_to_assets", {
     filename: file.name,
