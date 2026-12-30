@@ -4,19 +4,22 @@ import { insertImageFromFile } from "./image-commands";
 
 const imageDropPluginKey = new PluginKey("imageDrop");
 
+/** Whether a drag carries files (the browser's "Files" drag type). */
+function dragHasFiles(event: DragEvent): boolean {
+  const types = event.dataTransfer?.types;
+  if (!types) return false;
+  return Array.from(types).includes("Files");
+}
+
 export function createImageDropPlugin() {
   return new Plugin({
     key: imageDropPluginKey,
     props: {
       handleDOMEvents: {
         dragover(view: EditorView, event: DragEvent) {
-          const types = event.dataTransfer?.types;
-          if (!types) return false;
-          if (Array.from(types).includes("Files")) {
-            event.preventDefault();
-            return true;
-          }
-          return false;
+          if (!dragHasFiles(event)) return false;
+          event.preventDefault();
+          return true;
         },
         drop(view: EditorView, event: DragEvent) {
           const files = event.dataTransfer?.files;
