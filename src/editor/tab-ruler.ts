@@ -63,6 +63,23 @@ function lowestToolbarBottom(): number {
   return bottom;
 }
 
+function rulerMetrics(view: EditorView): {
+  contentCm: number;
+  originCm: number;
+  pageCm: number;
+  scale: number;
+  visualWidth: number;
+} {
+  const margins = getMargins();
+  const pageFormat = getPageFormat();
+  const contentCm = getContentWidth(margins) / CM_TO_PX;
+  const originCm = margins.left / CM_TO_PX;
+  const pageCm = pageFormat.widthPx / CM_TO_PX;
+  const scale = appliedScale(view.dom as HTMLElement);
+  const visualWidth = pageFormat.widthPx * scale;
+  return { contentCm, originCm, pageCm, scale, visualWidth };
+}
+
 /** Place the ruler and hand the page width to the tab model. */
 export function syncTabRuler(view: EditorView): void {
   currentView = view;
@@ -86,13 +103,7 @@ export function syncTabRuler(view: EditorView): void {
   const hostRect = host?.getBoundingClientRect();
   if (!host || !hostRect) return;
 
-  const margins = getMargins();
-  const pageFormat = getPageFormat();
-  const contentCm = getContentWidth(margins) / CM_TO_PX;
-  const originCm = margins.left / CM_TO_PX;
-  const pageCm = pageFormat.widthPx / CM_TO_PX;
-  const scale = appliedScale(view.dom as HTMLElement);
-  const visualWidth = pageFormat.widthPx * scale;
+  const { contentCm, originCm, pageCm, scale, visualWidth } = rulerMetrics(view);
   setTabRulerGeometry(contentCm, originCm, pageCm);
 
   const page = host.querySelector<HTMLElement>(".is-cassie-paged");
