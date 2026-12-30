@@ -10,7 +10,7 @@
 // ============================================================================
 
 import type { EditorView } from "prosemirror-view";
-import { getSelectedElement, setNodeAttrs } from "./element-commands";
+import { getSelectedElement, setNodeAttrs, type SelectedElementInfo } from "./element-commands";
 import { elementTypeOf } from "./element-types";
 import { setPressed } from "../ui/pressed";
 
@@ -76,13 +76,18 @@ export function setupElementShadow(view: EditorView): void {
   bindShadowColor(view);
 }
 
+/** Whether the element's toolbar section shows the shared shadow block. */
+function shadowSectionOf(info: SelectedElementInfo | null): boolean {
+  const type = info ? elementTypeOf(info.node) : null;
+  return !!type && SHADOW_SECTIONS.has(type.toolbarSection);
+}
+
 /** Show the block for the elements that have it, and mirror their numbers. */
 export function syncElementShadow(view: EditorView): void {
   const block = document.getElementById("element-shadow-controls");
   if (!block) return;
   const info = selected(view);
-  const type = info ? elementTypeOf(info.node) : null;
-  const wanted = !!type && SHADOW_SECTIONS.has(type.toolbarSection);
+  const wanted = shadowSectionOf(info);
   block.hidden = !wanted;
   if (!info || !wanted) return;
 
