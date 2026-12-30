@@ -61,6 +61,25 @@ function wireFindInput(editorView: EditorView, findInput: HTMLInputElement | nul
   });
 }
 
+/** The three rule toggles: each click flips its rule and re-runs the query. */
+function wireFindToggles(editorView: EditorView, findInput: HTMLInputElement | null): void {
+  const toggles: { id: string; key: "caseSensitive" | "wholeWord" | "regex" }[] = [
+    { id: "find-case", key: "caseSensitive" },
+    { id: "find-word", key: "wholeWord" },
+    { id: "find-regex", key: "regex" },
+  ];
+  for (const { id, key } of toggles) {
+    const btn = document.getElementById(id);
+    btn?.addEventListener("click", () => {
+      const next = !getFindState()[key];
+      setFindOptions(editorView, { [key]: next });
+      setPressed(btn, next);
+      if (findInput) setFindQuery(findInput.value, editorView);
+      findInput?.focus();
+    });
+  }
+}
+
 export function setupFindReplaceUI(editorView: EditorView): void {
   const findInput = document.getElementById("find-input") as HTMLInputElement | null;
   const replaceInput = document.getElementById("replace-input") as HTMLInputElement | null;
@@ -84,21 +103,7 @@ export function setupFindReplaceUI(editorView: EditorView): void {
   document.getElementById("find-prev")?.addEventListener("click", () => findPrev(editorView));
 
   // The three rules: each toggle re-runs the query under the new rule.
-  const toggles: { id: string; key: "caseSensitive" | "wholeWord" | "regex" }[] = [
-    { id: "find-case", key: "caseSensitive" },
-    { id: "find-word", key: "wholeWord" },
-    { id: "find-regex", key: "regex" },
-  ];
-  for (const { id, key } of toggles) {
-    const btn = document.getElementById(id);
-    btn?.addEventListener("click", () => {
-      const next = !getFindState()[key];
-      setFindOptions(editorView, { [key]: next });
-      setPressed(btn, next);
-      if (findInput) setFindQuery(findInput.value, editorView);
-      findInput?.focus();
-    });
-  }
+  wireFindToggles(editorView, findInput);
   document.getElementById("replace-one")?.addEventListener("click", () => {
     if (replaceInput) replaceOne(editorView, replaceInput.value);
   });
