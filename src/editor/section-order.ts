@@ -38,6 +38,11 @@ export type SectionResolution =
 
 const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** The parent id of a section, or null for the root. */
+function parentIdOf(section: Section): string | null {
+  return section.parent_id ?? null;
+}
+
 /**
  * Find the section `name` refers to, and where the caller wants it to go.
  *
@@ -94,10 +99,10 @@ export function resolveSection(
   }
 
   const section = named[0];
-  const parentId = parent ? parent.id : (section.parent_id ?? null);
+  const parentId = parent ? parent.id : parentIdOf(section);
 
   const siblings = list
-    .filter((other) => (other.parent_id ?? null) === parentId && other.id !== section.id)
+    .filter((other) => parentIdOf(other) === parentId && other.id !== section.id)
     .sort((a, b) => a.order_index - b.order_index);
   const asked = Math.round(Number(position));
   const index = Number.isFinite(asked)
@@ -123,8 +128,9 @@ export function resolveSection(
 function isInside(list: readonly Section[], ancestorId: string, candidateId: string): boolean {
   let current = list.find((section) => section.id === candidateId);
   const seen = new Set<string>();
-  while (current && (current.parent_id ?? null) !== null) {
-    const next = current.parent_id as string;
+  while (current) {
+    const next = parentIdOf(current);
+    if (next === null) return false;
     if (next === ancestorId) return true;
     if (seen.has(next)) return false; // a cycle would be a broken database, not a move
     seen.add(next);
