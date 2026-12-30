@@ -123,8 +123,12 @@ function syncMarkControls(view: EditorView): void {
   for (const [id, mark] of MARK_CONTROLS) declare(id, coversMark(view, mark));
 }
 
+function syncBlockControls(view: EditorView): void {
+  for (const [id, node] of BLOCK_CONTROLS) declare(id, insideNode(view, node));
+}
+
 /** Dichiara i dieci controlli dei marchi e dei blocchi. Idempotente, e a costo di una lettura. */
 export function syncTextState(view: EditorView): void {
   syncMarkControls(view);
-  for (const [id, node] of BLOCK_CONTROLS) declare(id, insideNode(view, node));
+  syncBlockControls(view);
 }
