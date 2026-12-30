@@ -32,13 +32,16 @@ function patch(view: EditorView, attrs: Record<string, unknown>): void {
   setNodeAttrs(view, info.pos, { ...info.node.attrs, ...attrs });
 }
 
+/** Flip the selected element's drop shadow. */
+function toggleShadow(view: EditorView): void {
+  const info = selected(view);
+  if (!info) return;
+  patch(view, { shadowEnabled: !info.node.attrs.shadowEnabled });
+}
+
 /** Bind the shadow controls once, at startup. */
 export function setupElementShadow(view: EditorView): void {
-  el("sh-toggle")?.addEventListener("click", () => {
-    const info = selected(view);
-    if (!info) return;
-    patch(view, { shadowEnabled: !info.node.attrs.shadowEnabled });
-  });
+  el("sh-toggle")?.addEventListener("click", () => toggleShadow(view));
 
   const bindNumber = (id: string, key: string, min: number, max: number): void => {
     const input = el<HTMLInputElement>(id);
