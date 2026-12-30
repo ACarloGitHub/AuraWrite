@@ -132,11 +132,15 @@ function askForBandMeasurement(view: EditorView): void {
   window.setTimeout(() => refreshBandOnce(view, true), 250);
 }
 
-/** Empty the editor, the same way an empty stored document empties it. */
-export function clearEditorDocument(view: EditorView): void {
-  clearPageDecor();
+function clearDocumentContent(view: EditorView): void {
   const tr = view.state.tr;
   tr.delete(0, tr.doc.content.size);
   view.dispatch(tr);
+}
+
+/** Empty the editor, the same way an empty stored document empties it. */
+export function clearEditorDocument(view: EditorView): void {
+  clearPageDecor();
+  clearDocumentContent(view);
   syncDocumentPaginationState(view);
 }
