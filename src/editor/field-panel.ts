@@ -139,6 +139,17 @@ function insertFieldFromPanel(view: EditorView, format: string, menu: HTMLElemen
   closeFieldMenu(menu);
 }
 
+function selectKind(
+  target: HTMLElement,
+  kindsBox: HTMLElement,
+  list: HTMLElement,
+  autoBox: HTMLInputElement | null,
+): void {
+  kind = (target.dataset.fieldKind as FieldKind) ?? "date";
+  if (autoBox) autoBox.checked = kind !== "name" && auto;
+  renderList(list, kindsBox);
+}
+
 export function setupFieldPanel(view: EditorView): void {
   const els = fieldElements();
   if (!els) return;
@@ -153,9 +164,7 @@ export function setupFieldPanel(view: EditorView): void {
   kindsBox.addEventListener("click", (event) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>("[data-field-kind]");
     if (!target) return;
-    kind = (target.dataset.fieldKind as FieldKind) ?? "date";
-    if (autoBox) autoBox.checked = kind !== "name" && auto;
-    renderList(list, kindsBox);
+    selectKind(target, kindsBox, list, autoBox);
   });
 
   list.addEventListener("click", (event) => {
