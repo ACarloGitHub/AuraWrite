@@ -31,6 +31,18 @@ function frameWidth(type: ElementType, borderWidth: number): number {
 }
 
 /**
+ * The room the drop shadow claims on each axis. `spread` is the effective
+ * border (matches computeImageBoxShadow).
+ */
+function shadowExtent(style: ImageStyleAttrs, spread: number): DecorationExtent {
+  const { dx, dy } = bearingToOffset((style.shadowAngle + 180) % 360, style.shadowDistance);
+  return {
+    x: Math.abs(dx) + style.shadowBlur / 2 + spread,
+    y: Math.abs(dy) + style.shadowBlur / 2 + spread,
+  };
+}
+
+/**
  * Extent of frame + shadow beyond the element box.
  *
  * Frame is drawn as an `outline` around the whole unit (photo + caption), so it
@@ -54,13 +66,7 @@ export function elementDecorationExtent(
   // The table says where the frame sits: outside the element (photo, figure:
   // an outline that claims room) or inside its own box (the box border).
   const frame = frameWidth(type, borderWidth);
-  let x = frame;
-  let y = frame;
-  if (s.shadowEnabled) {
-    const { dx, dy } = bearingToOffset((s.shadowAngle + 180) % 360, s.shadowDistance);
-    const spread = borderWidth; // matches computeImageBoxShadow
-    x += Math.abs(dx) + s.shadowBlur / 2 + spread;
-    y += Math.abs(dy) + s.shadowBlur / 2 + spread;
-  }
-  return { x, y };
+  if (!s.shadowEnabled) return { x: frame, y: frame };
+  const shadow = shadowExtent(s, borderWidth);
+  return { x: frame + shadow.x, y: frame + shadow.y };
 }
