@@ -16,6 +16,10 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 let bubbleShadowSeq = 0;
 
+function svgElement<T extends SVGElement>(tag: string): T {
+  return document.createElementNS(SVG_NS, tag) as unknown as T;
+}
+
 /**
  * Build the drawing of one balloon, in the element's own coordinates (the body
  * starts at `layout.bodyLeft`, `layout.bodyTop`).
@@ -28,7 +32,7 @@ export function buildBubbleSvg(
   const width = Math.max(1, layout.boxW);
   const height = Math.max(1, layout.boxH);
 
-  const svg = document.createElementNS(SVG_NS, "svg");
+  const svg = svgElement<SVGSVGElement>("svg");
   svg.setAttribute("width", String(width));
   svg.setAttribute("height", String(height));
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -36,15 +40,15 @@ export function buildBubbleSvg(
   // beyond the box: the drawing must be allowed to leave its own rectangle.
   svg.style.overflow = "visible";
 
-  const layer = document.createElementNS(SVG_NS, "g");
+  const layer = svgElement<SVGGElement>("g");
   if (shadow) {
-    const filter = document.createElementNS(SVG_NS, "filter");
+    const filter = svgElement<SVGFilterElement>("filter");
     filter.setAttribute("id", `aw-bubble-shadow-${++bubbleShadowSeq}`);
     filter.setAttribute("x", "-50%");
     filter.setAttribute("y", "-50%");
     filter.setAttribute("width", "200%");
     filter.setAttribute("height", "200%");
-    const drop = document.createElementNS(SVG_NS, "feDropShadow");
+    const drop = svgElement<SVGElement>("feDropShadow");
     drop.setAttribute("dx", String(shadow.dx));
     drop.setAttribute("dy", String(shadow.dy));
     drop.setAttribute("stdDeviation", String(Math.max(0.01, shadow.blur / 2)));
@@ -56,7 +60,7 @@ export function buildBubbleSvg(
   }
   svg.appendChild(layer);
 
-  const path = document.createElementNS(SVG_NS, "path");
+  const path = svgElement<SVGPathElement>("path");
   path.setAttribute("d", bubblePathData(layout));
   // The body is painted inside, like the note's background; an empty fill
   // leaves the contour alone. The drawing sits BEHIND the text, so the paint
