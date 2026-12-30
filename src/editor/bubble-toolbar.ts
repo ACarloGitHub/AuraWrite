@@ -17,6 +17,7 @@ import {
   BUBBLE_WIDTH_MAX,
   BUBBLE_WIDTH_MIN,
   normalizeBubbleParams,
+  type BubbleParams,
 } from "./bubble-geometry";
 
 function el<T extends HTMLElement>(id: string): T | null {
@@ -80,6 +81,23 @@ function writeField(id: string, value: string): void {
   if (field) field.value = value;
 }
 
+/** Write every field of the balloon from its normalized params. */
+function syncParamsFields(params: BubbleParams): void {
+  writeField("bubble-body", params.body);
+  writeField("bubble-at", String(Math.round(params.at)));
+  writeField("bubble-width", String(params.width));
+  writeField("bubble-height", String(params.height));
+  // The swatch cannot be empty: white stands for "no fill", which the × sets.
+  writeField("bubble-bg", params.fill || "#ffffff");
+  writeField("bubble-border-style", params.dash);
+  writeField("bubble-border-width", String(params.strokeWidth));
+  writeField("bubble-border-color", params.strokeColor);
+
+  // A rectangle has corners to round; an ellipse has none to offer.
+  showField("bubble-radius-field", params.body !== "ellipse");
+  writeField("bubble-radius", params.body === "ellipse" ? "" : String(params.radius));
+}
+
 /** Bind the balloon's own controls once. */
 export function setupBubbleToolbar(view: EditorView): void {
   const bar = el("bubble-controls");
@@ -118,18 +136,5 @@ export function syncBubbleToolbar(view: EditorView): void {
   const info = getSelectedBubble(view);
   if (!info) return;
   const params = normalizeBubbleParams(info.node.attrs as Record<string, unknown>);
-
-  writeField("bubble-body", params.body);
-  writeField("bubble-at", String(Math.round(params.at)));
-  writeField("bubble-width", String(params.width));
-  writeField("bubble-height", String(params.height));
-  // The swatch cannot be empty: white stands for "no fill", which the × sets.
-  writeField("bubble-bg", params.fill || "#ffffff");
-  writeField("bubble-border-style", params.dash);
-  writeField("bubble-border-width", String(params.strokeWidth));
-  writeField("bubble-border-color", params.strokeColor);
-
-  // A rectangle has corners to round; an ellipse has none to offer.
-  showField("bubble-radius-field", params.body !== "ellipse");
-  writeField("bubble-radius", params.body === "ellipse" ? "" : String(params.radius));
+  syncParamsFields(params);
 }
