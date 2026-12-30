@@ -15,6 +15,15 @@ function applyMarkerMeta(tr: any, set: DecorationSet): DecorationSet {
   return set;
 }
 
+/** Tutte le decorazioni da togliere per gli id dati, nell'ordine. */
+function markersForIds(state: any, slotIds: readonly string[]): Decoration[] {
+  const out: Decoration[] = [];
+  for (const slotId of slotIds) {
+    out.push(...decorationsForSlot(state, slotId));
+  }
+  return out;
+}
+
 export interface SuggestionDecoration {
   id: string;
   from: number;
@@ -78,11 +87,7 @@ export function removeSuggestionDecorations(
   const decorations = suggestionsMarkerPluginKey.getState(state);
   if (!decorations) return { tr, removed: [] };
 
-  const toRemove: Decoration[] = [];
-  for (const slotId of slotIds) {
-    toRemove.push(...decorationsForSlot(state, slotId));
-  }
-
+  const toRemove = markersForIds(state, slotIds);
   if (toRemove.length > 0) {
     tr.setMeta(suggestionsMarkerPluginKey, { remove: toRemove });
   }
