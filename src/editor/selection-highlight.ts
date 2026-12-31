@@ -7,6 +7,10 @@ function highlightClass(flash: unknown): string {
   return flash ? "selection-ai flash" : "selection-ai";
 }
 
+function highlightDecoration(from: number, to: number, flash: unknown): Decoration {
+  return Decoration.inline(from, to, { class: highlightClass(flash) });
+}
+
 export const selectionHighlightPlugin = new Plugin({
   key: selectionHighlightPluginKey,
   state: {
@@ -19,9 +23,7 @@ export const selectionHighlightPlugin = new Plugin({
         return DecorationSet.empty;
       }
       if (meta && typeof meta.from === "number") {
-        const deco = Decoration.inline(meta.from, meta.to, {
-          class: highlightClass(meta.flash),
-        });
+        const deco = highlightDecoration(meta.from, meta.to, meta.flash);
         return DecorationSet.create(tr.doc, [deco]);
       }
       return set.map(tr.mapping, tr.doc);
