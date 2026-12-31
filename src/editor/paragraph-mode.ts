@@ -35,12 +35,17 @@ export function setupParagraphMode(onChange: () => void): void {
   setParagraphMode(false);
 }
 
+/** Whether the node is one of the text blocks the Paragraph bar belongs to. */
+function isTextBlockName(name: string): boolean {
+  return TEXT_BLOCKS.includes(name);
+}
+
 /** The DOM block of the caret's paragraph or heading, for the panel anchor. */
 export function textBlockAt(view: EditorView): HTMLElement | null {
   const { $from } = view.state.selection;
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
-    if (!TEXT_BLOCKS.includes(node.type.name)) continue;
+    if (!isTextBlockName(node.type.name)) continue;
     const dom = view.nodeDOM($from.before(depth));
     return dom instanceof HTMLElement ? dom : null;
   }
