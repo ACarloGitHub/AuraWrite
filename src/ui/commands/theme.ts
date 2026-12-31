@@ -10,18 +10,13 @@
  */
 import type { UiCommandBehavior } from "./registry";
 import { stateCommand } from "./click";
-import { themeState } from "./state";
+import { themeState, zoomState } from "./state";
 import { setInputValue } from "./value";
 
 const SLIDER_MIN = 50;
 const SLIDER_MAX = 200;
 const ZOOM_SLIDER = "zoom-slider";
-
-/** The zoom, as the footer writes it. */
-function zoomState(): string {
-  const text = document.getElementById("zoom-level")?.textContent?.trim();
-  return text && text.length > 0 ? text : "unknown";
-}
+const readZoom = zoomState();
 
 const ZOOM_COMMANDS: UiCommandBehavior[] = [
   {
@@ -31,7 +26,7 @@ const ZOOM_COMMANDS: UiCommandBehavior[] = [
       if (!element) throw new Error(`no control with id "${ZOOM_SLIDER}" is in the page`);
       element.click();
     },
-    state: zoomState,
+    state: readZoom,
     set: (value) => {
       const wanted = Number(value);
       if (!Number.isFinite(wanted) || wanted < SLIDER_MIN || wanted > SLIDER_MAX) {
@@ -48,10 +43,10 @@ export const THEME_COMMANDS: UiCommandBehavior[] = [
   ...["theme-light", "theme-dark", "theme-custom"].map((name) =>
     stateCommand(name, themeState()),
   ),
-  ...["btn-zoom-in", "btn-zoom-out"].map((name) => stateCommand(name, zoomState)),
+  ...["btn-zoom-in", "btn-zoom-out"].map((name) => stateCommand(name, readZoom)),
   ...ZOOM_COMMANDS,
   // The View menu's two zoom entries: the same step as the footer's buttons, and
   // easy to point at in a demonstration of the menu.
-  stateCommand("btn-view-zoom-in", zoomState),
-  stateCommand("btn-view-zoom-out", zoomState),
+  stateCommand("btn-view-zoom-in", readZoom),
+  stateCommand("btn-view-zoom-out", readZoom),
 ];
