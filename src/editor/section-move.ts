@@ -22,6 +22,11 @@ function movedSectionText(name: string, move: SectionMove): string {
   return `Moved "${name}" to position ${move.index + 1} of ${move.of} ${move.where}.`;
 }
 
+/** The refusal when the database did not take the move. */
+function notMovedResult(name: string): { ok: false; text: string } {
+  return { ok: false, text: `"${name}" was not moved: the database refused the change.` };
+}
+
 /** Resolve the name and move the section, with the same function the drag calls. */
 export async function moveSection(
   name: string,
@@ -33,9 +38,7 @@ export async function moveSection(
   if (!resolved.ok) return { ok: false, text: resolved.reason };
   const { move } = resolved;
   const done = await persistSectionMove(move);
-  if (!done) {
-    return { ok: false, text: `"${name}" was not moved: the database refused the change.` };
-  }
+  if (!done) return notMovedResult(name);
   // `persistMove` reloads the sections but does not redraw: in the drag the row is
   // already where the pointer left it, so nobody had to. A command has no pointer,
   // and without this the panel keeps showing the old order while the database has
