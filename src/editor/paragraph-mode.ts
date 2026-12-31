@@ -40,14 +40,19 @@ function isTextBlockName(name: string): boolean {
   return TEXT_BLOCKS.includes(name);
 }
 
+/** The DOM element of the block that starts at that position, or null when it is not one. */
+function blockElementAt(view: EditorView, pos: number): HTMLElement | null {
+  const dom = view.nodeDOM(pos);
+  return dom instanceof HTMLElement ? dom : null;
+}
+
 /** The DOM block of the caret's paragraph or heading, for the panel anchor. */
 export function textBlockAt(view: EditorView): HTMLElement | null {
   const { $from } = view.state.selection;
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
     if (!isTextBlockName(node.type.name)) continue;
-    const dom = view.nodeDOM($from.before(depth));
-    return dom instanceof HTMLElement ? dom : null;
+    return blockElementAt(view, $from.before(depth));
   }
   return null;
 }
