@@ -19,7 +19,11 @@ const MENU_BUTTONS = [
   { id: "btn-tools-menu", menuId: "tools-menu" },
 ];
 
-export const MENU_COMMANDS: UiCommandBehavior[] = MENU_BUTTONS.map(({ id, menuId }) => ({
-  name: id,
-  state: visibilityState(menuId, "open", "closed"),
-}));
+/** The command of one menu: its button's name and the state of its dropdown. */
+function menuCommand(id: string, menuId: string): UiCommandBehavior {
+  return { name: id, state: visibilityState(menuId, "open", "closed") };
+}
+
+export const MENU_COMMANDS: UiCommandBehavior[] = MENU_BUTTONS.map(({ id, menuId }) =>
+  menuCommand(id, menuId),
+);
