@@ -23,4 +23,9 @@ export const selectionHighlightPlugin = new Plugin({
       return set.map(tr.mapping, tr.doc);
     },
   },
+  props: {
+    decorations(state) {
+      return selectionHighlightPluginKey.getState(state) ?? DecorationSet.empty;
+    },
+  },
 });
