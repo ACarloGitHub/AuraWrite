@@ -11,6 +11,12 @@
 // ============================================================================
 
 import { Plugin, PluginKey } from "prosemirror-state";
+import type { EditorState } from "prosemirror-state";
+
+function endsWithTable(state: EditorState): boolean {
+  const last = state.doc.lastChild;
+  return Boolean(last && last.type.name === "table");
+}
 
 export function createTrailingBlockPlugin(): Plugin {
   return new Plugin({
@@ -18,8 +24,7 @@ export function createTrailingBlockPlugin(): Plugin {
     appendTransaction(transactions, _oldState, newState) {
       if (!transactions.some((tr) => tr.docChanged)) return null;
 
-      const last = newState.doc.lastChild;
-      if (!last || last.type.name !== "table") return null;
+      if (!endsWithTable(newState)) return null;
 
       const paragraph = newState.schema.nodes.paragraph;
       if (!paragraph) return null;
