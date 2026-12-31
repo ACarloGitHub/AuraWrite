@@ -18,6 +18,16 @@ const SLIDER_MAX = 200;
 const ZOOM_SLIDER = "zoom-slider";
 const readZoom = zoomState();
 
+function zoomSliderValue(value: string | number): number {
+  const wanted = Number(value);
+  if (!Number.isFinite(wanted) || wanted < SLIDER_MIN || wanted > SLIDER_MAX) {
+    throw new Error(
+      `"${ZOOM_SLIDER}" takes a number from ${SLIDER_MIN} to ${SLIDER_MAX}, not "${value}"`,
+    );
+  }
+  return Math.round(wanted);
+}
+
 const ZOOM_COMMANDS: UiCommandBehavior[] = [
   {
     name: ZOOM_SLIDER,
@@ -28,13 +38,7 @@ const ZOOM_COMMANDS: UiCommandBehavior[] = [
     },
     state: readZoom,
     set: (value) => {
-      const wanted = Number(value);
-      if (!Number.isFinite(wanted) || wanted < SLIDER_MIN || wanted > SLIDER_MAX) {
-        throw new Error(
-          `"${ZOOM_SLIDER}" takes a number from ${SLIDER_MIN} to ${SLIDER_MAX}, not "${value}"`,
-        );
-      }
-      setInputValue(ZOOM_SLIDER, Math.round(wanted));
+      setInputValue(ZOOM_SLIDER, zoomSliderValue(value));
     },
   },
 ];
