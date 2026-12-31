@@ -18,17 +18,18 @@ export const CLOSE_ICON =
   '<path d="m9 9 6 6" />' +
   "</svg>";
 
+const CLOSE_BUTTON_SELECTOR =
+  ".modal-close, .aw-layers__close, .color-picker-close, .export-ebook-close, " +
+  ".export-ebook-help-close, .synonym-popup__close, .download-progress-close, " +
+  ".suggestions-panel__toggle, .error-toast-close";
+
 /**
  * Mette il segno dentro i pulsanti di chiusura che non passano dal markup — gli avvisi e
  * le finestre costruite dal codice. Si chiama una volta, dopo che il markup è nel
  * documento: chi crea un pulsante dopo deve usare `CLOSE_ICON` da sé.
  */
 export function applyCloseIcon(root: Document | HTMLElement): void {
-  const pulsanti = root.querySelectorAll<HTMLElement>(
-    ".modal-close, .aw-layers__close, .color-picker-close, .export-ebook-close, " +
-      ".export-ebook-help-close, .synonym-popup__close, .download-progress-close, " +
-      ".suggestions-panel__toggle, .error-toast-close",
-  );
+  const pulsanti = root.querySelectorAll<HTMLElement>(CLOSE_BUTTON_SELECTOR);
   for (const pulsante of Array.from(pulsanti)) {
     if (pulsante.querySelector(".segno-chiudi")) continue;
     pulsante.innerHTML = CLOSE_ICON;
