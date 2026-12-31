@@ -23,6 +23,18 @@ function manualOrders(list: readonly Project[], moved: Project, index: number): 
   return rest.map((project, i) => [project.id, i]);
 }
 
+/** Write the manual order and read the projects back; false when the database refuses. */
+async function writeManualOrder(orders: [string, number][]): Promise<boolean> {
+  try {
+    await updateProjectsOrder(orders);
+    setProjects(await getProjects());
+    return true;
+  } catch (e) {
+    console.error("[projects] saving the manual order failed:", e);
+    return false;
+  }
+}
+
 /** Resolve the name and move the project in the manual order. */
 export async function moveProject(name: string, position: number): Promise<{ ok: boolean; text: string }> {
   const resolved = resolveProjectMove(projects, name, position);
@@ -31,11 +43,7 @@ export async function moveProject(name: string, position: number): Promise<{ ok:
   const moved = projects.find((project) => project.id === move.id);
   if (!moved) return { ok: false, text: `No project is named "${name}".` };
   const orders = manualOrders(projects, moved, move.index);
-  try {
-    await updateProjectsOrder(orders);
-    setProjects(await getProjects());
-  } catch (e) {
-    console.error("[projects] saving the manual order failed:", e);
+  if (!(await writeManualOrder(orders))) {
     return { ok: false, text: `"${name}" was not moved: the database refused the change.` };
   }
   // Come il trascinamento: senza l'ordine Manuale la posizione scritta non si
