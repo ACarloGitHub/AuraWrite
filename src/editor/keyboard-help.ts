@@ -1,3 +1,8 @@
+/** Hides the keyboard shortcuts modal. */
+function hideHelpModal(modal: HTMLElement): void {
+  modal.classList.add("hidden");
+}
+
 export function initKeyboardHelp(): void {
   const btnHelp = document.getElementById("btn-keyboard-help");
   const modal = document.getElementById("keyboard-help-modal");
@@ -11,11 +16,11 @@ export function initKeyboardHelp(): void {
   });
 
   btnClose?.addEventListener("click", () => {
-    modal.classList.add("hidden");
+    hideHelpModal(modal);
   });
 
   overlay?.addEventListener("click", () => {
-    modal.classList.add("hidden");
+    hideHelpModal(modal);
   });
 
   // Escape closes the modal. The "?" key no longer opens it: the dedicated
@@ -23,7 +28,7 @@ export function initKeyboardHelp(): void {
   // list, so typing a question mark while writing no longer triggers it.
   document.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Escape" && !modal.classList.contains("hidden")) {
-      modal.classList.add("hidden");
+      hideHelpModal(modal);
     }
   });
 }
