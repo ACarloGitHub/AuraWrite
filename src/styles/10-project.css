@@ -158,7 +158,7 @@
 
 /* La maniglia dei progetti: nascosta, compare solo in ordine manuale. Il
    trascinamento esiste solo lì, perché altrove il ridisegno lo annullerebbe. */
-.drag-handle-project {
+.projects-list .drag-handle-project {
   display: none;
 }
 
