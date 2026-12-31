@@ -46,11 +46,9 @@ export function pressedState(id: string): () => string {
  * Le due parole sono quelle dell'interfaccia (selected / not selected).
  */
 export function selectedState(id: string): () => string {
-  return () => {
-    const control = document.getElementById(id);
-    if (!control) return "not in the page";
-    return control.getAttribute("aria-selected") === "true" ? "selected" : "not selected";
-  };
+  return elementState(id, (element) =>
+    element.getAttribute("aria-selected") === "true" ? "selected" : "not selected",
+  );
 }
 
 /** The zoom, as the footer writes it (`130%`). */
