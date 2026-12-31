@@ -27,6 +27,11 @@ function closeButtons(root: Document | HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(CLOSE_BUTTON_SELECTOR));
 }
 
+function paintCloseIcon(pulsante: HTMLElement): void {
+  if (pulsante.querySelector(".segno-chiudi")) return;
+  pulsante.innerHTML = CLOSE_ICON;
+}
+
 /**
  * Mette il segno dentro i pulsanti di chiusura che non passano dal markup — gli avvisi e
  * le finestre costruite dal codice. Si chiama una volta, dopo che il markup è nel
@@ -34,7 +39,6 @@ function closeButtons(root: Document | HTMLElement): HTMLElement[] {
  */
 export function applyCloseIcon(root: Document | HTMLElement): void {
   for (const pulsante of closeButtons(root)) {
-    if (pulsante.querySelector(".segno-chiudi")) continue;
-    pulsante.innerHTML = CLOSE_ICON;
+    paintCloseIcon(pulsante);
   }
 }
