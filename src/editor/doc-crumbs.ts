@@ -18,6 +18,10 @@
 
 const SEPARATORE = " › ";
 
+function cleanParts(parti: string[] | null): string[] {
+  return (parti ?? []).map((parte) => parte.trim()).filter(Boolean);
+}
+
 /**
  * Scrive le briciole. `parti` è il percorso dalla radice al documento aperto:
  * l'ultima è il documento e va in grassetto. `null` (o vuoto) le svuota.
@@ -26,7 +30,7 @@ export function writeDocumentCrumbs(parti: string[] | null): void {
   const crumbs = document.getElementById("doc-crumbs");
   if (!crumbs) return;
   crumbs.textContent = "";
-  const pulite = (parti ?? []).map((parte) => parte.trim()).filter(Boolean);
+  const pulite = cleanParts(parti);
   if (pulite.length === 0) return;
   pulite.forEach((parte, indice) => {
     if (indice > 0) crumbs.append(SEPARATORE);
