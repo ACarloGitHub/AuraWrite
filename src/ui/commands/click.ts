@@ -11,15 +11,18 @@ import type { UiCommandBehavior } from "./registry";
 import { pressedState } from "./state";
 import { setInputValue, type WritableField } from "./value";
 
+/** Focus a field by id; throws when the control is not in the page. */
+function focusField(name: string): void {
+  const element = document.getElementById(name);
+  if (!element) throw new Error(`no control with id "${name}" is in the page`);
+  element.focus();
+}
+
 /** The generic behavior of a field: focus, write the value, read it back. */
 export function fieldCommand(name: string): UiCommandBehavior {
   return {
     name,
-    run: () => {
-      const element = document.getElementById(name);
-      if (!element) throw new Error(`no control with id "${name}" is in the page`);
-      (element as HTMLElement).focus();
-    },
+    run: () => focusField(name),
     set: (value) => setInputValue(name, value),
     state: () => {
       const field = document.getElementById(name) as WritableField | null;
