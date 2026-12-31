@@ -5,29 +5,34 @@
 
 type SaveFilter = { name: string; extensions: string[] };
 
+/** A save filter: the name the dialog shows and the extensions it accepts. */
+function saveFilter(name: string, extensions: string[]): SaveFilter {
+  return { name, extensions };
+}
+
 /** Save As filters (system dialog) for the formats CodeMirror supports. */
 export const CODEMIRROR_FILTERS: SaveFilter[] = [
-  { name: "HTML", extensions: ["html", "htm"] },
-  { name: "XML / XHTML / SVG", extensions: ["xml", "xhtml", "svg"] },
-  { name: "CSS", extensions: ["css"] },
-  { name: "Less", extensions: ["less"] },
-  { name: "Sass / SCSS", extensions: ["scss", "sass"] },
-  { name: "JavaScript / TypeScript", extensions: ["js", "mjs", "cjs", "jsx", "ts", "tsx"] },
-  { name: "JSON", extensions: ["json"] },
-  { name: "Markdown", extensions: ["md", "markdown"] },
-  { name: "YAML", extensions: ["yaml", "yml"] },
-  { name: "Python", extensions: ["py"] },
-  { name: "SQL", extensions: ["sql"] },
-  { name: "Java", extensions: ["java"] },
-  { name: "C / C++", extensions: ["c", "cc", "cpp", "cxx", "h", "hh", "hpp", "hxx"] },
-  { name: "Rust", extensions: ["rs"] },
-  { name: "Go", extensions: ["go"] },
-  { name: "PHP", extensions: ["php"] },
-  { name: "WebAssembly", extensions: ["wast", "wat"] },
-  { name: "Vue", extensions: ["vue"] },
-  { name: "Liquid", extensions: ["liquid"] },
-  { name: "Jinja", extensions: ["jinja", "j2"] },
-  { name: "Plain Text", extensions: ["txt"] },
+  saveFilter("HTML", ["html", "htm"]),
+  saveFilter("XML / XHTML / SVG", ["xml", "xhtml", "svg"]),
+  saveFilter("CSS", ["css"]),
+  saveFilter("Less", ["less"]),
+  saveFilter("Sass / SCSS", ["scss", "sass"]),
+  saveFilter("JavaScript / TypeScript", ["js", "mjs", "cjs", "jsx", "ts", "tsx"]),
+  saveFilter("JSON", ["json"]),
+  saveFilter("Markdown", ["md", "markdown"]),
+  saveFilter("YAML", ["yaml", "yml"]),
+  saveFilter("Python", ["py"]),
+  saveFilter("SQL", ["sql"]),
+  saveFilter("Java", ["java"]),
+  saveFilter("C / C++", ["c", "cc", "cpp", "cxx", "h", "hh", "hpp", "hxx"]),
+  saveFilter("Rust", ["rs"]),
+  saveFilter("Go", ["go"]),
+  saveFilter("PHP", ["php"]),
+  saveFilter("WebAssembly", ["wast", "wat"]),
+  saveFilter("Vue", ["vue"]),
+  saveFilter("Liquid", ["liquid"]),
+  saveFilter("Jinja", ["jinja", "j2"]),
+  saveFilter("Plain Text", ["txt"]),
 ];
 
 /**
