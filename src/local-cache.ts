@@ -9,11 +9,15 @@
  * One home on purpose: a change in how the labels are built is now one edit, and
  * the three places cannot drift apart.
  */
-export function removeKeysWithPrefix(prefix: string): void {
-  const keysToRemove: string[] = [];
+function keysWithPrefix(prefix: string): string[] {
+  const keys: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && key.startsWith(prefix)) keysToRemove.push(key);
+    if (key && key.startsWith(prefix)) keys.push(key);
   }
-  keysToRemove.forEach((key) => localStorage.removeItem(key));
+  return keys;
+}
+
+export function removeKeysWithPrefix(prefix: string): void {
+  keysWithPrefix(prefix).forEach((key) => localStorage.removeItem(key));
 }
