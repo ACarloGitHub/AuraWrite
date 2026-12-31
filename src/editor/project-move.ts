@@ -9,9 +9,19 @@
 // ============================================================================
 
 import { getProjects, updateProjectsOrder } from "../database/db";
+import type { Project } from "../types/database";
 import { projects, setProjects } from "./project-state";
 import { setProjectSortMode, resolveProjectMove } from "./project-order";
 import { renderProjectsList } from "./project-render";
+
+/** The [id, order] pairs with the moved project at `index`, the rest by order_index. */
+function manualOrders(list: readonly Project[], moved: Project, index: number): [string, number][] {
+  const rest = list
+    .filter((project) => project.id !== moved.id)
+    .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+  rest.splice(index, 0, moved);
+  return rest.map((project, i) => [project.id, i]);
+}
 
 /** Resolve the name and move the project in the manual order. */
 export async function moveProject(name: string, position: number): Promise<{ ok: boolean; text: string }> {
@@ -20,11 +30,7 @@ export async function moveProject(name: string, position: number): Promise<{ ok:
   const { move } = resolved;
   const moved = projects.find((project) => project.id === move.id);
   if (!moved) return { ok: false, text: `No project is named "${name}".` };
-  const rest = projects
-    .filter((project) => project.id !== move.id)
-    .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
-  rest.splice(move.index, 0, moved);
-  const orders: [string, number][] = rest.map((project, i) => [project.id, i]);
+  const orders = manualOrders(projects, moved, move.index);
   try {
     await updateProjectsOrder(orders);
     setProjects(await getProjects());
