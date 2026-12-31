@@ -10,6 +10,8 @@
  * No second copy: nothing writes a state class. A control that can be on gets its
  * `aria-pressed="false"` in the markup and this function flips it.
  */
+const PRESSED_ATTRIBUTE = "aria-pressed";
+
 export function setPressed(control: Element | null, on: boolean): void {
-  control?.setAttribute("aria-pressed", String(on));
+  control?.setAttribute(PRESSED_ATTRIBUTE, String(on));
 }
