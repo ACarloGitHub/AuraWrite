@@ -36,11 +36,9 @@ export function themeState(): () => string {
  * words are the interface's own (on/off), not a promise that something ran.
  */
 export function pressedState(id: string): () => string {
-  return () => {
-    const control = document.getElementById(id);
-    if (!control) return "not in the page";
-    return control.getAttribute("aria-pressed") === "true" ? "on" : "off";
-  };
+  return elementState(id, (element) =>
+    element.getAttribute("aria-pressed") === "true" ? "on" : "off",
+  );
 }
 
 /**
