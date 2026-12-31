@@ -28,6 +28,17 @@ function boldCrumb(parte: string): HTMLElement {
   return forte;
 }
 
+function paintCrumbs(crumbs: HTMLElement, parts: readonly string[]): void {
+  parts.forEach((parte, indice) => {
+    if (indice > 0) crumbs.append(SEPARATORE);
+    if (indice === parts.length - 1) {
+      crumbs.append(boldCrumb(parte));
+    } else {
+      crumbs.append(parte);
+    }
+  });
+}
+
 /**
  * Scrive le briciole. `parti` è il percorso dalla radice al documento aperto:
  * l'ultima è il documento e va in grassetto. `null` (o vuoto) le svuota.
@@ -38,12 +49,5 @@ export function writeDocumentCrumbs(parti: string[] | null): void {
   crumbs.textContent = "";
   const pulite = cleanParts(parti);
   if (pulite.length === 0) return;
-  pulite.forEach((parte, indice) => {
-    if (indice > 0) crumbs.append(SEPARATORE);
-    if (indice === pulite.length - 1) {
-      crumbs.append(boldCrumb(parte));
-    } else {
-      crumbs.append(parte);
-    }
-  });
+  paintCrumbs(crumbs, pulite);
 }
