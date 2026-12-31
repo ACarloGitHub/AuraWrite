@@ -61,8 +61,12 @@ function languageOptionOf(tag: string): LanguageOption {
   return { tag, name: languageName(tag) };
 }
 
+/** Order the picker by the English name the person reads. */
+function compareLanguageNames(a: LanguageOption, b: LanguageOption): number {
+  return a.name.localeCompare(b.name, "en");
+}
+
 /** Every language, named and sorted the way a picker shows them. */
 export function languageOptions(): LanguageOption[] {
-  return LANGUAGE_TAGS.map((tag) => languageOptionOf(tag))
-    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+  return LANGUAGE_TAGS.map((tag) => languageOptionOf(tag)).sort(compareLanguageNames);
 }
