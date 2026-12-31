@@ -9,13 +9,17 @@
  * One home on purpose: a change in how the labels are built is now one edit, and
  * the three places cannot drift apart.
  */
-function keysWithPrefix(prefix: string): string[] {
+function storageKeys(): string[] {
   const keys: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && key.startsWith(prefix)) keys.push(key);
+    if (key) keys.push(key);
   }
   return keys;
+}
+
+function keysWithPrefix(prefix: string): string[] {
+  return storageKeys().filter((key) => key.startsWith(prefix));
 }
 
 export function removeKeysWithPrefix(prefix: string): void {
