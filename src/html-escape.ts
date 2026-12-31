@@ -23,8 +23,13 @@ const ENTITIES: Record<string, string> = {
   "'": "&#039;",
 };
 
+/** The entity for one of the five characters the pattern matches. */
+function escapeChar(character: string): string {
+  return ENTITIES[character] as string;
+}
+
 export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ENTITIES[c] as string);
+  return text.replace(/[&<>"']/g, escapeChar);
 }
 
 export function escapeAttr(text: string): string {
