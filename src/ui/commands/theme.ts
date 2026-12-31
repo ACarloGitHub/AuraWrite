@@ -15,6 +15,7 @@ import { setInputValue } from "./value";
 
 const SLIDER_MIN = 50;
 const SLIDER_MAX = 200;
+const ZOOM_SLIDER = "zoom-slider";
 
 /** The zoom, as the footer writes it. */
 function zoomState(): string {
@@ -24,10 +25,10 @@ function zoomState(): string {
 
 const ZOOM_COMMANDS: UiCommandBehavior[] = [
   {
-    name: "zoom-slider",
+    name: ZOOM_SLIDER,
     run: () => {
-      const element = document.getElementById("zoom-slider") as HTMLInputElement | null;
-      if (!element) throw new Error('no control with id "zoom-slider" is in the page');
+      const element = document.getElementById(ZOOM_SLIDER) as HTMLInputElement | null;
+      if (!element) throw new Error(`no control with id "${ZOOM_SLIDER}" is in the page`);
       element.click();
     },
     state: zoomState,
@@ -35,10 +36,10 @@ const ZOOM_COMMANDS: UiCommandBehavior[] = [
       const wanted = Number(value);
       if (!Number.isFinite(wanted) || wanted < SLIDER_MIN || wanted > SLIDER_MAX) {
         throw new Error(
-          `"zoom-slider" takes a number from ${SLIDER_MIN} to ${SLIDER_MAX}, not "${value}"`,
+          `"${ZOOM_SLIDER}" takes a number from ${SLIDER_MIN} to ${SLIDER_MAX}, not "${value}"`,
         );
       }
-      setInputValue("zoom-slider", Math.round(wanted));
+      setInputValue(ZOOM_SLIDER, Math.round(wanted));
     },
   },
 ];
