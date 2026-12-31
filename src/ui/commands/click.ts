@@ -18,20 +18,23 @@ function focusField(name: string): void {
   element.focus();
 }
 
+/** What a field says now: checked/unchecked, empty, or its value. */
+function fieldStateOf(name: string): string {
+  const field = document.getElementById(name) as WritableField | null;
+  if (!field) return "not in the page";
+  if (field instanceof HTMLInputElement && field.type === "checkbox") {
+    return field.checked ? "checked" : "unchecked";
+  }
+  return field.value === "" ? "empty" : field.value;
+}
+
 /** The generic behavior of a field: focus, write the value, read it back. */
 export function fieldCommand(name: string): UiCommandBehavior {
   return {
     name,
     run: () => focusField(name),
     set: (value) => setInputValue(name, value),
-    state: () => {
-      const field = document.getElementById(name) as WritableField | null;
-      if (!field) return "not in the page";
-      if (field instanceof HTMLInputElement && field.type === "checkbox") {
-        return field.checked ? "checked" : "unchecked";
-      }
-      return field.value === "" ? "empty" : field.value;
-    },
+    state: () => fieldStateOf(name),
   };
 }
 
