@@ -8,12 +8,17 @@ const KB = 1024;
 const MB = KB * 1024;
 const GB = MB * 1024;
 
+/** A scaled value with its unit and fixed decimals. */
+function formatScaled(value: number, size: number, decimals: number, unit: string): string {
+  return `${(value / size).toFixed(decimals)} ${unit}`;
+}
+
 /** Format a byte count as a human-readable string (B / KB / MB / GB). */
 export function formatBytes(n: number): string {
   if (n < KB) return `${n} B`;
-  if (n < MB) return `${(n / KB).toFixed(1)} KB`;
-  if (n < GB) return `${(n / MB).toFixed(1)} MB`;
-  return `${(n / GB).toFixed(2)} GB`;
+  if (n < MB) return formatScaled(n, KB, 1, "KB");
+  if (n < GB) return formatScaled(n, MB, 1, "MB");
+  return formatScaled(n, GB, 2, "GB");
 }
 
 /**
