@@ -1,3 +1,8 @@
+/** Shows the keyboard shortcuts modal. */
+function showHelpModal(modal: HTMLElement): void {
+  modal.classList.remove("hidden");
+}
+
 /** Hides the keyboard shortcuts modal. */
 function hideHelpModal(modal: HTMLElement): void {
   modal.classList.add("hidden");
@@ -12,7 +17,7 @@ export function initKeyboardHelp(): void {
   if (!btnHelp || !modal) return;
 
   btnHelp.addEventListener("click", () => {
-    modal.classList.remove("hidden");
+    showHelpModal(modal);
   });
 
   btnClose?.addEventListener("click", () => {
