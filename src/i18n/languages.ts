@@ -56,8 +56,13 @@ export function languageName(tag: string): string {
   return knownLanguageName(baseTag(tag)) ?? tag;
 }
 
+/** One option of the picker: the tag and the name the platform gives it. */
+function languageOptionOf(tag: string): LanguageOption {
+  return { tag, name: languageName(tag) };
+}
+
 /** Every language, named and sorted the way a picker shows them. */
 export function languageOptions(): LanguageOption[] {
-  return LANGUAGE_TAGS.map((tag) => ({ tag, name: languageName(tag) }))
+  return LANGUAGE_TAGS.map((tag) => languageOptionOf(tag))
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
