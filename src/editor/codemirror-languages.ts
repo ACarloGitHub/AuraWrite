@@ -3,8 +3,10 @@
 // Data-only module (no CodeMirror import) so it can be required from anywhere
 // without pulling the editor into the initial bundle.
 
+type SaveFilter = { name: string; extensions: string[] };
+
 /** Save As filters (system dialog) for the formats CodeMirror supports. */
-export const CODEMIRROR_FILTERS: { name: string; extensions: string[] }[] = [
+export const CODEMIRROR_FILTERS: SaveFilter[] = [
   { name: "HTML", extensions: ["html", "htm"] },
   { name: "XML / XHTML / SVG", extensions: ["xml", "xhtml", "svg"] },
   { name: "CSS", extensions: ["css"] },
