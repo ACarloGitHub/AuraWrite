@@ -44,7 +44,12 @@ const PRESSED: readonly string[] = [
   "find-word",
 ];
 
+/** The pressed buttons of the rows: each reads back its `aria-pressed`. */
+function pressedBehaviors(names: readonly string[]): UiCommandBehavior[] {
+  return names.map(pressedCommand);
+}
+
 export const ROWS_COMMANDS: UiCommandBehavior[] = [
   ...fieldCommands(FIELDS),
-  ...PRESSED.map(pressedCommand),
+  ...pressedBehaviors(PRESSED),
 ];
