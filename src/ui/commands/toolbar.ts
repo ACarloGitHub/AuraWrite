@@ -55,7 +55,12 @@ function pressedBehaviors(names: readonly string[]): UiCommandBehavior[] {
   return names.map(pressedCommand);
 }
 
-export const TOOLBAR_COMMANDS: UiCommandBehavior[] = [
-  ...fieldCommands(FIELDS),
-  ...pressedBehaviors(PRESSED),
-];
+/** The first bar's behaviors: the fields that take a value, then the pressed buttons. */
+function toolbarCommands(
+  fields: readonly string[],
+  pressed: readonly string[],
+): UiCommandBehavior[] {
+  return [...fieldCommands(fields), ...pressedBehaviors(pressed)];
+}
+
+export const TOOLBAR_COMMANDS: UiCommandBehavior[] = toolbarCommands(FIELDS, PRESSED);
