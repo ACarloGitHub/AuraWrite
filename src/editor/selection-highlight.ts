@@ -1,4 +1,5 @@
 import { Plugin, PluginKey } from "prosemirror-state";
+import type { Transaction } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
 
 export const selectionHighlightPluginKey = new PluginKey("selectionHighlight");
@@ -11,6 +12,17 @@ function highlightDecoration(from: number, to: number, flash: unknown): Decorati
   return Decoration.inline(from, to, { class: highlightClass(flash) });
 }
 
+function selectionSetFor(tr: Transaction, set: DecorationSet, meta: unknown): DecorationSet {
+  if (meta === "clear") {
+    return DecorationSet.empty;
+  }
+  if (meta && typeof (meta as { from?: unknown }).from === "number") {
+    const { from, to, flash } = meta as { from: number; to: number; flash?: unknown };
+    return DecorationSet.create(tr.doc, [highlightDecoration(from, to, flash)]);
+  }
+  return set.map(tr.mapping, tr.doc);
+}
+
 export const selectionHighlightPlugin = new Plugin({
   key: selectionHighlightPluginKey,
   state: {
@@ -18,15 +30,7 @@ export const selectionHighlightPlugin = new Plugin({
       return DecorationSet.empty;
     },
     apply(tr, set, _oldState, _newState): DecorationSet {
-      const meta = tr.getMeta(selectionHighlightPluginKey);
-      if (meta === "clear") {
-        return DecorationSet.empty;
-      }
-      if (meta && typeof meta.from === "number") {
-        const deco = highlightDecoration(meta.from, meta.to, meta.flash);
-        return DecorationSet.create(tr.doc, [deco]);
-      }
-      return set.map(tr.mapping, tr.doc);
+      return selectionSetFor(tr, set, tr.getMeta(selectionHighlightPluginKey));
     },
   },
   props: {
