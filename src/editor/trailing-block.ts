@@ -11,7 +11,7 @@
 // ============================================================================
 
 import { Plugin, PluginKey } from "prosemirror-state";
-import type { EditorState } from "prosemirror-state";
+import type { EditorState, Transaction } from "prosemirror-state";
 import type { NodeType } from "prosemirror-model";
 
 function endsWithTable(state: EditorState): boolean {
@@ -21,6 +21,10 @@ function endsWithTable(state: EditorState): boolean {
 
 function paragraphNodeOf(state: EditorState): NodeType | null {
   return state.schema.nodes.paragraph ?? null;
+}
+
+function appendTrailingParagraph(state: EditorState, paragraph: NodeType): Transaction {
+  return state.tr.insert(state.doc.content.size, paragraph.create());
 }
 
 export function createTrailingBlockPlugin(): Plugin {
@@ -34,7 +38,7 @@ export function createTrailingBlockPlugin(): Plugin {
       const paragraph = paragraphNodeOf(newState);
       if (!paragraph) return null;
 
-      return newState.tr.insert(newState.doc.content.size, paragraph.create());
+      return appendTrailingParagraph(newState, paragraph);
     },
   });
 }
