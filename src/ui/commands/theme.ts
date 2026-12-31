@@ -28,8 +28,8 @@ function zoomSliderValue(value: string | number): number {
   return Math.round(wanted);
 }
 
-const ZOOM_COMMANDS: UiCommandBehavior[] = [
-  {
+function zoomSliderCommand(): UiCommandBehavior {
+  return {
     name: ZOOM_SLIDER,
     run: () => {
       const element = document.getElementById(ZOOM_SLIDER) as HTMLInputElement | null;
@@ -40,15 +40,15 @@ const ZOOM_COMMANDS: UiCommandBehavior[] = [
     set: (value) => {
       setInputValue(ZOOM_SLIDER, zoomSliderValue(value));
     },
-  },
-];
+  };
+}
 
 export const THEME_COMMANDS: UiCommandBehavior[] = [
   ...["theme-light", "theme-dark", "theme-custom"].map((name) =>
     stateCommand(name, themeState()),
   ),
   ...["btn-zoom-in", "btn-zoom-out"].map((name) => stateCommand(name, readZoom)),
-  ...ZOOM_COMMANDS,
+  zoomSliderCommand(),
   // The View menu's two zoom entries: the same step as the footer's buttons, and
   // easy to point at in a demonstration of the menu.
   stateCommand("btn-view-zoom-in", readZoom),
