@@ -50,7 +50,12 @@ const PRESSED: readonly string[] = [
   "btn-underline",
 ];
 
+/** The pressed buttons of the first bar: each reads back its `aria-pressed`. */
+function pressedBehaviors(names: readonly string[]): UiCommandBehavior[] {
+  return names.map(pressedCommand);
+}
+
 export const TOOLBAR_COMMANDS: UiCommandBehavior[] = [
   ...fieldCommands(FIELDS),
-  ...PRESSED.map(pressedCommand),
+  ...pressedBehaviors(PRESSED),
 ];
