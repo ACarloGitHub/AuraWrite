@@ -22,6 +22,12 @@ function cleanParts(parti: string[] | null): string[] {
   return (parti ?? []).map((parte) => parte.trim()).filter(Boolean);
 }
 
+function boldCrumb(parte: string): HTMLElement {
+  const forte = document.createElement("b");
+  forte.textContent = parte;
+  return forte;
+}
+
 /**
  * Scrive le briciole. `parti` è il percorso dalla radice al documento aperto:
  * l'ultima è il documento e va in grassetto. `null` (o vuoto) le svuota.
@@ -35,9 +41,7 @@ export function writeDocumentCrumbs(parti: string[] | null): void {
   pulite.forEach((parte, indice) => {
     if (indice > 0) crumbs.append(SEPARATORE);
     if (indice === pulite.length - 1) {
-      const forte = document.createElement("b");
-      forte.textContent = parte;
-      crumbs.append(forte);
+      crumbs.append(boldCrumb(parte));
     } else {
       crumbs.append(parte);
     }
