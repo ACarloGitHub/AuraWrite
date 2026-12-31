@@ -10,9 +10,9 @@
 // `openHTML`). The plan for PDF and ODT lives in the wiki:
 // `wiki/todo/_priorita-5.md`, section "Canale PDF + multimedia".
 
-export * from "./markdown";
-export * from "./txt";
-export * from "./html";
-export * from "./docx";
-export * from "./odt";
-export * from "./pdf";
+export { toMarkdown, toMarkdownWithRewrites, fromMarkdown } from "./markdown";
+export { toPlainText, fromPlainText } from "./txt";
+export { toHTML, imageToDataUri, embedImagesInDom } from "./html";
+export { fromDocx, toDocx, Packer, fromMarkdownToDocx } from "./docx";
+export { toOdt, fromOdt } from "./odt";
+export { fromPDF, toPDF } from "./pdf";
