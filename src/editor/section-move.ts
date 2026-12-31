@@ -17,6 +17,11 @@ function persistSectionMove(move: SectionMove): Promise<boolean> {
   return persistMove(move.id, move.parentId, move.index);
 }
 
+/** The answer for a move that happened: position, total and where. */
+function movedSectionText(name: string, move: SectionMove): string {
+  return `Moved "${name}" to position ${move.index + 1} of ${move.of} ${move.where}.`;
+}
+
 /** Resolve the name and move the section, with the same function the drag calls. */
 export async function moveSection(
   name: string,
@@ -36,8 +41,5 @@ export async function moveSection(
   // and without this the panel keeps showing the old order while the database has
   // the new one.
   renderProjectsList();
-  return {
-    ok: true,
-    text: `Moved "${name}" to position ${move.index + 1} of ${move.of} ${move.where}.`,
-  };
+  return { ok: true, text: movedSectionText(name, move) };
 }
