@@ -6,17 +6,24 @@
  * invents. These readers look at the same place the interface looks at.
  */
 
+/** Reads an element by id, or says it is not in the page; the reader gets the element. */
+function elementState(id: string, read: (element: HTMLElement) => string): () => string {
+  return () => {
+    const element = document.getElementById(id);
+    if (!element) return "not in the page";
+    return read(element);
+  };
+}
+
 /** A panel or a window: the `hidden` class is the truth of whether it is on screen. */
 export function visibilityState(
   id: string,
   shownWord = "open",
   hiddenWord = "closed",
 ): () => string {
-  return () => {
-    const element = document.getElementById(id);
-    if (!element) return "not in the page";
-    return element.classList.contains("hidden") ? hiddenWord : shownWord;
-  };
+  return elementState(id, (element) =>
+    element.classList.contains("hidden") ? hiddenWord : shownWord,
+  );
 }
 
 /** The document's `data-theme`: absent means the light theme. */
