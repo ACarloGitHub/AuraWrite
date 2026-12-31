@@ -3,6 +3,10 @@ import { Decoration, DecorationSet } from "prosemirror-view";
 
 export const selectionHighlightPluginKey = new PluginKey("selectionHighlight");
 
+function highlightClass(flash: unknown): string {
+  return flash ? "selection-ai flash" : "selection-ai";
+}
+
 export const selectionHighlightPlugin = new Plugin({
   key: selectionHighlightPluginKey,
   state: {
@@ -16,7 +20,7 @@ export const selectionHighlightPlugin = new Plugin({
       }
       if (meta && typeof meta.from === "number") {
         const deco = Decoration.inline(meta.from, meta.to, {
-          class: meta.flash ? "selection-ai flash" : "selection-ai",
+          class: highlightClass(meta.flash),
         });
         return DecorationSet.create(tr.doc, [deco]);
       }
