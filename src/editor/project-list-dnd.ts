@@ -12,6 +12,13 @@ import { setProjects } from "./project-state";
 import { setProjectSortMode } from "./project-order";
 import { renderProjectsList } from "./project-render";
 
+/** The order the drag left in the list: the rows with an id, numbered from zero. */
+function projectOrderOf(listEl: HTMLElement): [string, number][] {
+  return Array.from(listEl.querySelectorAll<HTMLElement>(".project-item"))
+    .filter((el) => !!el.dataset.id)
+    .map((el, i) => [el.dataset.id!, i] as [string, number]);
+}
+
 export function initProjectListSortable(listEl: HTMLElement): void {
   new Sortable(listEl, {
     animation: 200,
@@ -22,11 +29,7 @@ export function initProjectListSortable(listEl: HTMLElement): void {
     dragClass: "sortable-drag",
     forceFallback: true,
     onEnd: async () => {
-      const order: [string, number][] = Array.from(
-        listEl.querySelectorAll<HTMLElement>(".project-item")
-      )
-        .filter((el) => !!el.dataset.id)
-        .map((el, i) => [el.dataset.id!, i] as [string, number]);
+      const order = projectOrderOf(listEl);
 
       if (order.length === 0) return;
       try {
