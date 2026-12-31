@@ -15,6 +15,18 @@ function elementState(id: string, read: (element: HTMLElement) => string): () =>
   };
 }
 
+/** Reads one attribute of a control as one of two words: `"true"` is the first. */
+function attributeState(
+  id: string,
+  attribute: string,
+  trueWord: string,
+  falseWord: string,
+): () => string {
+  return elementState(id, (element) =>
+    element.getAttribute(attribute) === "true" ? trueWord : falseWord,
+  );
+}
+
 /** A panel or a window: the `hidden` class is the truth of whether it is on screen. */
 export function visibilityState(
   id: string,
@@ -36,9 +48,7 @@ export function themeState(): () => string {
  * words are the interface's own (on/off), not a promise that something ran.
  */
 export function pressedState(id: string): () => string {
-  return elementState(id, (element) =>
-    element.getAttribute("aria-pressed") === "true" ? "on" : "off",
-  );
+  return attributeState(id, "aria-pressed", "on", "off");
 }
 
 /**
@@ -46,9 +56,7 @@ export function pressedState(id: string): () => string {
  * Le due parole sono quelle dell'interfaccia (selected / not selected).
  */
 export function selectedState(id: string): () => string {
-  return elementState(id, (element) =>
-    element.getAttribute("aria-selected") === "true" ? "selected" : "not selected",
-  );
+  return attributeState(id, "aria-selected", "selected", "not selected");
 }
 
 /** The zoom, as the footer writes it (`130%`). */
