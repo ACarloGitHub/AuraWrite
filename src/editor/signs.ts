@@ -27,7 +27,12 @@ export const SIGNS = {
 
 export type SignName = keyof typeof SIGNS;
 
+/** One sign's markup wrapped in the toolbar icon frame. */
+function iconSvg(inner: string): string {
+  return `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${inner}</svg>`;
+}
+
 /** One row sign as a toolbar icon. */
 export function sign(name: SignName): string {
-  return `<svg class="toolbar__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SIGNS[name]}</svg>`;
+  return iconSvg(SIGNS[name]);
 }
