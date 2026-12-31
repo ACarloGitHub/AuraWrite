@@ -11,6 +11,8 @@
  * inspection, but all code access goes through these typed functions.
  */
 
+const LOADING_KEY = "__aurawrite_loading";
+
 type LoadingWindow = Window & { __aurawrite_loading?: boolean };
 
 function loadingWindow(): LoadingWindow {
@@ -18,9 +20,9 @@ function loadingWindow(): LoadingWindow {
 }
 
 export function setLoading(val: boolean): void {
-  loadingWindow().__aurawrite_loading = val;
+  loadingWindow()[LOADING_KEY] = val;
 }
 
 export function isLoading(): boolean {
-  return loadingWindow().__aurawrite_loading === true;
+  return loadingWindow()[LOADING_KEY] === true;
 }
