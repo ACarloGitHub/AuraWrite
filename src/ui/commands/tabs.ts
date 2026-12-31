@@ -12,6 +12,9 @@ import { selectedState } from "./state";
 
 const TABS: readonly string[] = ["tab-home", "tab-insert", "tab-layout", "tab-view"];
 
-export const TAB_COMMANDS: UiCommandBehavior[] = TABS.map((name) =>
-  ({ name, state: selectedState(name) }),
-);
+/** The behavior of one toolbar tab: its state is read from `aria-selected`. */
+function tabCommand(name: string): UiCommandBehavior {
+  return { name, state: selectedState(name) };
+}
+
+export const TAB_COMMANDS: UiCommandBehavior[] = TABS.map((name) => tabCommand(name));
