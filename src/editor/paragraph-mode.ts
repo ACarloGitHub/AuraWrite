@@ -10,10 +10,12 @@ import type { EditorView } from "prosemirror-view";
 import { setPressed } from "../ui/pressed";
 
 const TEXT_BLOCKS = ["paragraph", "heading"];
+/** The Paragraph button of the first bar: its `aria-pressed` is the mode. */
+const PARAGRAPH_BUTTON = "btn-spacing";
 let open = false;
 
 function button(): HTMLButtonElement | null {
-  return document.getElementById("btn-spacing") as HTMLButtonElement | null;
+  return document.getElementById(PARAGRAPH_BUTTON) as HTMLButtonElement | null;
 }
 
 export function isParagraphMode(): boolean {
