@@ -35,6 +35,12 @@ async function writeManualOrder(orders: [string, number][]): Promise<boolean> {
   }
 }
 
+/** Put the list on Manual and redraw it, so the written order is on screen. */
+function showManualOrder(): void {
+  setProjectSortMode("manual");
+  renderProjectsList();
+}
+
 /** Resolve the name and move the project in the manual order. */
 export async function moveProject(name: string, position: number): Promise<{ ok: boolean; text: string }> {
   const resolved = resolveProjectMove(projects, name, position);
@@ -48,8 +54,7 @@ export async function moveProject(name: string, position: number): Promise<{ ok:
   }
   // Come il trascinamento: senza l'ordine Manuale la posizione scritta non si
   // vedrebbe nella lista.
-  setProjectSortMode("manual");
-  renderProjectsList();
+  showManualOrder();
   return {
     ok: true,
     text: `Moved "${name}" to position ${move.index + 1} of ${move.of} in the Manual order.`,
