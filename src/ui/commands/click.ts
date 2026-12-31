@@ -25,6 +25,11 @@ function fieldStateOf(name: string): string {
   if (field instanceof HTMLInputElement && field.type === "checkbox") {
     return field.checked ? "checked" : "unchecked";
   }
+  return fieldValueOf(field);
+}
+
+/** The word for a field's value: empty, or the value itself. */
+function fieldValueOf(field: WritableField): string {
   return field.value === "" ? "empty" : field.value;
 }
 
