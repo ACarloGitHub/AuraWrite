@@ -10,7 +10,12 @@
 import { sections } from "./project-state";
 import { persistMove } from "./project-dnd";
 import { renderProjectsList } from "./project-render";
-import { resolveSection } from "./section-order";
+import { resolveSection, type SectionMove } from "./section-order";
+
+/** Write the move with the same function the drag calls; false when the database refuses. */
+function persistSectionMove(move: SectionMove): Promise<boolean> {
+  return persistMove(move.id, move.parentId, move.index);
+}
 
 /** Resolve the name and move the section, with the same function the drag calls. */
 export async function moveSection(
@@ -22,7 +27,7 @@ export async function moveSection(
   const resolved = resolveSection(sections, name, position, parentName, fromName);
   if (!resolved.ok) return { ok: false, text: resolved.reason };
   const { move } = resolved;
-  const done = await persistMove(move.id, move.parentId, move.index);
+  const done = await persistSectionMove(move);
   if (!done) {
     return { ok: false, text: `"${name}" was not moved: the database refused the change.` };
   }
