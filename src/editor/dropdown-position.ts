@@ -5,10 +5,18 @@
 // puntini delle barre, quindi sta qui: una sola copia, e nessuno importa la barra.
 // ============================================================================
 
+/** Width used when the menu is not measured yet (offsetWidth 0). */
+const FALLBACK_MENU_WIDTH = 240;
+
+/** The menu's offsetWidth, with a fallback for an unmeasured menu. */
+function menuWidthOf(menu: HTMLElement): number {
+  return menu.offsetWidth || FALLBACK_MENU_WIDTH;
+}
+
 export function positionDropdown(trigger: HTMLElement, menu: HTMLElement | null): void {
   if (!menu || !trigger) return;
   const rect = trigger.getBoundingClientRect();
-  const menuWidth = menu.offsetWidth || 240;
+  const menuWidth = menuWidthOf(menu);
   const vw = window.innerWidth;
 
   let left = rect.left;
