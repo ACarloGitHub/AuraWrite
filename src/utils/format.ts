@@ -4,12 +4,16 @@
  * refactoring plan step 1.1) to remove duplication.
  */
 
+const KB = 1024;
+const MB = KB * 1024;
+const GB = MB * 1024;
+
 /** Format a byte count as a human-readable string (B / KB / MB / GB). */
 export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (n < KB) return `${n} B`;
+  if (n < MB) return `${(n / KB).toFixed(1)} KB`;
+  if (n < GB) return `${(n / MB).toFixed(1)} MB`;
+  return `${(n / GB).toFixed(2)} GB`;
 }
 
 /**
