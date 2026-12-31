@@ -37,9 +37,14 @@ function displayName(): Intl.DisplayNames | null {
   return displayNames;
 }
 
+/** The part of a tag before any region or script, lowercased. */
+function baseTag(tag: string): string {
+  return tag.split("-")[0].toLowerCase();
+}
+
 /** The language's name as the platform knows it; the tag itself if it does not. */
 export function languageName(tag: string): string {
-  const base = tag.split("-")[0].toLowerCase();
+  const base = baseTag(tag);
   try {
     return displayName()?.of(base) ?? tag;
   } catch {
