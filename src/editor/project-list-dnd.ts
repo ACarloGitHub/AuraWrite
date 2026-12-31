@@ -7,8 +7,7 @@
 // drag unless it is drawn in Manual.
 
 import Sortable from "sortablejs";
-import { updateProjectsOrder } from "../database/db";
-import { getProjects } from "../database/db";
+import { updateProjectsOrder, getProjects } from "../database/db";
 import { setProjects } from "./project-state";
 import { setProjectSortMode } from "./project-order";
 import { renderProjectsList } from "./project-render";
