@@ -49,7 +49,12 @@ function pressedBehaviors(names: readonly string[]): UiCommandBehavior[] {
   return names.map(pressedCommand);
 }
 
-export const ROWS_COMMANDS: UiCommandBehavior[] = [
-  ...fieldCommands(FIELDS),
-  ...pressedBehaviors(PRESSED),
-];
+/** The rows' behaviors: the fields that take a value, then the pressed buttons. */
+function rowsCommands(
+  fields: readonly string[],
+  pressed: readonly string[],
+): UiCommandBehavior[] {
+  return [...fieldCommands(fields), ...pressedBehaviors(pressed)];
+}
+
+export const ROWS_COMMANDS: UiCommandBehavior[] = rowsCommands(FIELDS, PRESSED);
