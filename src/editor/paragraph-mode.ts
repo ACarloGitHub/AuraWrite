@@ -27,11 +27,14 @@ export function setParagraphMode(value: boolean): void {
   setPressed(button(), value);
 }
 
+/** One click on the Paragraph button: the mode flips and the change runs. */
+function toggleParagraphMode(onChange: () => void): void {
+  setParagraphMode(!open);
+  onChange();
+}
+
 export function setupParagraphMode(onChange: () => void): void {
-  button()?.addEventListener("click", () => {
-    setParagraphMode(!open);
-    onChange();
-  });
+  button()?.addEventListener("click", () => toggleParagraphMode(onChange));
   setParagraphMode(false);
 }
 
