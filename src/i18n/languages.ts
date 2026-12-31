@@ -42,14 +42,18 @@ function baseTag(tag: string): string {
   return tag.split("-")[0].toLowerCase();
 }
 
+/** The name the platform knows for a base language, or undefined. */
+function knownLanguageName(base: string): string | undefined {
+  try {
+    return displayName()?.of(base);
+  } catch {
+    return undefined;
+  }
+}
+
 /** The language's name as the platform knows it; the tag itself if it does not. */
 export function languageName(tag: string): string {
-  const base = baseTag(tag);
-  try {
-    return displayName()?.of(base) ?? tag;
-  } catch {
-    return tag;
-  }
+  return knownLanguageName(baseTag(tag)) ?? tag;
 }
 
 /** Every language, named and sorted the way a picker shows them. */
