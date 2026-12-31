@@ -11,10 +11,16 @@
  * inspection, but all code access goes through these typed functions.
  */
 
+type LoadingWindow = Window & { __aurawrite_loading?: boolean };
+
+function loadingWindow(): LoadingWindow {
+  return window as LoadingWindow;
+}
+
 export function setLoading(val: boolean): void {
-  (window as Window & { __aurawrite_loading?: boolean }).__aurawrite_loading = val;
+  loadingWindow().__aurawrite_loading = val;
 }
 
 export function isLoading(): boolean {
-  return (window as Window & { __aurawrite_loading?: boolean }).__aurawrite_loading === true;
+  return loadingWindow().__aurawrite_loading === true;
 }
